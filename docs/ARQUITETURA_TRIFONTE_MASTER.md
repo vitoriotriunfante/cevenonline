@@ -117,3 +117,22 @@
    - Evoluir `liga-clube.js` com failover ativo-ativo Clube ∪ Partner + `pipeline/build_brasileirao_dataset.py` lendo do D1.
 5. **Sprint 4 (Limpeza Final & FinOps D1):**
    - Desligar tarefa Windows local, workflows zumbis/2027, endpoints mortos e submeter `DROP TABLE` das tabelas mortas (pós-backup R2) após aprovação do Vitório.
+
+---
+
+## 7. Estado real da execução (28/11/2026, 14h — conferido no código, no D1 e no ar)
+
+| Onda | No ar | Falta |
+|---|---|---|
+| 0 | `fontes_dia.js`, `fatos/dia.js`, Liga 15 min + Bola Cheia 18h no worker, vigia com `alertaOperacional`, retry do Brasileirão (8/8 runs ok em 28/11) | — |
+| 1 | Migration 0018 no D1; coletor `/api/cron-ceven-partner` (worker `*/5` + `2-59/15`, publicado 28/11 13:41); telas lendo `fatos/` | Motor do Clube Tier 2/3 nunca gravou (tabelas `clube_atendimento_dia`, `clube_km_dia`, `clube_produto`, `clube_carteira_cliente`… vazias): workflow só manual, e o código novo não está no GitHub (push pendente) |
+| 2 | `fatos/pedidos.js`, `fatos/devolucao.js`, `fatos/industria.js`; `accounting_gate_3way` em `/api/saude`; itens/cortes do pedido no JOTA (`respPedidoGerot`) | Perguntas novas no JOTA ("parou de comprar", "devoluções com produto", "indústria hoje") + gabarito G253..G264 |
+| 3 | Pedido da Partner como prova de "comprou na visita" na Liga (regras inalteradas) | `fatos/campo.js` (depende do Tier 2 gravando) |
+| 4 | Índices da 0018 | `DROP` das tabelas mortas só com OK do Vitório |
+
+**Achados de 28/11 (não inventar, levar ao CEVEN):**
+- Custo D1: o coletor regravava ~24 mil itens a cada 5 min (sem conferir hash) e estourava 90 s. Corrigido: pedido/nota com hash igual não regrava nada.
+- Espelho Partner de **devoluções** incompleto: começa em 03–05/11 e traz menos notas (TPH R$ 258 mil × GEROT R$ 514 mil). GEROT segue como R$ oficial.
+- Espelho Partner de **pedidos** atrasado: 26/11 bate com o Clube (2.491 casados), 27/11 só 346 de 3.294.
+- `valor_faturado` da Partner vem nulo → X2 fica "sem dado" (não é divergência).
+- X1: diferença por pedido = bonificação (Clube soma, Partner 0) e pedido faturado com corte (Partner mostra pós-corte).
