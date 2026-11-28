@@ -36,6 +36,8 @@ export const JANELAS = [
   { id: 'zerados_14h', ini: '14:00', fuso: 'LOCAL', peso: 90, grupo: 'A' },
   { id: 'zerados_14h', ini: '15:00', fuso: 'LOCAL', peso: 90, grupo: 'B' },
   { id: 'just30d_16h', ini: '16:00', fuso: 'LOCAL', peso: 50 },
+  { id: 'pulso_1130', ini: '11:30', fuso: 'LOCAL', peso: 70 },        // 28/11/2026: o que vai bem e mal + ritmo
+  { id: 'bloqueados_1530', ini: '15:30', fuso: 'LOCAL', peso: 85 },   // 28/11/2026: bloqueados que destravam fat + positivacao
 ];
 // grupo A/B do supervisor nesta semana (inverte a cada semana ISO)
 export function grupoAB(celular, quando = new Date()) {
@@ -49,7 +51,8 @@ export function notaPrioridade(jan, texto) {
   const itens = (String(texto || '').match(/^\s*[•\-]\s/gm) || []).length;
   return Math.min(100, (jan.peso || 50) + itens * 3);
 }
-const MAX_DIA = 5, CLUBE_MAX_MIN = 40, NL = String.fromCharCode(10);
+const MAX_DIA = 7,   // 28/11/2026: +pulso 11h30 e bloqueados 15h30 (a nota de prioridade segura quando a cota aperta)
+  CLUBE_MAX_MIN = 40, NL = String.fromCharCode(10);
 const sem = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
 const nomeCurto = (s) => titulo(String(s || '').replace(/^(CLT|PJ)\s*-?\s*/i, '').toLowerCase()).split(' ').filter((w) => !/^(De|Da|Do|Dos|Das|E)$/.test(w)).slice(0, 2).join(' ');
 const vn = (v) => `${v.rca} - ${nomeCurto(v.nome)}`;
@@ -221,6 +224,52 @@ async function talvezIA(env, db, fixo) {
 }
 
 // ---------- execucao por filial ----------
+// ===================== ALERTAS NOVOS (28/11/2026, Vitorio: "insights das coisas boas e ruins da rota sem precisar pedir") =====================
+// PULSO 11h30: o que vai BEM (gols da Champions hoje, quem mais vendeu), o que vai MAL (cartoes, rota sem pedido) e o RITMO da equipe x meta do dia.
+async function textoPulso(ctx) {
+  const { db, fil, equipe, V, hoje } = ctx;
+  const rcas = V.map((v) => String(Number(v.rca))).filter((x) => x && x !== 'NaN'); if (!rcas.length) return null;
+  const inR = rcas.join(','), mes = hoje.slice(0, 7);
+  const [lan, vd, gv] = await Promise.all([
+    db.prepare(`SELECT CAST(rca AS INTEGER) r, nivel, chave FROM tv_lances WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inR})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
+    db.prepare(`SELECT CAST(rca AS INTEGER) r, roteiros, visitas_rota, ped_total, total_pedido FROM clube_venda_dia WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inR})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
+    db.prepare(`SELECT CAST(rca AS INTEGER) r, SUM(meta) meta FROM gerot_vendedor_mes WHERE mes = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inR}) GROUP BY 1`).bind(mes, fil).all().then((x) => x.results || []).catch(() => []),
+  ]);
+  const nome = new Map(V.map((v) => [String(Number(v.rca)), v]));
+  const gols = new Map(), cart = new Map();
+  for (const l of lan) { const r = String(l.r); if (/^gol|^def|^pedido_rota/.test(String(l.chave))) gols.set(r, (gols.get(r) || 0) + 1); else if (/amarelo|vermelho|penalti|impedimento|golcontra/.test(String(l.nivel)) || /^(ven10|vis11|pen|imp|ver_dev|golcontra)/.test(String(l.chave))) cart.set(r, (cart.get(r) || 0) + 1); }
+  const vendido = vd.reduce((t, x) => t + (Number(x.total_pedido) || 0), 0);
+  const metaMes = gv.reduce((t, x) => t + (Number(x.meta) || 0), 0);
+  let du = 0; { const [y, m] = hoje.split('-').map(Number), fim = new Date(Date.UTC(y, m, 0)).getUTCDate(); for (let d = 1; d <= fim; d++) { const iso = `${mes}-${String(d).padStart(2, '0')}`; if (!ehFimDeSemana(iso) && !ehFeriado(iso)) du++; } }
+  const metaDia = du ? metaMes / du : 0;
+  const bons = [...gols].sort((a, b) => b[1] - a[1]).slice(0, 3).filter(([r]) => nome.has(r));
+  const topVenda = vd.filter((x) => Number(x.total_pedido) > 0).sort((a, b) => Number(b.total_pedido) - Number(a.total_pedido)).slice(0, 2).filter((x) => nome.has(String(x.r)));
+  const semPed = vd.filter((x) => Number(x.roteiros) > 0 && !(Number(x.ped_total) > 0)).map((x) => nome.get(String(x.r))).filter(Boolean);
+  const cartoes = [...cart].filter(([r]) => nome.has(r)).sort((a, b) => b[1] - a[1]);
+  if (!bons.length && !topVenda.length && !semPed.length && !cartoes.length) return null;
+  const L = [`📊 *Pulso das ${ctx.hl} — ${equipe}*`];
+  if (metaDia > 0) L.push(`🎯 Vendido hoje: *${R$(vendido)}* de ${R$(metaDia)} da meta do dia → *${Math.round(vendido / metaDia * 100)}%* ${vendido >= metaDia ? '🟢' : vendido >= metaDia * 0.5 ? '🟡' : '🔴'}`);
+  if (bons.length || topVenda.length) L.push('', '✅ *O que vai bem:*', ...bons.map(([r, n]) => `• ${vn(nome.get(r))} · ${N(n)} gol(s) na Champions hoje`), ...topVenda.map((x) => `• ${vn(nome.get(String(x.r)))} · ${R$(x.total_pedido)} vendidos`));
+  if (cartoes.length || semPed.length) L.push('', '⚠️ *O que vai mal:*', ...cartoes.slice(0, 4).map(([r, n]) => `• ${vn(nome.get(r))} · ${N(n)} cartão(ões)/pênalti(s) hoje`), ...semPed.slice(0, 5).map((v) => `• ${vn(v)} · rota sem pedido até agora`), ...(semPed.length > 5 ? [`• e mais ${semPed.length - 5} sem pedido`] : []));
+  const alvo = semPed[0] || (cartoes[0] && nome.get(cartoes[0][0]));
+  L.push('', alvo ? `👉 Prioridade agora: falar com *${vn(alvo)}*.` : (bons[0] ? `👉 Reconheça *${vn(nome.get(bons[0][0]))}* no grupo: bom exemplo puxa o time.` : '👉 Manter o ritmo.'));
+  return L.join(NL);
+}
+// BLOQUEADOS 15h30: pedidos bloqueados da equipe (carteira do GEROT), maiores primeiro; cliente ainda NAO positivado no mes = destravar rende faturamento + positivacao.
+async function textoBloqueados(ctx) {
+  const { db, fil, equipe, V } = ctx;
+  const rcas = V.map((v) => String(Number(v.rca))).filter((x) => x && x !== 'NaN'); if (!rcas.length) return null;
+  const B = await db.prepare(`SELECT pedido, rca_int r, cliente, situacao, motivo, valor, positivado FROM gerot_carteira WHERE filial = ? AND situacao LIKE 'Bloqueado%' AND rca_int IN (${rcas.join(',')}) ORDER BY (COALESCE(positivado, 0) = 0) DESC, valor DESC LIMIT 40`).bind(fil).all().then((x) => x.results || []).catch(() => []);
+  if (!B.length) return null;
+  const nome = new Map(V.map((v) => [String(Number(v.rca)), v]));
+  const tot = B.reduce((t, x) => t + (Number(x.valor) || 0), 0), novos = B.filter((x) => !Number(x.positivado));
+  const L = [`🔓 *Bloqueados que destravam — ${equipe}*`, `${N(B.length)} pedido(s) · ${R$(tot)}${novos.length ? ` · *${N(novos.length)}* de cliente que ainda não comprou no mês` : ''}`, ''];
+  for (const x of B.slice(0, 7)) L.push(`• Pedido ${x.pedido} · ${titulo(String(x.cliente || '').toLowerCase()).slice(0, 34)} · ${R$(x.valor)} · ${titulo(String(x.situacao || '').replace(/^Bloqueado\s*/i, '').toLowerCase())}${x.motivo ? ' (' + titulo(String(x.motivo).toLowerCase()).slice(0, 40) + ')' : ''}${nome.has(String(x.r)) ? ' · ' + vn(nome.get(String(x.r))) : ''}${!Number(x.positivado) ? ' 🆕' : ''}`);
+  if (B.length > 7) L.push(`• e mais ${B.length - 7}`);
+  L.push('', '🆕 = cliente ainda não positivado no mês: liberar este pedido conta faturamento *e* positivação.', `👉 Comece pelo maior 🆕 com o financeiro/comercial.`);
+  return L.join(NL);
+}
+
 export async function executarPiloto(origin, env, opts = {}) {
   const db = env.DB, fil = String(opts.filial || '').toUpperCase(), hoje = hojeSP();
   if (!/^[A-Z]{3}$/.test(fil)) return { erro: 'filial obrigatoria' };
@@ -278,7 +327,7 @@ export async function executarPiloto(origin, env, opts = {}) {
         const sSup = sem(supNome);
         const V = (Es.vend || []).filter((v) => v.varejo && v.ehVendedorReal !== false && sem(v.nome) !== sSup && !/SUPERVISOR|GERENTE|VAGO|SETOR/.test(sem(v.nome)));
         const ctx = { db, fil, hoje, hl, V, equipe: `Equipe ${nomeCurto(supNome)}` };
-        fixo = jan.id === 'sem_checkin' ? await textoSemCheckin(ctx) : jan.id === 'zerados_14h' ? await textoZerados14h(ctx) : await textoJustificativa30d(ctx);
+        fixo = jan.id === 'sem_checkin' ? await textoSemCheckin(ctx) : jan.id === 'zerados_14h' ? await textoZerados14h(ctx) : jan.id === 'pulso_1130' ? await textoPulso(ctx) : jan.id === 'bloqueados_1530' ? await textoBloqueados(ctx) : await textoJustificativa30d(ctx);
       }
       if (!fixo) { out.push({ sup: s.nome, status: 'NADA_A_DIZER' }); continue; }
       const { texto: t0, motor } = await talvezIA(env, db, fixo);
