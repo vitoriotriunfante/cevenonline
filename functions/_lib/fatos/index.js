@@ -14,3 +14,4 @@ export { buscarClienteUnificado, historico12mCliente } from './cliente.js';
 export { pedidoDetalhado, pedidosDoDia } from './pedidos.js';
 export { devolucoesMes, itensDevolucao, produtosMaisDevolvidos } from './devolucao.js';
 export { vendaIndustriaHoje } from './industria.js';
+export { campoDia, alertasAparelho, combosAtivos, carteiraSemVisita, estoqueSku } from './campo.js';
