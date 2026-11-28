@@ -142,3 +142,11 @@
 - 14:55: Clube Tier 2/3 gravando de verdade: carteira 53.171 clientes c/ GPS (11 filiais), alertas aparelho 90, combos vendidos 1.393 (166 combos, R$ 685 mil).
   Ainda zerados (motivo no log `[rel]` do motor): Atendimento/tempo ocioso ("Nenhum registro" na tela), Quilometragem (tela sem botão Excel), Combos estoque (clique estoura 15 s), Produto e Representante (Tier 3).
 - 15:36: representantes 905 (CODFILIAL aprendido: 2=TCA 3=ABC 5=API 6=TPA 9=TBL 11=MCD 12=TSJ 13=TBE; 241 sem filial). Combos estoque 311. Produto (produto.xhtml): Excel não baixa em 240 s e a tela não tem botão de pesquisa — estoque segue pelo GEROT (`gerot_est_winthor`, primária na matriz #14).
+
+### Decisões do Vitório em 28/11/2026 (executadas)
+- **Impedimento por GPS ABANDONADO**: regra removida (liga-clube.js e cron-lances.js) e 3.029 lances de 28/09 a 27/11 retirados (cópia em `tv_lances_retirados`, motivo "regra de impedimento por GPS abandonada"); 42 dias refechados. Fica só o impedimento de check-in = check-out no mesmo minuto.
+- **Devolução na Liga pela Partner** (nota do admin parou em 16/11): 'não pediu' lido pelo motivo oficial (o campo da Partner vem sempre 0). Retroativo 16–27/11 regravado com `grava=1` (só acrescenta lance com prova; nunca tira): +823 lances (49 vermelhos e 39 gols contra por devolução, além de gols que faltavam).
+- **Compromisso/RET retroativo** pelo admin (`/api/cron-ceven-admin?so=sup&dia=`): 12–27/11 completo (RET só existe a partir de 17/11).
+- **Premiação/RV fora do menu do JOTA**: menu do vendedor renumerado (15 itens; pedidos virou 3, submenu 3.x). Pergunta de comissão/RV/premiação → "Premiação" nos três pontinhos do app do CEVEN.
+- **Clube emendado**: worker dispara a cada 15 min, GitHub enfileira (coleta ~18 min) → dado com no máximo ~18 min.
+- **Partner**: aguentou 30/30 chamadas a 1/s (mediana 0,18 s), mas a 1 min o **D1 sobrecarregou** ("D1 DB is overloaded") → mantido a cada 5 min. A Partner espelha pedidos a cada 15 min, então 5 min já pega tudo.
