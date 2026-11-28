@@ -344,8 +344,9 @@ async function coletarExcelRelatorio(pg, nomePg, tmpDir, anchorRegex) {
     if (st.nenhum) { status = 'vazio'; break; }
     if (st.hasTbl) { status = st.pag; break; }
   }
-  if (status === 'vazio') return { rows: [], cab: [], total: 0 };
-  if (status === 'wait') return null;
+  // 28/11/2026: zero silencioso no Tier 2/3 — registra o motivo de cada relatorio
+  if (status === 'vazio') { console.log(`[rel] ${nomePg}: tela diz 'Nenhum registro'`); return { rows: [], cab: [], total: 0 }; }
+  if (status === 'wait') { console.log(`[rel] ${nomePg}: sem tabela em 180 s`); return null; }
 
   const totalPag = Number((status.match(/\((\d+)\s*regi/) || [])[1]) || 0;
   const btnExcel = pg.locator('button, a, input[type=submit]').filter({ hasText: /^\s*(Excel|Exportar para Excel|Exportar Excel)\s*$/i }).first();
@@ -358,12 +359,14 @@ async function coletarExcelRelatorio(pg, nomePg, tmpDir, anchorRegex) {
       await dl.saveAs(arq);
       try {
         const p = lerPlanilha(arq, anchorRegex);
+        console.log(`[rel] ${nomePg}: tela '${status}', excel ${p.cab.length ? p.linhas.length + ' linhas, cab=' + p.cab.slice(0, 12).join('|') : 'SEM CABECALHO ' + anchorRegex}`);
         if (p.cab.length) return { cab: p.cab, rows: p.linhas, total: p.linhas.length };
       } finally {
         fs.rmSync(arq, { force: true });
       }
     }
   }
+  console.log(`[rel] ${nomePg}: tela '${status}' mas sem botao/arquivo Excel`);
   return { cab: [], rows: [], total: totalPag, aviso: 'sem_excel' };
 }
 
