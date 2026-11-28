@@ -170,6 +170,17 @@ export async function calculaLances(env, origin, dia, conferir = false) {
 
   // DEVOLUCOES do dia com motivo oficial (CEVEN admin -> ceven_devolucao_nota + devolucao_nota_motivo)
   const devs = new Map(); try { const { results } = await db.prepare('SELECT d.filial, d.rca, d.nota, d.data, d.valor, d.cliente_id, d.cliente, m.nao_pediu, m.motivos FROM ceven_devolucao_nota d JOIN devolucao_nota_motivo m ON m.rca = d.rca AND m.nota = d.nota WHERE d.data = ? AND d.valor > 0').bind(dia).all(); for (const r of results || []) { const kk = r.filial + '|' + r.rca; if (!devs.has(kk)) devs.set(kk, []); devs.get(kk).push(r); } } catch (e) { /* tabela ainda nao existe */ }
+  // 28/11/2026: a nota do CEVEN admin parou em 16/11 (gol contra / vermelho por devolucao zerados desde entao). CEVEN Partner traz a nota do dia
+  //   com vendedor, cliente, motivo oficial e 'nao pediu'. Entra so a nota que a fonte antiga nao trouxe (filial + numero da nota).
+  try {
+    const vistas = new Set([...devs.values()].flat().map((r) => String(r.filial).toUpperCase() + '|' + String(r.nota)));
+    const { results } = await db.prepare("SELECT UPPER(filial) filial, vendedor_id rca, numero_nota nota, dia data, valor_total valor, codigo_cliente cliente_id, CASE WHEN nao_pediu = 1 OR UPPER(motivo_principal) LIKE '%NAO PEDIU%' THEN 1 ELSE 0 END nao_pediu, motivo_principal motivos FROM ceven_api_devolucoes WHERE dia = ? AND valor_total > 0 AND vendedor_id IS NOT NULL").bind(dia).all();
+    for (const r of results || []) {
+      if (vistas.has(r.filial + '|' + String(r.nota))) continue;
+      const kk = r.filial + '|' + r.rca; if (!devs.has(kk)) devs.set(kk, []);
+      devs.get(kk).push({ ...r, cliente: null, fonte: 'CEVEN Partner' });
+    }
+  } catch (e) { /* Partner ainda sem devolucao do dia */ }
   // GPS das visitas (CEVEN do gerente, functions/_lib/gps_gerente.js)
   const gps = new Map(); try { const { results } = await db.prepare('SELECT filial, rca, cliente, cli_lat, cli_lon, co_lat, co_lon, checkin, checkout FROM ceven_gps_visita WHERE dia = ?').bind(dia).all(); for (const r of results || []) { const kk = r.filial + '|' + r.rca; if (!gps.has(kk)) gps.set(kk, []); gps.get(kk).push(r); } } catch (e) { /* tabela ainda nao existe */ }
   const L = [];
@@ -231,7 +242,7 @@ export async function calculaLances(env, origin, dia, conferir = false) {
     // DEVOLUCAO (22/11/2026): nota registrada NO DIA (data da nota no CEVEN, lida pelo admin como o vendedor) com o MOTIVO OFICIAL da nota.
     //   'CLIENTE NAO PEDIU' = vermelho (ver_dev); motivo comercial = gol contra (golcontra_dev); outro motivo ou sem motivo lido = nada (mesma regra do cron-lances.js)
     for (const n of devs.get(k) || []) {
-      const base = `nota ${n.nota} de ${n.data} | ${brl(n.valor)} | ${n.cliente || 'cliente sem nome'} | motivo oficial: ${n.motivos} | FONTE: CEVEN (admin)`;
+      const base = `nota ${n.nota} de ${n.data} | ${brl(n.valor)} | ${n.cliente || 'cliente sem nome'} | motivo oficial: ${n.motivos} | FONTE: ${n.fonte || 'CEVEN (admin)'}`;
       if (n.nao_pediu === 1) add({ chave: `ver_dev|${e.rca}|${n.nota}`, nivel: 'vermelho', cliente_id: n.cliente_id, cliente: n.cliente, motivo: n.motivos, obs: base, hora_sp: '18:00:00' });
       else if (DEV_COMERCIAL.test(n.motivos || '')) add({ chave: `golcontra_dev|${e.rca}|${n.nota}`, nivel: 'golcontra', cliente_id: n.cliente_id, cliente: n.cliente, motivo: n.motivos, obs: base, hora_sp: '18:00:00' });
     }
