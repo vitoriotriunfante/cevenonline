@@ -622,6 +622,11 @@ try {
       try {
         await pg.goto(BASE + nomePg + '.xhtml', { waitUntil: 'domcontentloaded', timeout: 60000 });
         await pg.waitForTimeout(3000);
+        // 28/11/2026: produto nao baixava em 240 s — o Excel pode exigir a pesquisa antes
+        for (const nomeB of ['Pesquisar', 'Gerar', 'Buscar', 'Consultar']) {
+          const b = pg.getByRole('button', { name: nomeB }).first();
+          if (await b.count().catch(() => 0)) { await b.click({ noWaitAfter: true, timeout: 15000 }).catch(() => {}); console.log(`[rel] ${nomePg}: clicou ${nomeB}`); await pg.waitForTimeout(8000); break; }
+        }
         const btnExcel = pg.locator('button, a, input[type=submit]').filter({ hasText: /^\s*(Excel|Exportar para Excel|Exportar Excel)\s*$/i }).first();
         if (!(await btnExcel.count())) { console.log(`[rel] ${nomePg}: sem botao Excel — botoes: ${(await pg.evaluate(() => [...document.querySelectorAll('button, a, input[type=submit]')].map((b) => (b.innerText || b.value || '').trim()).filter(Boolean).slice(0, 20).join(' | ')).catch(() => '?'))}`); continue; }
         const dlProm = pg.waitForEvent('download', { timeout: 240000 }).catch(() => null);   // 28/11: produto (8.973 SKUs) passava de 90 s
@@ -648,9 +653,15 @@ try {
             process.on('exit', () => console.log(`[rel] representante sem filial: ${semFil}`));
             const ix = (n) => cab.indexOf(n);
             const I = { cod: ix('CODIGO'), nome: ix('NOME'), tel: ix('TELEFONE'), imei: ix('IMEI'), ver: ix('VERSAO'), sup: ix('SUPERVISOR'), fil: ix('CODFILIAL'), ef: ix('CALCULA EFICIENCIA / EFICACIA'), ck: ix('CHECKIN E CHECKOUT OBRIGATORIOS'), at: ix('ATIVO'), on: ix('ONLINE'), tc: ix('TIPO CANAL'), cp: ix('CARGA PENDENTE'), em: ix('EMAIL') };
+            // CODFILIAL numerico -> sigla, aprendido dos representantes que a Gestao reconhece (so vale se o numero aponta sempre para a mesma sigla)
+            const votos = new Map();
+            for (const r of linhas) { const cf = String(r[I.fil] ?? '').trim(), sg = filialPelaGestao(String(r[I.cod] ?? '').replace(/\D/g, ''), I.nome >= 0 ? r[I.nome] : ''); if (!cf || !sg) continue; if (!votos.has(cf)) votos.set(cf, new Map()); votos.get(cf).set(sg, (votos.get(cf).get(sg) || 0) + 1); }
+            const codParaSigla = new Map();
+            for (const [cf, m] of votos) { const ord = [...m.entries()].sort((a, b) => b[1] - a[1]); const tot = ord.reduce((t, x) => t + x[1], 0); if (ord[0][1] / tot >= 0.95) codParaSigla.set(cf, ord[0][0]); }
+            console.log(`[rel] CODFILIAL -> sigla: ${[...codParaSigla].map(([a, b]) => a + '=' + b).join(' ')}`);
             for (const r of linhas) {
               const rca = String(r[I.cod] ?? '').replace(/\D/g, '');
-              const fil = String((I.fil >= 0 ? r[I.fil] : '') || '').match(/\b([A-Z]{3})\b/)?.[1] || filialPelaGestao(rca, I.nome >= 0 ? r[I.nome] : '') || null;
+              const fil = String((I.fil >= 0 ? r[I.fil] : '') || '').match(/\b([A-Z]{3})\b/)?.[1] || filialPelaGestao(rca, I.nome >= 0 ? r[I.nome] : '') || codParaSigla.get(String(r[I.fil] ?? '').trim()) || null;
               if (!rca || !fil) { semFil++; continue; }
               reps.push({ filial: fil, rca, nome: I.nome >= 0 ? String(r[I.nome] || '').trim() : null, supervisor: I.sup >= 0 ? String(r[I.sup] || '').trim() : null, tipo_canal: I.tc >= 0 ? String(r[I.tc] || '').trim() : null, telefone: I.tel >= 0 ? String(r[I.tel] || '').trim() : null, email: I.em >= 0 ? String(r[I.em] || '').trim() : null, imei: I.imei >= 0 ? String(r[I.imei] || '').trim() : null, versao: I.ver >= 0 ? String(r[I.ver] || '').trim() : null, ativo: I.at >= 0 ? String(r[I.at] || '').trim() : null, online: I.on >= 0 ? String(r[I.on] || '').trim() : null, carga_pendente: I.cp >= 0 ? String(r[I.cp] || '').trim() : null, calcula_eficiencia: I.ef >= 0 ? String(r[I.ef] || '').trim() : null, checkin_obrigatorio: I.ck >= 0 ? String(r[I.ck] || '').trim() : null });
             }
