@@ -136,3 +136,6 @@
 - Espelho Partner de **pedidos** atrasado: 26/11 bate com o Clube (2.491 casados), 27/11 só 346 de 3.294.
 - `valor_faturado` da Partner vem nulo → X2 fica "sem dado" (não é divergência).
 - X1: diferença por pedido = bonificação (Clube soma, Partner 0) e pedido faturado com corte (Partner mostra pós-corte).
+- 14:35: Partner estável filial a filial (pedidos ≤ 3,4 s, visitas 0,35 s; 11/11 ok). Pedidos de hoje: Partner 428 × Clube 382.
+- Bloco **visitas** da Partner devolve 0 linhas (status ok) — levar ao CEVEN; check-in segue pelo Clube.
+- `fatos/campo.js` pronto (Onda 3); Tier 2/3 do Clube disparados de verdade às 14:33 (runs 46171153338 / 46171156369).
