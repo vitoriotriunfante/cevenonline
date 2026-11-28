@@ -43,7 +43,7 @@ const rod = (E, em) => `_GEROT${em ? ' · carga ' + em : ''} · só ${tit(E.nome
 const qs = (a) => a.map(() => '?').join(',');
 
 function menu(E, nome) {
-  return [`👋 Olá${nome ? ', ' + tit(String(nome).split(' ')[0]) : ''}! Aqui é o *Jota* da *${tit(E.nome)}* (${E.filiais.join(', ')}).`, '', ...MENU.map(([t], i) => `*${i + 1}* · ${t}`), '', '_Digite o número ou pergunte do seu jeito (ex.: "supervisor Yasmim", "vendedor 367", "cliente 239486", "Nutella")._'].join('\n');
+  return [`👋 Olá${nome ? ', ' + tit(String(nome).split(' ')[0]) : ''}! Aqui é o *Jota* da *${tit(E.nome)}* (${E.filiais.join(', ')}).`, '', ...MENU.map(([t], i) => `*${i + 1}* · ${t}`), '', '_Digite o número ou pergunte do seu jeito (ex.: "supervisor Yasmim", "vendedor 367", "cliente 239486", "Nutella"). Mande *bom dia*, *boa tarde* ou *boa noite* para o resumo do momento._'].join('\n');
 }
 
 async function vendasPorVendedor(db, E, mes) {
@@ -158,6 +158,56 @@ async function fichaCliente(db, E, cod) {
   return [`🏪 *${tit(L[0].nome || 'Cliente')}* (#${cod}) · vendedor ${L[0].rca}`, `*${tit(E.nome)} por mês:*`, ...L.map((x) => `• ${x.mes.slice(5)}/${x.mes.slice(2, 4)}: ${Number(x.fat) > 0 ? R$(x.fat) : 'sem compra'}`), '', rod(E, await carga(db))].join('\n');
 }
 
+// MOMENTOS DO DIA (28/11/2026, Vitorio: "visões igual vendedor bom dia, boa tarde, boa noite... consolidado, contexto e dicas").
+// Lente de key account manager: (1) onde estou no mês, (2) o que mudou desde a última conversa, (3) onde agir hoje (maior gap, clientes que pararam, SKU em queda).
+async function pedidosDiaPorVendedor(db, E, dia) {
+  return todos(db, `SELECT p.vendedor_id rca, SUM(i.valor) v, COUNT(DISTINCT p.codigo_cliente) cli FROM ceven_api_pedidos_itens i JOIN ceven_api_pedidos p ON p.filial = i.filial AND p.numero = i.numero
+     WHERE i.dia = ? AND UPPER(i.filial) IN (${qs(E.filiais)}) AND UPPER(i.fornecedor) LIKE ? GROUP BY p.vendedor_id ORDER BY v DESC`, dia, ...E.filiais, `%${E.nome}%`);
+}
+function diaUtilAnterior(iso) { const d = new Date(iso + 'T12:00:00Z'); do { d.setUTCDate(d.getUTCDate() - 1); } while ([0, 6].includes(d.getUTCDay())); return d.toISOString().slice(0, 10); }
+
+async function dicas(db, E, mes, V) {
+  const out = [];
+  // equipe com maior gap em R$
+  const m = new Map(); for (const x of V) { const o = m.get(x.cod_sup) || { cod: x.cod_sup, nome: x.supervisor, fat: 0, meta: 0 }; o.fat += (Number(x.fat) || 0) + (Number(x.cart) || 0); o.meta += Number(x.meta) || 0; m.set(x.cod_sup, o); }
+  const gap = [...m.values()].filter((o) => o.meta > o.fat).sort((a, b) => (b.meta - b.fat) - (a.meta - a.fat))[0];
+  if (gap) out.push(`🎯 Maior buraco: equipe *${gap.cod} - ${tit(gap.nome)}* faltam *${R$(gap.meta - gap.fat)}* (${pct(gap.fat, gap.meta)}). Peça "supervisor ${tit(String(gap.nome).split(' ')[0])}".`);
+  // SKU que mais caiu em R$
+  const S = await todos(db, `SELECT produto, SUM(fat_liq) fat, SUM(fat_m1) m1 FROM gerot_jbp_sku WHERE mes = ? AND filial IN (${qs(E.filiais)}) AND forn_cod = ? GROUP BY sku HAVING m1 > 0 ORDER BY (fat - m1) ASC LIMIT 1`, mes, ...E.filiais, E.cod);
+  if (S[0] && Number(S[0].fat) < Number(S[0].m1)) out.push(`📉 Produto em queda: *${tit(S[0].produto)}* ${R$(S[0].fat)} contra ${R$(S[0].m1)} no mês passado.`);
+  // clientes que pararam
+  const [p] = await todos(db, `SELECT COUNT(*) n FROM (SELECT f.cliente, SUM(json_extract(f.dados, '$."Faturado líquido (R$)"')) fat, MAX(json_extract(f.dados, '$."Positivação M-1"')) m1 FROM gerot_cliente_forn_mes f
+     WHERE f.mes = ? AND f.filial IN (${qs(E.filiais)}) AND f.forn_cod = ? GROUP BY f.filial, f.cliente HAVING COALESCE(fat, 0) <= 0 AND COALESCE(m1, 0) > 0)`, mes, ...E.filiais, E.cod);
+  if (p && p.n) out.push(`🔁 *${N(p.n)}* clientes compraram ${tit(E.nome)} no mês passado e ainda não compraram este mês. Peça *6*.`);
+  return out;
+}
+
+async function momento(db, E, c, qual) {
+  const hoje = hojeSP(), mes = hoje.slice(0, 7), V = await vendasPorVendedor(db, E, mes);
+  const s = (k) => V.reduce((t, x) => t + (Number(x[k]) || 0), 0), fat = s('fat'), cart = s('cart'), meta = s('meta');
+  const du = diasUteis(hoje), falta = Math.max(0, meta - fat - cart), porDia = du.restantes > 0 ? falta / du.restantes : null;
+  const nomes = new Map(V.map((x) => [String(x.rca), tit(x.vendedor)]));
+  const nome1 = tit(String(c.nome || '').split(' ')[0]);
+  const L = [];
+  if (qual === 'dia') {
+    const ont = diaUtilAnterior(hoje), P = await pedidosDiaPorVendedor(db, E, ont), tot = P.reduce((t, x) => t + (Number(x.v) || 0), 0);
+    L.push(`☀️ *Bom dia, ${nome1}!* Seu resumo da *${tit(E.nome)}* (${E.filiais.join(', ')})`, '');
+    L.push(P.length ? `📅 *Último dia útil (${ont.slice(8)}/${ont.slice(5, 7)})*: ${R$(tot)} em pedidos · ${P.length} vendedores · destaque *${P[0].rca} - ${nomes.get(String(P[0].rca)) || ''}* (${R$(P[0].v)})` : `📅 Último dia útil (${ont.slice(8)}/${ont.slice(5, 7)}): sem pedido lido da ${tit(E.nome)}.`);
+  } else if (qual === 'tarde' || qual === 'noite') {
+    const P = await pedidosDiaPorVendedor(db, E, hoje), tot = P.reduce((t, x) => t + (Number(x.v) || 0), 0);
+    L.push(qual === 'tarde' ? `🌤️ *Boa tarde, ${nome1}!* Parcial da *${tit(E.nome)}* hoje` : `🌙 *Boa noite, ${nome1}!* Fechamento do dia da *${tit(E.nome)}*`, '');
+    L.push(`🛒 Hoje: *${R$(tot)}* em pedidos · ${P.length} vendedores${porDia ? ` · o mês pede ${R$(porDia)}/dia → *${pct(tot, porDia)}* do necessário` : ''}`);
+    if (P.length) L.push(`🏅 Puxaram: ${P.slice(0, 3).map((x) => `${x.rca} - ${nomes.get(String(x.rca)) || ''} (${R$(x.v)})`).join(' · ')}`);
+    const sem = V.filter((x) => Number(x.meta) > 0 && !P.some((p) => String(p.rca) === String(x.rca))).sort((a, b) => Number(b.meta) - Number(a.meta)).slice(0, 5);
+    if (sem.length) L.push(`⚠️ Com meta e sem pedido ${tit(E.nome)} hoje: ${sem.map((x) => `${x.rca} - ${tit(x.vendedor)}`).join(' · ')}`);
+  }
+  L.push('', `📊 *Mês*: ${R$(fat + cart)} de ${R$(meta)} → *${pct(fat + cart, meta)}* ${farol(fat + cart, meta)}${falta > 0 && porDia != null ? ` · faltam ${R$(falta)} (${R$(porDia)}/dia útil, ${du.restantes} restantes)` : ' · meta coberta ✅'}`);
+  const D = await dicas(db, E, mes, V);
+  if (D.length) L.push('', qual === 'noite' ? '*Para amanhã:*' : '*Onde agir:*', ...D);
+  L.push('', rod(E, await carga(db)));
+  return L.join('\n');
+}
+
 export async function respIndustria(B, c, texto) {
   const db = B.env && B.env.DB; if (!db) return null;
   const E = escopoIndustria(c);
@@ -165,7 +215,10 @@ export async function respIndustria(B, c, texto) {
   const mes = hojeSP().slice(0, 7), t = sem(texto).trim();
   const num = t.match(/^\W*(\d{1,2})\W*$/);
   const chave = num ? (MENU[Number(num[1]) - 1] || [])[1] : null;
-  if (!t || /^(OI|OLA|MENU|AJUDA|BOM DIA|BOA TARDE|BOA NOITE|0)\b/.test(t) && !chave) return menu(E, c.nome);
+  if (/^\W*BOM DIA\b/.test(t)) return momento(db, E, c, 'dia');
+  if (/^\W*BOA TARDE\b/.test(t)) return momento(db, E, c, 'tarde');
+  if (/^\W*BOA NOITE\b|FECHAMENTO DO DIA|COMO FECHOU (HOJE|O DIA)/.test(t)) return momento(db, E, c, 'noite');
+  if (!t || /^(OI|OLA|MENU|AJUDA|0)\b/.test(t) && !chave) return menu(E, c.nome);
   // pessoa / cliente / produto citados
   const mCli = t.match(/CLIENTE\W*#?\s*(\d{3,})|#(\d{3,})/); if (mCli) return fichaCliente(db, E, mCli[1] || mCli[2]);
   const V = await vendasPorVendedor(db, E, mes);
