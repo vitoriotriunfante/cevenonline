@@ -32,6 +32,10 @@ button{cursor:pointer}button.pri{background:var(--azul);color:#fff;border:0;font
 .massa{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #login{max-width:360px;margin:12vh auto}#login h2{margin-top:0}
 </style>
+<script>
+// 28/11/2026: um lugar so — fora da Central, abre a Central nesta aba
+if (window.top === window && !/embed=1/.test(location.search)) location.replace("/contatos#liberacoes");
+</script>
 </head>
 <body>
 <div id="login" class="card" hidden>

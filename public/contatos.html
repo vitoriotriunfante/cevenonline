@@ -649,6 +649,9 @@ header { padding: 10px 20px; background: var(--sidebar); backdrop-filter: none; 
     <span>Figurinhas</span>
     <span class="tab-badge" id="b-total-fig">26</span>
   </button>
+  <!-- 28/11/2026 (Vitorio: "dois links?"): tudo do Jota num lugar so — painel e liberacoes viram abas da Central -->
+  <button class="tab-btn" data-tab="painel"><span>📊 Painel</span></button>
+  <button class="tab-btn" data-tab="liberacoes"><span>🔐 Liberações</span></button>
 </div>
 
 <div id="msg-global" class="msg-alert" style="margin: 12px 20px 0;"></div>
@@ -1101,6 +1104,8 @@ header { padding: 10px 20px; background: var(--sidebar); backdrop-filter: none; 
   </div>
 
   <!-- SESSAO 7: FIGURINHAS DO JOTA -->
+  <div id="tab-painel" class="view-pane" style="padding:0"><iframe data-src="/jota-painel?embed=1" title="Painel do Jota" style="width:100%;height:calc(100vh - 150px);border:0;display:block"></iframe></div>
+  <div id="tab-liberacoes" class="view-pane" style="padding:0"><iframe data-src="/liberacoes?embed=1" title="Liberações do Jota" style="width:100%;height:calc(100vh - 150px);border:0;display:block"></iframe></div>
   <div id="tab-figurinhas" class="view-pane">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
       <div>
@@ -1223,6 +1228,8 @@ function telaLogin(erro) {
 // ============================== NAVEGAÇÃO DE ABAS ==============================
 function initAbas() {
   const btns = document.querySelectorAll('#nav-abas .tab-btn');
+  // 28/11/2026: /contatos#painel ou #liberacoes abre direto na aba
+  setTimeout(() => { const h = location.hash.replace('#', ''); if (h) { const b = document.querySelector(`#nav-abas .tab-btn[data-tab="${h}"]`); if (b) b.click(); } }, 0);
   btns.forEach((b) => {
     b.onclick = () => {
       btns.forEach((x) => x.classList.remove('active'));
@@ -1235,7 +1242,7 @@ function initAbas() {
       } else {
         containerInbox.style.display = 'none';
         const pane = $('tab-' + tabId);
-        if (pane) pane.classList.add('active');
+        if (pane) { pane.classList.add('active'); const fr = pane.querySelector('iframe[data-src]'); if (fr && !fr.src) fr.src = fr.dataset.src; }   // abas embutidas: carrega ao abrir
       }
     };
   });

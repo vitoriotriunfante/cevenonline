@@ -34,6 +34,10 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 .aviso{border-left:4px solid var(--alerta);padding:8px 12px;background:var(--surface2);border-radius:8px;font-size:13px}
 #login{max-width:360px;margin:14vh auto}
 </style>
+<script>
+// 28/11/2026: um lugar so — fora da Central, abre a Central nesta aba
+if (window.top === window && !/embed=1/.test(location.search)) location.replace("/contatos#painel");
+</script>
 </head>
 <body>
 <div id="login" class="card" hidden><h2>🔒 Painel do Jota</h2><p class="sub">Mesma senha da Gestão de Equipe.</p>
