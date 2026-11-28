@@ -25,13 +25,30 @@ const FUSO1H = ['TCG', 'MCD', 'TCA'];
 //   10:00 local (11:00 BRT TCA/MCD/TCG)            -> vendedores de varejo sem check-in
 //   12:00 / 16:00 local                             -> visitas em clientes +30 dias sem compra justificados sem venda
 //   14:00 local (15:00 BRT TCG/MCD/TCA)            -> vendedores de varejo zerados (sem visita e/ou sem venda)
+// 28/11/2026 (Vitorio: "no horario x mando y... depois inverto... vejo qual tem mais efetividade"): TESTE A/B DE HORARIO.
+//   'grupo' = A ou B: cada supervisor cai num grupo (hash do celular) e os grupos INVERTEM toda semana (semana ISO par/impar).
+//   peso = gravidade base da janela para a NOTA DE PRIORIDADE (quando a cota antiban aperta, so sai o mais critico).
 export const JANELAS = [
-  { id: 'compromisso', ini: '09:30', fuso: 'BRT' },
-  { id: 'sem_checkin', ini: '10:00', fuso: 'LOCAL' },
-  { id: 'just30d_12h', ini: '12:00', fuso: 'LOCAL' },
-  { id: 'zerados_14h', ini: '14:00', fuso: 'LOCAL' },
-  { id: 'just30d_16h', ini: '16:00', fuso: 'LOCAL' },
+  { id: 'compromisso', ini: '09:30', fuso: 'BRT', peso: 60 },
+  { id: 'sem_checkin', ini: '10:00', fuso: 'LOCAL', peso: 80, grupo: 'A' },
+  { id: 'sem_checkin', ini: '10:30', fuso: 'LOCAL', peso: 80, grupo: 'B' },
+  { id: 'just30d_12h', ini: '12:00', fuso: 'LOCAL', peso: 50 },
+  { id: 'zerados_14h', ini: '14:00', fuso: 'LOCAL', peso: 90, grupo: 'A' },
+  { id: 'zerados_14h', ini: '15:00', fuso: 'LOCAL', peso: 90, grupo: 'B' },
+  { id: 'just30d_16h', ini: '16:00', fuso: 'LOCAL', peso: 50 },
 ];
+// grupo A/B do supervisor nesta semana (inverte a cada semana ISO)
+export function grupoAB(celular, quando = new Date()) {
+  let h = 0; for (const ch of String(celular || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const d = new Date(Date.UTC(quando.getUTCFullYear(), quando.getUTCMonth(), quando.getUTCDate())); d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+  const semana = Math.ceil(((d - new Date(Date.UTC(d.getUTCFullYear(), 0, 1))) / 864e5 + 1) / 7);
+  return ((h + semana) % 2) ? 'A' : 'B';
+}
+// NOTA DE PRIORIDADE (0-100): gravidade da janela + tamanho do problema (cada item listado no alerta soma)
+export function notaPrioridade(jan, texto) {
+  const itens = (String(texto || '').match(/^\s*[•\-]\s/gm) || []).length;
+  return Math.min(100, (jan.peso || 50) + itens * 3);
+}
 const MAX_DIA = 5, CLUBE_MAX_MIN = 40, NL = String.fromCharCode(10);
 const sem = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
 const nomeCurto = (s) => titulo(String(s || '').replace(/^(CLT|PJ)\s*-?\s*/i, '').toLowerCase()).split(' ').filter((w) => !/^(De|Da|Do|Dos|Das|E)$/.test(w)).slice(0, 2).join(' ');
@@ -215,13 +232,25 @@ export async function executarPiloto(origin, env, opts = {}) {
   let C = [];
   if (publico === 'todos_supervisores') {
     C = (await db.prepare("SELECT celular, nome, papel, filial, supervisor FROM bot_contatos WHERE papel = 'supervisor' AND filial = ? AND ativo = 1").bind(fil).all().catch(() => ({ results: [] }))).results || [];
+  } else if (publico === 'rampa') {
+    // RAMPA (28/11/2026, Vitorio: "vai aumentando por dia"): config_flags monitoria_rampa = {"inicio":"AAAA-MM-DD","base":22,"passo":8}
+    //   liberados no dia = base + passo x dias uteis desde o inicio. Ordem: piloto primeiro, depois quem mais conversa com o JOTA (30 dias).
+    let rp = {}; try { rp = JSON.parse(await flag(db, 'monitoria_rampa') || '{}'); } catch (e) { rp = {}; }
+    let du = 0; for (let d = new Date((rp.inicio || hoje) + 'T12:00:00Z'); d.toISOString().slice(0, 10) < hoje; d.setUTCDate(d.getUTCDate() + 1)) { const iso = d.toISOString().slice(0, 10); if (!ehFimDeSemana(iso) && !ehFeriado(iso)) du++; }
+    const limite = (Number(rp.base) || 22) + (Number(rp.passo) || 8) * du;
+    let pil = []; try { pil = JSON.parse(await flag(db, 'monitoria_piloto') || '[]').map(String); } catch (e) { pil = []; }
+    const { results: T } = await db.prepare("SELECT c.celular, c.nome, c.papel, c.filial, c.supervisor, (SELECT COUNT(*) FROM bot_msgs m WHERE m.celular = c.celular AND m.direcao = 'in' AND m.quando >= datetime('now', '-30 days')) uso FROM bot_contatos c WHERE c.papel = 'supervisor' AND c.ativo = 1").all().catch(() => ({ results: [] }));
+    const ordem = (T || []).sort((a, b) => (pil.includes(String(b.celular)) - pil.includes(String(a.celular))) || (Number(b.uso) - Number(a.uso)) || String(a.celular).localeCompare(String(b.celular)));
+    C = ordem.slice(0, limite).filter((x) => x.filial === fil);
   } else {
     let lista = []; try { lista = JSON.parse(await flag(db, 'monitoria_piloto') || '[]'); } catch (e) { lista = []; }
     const cels = lista.map(String);
     if (!cels.length) return { filial: fil, silencio: 'piloto vazio' };
     C = (await db.prepare(`SELECT celular, nome, papel, filial, supervisor FROM bot_contatos WHERE celular IN (${cels.map(() => '?').join(',')}) AND filial = ? AND papel = 'supervisor' AND ativo = 1`).bind(...cels, fil).all().catch(() => ({ results: [] }))).results || [];
   }
-  if (!C || !C.length) return { filial: fil, silencio: 'nenhum supervisor desta filial no publico' };
+  // teste A/B: janela com grupo so vale para os supervisores daquele grupo nesta semana
+  if (jan.grupo && C) C = C.filter((s) => grupoAB(s.celular) === jan.grupo);
+  if (!C || !C.length) return { filial: fil, janela: jan.id, grupo: jan.grupo || null, silencio: 'nenhum supervisor desta filial no publico (ou no grupo desta janela)' };
   // Clube fresco para alertas do Clube (compromisso de 09:30 le o CEVEN Admin, nao exige Clube fresco)
   const cl = await db.prepare('SELECT MAX(lido_em) l FROM clube_rodada WHERE dia = ?').bind(hoje).first().catch(() => null);
   const idade = cl && cl.l ? (Date.now() - Date.parse(cl.l)) / 60000 : 9999;
@@ -254,10 +283,14 @@ export async function executarPiloto(origin, env, opts = {}) {
       if (!fixo) { out.push({ sup: s.nome, status: 'NADA_A_DIZER' }); continue; }
       const { texto: t0, motor } = await talvezIA(env, db, fixo);
       const texto = `${t0}${NL}${NL}_Responda *ok* se já tratou ou *não procede* se estiver errado._`;
-      let status = modo === 'PILOTO' ? 'ENVIANDO' : modo;
+      // NOTA DE PRIORIDADE + cota apertada (28/11/2026): com menos de 15 pessoas de folga no teto antiban do dia, so sai nota >= 70; o resto fica ADIADO (gravado)
+      const nota = notaPrioridade(jan, fixo);
+      let folga = 99; try { const q = await db.prepare('SELECT COUNT(DISTINCT celular) n FROM wa_cota WHERE dia = ?').bind(hoje).first(); folga = 40 - Number(q && q.n || 0); } catch (e) {}
+      const adia = modo === 'PILOTO' && folga < 15 && nota < 70;
+      let status = adia ? 'ADIADO_PRIORIDADE' : modo === 'PILOTO' ? 'ENVIANDO' : modo;
       await db.prepare('INSERT OR IGNORE INTO monitoria_envios (regra_id, data, celular, destino_real, papel, filial, rca, modo, texto_preview, bonequinho, status, enviado_em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-        .bind(regra, hoje, s.celular, s.nome, 'supervisor', fil, '', modo, texto.slice(0, 1800), motor, status, new Date().toISOString()).run();
-      if (modo === 'PILOTO') {
+        .bind(regra, hoje, s.celular, s.nome, 'supervisor', fil, '', modo, texto.slice(0, 1800), `${motor}|AB:${jan.grupo || '-'}|nota:${nota}`, status, new Date().toISOString()).run();
+      if (modo === 'PILOTO' && !adia) {
         await db.prepare('SELECT COUNT(*) n FROM wa_cota WHERE dia = ?').bind(hoje).first();
         const cota = await cotaEnvio(env, s.celular, { manual: true });
         if (!cota.ok) status = 'BLOQUEADO_COTA';
@@ -271,7 +304,7 @@ export async function executarPiloto(origin, env, opts = {}) {
         await db.prepare('UPDATE monitoria_envios SET status = ? WHERE regra_id = ? AND data = ? AND celular = ? AND modo = ?').bind(status, regra, hoje, s.celular, modo).run();
         if (status === 'ENVIADO') await db.prepare("INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?, ?, 'out', ?, 'monitoria_piloto')").bind(s.celular, s.nome, texto.slice(0, 2500)).run().catch(() => {});
       }
-      out.push({ sup: s.nome, status, motor, texto: opts.ver ? texto : undefined });
+      out.push({ sup: s.nome, status, motor, grupo: jan.grupo || null, nota, texto: opts.ver ? texto : undefined });
     } catch (e) { out.push({ sup: s.nome, status: 'ERRO', erro: String(e && e.message || e).slice(0, 160) }); }
   }
   return { filial: fil, janela: jan.id, fuso: jan.fuso, hora_local: hl, hora_brt: horaBrt, publico, modo, clube_min: Math.round(idade), resultados: out };
