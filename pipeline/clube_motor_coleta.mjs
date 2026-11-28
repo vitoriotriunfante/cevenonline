@@ -600,6 +600,23 @@ try {
       }
     }));
 
+    // 28/11/2026: CODFILIAL do representante nao traz a sigla -> filial pela Gestao de Equipe (rca; nome desempata)
+    const gestao = new Map();
+    try {
+      const m = await (await fetch('https://ceven-cftv-matrix.pages.dev/api/tv-mostra', { signal: AbortSignal.timeout(30000) })).json();
+      for (const [fil, lista] of Object.entries(m.filiais || {})) for (const v of lista || []) {
+        if (!v || v.rca == null) continue; const k = String(v.rca);
+        if (!gestao.has(k)) gestao.set(k, []); gestao.get(k).push({ filial: String(fil).toUpperCase().slice(0, 3), nome: v.nome });
+      }
+    } catch (e) { console.log('[rel] tv-mostra indisponivel: ' + (e && e.message)); }
+    const filialPelaGestao = (rca, nome) => {
+      const L = gestao.get(String(rca)) || [];
+      const fs3 = [...new Set(L.map((x) => x.filial))];
+      if (fs3.length === 1) return fs3[0];
+      const n = semAc(nome);
+      const m = n ? L.find((x) => semAc(x.nome) === n) : null;
+      return m ? m.filial : null;
+    };
     // 2) produto.xhtml (.xls 8.973 SKUs) e representante.xhtml (.xls Tipo Canal)
     for (const [pg, nomePg] of [[pags[2], 'produto'], [pags[3], 'representante']]) {
       try {
@@ -607,10 +624,10 @@ try {
         await pg.waitForTimeout(3000);
         const btnExcel = pg.locator('button, a, input[type=submit]').filter({ hasText: /^\s*(Excel|Exportar para Excel|Exportar Excel)\s*$/i }).first();
         if (!(await btnExcel.count())) { console.log(`[rel] ${nomePg}: sem botao Excel — botoes: ${(await pg.evaluate(() => [...document.querySelectorAll('button, a, input[type=submit]')].map((b) => (b.innerText || b.value || '').trim()).filter(Boolean).slice(0, 20).join(' | ')).catch(() => '?'))}`); continue; }
-        const dlProm = pg.waitForEvent('download', { timeout: 90000 }).catch(() => null);
+        const dlProm = pg.waitForEvent('download', { timeout: 240000 }).catch(() => null);   // 28/11: produto (8.973 SKUs) passava de 90 s
         await btnExcel.click({ timeout: 15000 }).catch(() => {});
         const dl = await dlProm;
-        if (!dl) { console.log(`[rel] ${nomePg}: clicou Excel e nao baixou em 90 s`); continue; }
+        if (!dl) { console.log(`[rel] ${nomePg}: clicou Excel e nao baixou em 240 s`); continue; }
         const arq = path.join(tmpDir, `${nomePg}.xls`);
         await dl.saveAs(arq);
         try {
@@ -626,13 +643,15 @@ try {
             }
           } else {
             const { cab, linhas } = lerPlanilha(arq, /^CODIGO$/);
-            console.log(`[rel] representante: ${linhas.length} linhas, cab=${cab.slice(0, 16).join('|')}`);
+            console.log(`[rel] representante: ${linhas.length} linhas · CODFILIAL ex.: ${linhas.slice(0, 3).map((l) => l[cab.indexOf('CODFILIAL')]).join(', ')}`);
+            let semFil = 0;
+            process.on('exit', () => console.log(`[rel] representante sem filial: ${semFil}`));
             const ix = (n) => cab.indexOf(n);
             const I = { cod: ix('CODIGO'), nome: ix('NOME'), tel: ix('TELEFONE'), imei: ix('IMEI'), ver: ix('VERSAO'), sup: ix('SUPERVISOR'), fil: ix('CODFILIAL'), ef: ix('CALCULA EFICIENCIA / EFICACIA'), ck: ix('CHECKIN E CHECKOUT OBRIGATORIOS'), at: ix('ATIVO'), on: ix('ONLINE'), tc: ix('TIPO CANAL'), cp: ix('CARGA PENDENTE'), em: ix('EMAIL') };
             for (const r of linhas) {
               const rca = String(r[I.cod] ?? '').replace(/\D/g, '');
-              const fil = String((I.fil >= 0 ? r[I.fil] : '') || '').match(/\b([A-Z]{3})\b/)?.[1] || null;
-              if (!rca || !fil) continue;
+              const fil = String((I.fil >= 0 ? r[I.fil] : '') || '').match(/\b([A-Z]{3})\b/)?.[1] || filialPelaGestao(rca, I.nome >= 0 ? r[I.nome] : '') || null;
+              if (!rca || !fil) { semFil++; continue; }
               reps.push({ filial: fil, rca, nome: I.nome >= 0 ? String(r[I.nome] || '').trim() : null, supervisor: I.sup >= 0 ? String(r[I.sup] || '').trim() : null, tipo_canal: I.tc >= 0 ? String(r[I.tc] || '').trim() : null, telefone: I.tel >= 0 ? String(r[I.tel] || '').trim() : null, email: I.em >= 0 ? String(r[I.em] || '').trim() : null, imei: I.imei >= 0 ? String(r[I.imei] || '').trim() : null, versao: I.ver >= 0 ? String(r[I.ver] || '').trim() : null, ativo: I.at >= 0 ? String(r[I.at] || '').trim() : null, online: I.on >= 0 ? String(r[I.on] || '').trim() : null, carga_pendente: I.cp >= 0 ? String(r[I.cp] || '').trim() : null, calcula_eficiencia: I.ef >= 0 ? String(r[I.ef] || '').trim() : null, checkin_obrigatorio: I.ck >= 0 ? String(r[I.ck] || '').trim() : null });
             }
           }
