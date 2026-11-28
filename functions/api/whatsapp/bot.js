@@ -294,6 +294,8 @@ async function trataMensagem({ request, env }) {
     try { const { respIndustria } = await import('../../_lib/jota/respostas/industria_exec.js'); resp = await respIndustria(B, c, texto); } catch (e) { resp = '⏳ Não consegui ler os dados agora. Pergunte de novo em 1 minuto.'; }
     tipo = 'industria';
   }
+  // PERMISSOES POR ASSUNTO (28/11/2026, painel /liberacoes): assunto nao liberado para a pessoa = resposta curta, sem IA e sem reservas
+  if (!resp && c) { const { permissao, msgNaoLiberado } = await import('../../_lib/jota/permissoes.js'); const p = permissao(c, texto); if (!p.ok) { resp = msgNaoLiberado(p.assunto); tipo = 'nao_liberado'; } }
   const ehPerguntaEstrategicaOuConsultiva = c.papel !== 'industria' && podeUsarIAPraEstrategia(c.papel, texto);
   // 21/11/2026 (auditoria + Diego/TBE: a IA livre disse '424 clientes' quando o GEROT tem 1.068, e 'meta Mondelez R$ 7,4 mi' = meta da filial): IA escrevendo numero so com jota_ia_livre = on
   let iaLivre = false; try { const f = await env.DB.prepare("SELECT valor FROM config_flags WHERE chave = 'jota_ia_livre'").first(); iaLivre = !!(f && String(f.valor) === 'on'); } catch (e) { iaLivre = false; }

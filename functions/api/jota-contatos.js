@@ -13,6 +13,7 @@ import { chaveAdminOk } from '../_lib/chave_admin_jota.js';
 import { tabelas as garanteTabelasEIndicesJota, cotaEnvio } from '../_lib/jota/base.js';
 import { confereContatos, mapaCanais } from '../_lib/confere_gestao.js';   // inconsistencias com a Gestao de Equipe e a arvore (09/11/2026)
 import R from '../../public/regras.js'; // regras unicas (public/regras.js)
+import { ASSUNTOS, estadoPermissoes } from '../_lib/jota/permissoes.js';   // painel /liberacoes (28/11/2026)
 
 const CORS = { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Equipe-Senha', 'Cache-Control': 'no-store' };
 const PAPEIS = ['ceo', 'diretoria', 'gerente', 'supervisor', 'vendedor', 'grupo', 'industria'];   // industria: 28/11/2026 (GEF Ferrero), escopo em escopo_json
@@ -62,7 +63,7 @@ export async function onRequestGet({ request, env }) {
   const PIL = new Set((pil || []).map((x) => x.celular));   // estrelinha: vendedores do piloto da proatividade (jota_piloto)
   const LC = new Map((lc || []).map((x) => [x.fim8, x.status])), linhaDe = (cel) => LC.get(String(cel || '').replace(/\D/g, '').slice(-8)) || null;
   let INC = {}, canalDe = () => ''; try { const mo = await (await fetch(new URL('/api/tv-mostra', request.url), { signal: AbortSignal.timeout(10000) })).json(); canalDe = mapaCanais(mo); INC = confereContatos((results || []).map((c) => ({ ...c, situacao: situacao(c) })), mo, arv || []); } catch (e) { INC = null; }
-  return j({ sem_acesso_excluidos: exc || [], conferencia_ok: !!INC, contatos: (results || []).map((c) => ({ ...c, inconsistencias: INC ? (INC[c.celular] || []) : null, situacao: situacao(c), canal: canalDe(c), linha_corporativa: linhaDe(c.celular), piloto: PIL.has(c.celular), perguntas: (U.get(c.celular) || {}).n || 0, ultima: (U.get(c.celular) || {}).ult || null })), supervisores_arvore: arv || [], papeis: PAPEIS, filiais: FILIAIS });
+  return j({ assuntos: ASSUNTOS.map((a) => ({ id: a.id, nome: a.nome, padrao: a.padrao })), permissoes: Object.fromEntries((results || []).map((c) => [c.celular, estadoPermissoes(c)])), sem_acesso_excluidos: exc || [], conferencia_ok: !!INC, contatos: (results || []).map((c) => ({ ...c, inconsistencias: INC ? (INC[c.celular] || []) : null, situacao: situacao(c), canal: canalDe(c), linha_corporativa: linhaDe(c.celular), piloto: PIL.has(c.celular), perguntas: (U.get(c.celular) || {}).n || 0, ultima: (U.get(c.celular) || {}).ult || null })), supervisores_arvore: arv || [], papeis: PAPEIS, filiais: FILIAIS });
 }
 
 async function enviar(env, numero, texto) {
@@ -78,6 +79,23 @@ export async function onRequestPost({ request, env }) {
   }
   await garante(env.DB);
   let b; try { b = await request.json(); } catch { return j({ erro: 'json invalido' }, 400); }
+  // PAINEL DE LIBERACAO (28/11/2026): assunto por pessoa. { acao: 'permissoes', celular, assunto, estado: 'liberado'|'bloqueado'|'padrao' }
+  if (b.acao === 'permissoes') {
+    const cel = String(b.celular || '').replace(/\D/g, ''), a = ASSUNTOS.find((x) => x.id === b.assunto);
+    if (!cel || !a || !['liberado', 'bloqueado', 'padrao'].includes(b.estado)) return j({ erro: 'celular, assunto e estado obrigatorios' }, 400);
+    const atual = await env.DB.prepare('SELECT * FROM bot_contatos WHERE celular = ?').bind(cel).first();
+    if (!atual) return j({ erro: 'contato nao encontrado' }, 404);
+    let e = {}; try { e = atual.escopo_json ? JSON.parse(atual.escopo_json) || {} : {}; } catch { e = {}; }
+    const lib = new Set(e.liberados || []), blq = new Set(e.bloqueados || []);
+    lib.delete(a.id); blq.delete(a.id);
+    if (b.estado === 'liberado') lib.add(a.id); if (b.estado === 'bloqueado') blq.add(a.id);
+    e.liberados = [...lib]; e.bloqueados = [...blq];
+    await env.DB.batch([
+      env.DB.prepare('UPDATE bot_contatos SET escopo_json = ?, atualizado_em = CURRENT_TIMESTAMP WHERE celular = ?').bind(JSON.stringify(e), cel),
+      env.DB.prepare('INSERT INTO bot_contatos_log (celular, acao, antes, depois) VALUES (?, ?, ?, ?)').bind(cel, 'permissao:' + a.id, atual.escopo_json || null, `${a.id}=${b.estado}${adminOk ? ' (admin)' : ''}`),
+    ]);
+    return j({ ok: true, celular: cel, permissoes: estadoPermissoes({ ...atual, escopo_json: JSON.stringify(e) }) });
+  }
   // ABA "SEM ACESSO" (26/10/2026): excluir/reincluir da lista e enviar a lista para o(s) gerente(s) ativo(s) da filial pelo WhatsApp
   if (b.acao === 'excluir_sem_acesso' || b.acao === 'reincluir_sem_acesso') {
     const f = String(b.filial || '').toUpperCase(), id = String(b.sup_id || '');

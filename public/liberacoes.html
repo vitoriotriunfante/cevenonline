@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jota · Liberações</title>
+<style>
+:root{--bg:#070d18;--card:#101c33;--card2:#0c1527;--borda:#1e3052;--txt:#f1f5f9;--sub:#94a3b8;--azul:#38bdf8;--verde:#22c55e;--verm:#ef4444;--amar:#f59e0b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--borda);background:var(--card2);position:sticky;top:0;z-index:2}
+header h1{font-size:17px;margin:0}header .sub{color:var(--sub);font-size:12px}
+main{display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:14px;padding:14px 18px}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--borda);border-radius:12px;padding:12px}
+input,select,button{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--borda);border-radius:8px;padding:8px 10px}
+button{cursor:pointer}button.pri{background:var(--azul);color:#04111f;border:0;font-weight:600}
+.filtros{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.filtros input{grid-column:1/-1}
+.lista{max-height:calc(100vh - 230px);overflow:auto;display:flex;flex-direction:column;gap:4px}
+.pessoa{padding:8px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent}.pessoa:hover{background:var(--card2)}
+.pessoa.sel{border-color:var(--azul);background:#0b2236}.pessoa small{color:var(--sub);display:block}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:#1e3052;color:var(--sub);margin-left:6px}
+.tag.blq{background:#3b1212;color:#fca5a5}
+.linha{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--borda)}
+.linha:last-child{border-bottom:0}.linha .ef{font-size:12px;color:var(--sub)}
+.seg{display:inline-flex;border:1px solid var(--borda);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:6px 10px;background:transparent;color:var(--sub)}
+.seg button.on.padrao{background:#1e3052;color:var(--txt)}.seg button.on.liberado{background:var(--verde);color:#04111f}.seg button.on.bloqueado{background:var(--verm);color:#fff}
+.vazio{color:var(--sub);padding:30px;text-align:center}.ok{color:var(--verde)}.erro{color:var(--verm)}
+.massa{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#login{max-width:360px;margin:12vh auto}#login h2{margin-top:0}
+</style>
+</head>
+<body>
+<div id="login" class="card" hidden>
+  <h2>🔒 Liberações do Jota</h2>
+  <p class="sub" style="color:var(--sub)">Mesma senha da Gestão de Equipe.</p>
+  <input id="in-senha" type="password" placeholder="Senha" style="width:100%;margin-bottom:10px">
+  <button class="pri" id="bt-entrar" style="width:100%">Entrar</button>
+  <p id="msg-login" class="erro"></p>
+</div>
+<div id="app" hidden>
+<header><div><h1>🔐 Liberações do Jota</h1><div class="sub">O que cada pessoa pode perguntar. Padrão = regra do cargo (ex.: margem só diretoria e gerência). Toda mudança fica registrada.</div></div></header>
+<main>
+  <section class="card">
+    <div class="filtros">
+      <input id="f-busca" placeholder="Buscar nome, celular ou código">
+      <select id="f-papel"><option value="">Todos os cargos</option></select>
+      <select id="f-filial"><option value="">Todas as filiais</option></select>
+    </div>
+    <div class="sub" style="color:var(--sub);font-size:12px;margin-bottom:6px" id="contagem"></div>
+    <div class="lista" id="lista"></div>
+  </section>
+  <section class="card" id="painel"><div class="vazio">Escolha uma pessoa à esquerda.</div></section>
+</main>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+let SENHA = ''; try { SENHA = sessionStorage.getItem('equipe_senha') || ''; } catch (e) {}
+let DADOS = null, SEL = null;
+const tit = (s) => String(s || '').toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase());
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function api(metodo, corpo) {
+  const r = await fetch('/api/jota-contatos', { method: metodo, headers: { 'Content-Type': 'application/json', 'X-Equipe-Senha': SENHA }, body: corpo ? JSON.stringify(corpo) : undefined });
+  if (r.status === 401 || r.status === 403) { SENHA = ''; try { sessionStorage.removeItem('equipe_senha'); } catch (e) {} mostraLogin('Senha inválida.'); throw new Error('senha'); }
+  return r.json();
+}
+function mostraLogin(m) { $('app').hidden = true; $('login').hidden = false; $('msg-login').textContent = m || ''; }
+$('bt-entrar').onclick = () => { SENHA = $('in-senha').value.trim(); try { sessionStorage.setItem('equipe_senha', SENHA); } catch (e) {} carrega(); };
+$('in-senha').onkeydown = (e) => { if (e.key === 'Enter') $('bt-entrar').click(); };
+
+async function carrega() {
+  if (!SENHA) return mostraLogin();
+  try { DADOS = await api('GET'); } catch (e) { return; }
+  if (!DADOS || !DADOS.contatos) return mostraLogin('Não consegui carregar.');
+  $('login').hidden = true; $('app').hidden = false;
+  const papeis = [...new Set(DADOS.contatos.map((c) => c.papel).filter(Boolean))].sort(), fil = [...new Set(DADOS.contatos.map((c) => c.filial).filter(Boolean))].sort();
+  $('f-papel').innerHTML = '<option value="">Todos os cargos</option>' + papeis.map((p) => `<option>${esc(p)}</option>`).join('');
+  $('f-filial').innerHTML = '<option value="">Todas as filiais</option>' + fil.map((p) => `<option>${esc(p)}</option>`).join('');
+  desenhaLista();
+}
+function filtrados() {
+  const q = $('f-busca').value.trim().toUpperCase(), p = $('f-papel').value, f = $('f-filial').value;
+  return DADOS.contatos.filter((c) => (!p || c.papel === p) && (!f || c.filial === f) && (!q || [c.nome, c.celular, c.rca].join(' ').toUpperCase().includes(q)))
+    .sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
+}
+function bloqueiosDe(cel) { const P = DADOS.permissoes[cel] || {}; return Object.entries(P).filter(([, v]) => v.origem === 'pessoal').length; }
+function desenhaLista() {
+  const L = filtrados();
+  $('contagem').textContent = `${L.length} pessoa(s)`;
+  $('lista').innerHTML = L.map((c) => { const n = bloqueiosDe(c.celular); return `<div class="pessoa ${SEL === c.celular ? 'sel' : ''}" data-cel="${esc(c.celular)}">
+    <b>${c.rca ? esc(c.rca) + ' - ' : ''}${esc(tit(c.nome))}</b><span class="tag">${esc(c.papel || '')}</span>${n ? `<span class="tag blq">${n} exceção(ões)</span>` : ''}
+    <small>${esc(c.filial || '')}${c.grupo ? ' · ' + esc(c.grupo) : ''} · ${esc(c.situacao || '')} · ${esc(c.celular)}</small></div>`; }).join('') || '<div class="vazio">Ninguém com esse filtro.</div>';
+  document.querySelectorAll('.pessoa').forEach((el) => el.onclick = () => { SEL = el.dataset.cel; desenhaLista(); desenhaPainel(); });
+  desenhaMassa();
+}
+function estadoDe(cel, id) { const v = (DADOS.permissoes[cel] || {})[id]; if (!v) return 'padrao'; return v.origem === 'pessoal' ? (v.liberado ? 'liberado' : 'bloqueado') : 'padrao'; }
+function desenhaPainel() {
+  const c = DADOS.contatos.find((x) => x.celular === SEL); if (!c) return;
+  let esco = null; try { esco = c.escopo_json ? JSON.parse(c.escopo_json) : null; } catch (e) {}
+  const P = DADOS.permissoes[c.celular] || {};
+  $('painel').innerHTML = `<h2 style="margin:0 0 4px">${c.rca ? esc(c.rca) + ' - ' : ''}${esc(tit(c.nome))}</h2>
+    <div style="color:var(--sub);margin-bottom:10px">${esc(c.papel)} · ${esc(c.filial || '—')}${c.grupo ? ' · ' + esc(c.grupo) : ''}${c.supervisor ? ' · sup. ' + esc(c.supervisor) : ''} · ${esc(c.situacao || '')}</div>
+    ${c.papel === 'industria' ? `<div class="card" style="margin-bottom:10px">🏭 <b>Jota Indústria</b>: só vê <b>${esc(esco && esco.industria ? tit(esco.industria.nome) : '?')}</b> em ${esc(esco && esco.filiais ? esco.filiais.join(', ') : c.filial)}. Os assuntos abaixo não se aplicam.</div>` : ''}
+    ${DADOS.assuntos.map((a) => { const st = estadoDe(c.celular, a.id), ef = P[a.id] && P[a.id].liberado; return `<div class="linha"><div><b>${esc(a.nome)}</b><div class="ef">Hoje: <span class="${ef ? 'ok' : 'erro'}">${ef ? 'pode ver' : 'não vê'}</span> · padrão do cargo: ${a.padrao.includes(c.papel) ? 'vê' : 'não vê'}</div></div>
+      <div class="seg" data-a="${a.id}">${['padrao', 'liberado', 'bloqueado'].map((e) => `<button class="${e} ${st === e ? 'on' : ''}" data-e="${e}">${{ padrao: 'Padrão', liberado: 'Liberar', bloqueado: 'Bloquear' }[e]}</button>`).join('')}</div></div>`; }).join('')}
+    <p id="msg" style="min-height:18px"></p>`;
+  document.querySelectorAll('#painel .seg button').forEach((b) => b.onclick = () => salva([c.celular], b.parentElement.dataset.a, b.dataset.e));
+}
+function desenhaMassa() {
+  let box = document.getElementById('massa'); if (!box) { box = document.createElement('div'); box.id = 'massa'; box.className = 'massa'; $('lista').after(box); }
+  box.innerHTML = `<select id="m-a">${DADOS.assuntos.map((a) => `<option value="${a.id}">${esc(a.nome)}</option>`).join('')}</select>
+    <select id="m-e"><option value="bloqueado">Bloquear</option><option value="liberado">Liberar</option><option value="padrao">Voltar ao padrão</option></select>
+    <button id="m-ok">Aplicar aos ${filtrados().length} do filtro</button><span id="m-msg"></span>`;
+  $('m-ok').onclick = async () => { const L = filtrados(); if (!L.length) return; if (!confirm(`Aplicar "${$('m-e').selectedOptions[0].text}" em "${$('m-a').selectedOptions[0].text}" para ${L.length} pessoa(s)?`)) return; await salva(L.map((c) => c.celular), $('m-a').value, $('m-e').value, $('m-msg')); };
+}
+async function salva(cels, assunto, estado, alvoMsg) {
+  const msg = alvoMsg || $('msg'); let ok = 0, err = 0;
+  for (const cel of cels) {
+    try { const r = await api('POST', { acao: 'permissoes', celular: cel, assunto, estado }); if (r && r.ok) { DADOS.permissoes[cel] = r.permissoes; ok++; } else err++; } catch (e) { err++; }
+    if (msg) msg.textContent = `Salvando… ${ok + err}/${cels.length}`;
+  }
+  if (msg) { msg.className = err ? 'erro' : 'ok'; msg.textContent = err ? `${ok} salvo(s), ${err} com erro.` : `✅ ${ok} salvo(s) e registrado(s).`; }
+  desenhaLista(); if (SEL) desenhaPainel();
+}
+['f-busca', 'f-papel', 'f-filial'].forEach((id) => $(id).addEventListener('input', desenhaLista));
+carrega();
+</script>
+</body>
+</html>
