@@ -1,6 +1,6 @@
 # MAPA DOS DADOS — GERADO DO CÓDIGO
 
-> **Não editar à mão.** Gerado por `node scripts/mapa_dados.mjs` em 2026-11-28 21:35 UTC. Plano e decisões: [BASE_UNICA.md](BASE_UNICA.md).
+> **Não editar à mão.** Gerado por `node scripts/mapa_dados.mjs` em 2026-11-28 22:04 UTC. Plano e decisões: [BASE_UNICA.md](BASE_UNICA.md).
 
 ## 1. Quem chama o CEVEN e RODA SOZINHO (16)
 Meta: só `functions/api/cron-varredura-central.js`.
@@ -28,6 +28,8 @@ Meta: só `functions/api/cron-varredura-central.js`.
 ### 2a. Tabelas do D1 (base única) e quem escreve
 | Tabela | Escrita por |
 |---|---|
+| `acoes_especiais` | `functions/api/acao-especial.js` |
+| `acoes_resultado` | `functions/api/acao-especial.js` |
 | `arvore_supervisores` | `functions/_lib/arvore_ceven.js`, `scratch/patch_arvore2.js` |
 | `audit_alteracoes_equipe` | `functions/api/equipe-decidir.js`, `functions/api/equipe-salvar.js`, `functions/api/equipe-solicitacoes.js` |
 | `auditoria_lance_falha` | `functions/api/cron-auditoria-lances.js` |
@@ -180,7 +182,7 @@ Meta: só `functions/api/cron-varredura-central.js`.
 | `solicitacoes_ajuste_equipe` | `functions/api/equipe-solicitacoes.js` |
 | `supervisores_dia` | `functions/_lib/supervisores_coleta.js` |
 | `supervisores_ret_detalhe` | `functions/_lib/supervisores_coleta.js` |
-| `tv_lances` | `functions/api/liga-clube.js`, `functions/api/liga-repara-devolucao.js`, `functions/api/liga-repara-pedido.js`, `functions/api/tv-lances.js` |
+| `tv_lances` | `functions/api/acao-especial.js`, `functions/api/liga-clube.js`, `functions/api/liga-repara-devolucao.js`, `functions/api/liga-repara-pedido.js`, `functions/api/tv-lances.js` |
 | `tv_ping` | `functions/api/tv-ping.js` |
 | `varredura_central_rca` | `functions/api/cron-varredura-central.js` |
 | `varredura_slot` | `functions/api/cron-varredura-central.js` |
