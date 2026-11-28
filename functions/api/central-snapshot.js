@@ -55,6 +55,18 @@ export async function onRequestGet({ env, request }) {
       return rcas[k];
     };
 
+    // ROTEIRO DO MES pelo Clube (28/11/2026, gabarito V041/V042): a reescrita da Onda 1 deixou roteiro_mes sempre null e o JOTA nao achava
+    //   o cliente na carteira do vendedor ("Cliente 157655 historico"). Clientes distintos do roteiro do Clube no mes, com o ultimo dia de visita.
+    try {
+      const { results: RMc } = await env.DB.prepare('SELECT rca, cliente, MAX(fantasia) fantasia, MAX(razao) razao, MAX(nome) nome, MAX(cnpj) cnpj, MAX(dia) dia FROM clube_roteiro WHERE UPPER(filial) = ? AND dia >= ? GROUP BY rca, cliente').bind(filial, mes + '-01').all();
+      for (const x of RMc || []) {
+        const e = ensureRca(x.rca); if (!e) continue;
+        if (!Array.isArray(e.roteiro_mes)) e.roteiro_mes = [];
+        e.roteiro_mes.push({ id_cliente: String(x.cliente), nome_cliente: x.fantasia || x.nome || x.razao || null, razao_social: x.razao || null, cnpj: x.cnpj || null, data_visita: x.dia });
+        e.reserva = { ...(e.reserva || {}), roteiro_mes: { fonte: 'Clube da Venda (roteiro do mes)' } };
+      }
+    } catch (e) { /* sem roteiro do Clube */ }
+
     const gEm = (stGerot && stGerot.em) || null;
     const gVendasMap = new Map((gVend && gVend.results || []).map((x) => [String(Number(x.rca) || x.rca), x]));
     const cartMap = new Map((cartRows && cartRows.results || []).map((x) => [String(x.rca), Number(x.cart) || 0]));
