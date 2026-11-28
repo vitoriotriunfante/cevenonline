@@ -1,6 +1,6 @@
 # MAPA DOS DADOS — GERADO DO CÓDIGO
 
-> **Não editar à mão.** Gerado por `node scripts/mapa_dados.mjs` em 2026-11-28 23:27 UTC. Plano e decisões: [BASE_UNICA.md](BASE_UNICA.md).
+> **Não editar à mão.** Gerado por `node scripts/mapa_dados.mjs` em 2026-11-28 23:38 UTC. Plano e decisões: [BASE_UNICA.md](BASE_UNICA.md).
 
 ## 1. Quem chama o CEVEN e RODA SOZINHO (16)
 Meta: só `functions/api/cron-varredura-central.js`.
@@ -146,10 +146,13 @@ Meta: só `functions/api/cron-varredura-central.js`.
 | `hist_fechamento_mes` | `functions/api/cron-ceven-partner.js` |
 | `hist_intraday_snapshot` | `functions/api/cron-ceven-partner.js` |
 | `historico_cliente` | `functions/api/tv-vendedor.js` |
-| `jota_aprendizados` | `functions/_lib/jota/aprendizado.js` |
+| `jota_admin_pendente` | `functions/_lib/jota/comando_admin.js` |
+| `jota_aprendizados` | `functions/_lib/jota/aprendizado.js`, `functions/_lib/jota/comando_admin.js` |
 | `jota_auditoria` | `functions/api/jota-auditoria.js` |
 | `jota_campanha_sim` | `functions/api/cron-varredura-central.js` |
+| `jota_dev_tarefas` | `functions/_lib/jota/comando_admin.js` |
 | `jota_foco_dia` | `functions/_lib/jota/respostas/momentos.js` |
+| `jota_sinonimos` | `functions/_lib/jota/comando_admin.js` |
 | `lances_excluidos_liga` | `functions/_lib/liga_fechamento.js` |
 | `liga_as_foto_dia` | `functions/api/gerot-carga.js` |
 | `liga_dia_fechado` | `functions/api/liga-clube.js`, `functions/api/liga-repara-devolucao.js`, `functions/api/liga-repara-pedido.js`, `functions/_lib/liga_fechamento.js` |
