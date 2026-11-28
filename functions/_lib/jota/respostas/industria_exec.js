@@ -85,7 +85,8 @@ async function porSupervisor(db, E, mes) {
 async function porVendedor(db, E, mes, filtroSup = null) {
   let V = (await vendasPorVendedor(db, E, mes)).filter((x) => Number(x.meta) > 0 || Number(x.fat) > 0);
   if (filtroSup) V = V.filter((x) => String(x.cod_sup) === String(filtroSup.cod));
-  V.sort((a, b) => (Number(b.fat) + Number(b.cart)) / (Number(b.meta) || 1) - (Number(a.fat) + Number(a.cart)) / (Number(a.meta) || 1));
+  // sem meta (ex.: setor sem titular) vai para o fim, nunca no topo do ranking
+  V.sort((a, b) => (Number(b.meta) > 0) - (Number(a.meta) > 0) || (Number(b.fat) + Number(b.cart)) / (Number(b.meta) || 1) - (Number(a.fat) + Number(a.cart)) / (Number(a.meta) || 1));
   if (!V.length) return `Sem vendedor com dado da *${tit(E.nome)}*${filtroSup ? ' nessa equipe' : ''}.`;
   return [`🧑‍💼 *${tit(E.nome)} por vendedor*${filtroSup ? ' — equipe ' + filtroSup.cod + ' - ' + tit(filtroSup.nome) : ''} (${V.length})`, '_fat. + carteira · % da meta_', '',
     ...V.map((x, i) => `${i + 1}. ${farol(Number(x.fat) + Number(x.cart), x.meta)} *${x.rca} - ${tit(x.vendedor)}*: ${R$(Number(x.fat) + Number(x.cart))} de ${R$(x.meta)} (*${pct(Number(x.fat) + Number(x.cart), x.meta)}*)`),
@@ -139,10 +140,14 @@ async function hoje(db, E) {
   const [cl] = await todos(db, `SELECT SUM(venda) v, SUM(positivacao) p, MAX(lido_em) em FROM clube_fornecedor_dia WHERE dia = ? AND UPPER(filial) IN (${qs(E.filiais)}) AND UPPER(fornecedor) LIKE ?`, dia, ...E.filiais, `%${E.nome}%`);
   const V = await todos(db, `SELECT p.vendedor_id rca, SUM(i.valor) v, COUNT(DISTINCT p.codigo_cliente) cli FROM ceven_api_pedidos_itens i JOIN ceven_api_pedidos p ON p.filial = i.filial AND p.numero = i.numero
      WHERE i.dia = ? AND UPPER(i.filial) IN (${qs(E.filiais)}) AND UPPER(i.fornecedor) LIKE ? GROUP BY p.vendedor_id ORDER BY v DESC`, dia, ...E.filiais, `%${E.nome}%`);
+  const nomes = new Map((await vendasPorVendedor(db, E, dia.slice(0, 7))).map((x) => [String(x.rca), tit(x.vendedor)]));
+  const totP = V.reduce((t, x) => t + (Number(x.v) || 0), 0);
+  const hBr = (s) => { const d = new Date(String(s).replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(String(s)) ? '' : 'Z')); return isNaN(d) ? '' : d.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }); };
   if (!(cl && cl.v) && !V.length) return `📝 Hoje (${dia.slice(8)}/${dia.slice(5, 7)}) ainda não há pedido da *${tit(E.nome)}* lido.`;
   return [`📝 *${tit(E.nome)} hoje* (${dia.slice(8)}/${dia.slice(5, 7)})`,
-    cl && cl.v ? `🛒 Digitado no Clube: *${R$(cl.v)}* · ${N(cl.p)} clientes${cl.em ? ' · lido ' + String(cl.em).slice(11, 16) + ' (UTC)' : ''}` : null,
-    V.length ? '' : null, ...(V.length ? ['*Por vendedor (pedidos do Winthor/CEVEN):*', ...V.slice(0, 20).map((x) => `• Vendedor ${x.rca}: ${R$(x.v)} · ${N(x.cli)} cli.`)] : []),
+    V.length ? `🛒 Pedidos do dia (CEVEN/Winthor): *${R$(totP)}* · ${V.length} vendedores` : null,
+    cl && cl.v ? `📲 Clube da Venda (relatório de fornecedores): ${R$(cl.v)} · ${N(cl.p)} clientes${cl.em ? ' · lido às ' + hBr(cl.em) : ''}` : null,
+    V.length ? '' : null, ...(V.length ? ['*Por vendedor:*', ...V.slice(0, 20).map((x) => `• *${x.rca} - ${nomes.get(String(x.rca)) || 'vendedor'}*: ${R$(x.v)} · ${N(x.cli)} cli.`)] : []),
     '', `_Clube da Venda + CEVEN · só ${tit(E.nome)}_`].filter((x) => x != null).join('\n');
 }
 
