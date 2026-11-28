@@ -460,7 +460,7 @@ try {
       }
     }
 
-    const rCbProd = await coletarExcelRelatorio(pags[2], 'relatorioComboProduto', tmpDir, /^(REPRESENTANTE|PEDIDO|CODIGO PRODUTO)$/).catch(() => null);
+    const rCbProd = await coletarExcelRelatorio(pags[2], 'relatorioComboProduto', tmpDir, /^(PEDIDO|CODIGO PRODUTO)$/).catch((e) => { console.log('[rel] relatorioComboProduto ERRO: ' + (e && e.message)); return null; });   // 28/11: REPRESENTANTE tambem aparece na linha de filtros
     if (rCbProd && rCbProd.cab.length) {
       const ix = (n) => rCbProd.cab.indexOf(n);
       const I = { rep: ix('REPRESENTANTE'), cli: ix('CLIENTE'), data: ix('DATA'), ped: ix('PEDIDO'), cprod: ix('CODIGO PRODUTO'), dprod: ix('DESCRICAO PRODUTO'), ccb: ix('CODIGO COMBO'), dcb: ix('DESCRICAO COMBO'), qtd: ix('QUANTIDADE'), prc: ix('PRECO'), desc: ix('PERCENTUAL DE DESCONTO DO COMBO'), fil: ix('FILIAL') };
@@ -473,7 +473,7 @@ try {
       }
     }
 
-    const rCbEst = await coletarExcelRelatorio(pags[3], 'relatorioCombosPromocionais', tmpDir, /^(RCA|ID COMBO)$/).catch(() => null);
+    const rCbEst = await coletarExcelRelatorio(pags[3], 'relatorioCombosPromocionais', tmpDir, /^(RCA|ID COMBO)$/).catch((e) => { console.log('[rel] relatorioCombosPromocionais ERRO: ' + (e && e.message)); return null; });
     if (rCbEst && rCbEst.cab.length) {
       const ix = (n) => rCbEst.cab.indexOf(n);
       const I = { rca: ix('RCA'), nome: ix('NOME'), id: ix('ID COMBO'), desc: ix('DESCRICAO COMBO'), edit: ix('EDITAVEL'), qv: ix('QTD VENDIDA'), verb: ix('VERBA'), ei: ix('ESTOQUE INICIAL'), ea: ix('ESTOQUE ATUAL'), fil: ix('FILIAL') };
