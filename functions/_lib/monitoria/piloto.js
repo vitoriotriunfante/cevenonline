@@ -259,12 +259,12 @@ async function textoPulso(ctx) {
 async function textoBloqueados(ctx) {
   const { db, fil, equipe, V } = ctx;
   const rcas = V.map((v) => String(Number(v.rca))).filter((x) => x && x !== 'NaN'); if (!rcas.length) return null;
-  const B = await db.prepare(`SELECT pedido, rca_int r, cliente, situacao, motivo, valor, positivado FROM gerot_carteira WHERE filial = ? AND situacao LIKE 'Bloqueado%' AND rca_int IN (${rcas.join(',')}) ORDER BY (COALESCE(positivado, 0) = 0) DESC, valor DESC LIMIT 40`).bind(fil).all().then((x) => x.results || []).catch(() => []);
+  const B = await db.prepare(`SELECT pedido, rca_int r, cliente, situacao, motivo, valor, positivado FROM gerot_carteira WHERE filial = ? AND situacao LIKE 'Bloqueado%' AND rca_int IN (${rcas.join(',')}) ORDER BY (COALESCE(positivado, '') <> 'Sim') DESC, valor DESC LIMIT 40`).bind(fil).all().then((x) => x.results || []).catch(() => []);
   if (!B.length) return null;
   const nome = new Map(V.map((v) => [String(Number(v.rca)), v]));
-  const tot = B.reduce((t, x) => t + (Number(x.valor) || 0), 0), novos = B.filter((x) => !Number(x.positivado));
+  const tot = B.reduce((t, x) => t + (Number(x.valor) || 0), 0), novos = B.filter((x) => String(x.positivado || '') !== 'Sim');   // GEROT grava 'Sim'/'Não' (texto)
   const L = [`🔓 *Bloqueados que destravam — ${equipe}*`, `${N(B.length)} pedido(s) · ${R$(tot)}${novos.length ? ` · *${N(novos.length)}* de cliente que ainda não comprou no mês` : ''}`, ''];
-  for (const x of B.slice(0, 7)) L.push(`• Pedido ${x.pedido} · ${titulo(String(x.cliente || '').toLowerCase()).slice(0, 34)} · ${R$(x.valor)} · ${titulo(String(x.situacao || '').replace(/^Bloqueado\s*/i, '').toLowerCase())}${x.motivo ? ' (' + titulo(String(x.motivo).toLowerCase()).slice(0, 40) + ')' : ''}${nome.has(String(x.r)) ? ' · ' + vn(nome.get(String(x.r))) : ''}${!Number(x.positivado) ? ' 🆕' : ''}`);
+  for (const x of B.slice(0, 7)) L.push(`• Pedido ${x.pedido} · ${titulo(String(x.cliente || '').toLowerCase()).slice(0, 34)} · ${R$(x.valor)} · ${titulo(String(x.situacao || '').replace(/^Bloqueado\s*/i, '').toLowerCase())}${x.motivo ? ' (' + titulo(String(x.motivo).toLowerCase()).slice(0, 40) + ')' : ''}${nome.has(String(x.r)) ? ' · ' + vn(nome.get(String(x.r))) : ''}${String(x.positivado || '') !== 'Sim' ? ' 🆕' : ''}`);
   if (B.length > 7) L.push(`• e mais ${B.length - 7}`);
   L.push('', '🆕 = cliente ainda não positivado no mês: liberar este pedido conta faturamento *e* positivação.', `👉 Comece pelo maior 🆕 com o financeiro/comercial.`);
   return L.join(NL);
