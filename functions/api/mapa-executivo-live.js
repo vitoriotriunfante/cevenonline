@@ -1,115 +1,150 @@
 // =========================================================================
-// FICHA DO ARQUIVO
-// O QUE É: entrega à TV Executiva os pontos do mapa (clientes com lat/lon) E os agregados do
-//          dia (visitas, pedidos, digitado por filial) lidos do D1 (mapa_executivo_live e
-//          resumo_executivo_live, populados por cron-mapa-executivo.js). Sem SQLite local,
-//          sem Google Drive, sem depender do PC de ninguém (PREMISSA_ONLINE.md).
-// PROJETO: CFTV/TV. A varredura em si roda por fora, via GitHub Actions a cada 5min
-//          (.github/workflows/tv-executiva-mapa-live.yml) — a varredura de 560 RCAs leva ~90s,
-//          tempo demais para acoplar ao carregamento da TV (achado em 28/09/2026: o fetch sem
-//          await daqui era cortado antes de terminar, e a TV nunca preenchia o D1 sozinha).
-//          Aqui só LÊ o D1 (rápido) e dispara um fallback best-effort sem bloquear, caso o
-//          cron externo esteja atrasado.
-// FORMATO: shape do antigo public/mapa_pdvs_executiva.json (ouros/azul/verde) + campo novo
-//          "resumo" ({TODAS:{...}, TBL:{...}, ...}) que alimenta os cards "Visitas em Campo
-//          Hoje" e "Pedidos Colocados" (achado em 28/09/2026: ficavam pregados em 0).
-// OURO NA MESA: cnpjsOuro (public/ouro_na_mesa_setembro.json, dataset mensal sem lat/lon) é
-//          cruzado dentro de cron-mapa-executivo.js contra o roteiro-hoje ao vivo — os pontos
-//          já vêm com coordenada real, sem precisar do SQLite/Drive (resolvido em 28/09/2026).
+// FICHA DO ARQUIVO: functions/api/mapa-executivo-live.js
+// O QUE É: entrega à TV Executiva os pontos do mapa (GPS) e os agregados
+//   do dia (visitas, pedidos, digitado por filial) + campos do mês.
+//   Sprint 1: 100% conectado às fontes vivas (GEROT + Clube + CEVEN Partner API),
+//   eliminando chamada ao cron-mapa-executivo. Preserva integralmente o shape JSON.
 // =========================================================================
-
-import { calculaResumoMes } from '../_lib/resumo_base.js';   // campos do MES saem direto da base (13/10/2026)
-import R from '../../public/regras.js'; // regras unicas (public/regras.js)
-
-function dataHojeBrasilia() { return R.hojeSP(); }
+import { calculaResumoMes } from '../_lib/resumo_base.js';
+import { produtividadeDiaRede } from '../_lib/fatos/dia.js';
+import R from '../../public/regras.js';
 
 const STATUS_POSITIVADO = ['POSITIVADO', 'EFETIVADO'];
 
-export async function onRequestGet({ env, request, waitUntil }) {
-  const cors = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=20, s-maxage=20, stale-while-revalidate=10' };
+export async function onRequestGet({ env }) {
+  const cors = { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=20, s-maxage=20, stale-while-revalidate=10' };
   if (!env.DB) return new Response(JSON.stringify({ erro: 'D1 (env.DB) não configurado' }), { status: 503, headers: cors });
 
-  const dataRef = dataHojeBrasilia();
+  const dataRef = R.hojeSP();
 
-  // Dispara a atualização em segundo plano SEM esperar terminar — a varredura de 560 RCAs
-  // pode levar minutos, e a TV não pode ficar travada esperando isso. O próprio
-  // cron-mapa-executivo.js tem proteção de "cache fresco" (não refaz se rodou há <2min), então
-  // chamar aqui sem aguardar é seguro: se já tiver uma varredura em andamento/recente, essa
-  // chamada retorna rápido e não faz nada.
-  const url = new URL(request.url);
-  const disparo = fetch(`${url.origin}/api/cron-mapa-executivo`, { signal: AbortSignal.timeout(25000) }).catch(() => {});
-  if (typeof waitUntil === 'function') waitUntil(disparo); // garante que a varredura continue mesmo após a resposta ser enviada
-
-  const [{ results: linhas }, { results: resumoRows }] = await Promise.all([
+  const [prodRede, rb, ckRows, pedRows, recRows] = await Promise.all([
+    produtividadeDiaRede(env.DB, dataRef).catch(() => null),
+    calculaResumoMes(env, dataRef).catch(() => null),
+    env.DB.prepare('SELECT UPPER(filial) AS f, rca, cliente, tipo FROM clube_checkin WHERE dia = ?').bind(dataRef).all().catch(() => ({ results: [] })),
     env.DB.prepare(
-      'SELECT id_cliente, cnpj, nome_cliente, cidade, filial_sigla, latitude, longitude, status, valor_pedido, eh_resgate_ouro, eh_ouro, updated_at FROM mapa_executivo_live WHERE data_ref = ?'
-    ).bind(dataRef).all(),
-    env.DB.prepare(
-      'SELECT filial_sigla, visitas_feitas, visitas_rota, com_venda, sem_venda, pedidos_hoje, digitado_hoje, vendedores_com_venda, resgatados_hoje, valor_resgatado_hoje, soma_skus, soma_valor_pedidos, n_pedidos_com_sku, mes_faturado, mes_meta_faturado, mes_positivados, mes_meta_positivados, updated_at FROM resumo_executivo_live WHERE data_ref = ?'
-    ).bind(dataRef).all()
+      `SELECT UPPER(filial) AS f, rca, cliente, SUM(COALESCE(total, 0)) AS valor
+         FROM clube_pedido WHERE dia = ? AND COALESCE(UPPER(excluido), '') NOT IN ('SIM', 'S', '1')
+        GROUP BY UPPER(filial), rca, cliente`
+    ).bind(dataRef).all().catch(() => ({ results: [] })),
+    env.DB.prepare('SELECT filial_sigla, na_rota, positivados, pedidos_campo FROM recorrencia_resumo_live WHERE data_ref = ?').bind(dataRef).all().catch(() => ({ results: [] })),
   ]);
+
+  const pedCli = new Map();
+  for (const r of (pedRows && pedRows.results) || []) {
+    pedCli.set(`${r.f}|${r.cliente}`, Number(r.valor) || 0);
+  }
+  const visCli = new Set();
+  for (const r of (ckRows && ckRows.results) || []) {
+    visCli.add(`${r.f}|${r.cliente}`);
+  }
+
+  // Pontos GPS: prioriza ceven_api_rota / clube_carteira_cliente; fallback para mapa_executivo_live
+  const [rotPartner, cartGps, focRows] = await Promise.all([
+    env.DB.prepare('SELECT UPPER(filial) AS f, codigo_cliente AS c, cnpj, fantasia AS nome, latitude AS lat, longitude AS lon FROM ceven_api_rota WHERE dia = ? AND latitude IS NOT NULL AND longitude IS NOT NULL LIMIT 4500').bind(dataRef).all().catch(() => ({ results: [] })),
+    env.DB.prepare('SELECT UPPER(filial) AS f, cliente AS c, cnpj, fantasia AS nome, cidade, latitude AS lat, longitude AS lon FROM clube_carteira_cliente WHERE latitude IS NOT NULL AND longitude IS NOT NULL LIMIT 4500').all().catch(() => ({ results: [] })),
+    env.DB.prepare("SELECT UPPER(filial) AS f, id_cliente AS c FROM cliente_focos WHERE UPPER(tag) LIKE '%RECORRENCIA%'").all().catch(() => ({ results: [] })),
+  ]);
+
+  const ouroSet = new Set((focRows && focRows.results || []).map((x) => `${x.f}|${x.c}`));
+  const gpsMap = new Map();
+  for (const r of (cartGps && cartGps.results) || []) {
+    if (Number(r.lat) && Number(r.lon)) gpsMap.set(`${r.f}|${r.c}`, r);
+  }
+  for (const r of (rotPartner && rotPartner.results) || []) {
+    if (Number(r.lat) && Number(r.lon)) gpsMap.set(`${r.f}|${r.c}`, { ...gpsMap.get(`${r.f}|${r.c}`), ...r });
+  }
 
   const verde = [];
   const azul = [];
-  const ouros = []; // clientes com a TAG RECORRENCIA no roteiro-hoje (03/10/2026: substitui o "Ouro na Mesa"; o nome do campo "ouros" foi mantido por compatibilidade)
-  const resgates = []; // lista detalhada de clientes RECORRENCIA positivados hoje, pro card clicável
-  for (const r of linhas || []) {
-    const ponto = {
-      lt: Math.round(r.latitude * 10000) / 10000,
-      ln: Math.round(r.longitude * 10000) / 10000,
-      f: r.filial_sigla,
-      c: r.cnpj || r.id_cliente
-    };
-    if (r.eh_ouro) ouros.push(ponto);
-    if (STATUS_POSITIVADO.includes(String(r.status).toUpperCase())) {
-      azul.push(ponto);
-      verde.push({ ...ponto, nome: r.nome_cliente, cidade: r.cidade, valor: r.valor_pedido || null });
-      if (r.eh_resgate_ouro) resgates.push({ f: r.filial_sigla, nome: r.nome_cliente, cidade: r.cidade, c: r.cnpj || r.id_cliente });
+  const ouros = [];
+  const resgates = [];
+
+  if (gpsMap.size) {
+    for (const [kf, r] of gpsMap) {
+      const ponto = {
+        lt: Math.round(Number(r.lat) * 10000) / 10000,
+        ln: Math.round(Number(r.lon) * 10000) / 10000,
+        f: r.f,
+        c: r.cnpj || r.c,
+      };
+      const ehOuro = ouroSet.has(kf);
+      if (ehOuro) ouros.push(ponto);
+      if (pedCli.has(kf)) {
+        const val = pedCli.get(kf) || null;
+        azul.push(ponto);
+        verde.push({ ...ponto, nome: r.nome || null, cidade: r.cidade || null, valor: val });
+        if (ehOuro) resgates.push({ f: r.f, nome: r.nome || null, cidade: r.cidade || null, c: r.cnpj || r.c });
+      }
+    }
+  } else {
+    const { results: linhas } = await env.DB.prepare(
+      'SELECT id_cliente, cnpj, nome_cliente, cidade, filial_sigla, latitude, longitude, status, valor_pedido, eh_resgate_ouro, eh_ouro FROM mapa_executivo_live WHERE data_ref = ?'
+    ).bind(dataRef).all().catch(() => ({ results: [] }));
+    for (const r of linhas || []) {
+      const ponto = {
+        lt: Math.round(r.latitude * 10000) / 10000,
+        ln: Math.round(r.longitude * 10000) / 10000,
+        f: r.filial_sigla,
+        c: r.cnpj || r.id_cliente,
+      };
+      if (r.eh_ouro) ouros.push(ponto);
+      if (STATUS_POSITIVADO.includes(String(r.status).toUpperCase())) {
+        azul.push(ponto);
+        verde.push({ ...ponto, nome: r.nome_cliente, cidade: r.cidade, valor: r.valor_pedido || null });
+        if (r.eh_resgate_ouro) resgates.push({ f: r.filial_sigla, nome: r.nome_cliente, cidade: r.cidade, c: r.cnpj || r.id_cliente });
+      }
     }
   }
 
-  // Recorrencia na rota (todos os clientes da rota com a tag, com ou sem coordenada), gravada pelo cron do mapa
   const recorrencia = {};
-  try {
-    const { results: recRows } = await env.DB.prepare('SELECT filial_sigla, na_rota, positivados, pedidos_campo FROM recorrencia_resumo_live WHERE data_ref = ?').bind(dataRef).all();
-    for (const r of recRows || []) recorrencia[r.filial_sigla] = { naRota: r.na_rota || 0, positivados: r.positivados || 0, pedidosCampo: r.pedidos_campo || 0 };
-  } catch (e) { /* tabela ainda nao existe: a tela usa a contagem do mapa */ }
-
-  const resumo = {};
-  let atualizadoEmDados = null;
-  for (const r of resumoRows || []) {
-    const nPed = r.n_pedidos_com_sku || 0;
-    resumo[r.filial_sigla] = {
-      feitas: r.visitas_feitas, rota: r.visitas_rota, comVenda: r.com_venda, semVenda: r.sem_venda,
-      pedidos: r.pedidos_hoje, digitado: r.digitado_hoje, vendedoresComVenda: r.vendedores_com_venda,
-      resgatadosHoje: r.resgatados_hoje || 0, valorResgatadoHoje: r.valor_resgatado_hoje || 0,
-      // Ticket Médio / Média de SKUs: real, calculado via historico-cliente (não estimativa) —
-      // antes ficavam sempre "0,0"/"R$ 0" na TV Executiva, nunca alimentados (achado 28/09/2026).
-      mediaSkus: nPed ? (r.soma_skus / nPed) : 0,
-      ticketMedio: nPed ? (r.soma_valor_pedidos / nPed) : 0,
-      // Faturado/Meta do MÊS ao vivo (migration 0005, 29/09/2026) — substitui
-      // public/executiva_resumo_mes.json, que era estático e nunca se atualizava sozinho.
-      mesFaturado: r.mes_faturado || 0,
-      mesMetaFaturado: r.mes_meta_faturado || 0,
-      mesPositivados: r.mes_positivados || 0,
-      mesMetaPositivados: r.mes_meta_positivados || 0
-    };
-    if (!atualizadoEmDados || r.updated_at > atualizadoEmDados) atualizadoEmDados = r.updated_at;
+  for (const r of (recRows && recRows.results) || []) {
+    recorrencia[r.filial_sigla] = { naRota: r.na_rota || 0, positivados: r.positivados || 0, pedidosCampo: r.pedidos_campo || 0 };
   }
 
-  // FATURADO, META E POSITIVADOS DO MES: direto da base, no instante da consulta (nunca da copia recalculada de tempos em tempos).
-  // Sobrescreve so os campos mes* de cada filial e do total; visitas/pedidos do dia continuam como estavam; o DIGITADO do dia tambem vem da base (mesma soma da Sala de controle).
+  const novaFilial = () => ({
+    feitas: 0, rota: 0, comVenda: 0, semVenda: 0, pedidos: 0, digitado: 0,
+    vendedoresComVenda: 0, resgatadosHoje: 0, valorResgatadoHoje: 0, mediaSkus: 0, ticketMedio: 0,
+    mesFaturado: 0, mesPendente: 0, mesMetaFaturado: 0, mesPositivados: 0, mesMetaPositivados: 0,
+  });
+  const resumo = { TODAS: novaFilial() };
+  let atualizadoEmDados = null;
+
+  if (prodRede && prodRede.porRca) {
+    for (const v of prodRede.porRca.values()) {
+      const alvo = resumo[v.filial] || (resumo[v.filial] = novaFilial());
+      const prog = Number(v.programadas) || 0;
+      const feitas = Number(v.feitas) || 0;
+      const dig = Number(v.digitado) || 0;
+      const peds = Number(v.ped_total) || 0;
+      const pos = Number(v.positivados) || 0;
+      for (const t of [alvo, resumo.TODAS]) {
+        t.feitas += feitas;
+        t.rota += prog;
+        t.comVenda += pos;
+        t.semVenda += Math.max(0, feitas - pos);
+        t.pedidos += peds;
+        t.digitado += dig;
+        if (dig > 0 || peds > 0) t.vendedoresComVenda++;
+      }
+      if (v.lido_em && (!atualizadoEmDados || v.lido_em > atualizadoEmDados)) atualizadoEmDados = v.lido_em;
+    }
+  }
+
   let integridade = null;
-  try {
-    const rb = await calculaResumoMes(env, dataRef);
+  if (rb) {
     const aplica = (sig, a) => {
-      const alvo = resumo[sig] || (resumo[sig] = { feitas: 0, rota: 0, comVenda: 0, semVenda: 0, pedidos: 0, digitado: 0, vendedoresComVenda: 0, resgatadosHoje: 0, valorResgatadoHoje: 0, mediaSkus: 0, ticketMedio: 0 });
-      alvo.digitado = a.digitado; alvo.mesFaturado = a.faturado; alvo.mesPendente = a.pendente; alvo.mesMetaFaturado = a.metaFaturado; alvo.mesPositivados = a.positivados; alvo.mesMetaPositivados = a.metaPositivados;
+      const alvo = resumo[sig] || (resumo[sig] = novaFilial());
+      alvo.digitado = a.digitado;
+      alvo.mesFaturado = a.faturado;
+      alvo.mesPendente = a.pendente;
+      alvo.mesMetaFaturado = a.metaFaturado;
+      alvo.mesPositivados = a.positivados;
+      alvo.mesMetaPositivados = a.metaPositivados;
     };
     for (const [sig, a] of Object.entries(rb.porFilial)) aplica(sig, a);
     aplica('TODAS', rb.total);
     integridade = { rcas: rb.rcas, de_hoje: rb.deHoje, leitura_anterior: rb.anteriores, sem_leitura: rb.semLeitura, mais_antiga: rb.maisAntiga };
-  } catch { /* sem a base: mantem o que veio do resumo */ }
+  }
 
   return new Response(JSON.stringify({
     integridade,
@@ -123,6 +158,6 @@ export async function onRequestGet({ env, request, waitUntil }) {
     verde,
     resgates,
     recorrencia,
-    resumo
+    resumo,
   }), { headers: cors });
 }

@@ -1,0 +1,375 @@
+{
+  "resumo_geral": {},
+  "por_mes": {
+    "2026-08": {
+      "totalFatReal": 0,
+      "totalMetaFat": 0,
+      "pctFatGlobal": 0,
+      "countVendedores": 0,
+      "countVarejoCLT": 0,
+      "countPJ": 0,
+      "totalRVAtual": 0,
+      "mediaRVPorRep": 0,
+      "aceleradores": {
+        "cenario_1_base": {
+          "total": 0,
+          "media_rep": 0
+        },
+        "cenario_2_gatilho_85": {
+          "total": 0,
+          "media_rep": 0
+        },
+        "cenario_3_top5_filial": {
+          "total": 0,
+          "media_rep": 0
+        },
+        "cenario_4a_split_100_100": {
+          "total": 0,
+          "media_rep": 0
+        }
+      },
+      "filiais": {}
+    },
+    "2026-09": {
+      "totalFatReal": 0,
+      "totalMetaFat": 0,
+      "pctFatGlobal": 0,
+      "countVendedores": 0,
+      "countVarejoCLT": 0,
+      "countPJ": 0,
+      "totalRVAtual": 0,
+      "mediaRVPorRep": 0,
+      "aceleradores": {
+        "cenario_1_base": {
+          "total": 0,
+          "media_rep": 0
+        },
+        "cenario_2_gatilho_85": {
+          "total": 0,
+          "media_rep": 0
+        },
+        "cenario_3_top5_filial": {
+          "total": 0,
+          "media_rep": 0
+        },
+        "cenario_4a_split_100_100": {
+          "total": 0,
+          "media_rep": 0
+        }
+      },
+      "filiais": {}
+    },
+    "2026-10": {
+      "totalFatReal": 0,
+      "totalMetaFat": 0,
+      "pctFatGlobal": 0,
+      "countVendedores": 0,
+      "countVarejoCLT": 0,
+      "countPJ": 0,
+      "totalRVAtual": 0,
+      "mediaRVPorRep": 0,
+      "aceleradores": {
+        "cenario_1_base": {
+          "total": 0,
+          "media_rep": 0
+        },
+        "cenario_2_gatilho_85": {
+          "total": 0,
+          "media_rep": 0
+        },
+        "cenario_3_top5_filial": {
+          "total": 0,
+          "media_rep": 0
+        },
+        "cenario_4a_split_100_100": {
+          "total": 0,
+          "media_rep": 0
+        }
+      },
+      "filiais": {}
+    },
+    "2026-11": {
+      "totalFatReal": 53320956.669999965,
+      "totalMetaFat": 80669999.99999996,
+      "pctFatGlobal": 66.09762820131398,
+      "countVendedores": 490,
+      "countVarejoCLT": 339,
+      "countPJ": 0,
+      "totalRVAtual": 201875,
+      "mediaRVPorRep": 595.5014749262536,
+      "aceleradores": {
+        "cenario_1_base": {
+          "total": 19800,
+          "media_rep": 58.4070796460177
+        },
+        "cenario_2_gatilho_85": {
+          "total": 14800,
+          "media_rep": 43.657817109144545
+        },
+        "cenario_3_top5_filial": {
+          "total": 16400,
+          "media_rep": 48.37758112094395
+        },
+        "cenario_4a_split_100_100": {
+          "total": 48200,
+          "media_rep": 142.18289085545723
+        }
+      },
+      "filiais": {
+        "TSJ": {
+          "mes": "2026-11",
+          "filial": "TSJ",
+          "reps": 23,
+          "fat_liq": 1949660.7699999998,
+          "meta": 2190000,
+          "rv_atual": 19675,
+          "acel_c1": 1400,
+          "acel_c2": 1000,
+          "acel_c3": 1400,
+          "acel_c4a": 2600,
+          "atingimento_industrias_dist": [
+            17,
+            5,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        "TPH": {
+          "mes": "2026-11",
+          "filial": "TPH",
+          "reps": 64,
+          "fat_liq": 2738061.52,
+          "meta": 3421025,
+          "rv_atual": 50575,
+          "acel_c1": 6400,
+          "acel_c2": 5800,
+          "acel_c3": 2800,
+          "acel_c4a": 12900,
+          "atingimento_industrias_dist": [
+            45,
+            9,
+            7,
+            3,
+            0,
+            0
+          ]
+        },
+        "TBL": {
+          "mes": "2026-11",
+          "filial": "TBL",
+          "reps": 31,
+          "fat_liq": 3455353.3599999994,
+          "meta": 3534501,
+          "rv_atual": 40400,
+          "acel_c1": 3800,
+          "acel_c2": 2800,
+          "acel_c3": 4200,
+          "acel_c4a": 7000,
+          "atingimento_industrias_dist": [
+            15,
+            13,
+            3,
+            0,
+            0,
+            0
+          ]
+        },
+        "TPA": {
+          "mes": "2026-11",
+          "filial": "TPA",
+          "reps": 33,
+          "fat_liq": 1053276.97,
+          "meta": 1530740,
+          "rv_atual": 9250,
+          "acel_c1": 800,
+          "acel_c2": 400,
+          "acel_c3": 600,
+          "acel_c4a": 2300,
+          "atingimento_industrias_dist": [
+            29,
+            4,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "TCA": {
+          "mes": "2026-11",
+          "filial": "TCA",
+          "reps": 31,
+          "fat_liq": 2825985.6900000004,
+          "meta": 4030000,
+          "rv_atual": 11900,
+          "acel_c1": 1200,
+          "acel_c2": 600,
+          "acel_c3": 1000,
+          "acel_c4a": 4300,
+          "atingimento_industrias_dist": [
+            27,
+            2,
+            2,
+            0,
+            0,
+            0
+          ]
+        },
+        "API": {
+          "mes": "2026-11",
+          "filial": "API",
+          "reps": 28,
+          "fat_liq": 2065117.4599999997,
+          "meta": 2495234.0000000005,
+          "rv_atual": 16850,
+          "acel_c1": 2000,
+          "acel_c2": 1400,
+          "acel_c3": 2200,
+          "acel_c4a": 5400,
+          "atingimento_industrias_dist": [
+            21,
+            5,
+            1,
+            1,
+            0,
+            0
+          ]
+        },
+        "ABC": {
+          "mes": "2026-11",
+          "filial": "ABC",
+          "reps": 26,
+          "fat_liq": 2183953.36,
+          "meta": 2509499.9300000006,
+          "rv_atual": 14725,
+          "acel_c1": 2400,
+          "acel_c2": 1200,
+          "acel_c3": 2400,
+          "acel_c4a": 4300,
+          "atingimento_industrias_dist": [
+            18,
+            5,
+            2,
+            1,
+            0,
+            0
+          ]
+        },
+        "TCV": {
+          "mes": "2026-11",
+          "filial": "TCV",
+          "reps": 27,
+          "fat_liq": 1961017.7000000004,
+          "meta": 2282000,
+          "rv_atual": 17250,
+          "acel_c1": 1000,
+          "acel_c2": 1000,
+          "acel_c3": 1000,
+          "acel_c4a": 5800,
+          "atingimento_industrias_dist": [
+            23,
+            3,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        "MCD": {
+          "mes": "2026-11",
+          "filial": "MCD",
+          "reps": 38,
+          "fat_liq": 2655058.6199999996,
+          "meta": 4840801.739999999,
+          "rv_atual": 12275,
+          "acel_c1": 600,
+          "acel_c2": 400,
+          "acel_c3": 600,
+          "acel_c4a": 2800,
+          "atingimento_industrias_dist": [
+            36,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        "TCG": {
+          "mes": "2026-11",
+          "filial": "TCG",
+          "reps": 21,
+          "fat_liq": 665916.6799999999,
+          "meta": 2531000,
+          "rv_atual": 2925,
+          "acel_c1": 200,
+          "acel_c2": 200,
+          "acel_c3": 200,
+          "acel_c4a": 400,
+          "atingimento_industrias_dist": [
+            20,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "TBE": {
+          "mes": "2026-11",
+          "filial": "TBE",
+          "reps": 17,
+          "fat_liq": 645905.4999999999,
+          "meta": 1179421.67,
+          "rv_atual": 6050,
+          "acel_c1": 0,
+          "acel_c2": 0,
+          "acel_c3": 0,
+          "acel_c4a": 400,
+          "atingimento_industrias_dist": [
+            17,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    }
+  },
+  "por_filial": {},
+  "simulacao_aceleradores": {
+    "cenario_1_base": {},
+    "cenario_2_gatilho_85": {},
+    "cenario_3_top5_filial": {},
+    "cenario_4a_split_100_100": {}
+  },
+  "mono_industria_mondelez": {
+    "TBE": {
+      "total_reps": 40,
+      "fat_total": 3615704.58,
+      "meta_total": 7400000,
+      "pct_fat": 48.8608727027027,
+      "pos_total": 1732,
+      "meta_pos_total": 2080,
+      "pct_pos": 83.26923076923077,
+      "reps_batendo_fat": 1,
+      "reps_batendo_pos": 5,
+      "reps_batendo_ambos": 0
+    },
+    "TCG": {
+      "total_reps": 39,
+      "fat_total": 2455022.09,
+      "meta_total": 5600000,
+      "pct_fat": 43.83968017857143,
+      "pos_total": 723,
+      "meta_pos_total": 1099,
+      "pct_pos": 65.78707916287534,
+      "reps_batendo_fat": 2,
+      "reps_batendo_pos": 8,
+      "reps_batendo_ambos": 2
+    }
+  }
+}

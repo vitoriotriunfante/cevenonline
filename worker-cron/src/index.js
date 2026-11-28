@@ -94,9 +94,40 @@ async function dispararWorkflow(env, workflow, inputs) {
 
 export default {
   async scheduled(event, env, ctx) {
+    if (event.cron === '*/5 * * * *') {
+      const agora = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+      const dia = agora.getDay(), h = agora.getHours();
+      // CEVEN PARTNER API HOT (28/11/2026, Sprint 1): pedidos + itens + visitas em HTTP puro (~300ms), seg-sab 07h-21h BRT
+      if (dia >= 1 && dia <= 6 && h >= 7 && h <= 21 && env.MONITORIA_CRON_KEY) {
+        await rodarTarefaTv(event.cron, { passos: [{ rota: '/api/cron-ceven-partner?tier=hot', ms: 90000, chaveEnv: 'MONITORIA_CRON_KEY' }] }, env);
+      }
+      return;
+    }
     if (event.cron === '2-59/15 * * * *') {
       const agora = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
       const dia = agora.getDay(), h = agora.getHours(), mi = agora.getMinutes();
+      // CEVEN PARTNER API WARM / SNAPSHOT / COLD / FECHAMENTO (Sprint 1, HTTP puro)
+      if (env.MONITORIA_CRON_KEY) {
+        if (dia >= 1 && dia <= 6 && h >= 7 && h <= 21) {
+          await rodarTarefaTv(event.cron, { passos: [{ rota: '/api/cron-ceven-partner?tier=warm', ms: 120000, chaveEnv: 'MONITORIA_CRON_KEY' }] }, env);
+        }
+        if (dia >= 1 && dia <= 6 && h >= 8 && h <= 20 && mi < 15) {
+          await rodarTarefaTv(event.cron, { passos: [{ rota: '/api/cron-ceven-partner?tier=snapshot', ms: 60000, chaveEnv: 'MONITORIA_CRON_KEY' }] }, env);
+        }
+        if (h === 4 && mi < 15) {
+          await rodarTarefaTv(event.cron, {
+            passos: [
+              { rota: '/api/cron-ceven-partner?tier=cold&bloco=equipe', ms: 60000, chaveEnv: 'MONITORIA_CRON_KEY' },
+              { rota: '/api/cron-ceven-partner?tier=cold&bloco=rota', ms: 90000, chaveEnv: 'MONITORIA_CRON_KEY' },
+              { rota: '/api/cron-ceven-partner?tier=cold&bloco=prospects_cadastros', ms: 120000, chaveEnv: 'MONITORIA_CRON_KEY' },
+              { rota: '/api/cron-ceven-partner?tier=cold&bloco=historico_compras', ms: 120000, chaveEnv: 'MONITORIA_CRON_KEY' },
+            ],
+          }, env);
+        }
+        if (dia >= 1 && dia <= 6 && h === 23 && mi >= 30 && mi < 45) {
+          await rodarTarefaTv(event.cron, { passos: [{ rota: '/api/cron-ceven-partner?tier=fechamento', ms: 90000, chaveEnv: 'MONITORIA_CRON_KEY' }] }, env);
+        }
+      }
       // GEROT (Sprint 1.2): SONDA HTTP leve (<10s, zero Playwright) de 15 em 15 min na janela operacional 00h e 06h-21h45 BRT (seg-sab).
       // Mudou desde a ultima coleta -> a propria sonda dispara gerot-coleta.yml. GEROT atualiza nas horas pares (~hh:33-hh:36).
       if (dia >= 1 && dia <= 6 && (h === 0 || (h >= 6 && h <= 21))) {

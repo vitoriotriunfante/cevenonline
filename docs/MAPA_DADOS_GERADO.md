@@ -1,6 +1,6 @@
 # MAPA DOS DADOS — GERADO DO CÓDIGO
 
-> **Não editar à mão.** Gerado por `node scripts/mapa_dados.mjs` em 2026-11-23 23:22 UTC. Plano e decisões: [BASE_UNICA.md](BASE_UNICA.md).
+> **Não editar à mão.** Gerado por `node scripts/mapa_dados.mjs` em 2026-11-28 12:21 UTC. Plano e decisões: [BASE_UNICA.md](BASE_UNICA.md).
 
 ## 1. Quem chama o CEVEN e RODA SOZINHO (16)
 Meta: só `functions/api/cron-varredura-central.js`.
@@ -49,16 +49,44 @@ Meta: só `functions/api/cron-varredura-central.js`.
 | `cache_resposta` | `functions/_lib/cache_borda.js`, `functions/_lib/jota/fontes.js` |
 | `canal_ceven` | `functions/api/divergencias.js`, `functions/_lib/arvore_ceven.js`, `scratch/patch_canal_ceven.js`, `scratch/patch_canal_ocultos_super.js` |
 | `cascata_dia` | `functions/_lib/arvore_ceven.js` |
+| `ceven_api_carteira` | `functions/api/cron-ceven-partner.js` |
+| `ceven_api_cursor` | `functions/api/cron-ceven-partner.js` |
+| `ceven_api_devolucoes` | `functions/api/cron-ceven-partner.js` |
+| `ceven_api_devolucoes_itens` | `functions/api/cron-ceven-partner.js` |
+| `ceven_api_equipe` | `functions/api/cron-ceven-partner.js` |
+| `ceven_api_hist_cliente_forn_mes` | `functions/api/cron-ceven-partner.js` |
+| `ceven_api_historico_compras` | `functions/api/cron-ceven-partner.js` |
+| `ceven_api_linkup` | `functions/api/cron-ceven-partner.js` |
+| `ceven_api_pedidos` | `functions/api/cron-ceven-partner.js` |
+| `ceven_api_pedidos_itens` | `functions/api/cron-ceven-partner.js` |
+| `ceven_api_prospects` | `functions/api/cron-ceven-partner.js` |
+| `ceven_api_resumo_mes` | `functions/api/cron-ceven-partner.js` |
+| `ceven_api_rota` | `functions/api/cron-ceven-partner.js` |
+| `ceven_api_supervisores_compromisso` | `functions/api/cron-ceven-partner.js` |
+| `ceven_api_supervisores_ret` | `functions/api/cron-ceven-partner.js` |
+| `ceven_api_visitas` | `functions/api/cron-ceven-partner.js` |
 | `ceven_devolucao_checado` | `functions/_lib/arvore_ceven.js` |
 | `ceven_devolucao_nota` | `functions/_lib/arvore_ceven.js` |
 | `ceven_gps_visita` | `functions/_lib/arvore_ceven.js` |
 | `cliente_focos` | `functions/_lib/arvore_ceven.js` |
+| `clube_acompanhamento_dia` | `functions/api/clube-carga.js` |
+| `clube_alerta_aparelho` | `functions/api/clube-carga.js` |
+| `clube_atendimento_dia` | `functions/api/clube-carga.js` |
+| `clube_carteira_cliente` | `functions/api/clube-carga.js` |
 | `clube_checkin` | `functions/api/clube-carga.js` |
+| `clube_combo_estoque` | `functions/api/clube-carga.js` |
+| `clube_combo_venda` | `functions/api/clube-carga.js` |
+| `clube_fornecedor_dia` | `functions/api/clube-carga.js` |
 | `clube_justificativa` | `functions/api/clube-carga.js` |
+| `clube_km_dia` | `functions/api/clube-carga.js` |
+| `clube_mix_foco` | `functions/api/clube-carga.js` |
 | `clube_pedido` | `functions/api/clube-carga.js` |
+| `clube_produto` | `functions/api/clube-carga.js` |
+| `clube_representante` | `functions/api/clube-carga.js` |
 | `clube_rodada` | `functions/api/clube-carga.js` |
 | `clube_roteiro` | `functions/api/clube-carga.js` |
 | `clube_roteiro_leitura` | `functions/api/clube-carga.js` |
+| `clube_saude_carga` | `functions/api/clube-carga.js` |
 | `clube_venda_dia` | `functions/api/clube-carga.js` |
 | `codigos_descobertos` | `functions/api/cron-descobre-codigos.js` |
 | `coleta_estado` | `functions/api/cron-fechamento-dia.js`, `functions/api/cron-varredura-central.js`, `functions/_lib/concorrencia.js` |
@@ -73,30 +101,55 @@ Meta: só `functions/api/cron-varredura-central.js`.
 | `devolucao_nota_motivo` | `functions/api/cron-lances.js`, `functions/_lib/arvore_ceven.js` |
 | `domain_events` | `functions/_lib/monitoria/motor.js` |
 | `equipe_tentativas` | `functions/_lib/senha_equipe.js` |
+| `fatos_briefing_cache` | `functions/api/gerot-carga.js` |
 | `ficha_cliente` | `functions/api/ficha-carga.js` |
 | `flash_alerts` | `functions/api/cron-radar-horario.js` |
 | `gerentes_filiais` | `functions/api/whatsapp/gerentes.js` |
+| `gerot_batalha_carrinho` | `functions/api/gerot-carga.js` |
+| `gerot_cadastro_clientes` | `functions/api/gerot-carga.js` |
+| `gerot_campo_mes` | `functions/api/gerot-carga.js` |
+| `gerot_carga_controle` | `functions/api/gerot-carga.js` |
 | `gerot_carteira` | `functions/api/gerot-carga.js` |
 | `gerot_cliente_forn_mes` | `functions/api/gerot-carga.js` |
 | `gerot_cliente_mes` | `functions/api/gerot-carga.js` |
+| `gerot_cliven_carteira` | `functions/api/gerot-carga.js` |
+| `gerot_cliven_clientes` | `functions/api/gerot-carga.js` |
+| `gerot_cliven_resumo` | `functions/api/gerot-carga.js` |
 | `gerot_coleta_status` | `functions/api/gerot-carga.js` |
+| `gerot_curva_neg_margem` | `functions/api/gerot-carga.js` |
+| `gerot_desvio_mes` | `functions/api/gerot-carga.js` |
 | `gerot_devolucao_motivo` | `functions/api/gerot-carga.js` |
 | `gerot_devolucao_motivo_vend` | `functions/api/gerot-carga.js` |
+| `gerot_dim_agregado` | `functions/api/gerot-carga.js` |
+| `gerot_dre_mes` | `functions/api/gerot-carga.js` |
+| `gerot_est_winthor` | `functions/api/gerot-carga.js` |
+| `gerot_fefo` | `functions/api/gerot-carga.js` |
 | `gerot_filial_dia` | `functions/api/gerot-carga.js` |
 | `gerot_filial_mes` | `functions/api/gerot-carga.js` |
+| `gerot_histograma_margem` | `functions/api/gerot-carga.js` |
 | `gerot_horario` | `functions/api/gerot-carga.js` |
+| `gerot_jbp_sku` | `functions/api/gerot-carga.js` |
 | `gerot_pedido` | `functions/api/gerot-carga.js` |
 | `gerot_pedido_entrada` | `functions/api/gerot-carga.js` |
+| `gerot_pmi_mes` | `functions/api/gerot-carga.js` |
+| `gerot_recorrencia_clientes` | `functions/api/gerot-carga.js` |
+| `gerot_recorrencia_faixas` | `functions/api/gerot-carga.js` |
 | `gerot_recorrencia_pasta` | `functions/api/gerot-carga.js` |
+| `gerot_rfv_clientes` | `functions/api/gerot-carga.js` |
+| `gerot_rfv_resumo` | `functions/api/gerot-carga.js` |
 | `gerot_supervisor_mes` | `functions/api/gerot-carga.js` |
 | `gerot_vendas` | `functions/api/gerot-carga.js` |
 | `gerot_vendedor_mes` | `functions/api/gerot-carga.js` |
+| `hist_fechamento_dia` | `functions/api/cron-ceven-partner.js` |
+| `hist_fechamento_mes` | `functions/api/cron-ceven-partner.js` |
+| `hist_intraday_snapshot` | `functions/api/cron-ceven-partner.js` |
 | `historico_cliente` | `functions/api/tv-vendedor.js` |
 | `jota_aprendizados` | `functions/_lib/jota/aprendizado.js` |
 | `jota_auditoria` | `functions/api/jota-auditoria.js` |
 | `jota_campanha_sim` | `functions/api/cron-varredura-central.js` |
 | `jota_foco_dia` | `functions/_lib/jota/respostas/momentos.js` |
 | `lances_excluidos_liga` | `functions/_lib/liga_fechamento.js` |
+| `liga_as_foto_dia` | `functions/api/gerot-carga.js` |
 | `liga_dia_fechado` | `functions/api/liga-clube.js`, `functions/api/liga-repara-devolucao.js`, `functions/api/liga-repara-pedido.js`, `functions/_lib/liga_fechamento.js` |
 | `liga_fechamento` | `functions/api/liga-clube.js`, `functions/api/liga-repara-devolucao.js`, `functions/api/liga-repara-pedido.js`, `functions/_lib/liga_fechamento.js` |
 | `liga_fechamento_copia` | `functions/api/liga-clube.js` |
@@ -234,8 +287,8 @@ Meta: só `functions/api/cron-varredura-central.js`.
 
 ### 2d. Arquivos JSON gerados para o site
 - `pipeline/auditoria_sugestoes_rotina.mjs` (manual): `scratch/auditoria_sugestoes_resultado.json`
-- `pipeline/gerot_coletor_online.mjs` (GitHub Actions (workflow)): `recorrencia.json`
-- `pipeline/gerot_inventario.mjs` (GitHub Actions (workflow)): `menu.json`, `telas.json`
+- `pipeline/gerot_coletor_online.mjs` (manual): `recorrencia.json`
+- `pipeline/gerot_inventario.mjs` (GitHub Actions (workflow)): `endpoints_descobertos.json`, `menu.json`, `resumo_menus.json`
 - `analises/gerar_dados_mix.js` (GitHub Actions (workflow)): `dados_mix.json`, `mix_cubo.json`
 - `scripts/analisar_discrepancia_visitas.js` (manual): `scripts/discrepancias_visitas_api.json`
 - `scripts/analisar_endpoints_har.js` (manual): `scripts/endpoints_har_descobertos.json`
@@ -318,11 +371,12 @@ Meta: só `functions/api/cron-varredura-central.js`.
 - `scratch/mapear_todas_sugestoes.mjs` (manual): `scratch/mapeamento_sugestoes.json`
 - `scratch/preparar_update_respostas_perfeitas.mjs` (manual): `scratch/updates_respostas_calibradas.json`
 - `scratch/processar_auditoria.mjs` (manual): `scratch/auditoria_resultado.json`, `scratch/pares_auditados.json`
+- `scratch/processar_mapa_clube.mjs` (manual): `scratch/clube_mapa_79.json`
 - `scratch/reclassifica_72.mjs` (manual): `scratch/sugestoes_72.json`
 - `scratch/t_incentivo.mjs` (manual): `/inc_out.json`
 
-## 3. Chamam o CEVEN sob demanda pelo site (15)
-`functions/api/cron-conferencia-dia.js`, `functions/api/cron-descobre-codigos.js`, `functions/api/cron-radar-horario.js`, `functions/api/debug-ceven.js`, `functions/api/diag-premiacao.js`, `functions/api/divergencias.js`, `functions/api/mix-teste.js`, `functions/api/saude.js`, `functions/api/tv-supervisores-semana.js`, `functions/api/tv-vendedor.js`, `functions/api/vendedor-detalhe.js`, `functions/_lib/arvore_ceven.js`, `functions/_lib/ceven_admin_token.js`, `functions/_lib/ceven_notificacao.js`, `functions/_lib/supervisores_coleta.js`
+## 3. Chamam o CEVEN sob demanda pelo site (14)
+`functions/api/cron-conferencia-dia.js`, `functions/api/cron-descobre-codigos.js`, `functions/api/cron-radar-horario.js`, `functions/api/debug-ceven.js`, `functions/api/diag-premiacao.js`, `functions/api/divergencias.js`, `functions/api/mix-teste.js`, `functions/api/tv-supervisores-semana.js`, `functions/api/tv-vendedor.js`, `functions/api/vendedor-detalhe.js`, `functions/_lib/arvore_ceven.js`, `functions/_lib/ceven_admin_token.js`, `functions/_lib/ceven_notificacao.js`, `functions/_lib/supervisores_coleta.js`
 
 ## 4. Chamam o CEVEN mas só rodam à mão (156)
 `pipeline/1_sync_cadastros_mestre.js`, `pipeline/2_abertura_diaria.js`, `pipeline/3_sync_horario_intraday.js`, `pipeline/github_actions_runner.js`, `analises/extrair_historico_vendedores.js`, `scripts/amostrar_cnae_nacional.js`, `scripts/analisar_cadastros_har.js`, `scripts/analisar_endpoints_har.js`, `scripts/analisar_geral_filial_abc.js`, `scripts/analisar_har_ceven.js`, `scripts/analisar_har_gerente.js`, `scripts/analisar_rota_helio.js`, `scripts/analisar_skus_tendencia_dilnei.js`, `scripts/analyze_tbl_rcas.js`, `scripts/atualizar_area_atuacao_vj_as.js`, `scripts/atualizar_elisabete_oficial.js`, `scripts/atualizar_metas_carteira_geral.js`, `scripts/atualizar_rota_hoje_02set.js`, `scripts/auditar_compromissos_rets.js`, `scripts/auditar_cortes_devolucoes_faturado.js`, `scripts/auditar_csv_real.js`, `scripts/auditar_inativos_tpa_detalhado.js`, `scripts/auditar_pedidos_ao_vivo.js`, `scripts/auditar_vendas_hoje.js`, `scripts/buscar_mix_cliente_16684.js`, `scripts/calcular_consolidado_grupo_30d.js`, `scripts/calcular_efetividade_real_visitas.js`, `scripts/calcular_efetividade_visitas_filiais.js`, `scripts/calcular_recuperacao_inativos.js`, `scripts/calcular_resumo_executivo_30d.js`, `scripts/calibrar_recuperacao_oficial.js`, `scripts/checar_status_pedidos_cassiany.js`, `scripts/check_blocked_status.js`, `scripts/check_files_exist.js`, `scripts/check_filiais_supervisores.js`, `scripts/check_gerentes_endpoint.js`, `scripts/check_login_details.js`, `scripts/check_lucianos_metas.js`, `scripts/coletar_abertura_08_09.js`, `scripts/coletar_abertura_09_09_filtrado.js`, `scripts/coletar_clientes_distintos_todos_rcas.js`, `scripts/coletar_consolidado_mes_todas_filiais.js`, `scripts/coletar_detalhes_rets_hoje.js`, `scripts/coletar_fechamento_fat_pos.js`, `scripts/coletar_justificativas_visitas.js`, `scripts/coletar_parcial_11h.js`, `scripts/coletar_parcial_16h.js`, `scripts/consultar_devolucoes_tph_api.js`, `scripts/consultar_filiais_oficiais.js`, `scripts/consultar_pdvs_ceven_online.js`, `scripts/consultar_rota_tamara_cnaes.js`, `scripts/cron_sincronizacao_horaria.js`, `scripts/daemon_agendador_whatsapp.js`, `scripts/daemon_disparo_17h.js`, `scripts/daemon_disparo_18h.js`, `scripts/daemon_fechamento_19h_20h.js`, `scripts/daemon_fechamento_oficial.js`, `scripts/disparar_18h_imediato.js`, `scripts/disparar_boletim_oficial.js`, `scripts/disparar_parcial_almoco_todas_filiais.js`, `scripts/estudo_mix_completo.py`, `scripts/executar_comparativo_17h.js`, `scripts/executar_fechamento_11h.js`, `scripts/executar_fechamento_otimizado.js`, `scripts/exibir_dados_mapa.js`, `scripts/extract_all_11_filiais.js`, `scripts/extrair_cortes_abc_paralelo.js`, `scripts/extrair_cortes_reais_abc_hoje.js`, `scripts/extrair_detalhes_avancados_cliente.js`, `scripts/extrair_rca_har.js`, `scripts/extrair_ret_rodrigo_03.js`, `scripts/extrair_ret_rodrigo_04.js`, `scripts/extrair_ret_victor_hugo_08.js`, `scripts/extrair_visitados_sem_venda_mes.js`, `scripts/extrair_zerados_por_supervisor.js`, `scripts/fetch_supervisores_todas_filiais.js`, `scripts/find_auth_in_har.js`, `scripts/gerar_abertura_matinal_07h.js`, `scripts/gerar_abertura_por_supervisor_11_filiais.js`, `scripts/gerar_auditoria_roteiro_inativos_11set.js`, `scripts/gerar_cockpit_matinal_real.js`, `scripts/gerar_fechamento_ao_vivo_11h.js`, `scripts/gerar_fechamento_sem_anomalias.js`, `scripts/gerar_lista_completa_zerados_para_gerentes.js`, `scripts/gerar_prospects_rca_1022.js`, `scripts/gerar_relatorios_campo_filiais.js`, `scripts/gerar_relatorio_ao_vivo_14h.js`, `scripts/gerar_relatorio_sabado_05_09.js`, `scripts/gerar_varredura_todas_filiais_modelo.js`, `scripts/identificar_vendedores_primeiras_vendas.js`, `scripts/ingerir_e_exibir_rca_completo.js`, `scripts/ingerir_filial_completa.js`, `scripts/ingerir_rca_204_cassiany.js`, `scripts/ingerir_rca_3_elisabete.js`, `scripts/ingerir_todas_11_filiais_completo.js`, `scripts/inspecionar_abc_hoje.js`, `scripts/inspecionar_dashboard_har.js`, `scripts/inspecionar_dashboard_mapa.js`, `scripts/inspecionar_json_cliente.js`, `scripts/inspecionar_mixapi_har.js`, `scripts/inspecionar_tela_mes.js`, `scripts/inspect_all_sources.js`, `scripts/inspect_andre_25.js`, `scripts/inspect_cascata.js`, `scripts/inspect_first_entries.js`, `scripts/inspect_frontend_login.js`, `scripts/inspect_gerente_har.js`, `scripts/inspect_gerente_headers.js`, `scripts/inspect_js_bundle.js`, `scripts/inspect_tbl_roles.js`, `scripts/inspect_views.js`, `scripts/inspect_vinicius_1075.js`, `scripts/investigar_pedidos_cassiany.js`, `scripts/list_har_texts.js`, `scripts/mapa_dados.mjs`, `scripts/parse_bundle.js`, `scripts/pipeline_ingestao_mestre_ceven.js`, `scripts/popular_cadastros_novos_clientes.js`, `scripts/popular_varredura_manual.mjs`, `scripts/processar_filiais_real.js`, `scripts/processar_todas_filiais_mestre.js`, `scripts/prototipo_marca_propria.js`, `scripts/rastrear_todos_cortes_abc_01set.js`, `scripts/reprocessar_metas_reais_zerados.js`, `scripts/sincronizar_13h15.js`, `scripts/sincronizar_carteira_mes.js`, `scripts/sincronizar_ceven_vendedores_online.js`, `scripts/sincronizar_disparar_16h.js`, `scripts/sincronizar_filiais_faltantes.js`, `scripts/sincronizar_real_12h.js`, `scripts/sincronizar_rotas_04_09_real.js`, `scripts/sync_d1_producao_horario.js`, `scripts/sync_prospects_tsj.js`, `scripts/testar_filial_tsj_param.js`, `scripts/testar_mix_gap_real.js`, `scripts/test_admin_rets_compromissos.js`, `scripts/test_all_on_tbl.js`, `scripts/test_bearer_supervisores.js`, `scripts/test_distinct_clients.js`, `scripts/test_reginaldo_195.js`, `scripts/test_tbl_extended.js`, `scripts/test_tbl_login.js`, `scripts/test_tbl_passwords.js`, `scripts/top_vendedores_hoje.js`, `scripts/varrer_carteira_completa_cortes_abc.js`, `scratch/audita_gols_hoje.js`, `scratch/cascata_tpa.js`, `scratch/cmp_dev.js`, `scratch/confere_arvore.js`, `scratch/patch_arvore2.js`, `scratch/patch_canal_ceven.js`, `scratch/patch_canal_ocultos_super.js`, `scratch/patch_motor.js`, `scratch/patch_sup_ui.js`, `scratch/so_gestao.js`, `scratch/valida_base.js`

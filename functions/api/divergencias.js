@@ -58,24 +58,24 @@ async function semCache({ env, request }) {
       'SELECT r.codigo, r.nome, r.ativo, r.setor, r.versao_app, r.ultimo_acesso, r.dias_sem_acesso, UPPER(COALESCE(f.codigo, r.filial_id)) AS filial FROM representantes r LEFT JOIN filiais f ON r.filial_id = f.id'
     ).all();
 
-    // MOVIMENTO DE HOJE (varredura central)
-    const { results: mov } = await env.DB.prepare(
-      `SELECT rca_codigo,
-              CAST(COALESCE(json_extract(produtividade_json, '$.dia.positivacao'), 0) AS REAL) AS ped,
-              CAST(COALESCE(json_extract(produtividade_json, '$.dia.dig_pedido'), 0) AS REAL) AS dig,
-              CAST(COALESCE(json_extract(produtividade_json, '$.dia.total_programado'), 0) AS REAL) AS rota,
-              CAST(COALESCE(json_extract(produtividade_json, '$.dia.visitas_na_rota'), 0) AS REAL) AS vis,
-              CAST(COALESCE(json_extract(dashboard_json, '$.financeiro.meta'), 0) AS REAL) AS meta_fat,
-              CAST(COALESCE(json_extract(dashboard_json, '$.financeiro.faturado'), 0) AS REAL) AS fat_mes,
-              CAST(COALESCE(json_extract(dashboard_json, '$.financeiro.pendente'), 0) AS REAL) AS pendente,
-              CAST(COALESCE(json_extract(dashboard_json, '$.positivacao.meta'), 0) AS REAL) AS meta_pos,
-              CAST(COALESCE(json_extract(dashboard_json, '$.positivacao.realizado'), 0) AS REAL) AS pos_mes,
-              CASE WHEN json_valid(devolucoes_json) AND json_type(devolucoes_json) = 'array' THEN json_array_length(devolucoes_json) ELSE 0 END AS notas,
-              CASE WHEN json_valid(devolucoes_json) AND json_type(devolucoes_json) = 'array'
-                   THEN COALESCE((SELECT SUM(json_extract(j.value, '$.vl_devolvido')) FROM json_each(devolucoes_json) j), 0) ELSE 0 END AS dev
-         FROM varredura_central_rca WHERE data_ref = ?`
-    ).bind(dia).all();
-    const movDe = new Map((mov || []).map((m) => [String(m.rca_codigo), m]));
+    // MOVIMENTO DE HOJE + MÊS (Tri-Fonte: Clube + GEROT + Partner API, zero varredura_central_rca)
+    const mes = dia.slice(0, 7);
+    const [clMov, gerVend, partDev] = await Promise.all([
+      env.DB.prepare('SELECT UPPER(filial) AS f, rca, COALESCE(ped_total, 0) AS ped, COALESCE(total_pedido, 0) AS dig, COALESCE(roteiros, 0) AS rota, COALESCE(visitas_rota, 0) AS vis FROM clube_venda_dia WHERE dia = ?').bind(dia).all().catch(() => ({ results: [] })),
+      env.DB.prepare(`SELECT UPPER(filial) AS f, rca, SUM(COALESCE(json_extract(dados, '$."Meta (R$)"'), 0)) AS meta_fat, SUM(COALESCE(json_extract(dados, '$."Faturado líquido (R$)"'), 0)) AS fat_mes, SUM(COALESCE(json_extract(dados, '$."Carteira pendente (R$)"'), 0)) AS pendente, MAX(COALESCE(json_extract(dados, '$."Meta de positivação"'), 0)) AS meta_pos, MAX(COALESCE(json_extract(dados, '$."Positivação (filial + CNPJ)"'), 0)) AS pos_mes FROM gerot_vendedor_mes WHERE mes = ? GROUP BY UPPER(filial), rca`).bind(mes).all().catch(() => ({ results: [] })),
+      env.DB.prepare('SELECT UPPER(filial) AS f, vendedor_id AS rca, COUNT(*) AS notas, COALESCE(SUM(valor_total), 0) AS dev FROM ceven_api_devolucoes WHERE dia >= ? GROUP BY UPPER(filial), vendedor_id').bind(mes + '-01').all().catch(() => ({ results: [] })),
+    ]);
+    const movDe = new Map();
+    const accMov = (f, rca) => {
+      const k = `${f}|${String(rca)}`;
+      let e = movDe.get(k);
+      if (!e) { e = { ped: 0, dig: 0, rota: 0, vis: 0, meta_fat: 0, fat_mes: 0, pendente: 0, meta_pos: 0, pos_mes: 0, notas: 0, dev: 0 }; movDe.set(k, e); }
+      return e;
+    };
+    for (const x of (clMov && clMov.results) || []) Object.assign(accMov(x.f, x.rca), { ped: x.ped, dig: x.dig, rota: x.rota, vis: x.vis });
+    for (const x of (gerVend && gerVend.results) || []) Object.assign(accMov(x.f, x.rca), { meta_fat: x.meta_fat, fat_mes: x.fat_mes, pendente: x.pendente, meta_pos: x.meta_pos, pos_mes: x.pos_mes });
+    for (const x of (partDev && partDev.results) || []) Object.assign(accMov(x.f, x.rca), { notas: x.notas, dev: x.dev });
+    const getMov = (f, rca) => movDe.get(`${String(f || '').toUpperCase()}|${String(rca)}`) || {};
 
     const bancoSet = new Set();
     const bancoForaDaPlanilha = [];
@@ -83,7 +83,7 @@ async function semCache({ env, request }) {
       const chave = r.filial + '|' + r.codigo;
       bancoSet.add(chave);
       if (!r.ativo || planilha.has(chave) || !planilhaOk) continue;
-      const m = movDe.get(String(r.codigo)) || {};
+      const m = getMov(r.filial, r.codigo);
       bancoForaDaPlanilha.push({
         filial: r.filial, codigo: String(r.codigo), nome: r.nome || null,
         rota_hoje: Number(m.rota) || 0, visitas_hoje: Number(m.vis) || 0, pedidos_hoje: Number(m.ped) || 0, digitado_hoje: arred(m.dig),
@@ -100,7 +100,7 @@ async function semCache({ env, request }) {
     for (const [chave, p] of planilha) {
       if (bancoSet.has(chave)) continue;
       const [filial, codigo] = chave.split('|');
-      const m = movDe.get(codigo) || {};
+      const m = getMov(filial, codigo);
       const it = { filial, codigo, nome: p.nome, canal: p.canal, mostra: p.mostra, supervisor: p.supervisor, rota_hoje: Number(m.rota) || 0, visitas_hoje: Number(m.vis) || 0, pedidos_hoje: Number(m.ped) || 0, digitado_hoje: arred(m.dig), meta_fat: arred(m.meta_fat), fat_mes: arred(m.fat_mes), meta_pos: Number(m.meta_pos) || 0, pos_mes: Number(m.pos_mes) || 0, notas_devolucao_mes: Number(m.notas) || 0, devolucao_mes: arred(m.dev), dias_sem_acesso: null };
       it.leitura = leitura(it);
       planilhaForaDoBanco.push(it);
@@ -127,7 +127,7 @@ async function semCache({ env, request }) {
     // vendedores que só a Gestão tem (fora da cascata do CEVEN). Somente leitura; quem decide mostra / não mostra é a Gestão de Equipe.
     const arvore = { disponivel: false, atualizado_em: null, novos: [], supervisor_mudou: [], so_gestao: [] };
     const decisao = { nao_mostra: [], fora_da_gestao: [], sem_canal: [], canal_divergente: [] };
-    const comNumeros = (it, codigo) => { const m = movDe.get(String(codigo)) || {}; return { ...it, rota_hoje: Number(m.rota) || 0, visitas_hoje: Number(m.vis) || 0, pedidos_hoje: Number(m.ped) || 0, digitado_hoje: arred(m.dig), meta_fat: arred(m.meta_fat), fat_mes: arred(m.fat_mes), pendente: arred(m.pendente), meta_pos: Number(m.meta_pos) || 0, pos_mes: Number(m.pos_mes) || 0, notas_devolucao_mes: Number(m.notas) || 0, devolucao_mes: arred(m.dev) }; };
+    const comNumeros = (it, codigo) => { const m = getMov(it.filial, codigo); return { ...it, rota_hoje: Number(m.rota) || 0, visitas_hoje: Number(m.vis) || 0, pedidos_hoje: Number(m.ped) || 0, digitado_hoje: arred(m.dig), meta_fat: arred(m.meta_fat), fat_mes: arred(m.fat_mes), pendente: arred(m.pendente), meta_pos: Number(m.meta_pos) || 0, pos_mes: Number(m.pos_mes) || 0, notas_devolucao_mes: Number(m.notas) || 0, devolucao_mes: arred(m.dev) }; };
     try {
       const row = await env.DB.prepare('SELECT conteudo_json FROM config_equipe_soberana WHERE id = 1').first();
       const base = JSON.parse(row.conteudo_json);

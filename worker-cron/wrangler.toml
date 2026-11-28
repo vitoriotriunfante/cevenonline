@@ -30,7 +30,7 @@ region = "aws:sa-east-1"
 # ATENCAO: no Cloudflare o dia da semana conta 1=DOMINGO ... 7=SABADO. Segunda a sexta = 2-6 (1-5 disparava de domingo a quinta e pulava a sexta).
 # Feriado nacional: a trava esta no workflow ceven-cron-whatsapp.yml (lista FERIADOS), nao aqui.
 crons = [
-  # CEVEN DESLIGADO em 16/11/2026 por ordem do Vitorio: deixar apenas GEROT e Clube da Venda populando.
-  "2-59/15 * * * *"   # GEROT (gerot-coleta.yml) a cada janela + utilitarios sem CEVEN
+  "*/5 * * * *",      # CEVEN Partner API Hot (pedidos + visitas, HTTP puro)
+  "2-59/15 * * * *"   # GEROT + Clube + Partner Warm/Cold + Liga + Monitoria
 ]
 

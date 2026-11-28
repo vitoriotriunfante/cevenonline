@@ -213,108 +213,82 @@ const memCascata = new Map();
 async function lerCentral(env, id, maxIdadeMs, filial, comReserva = false) {
   if (!env || !env.DB) return null;
   try {
-    let row = await env.DB.prepare(
-      'SELECT roteiro_json, produtividade_json, dashboard_json, updated_at, filial_sigla, prod_em FROM varredura_central_rca WHERE rca_codigo = ? AND data_ref = ? AND (length(?) = 0 OR filial_sigla = ?)'
-    ).bind(String(id), dataHojeBrasilia(), String(filial || '').replace(/1$/, '').toUpperCase(), String(filial || '').replace(/1$/, '').toUpperCase()).first();
-    // sem linha hoje (CEVEN fora a madrugada inteira; auditoria 12/11/2026): nas TELAS segue vazio para receber a reserva e o Clube abaixo; o coletor de lances nao
-    if (!row || !row.updated_at) { if (!comReserva) return null; row = { filial_sigla: String(filial || '').replace(/1$/, '').toUpperCase(), roteiro_json: null, produtividade_json: null, dashboard_json: null, updated_at: null, prod_em: null }; }
-    else { const idade = Date.now() - Date.parse(String(row.updated_at).replace(' ', 'T') + 'Z'); if (!(idade >= 0 && idade < maxIdadeMs)) return null; }
-    const lê = (s) => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
-    const rot = lê(row.roteiro_json), dash = lê(row.dashboard_json);
-    let prod = lê(row.produtividade_json);
+    const sig = String(filial || '').replace(/1$/, '').toUpperCase();
+    const diaHoje = dataHojeBrasilia();
+    const mesHoje = diaHoje.slice(0, 7);
+    let rotFinal = null, prodFinal = null, dashFinal = null, reforco = null;
+
+    // GEROT do mês (meta, faturado, carteira, devolucao, positivacao)
     try {
-      const sigFil = String(row.filial_sigla || filial || '').toUpperCase();
-      if (sigFil) {
-        const ck = `${sigFil}|${dataHojeBrasilia()}`;
-        let mc = memCascata.get(ck);
-        if (!mc || Date.now() > mc.exp) {
-          const cRow = await env.DB.prepare('SELECT json FROM cascata_dia WHERE filial = ? AND data_ref = ?').bind(sigFil, dataHojeBrasilia()).first();
-          mc = { exp: Date.now() + 45000, cRow };
-          memCascata.set(ck, mc);
-        }
-        const cRow = mc.cRow;
-        if (cRow && cRow.json) {
-          const cj = JSON.parse(cRow.json);
-          for (const s of cj.supervisores || []) {
-            for (const v of (s.tabelas && s.tabelas.produtividade) || []) {
-              if (v && String(v.id) === String(id)) {
-                if (!prod) prod = { dia: {}, mes: {} };
-                if (!prod.dia) prod.dia = {};
-                const vr = Number(v.visit_real_hoje) || 0;
-                if (vr > (prod.dia.visitas_na_rota || 0)) prod.dia.visitas_na_rota = vr;
-                const vp = Number(v.visit_plan_hoje) || 0;
-                if (vp > (prod.dia.total_programado || 0)) prod.dia.total_programado = vp;
-                const ef = Number(v.eficacia_hoje_pct) || 0;
-                if (ef > 0) {
-                  prod.dia.eficacia_pct = ef;
-                  // positivacao do dia nao e mais estimada por visitas x eficacia (31/10/2026: proibido inventar dado)
-                }
-              }
-            }
-          }
-        }
+      const vg = (await vendedoresGerot(env.DB, sig, mesHoje)) || [];
+      const rcaChave = /^\d+$/.test(String(id).trim()) ? String(Number(id)) : String(id).trim();
+      const R0 = vg.filter((x) => x.rca === rcaChave);
+      if (R0.length) {
+        const s = (k) => { let t = 0, ok = false; for (const r of R0) { const x = r.d?.[k]; const v = x == null || x === '' ? NaN : Number(x); if (Number.isFinite(v)) { t += v; ok = true; } } return ok ? t : null; };
+        const mx = (k) => { let best = null; for (const r of R0) { const x = r.d?.[k]; const v = x == null || x === '' ? NaN : Number(x); if (Number.isFinite(v) && (best == null || v > best)) best = v; } return best; };
+        let cart = null;
+        try { const c = await env.DB.prepare('SELECT SUM(valor) v, COUNT(*) n FROM gerot_carteira WHERE filial = ? AND COALESCE(rca_int, CAST(rca AS INTEGER)) = ?').bind(sig, Number(id) || 0).first(); cart = c && c.n ? Number(c.v) || 0 : 0; } catch {}
+        const nm = String(R0[0].vendedor || '').replace(/^\s*\d+\s*-\s*/, '').trim() || null;
+        dashFinal = { nome: nm, financeiro: { meta: s('Meta (R$)'), faturado: s('Faturado líquido (R$)'), pendente: s('Carteira pendente (R$)') ?? cart, devolucao: s('Devolução (R$)') }, positivacao: { meta: mx('Meta de positivação') ?? mx('Meta clientes'), realizado: mx('Positivação (filial + CNPJ)') ?? mx('Positivação (filial)') } };
+        reforco = { dashboard: { fonte: 'GEROT', em: R0.map((r) => r.em).filter(Boolean).sort().pop() || null } };
       }
-    } catch { /* segue com o que a base tem */ }
-    // CEVEN SEM RESPOSTA (12/11/2026, Vitorio: TV "carregando" e "R$ 0" com o CEVEN em 500 desde 11/11 17:34): mesma regra do central-snapshot —
-    // o que falta hoje vem da ULTIMA LEITURA REAL do CEVEN neste mes (dashboard) e dos clientes de HOJE no roteiro do mes; nunca zero, nunca estimativa.
-    let reforco = null, rotFinal = Array.isArray(rot) ? rot : null, dashFinal = dash || null;
-    // 22/11/2026 (auditoria das TVs: cartao do vendedor sem nome/meta/faturado desde a trava do CEVEN de 16/11): o MES vem do GEROT (meta, faturado, carteira
-    //   pendente, devolucao, positivacao) — mesma base do JOTA e da Matinal. So nas TELAS.
-    if (comReserva && !dashFinal) {
+    } catch {}
+
+    if (!dashFinal) {
       try {
-        const sig = String(row.filial_sigla || filial || '').replace(/1$/, '').toUpperCase(), mes = dataHojeBrasilia().slice(0, 7);
-        const vg = (await vendedoresGerot(env.DB, sig, mes)) || [];
-        const rcaChave = /^\d+$/.test(String(id).trim()) ? String(Number(id)) : String(id).trim();
-        const R0 = vg.filter((x) => x.rca === rcaChave);
-        if (R0.length) {
-          const s = (k) => { let t = 0, ok = false; for (const r of R0) { const x = r.d?.[k]; const v = x == null || x === '' ? NaN : Number(x); if (Number.isFinite(v)) { t += v; ok = true; } } return ok ? t : null; };
-          const mx = (k) => { let best = null; for (const r of R0) { const x = r.d?.[k]; const v = x == null || x === '' ? NaN : Number(x); if (Number.isFinite(v) && (best == null || v > best)) best = v; } return best; };
-          // carteira do vendedor: soma da Carteira Total (valor calibrado contra a tela do GEROT); (23/11/2026: a 'Carteira pendente' por vendedor do GEROT NAO vem vazia; soma dos vendedores = filial nas 11. Usa a do GEROT primeiro)
-          let cart = null; try { const c = await env.DB.prepare('SELECT SUM(valor) v, COUNT(*) n FROM gerot_carteira WHERE filial = ? AND COALESCE(rca_int, CAST(rca AS INTEGER)) = ?').bind(sig, Number(id) || 0).first(); if (c && c.n) cart = Number(c.v) || 0; else cart = 0; } catch { /* sem carteira */ }
-          const nm = String(R0[0].vendedor || '').replace(/^\s*\d+\s*-\s*/, '').trim() || null;
-          dashFinal = { nome: nm, financeiro: { meta: s('Meta (R$)'), faturado: s('Faturado líquido (R$)'), pendente: s('Carteira pendente (R$)') ?? cart, devolucao: s('Devolução (R$)') }, positivacao: { meta: mx('Meta de positivação') ?? mx('Meta clientes'), realizado: mx('Positivação (filial + CNPJ)') ?? mx('Positivação (filial)') } };
-          reforco = { dashboard: { fonte: 'GEROT', em: R0.map((r) => r.em).filter(Boolean).sort().pop() || null } };
+        const ep = await env.DB.prepare('SELECT vendedor_nome, meta_faturamento_mes, meta_positivacao_mes FROM ceven_api_equipe WHERE UPPER(filial) = ? AND vendedor_id = ?').bind(sig, String(id)).first();
+        if (ep) {
+          dashFinal = { nome: ep.vendedor_nome || null, financeiro: { meta: ep.meta_faturamento_mes == null ? null : Number(ep.meta_faturamento_mes), faturado: null, pendente: null, devolucao: null }, positivacao: { meta: ep.meta_positivacao_mes == null ? null : Number(ep.meta_positivacao_mes), realizado: null } };
+          reforco = { dashboard: { fonte: 'CEVEN Partner API' } };
         }
-      } catch { /* sem GEROT: segue para a reserva */ }
+      } catch {}
     }
-    // 12/11/2026 (arquiteto): so TELAS (so_base sem hist) usam a reserva; o coletor de lances nunca. Rota planejada nao entra (nao tem status de visita de hoje).
-    if (comReserva && !dashFinal) {
+
+    // Roteiro + Check-in + Pedido + Justificativa do dia (Clube ∪ Partner)
+    if (comReserva) {
       try {
-        const dia = dataHojeBrasilia(), sig = String(row.filial_sigla || filial || '').replace(/1$/, '').toUpperCase();
-        const a = await env.DB.prepare("SELECT dashboard_json, dash_em, updated_at, data_ref FROM varredura_central_rca WHERE filial_sigla = ? AND rca_codigo = ? AND data_ref < ? AND data_ref >= ? AND dashboard_json IS NOT NULL ORDER BY data_ref DESC LIMIT 1").bind(sig, String(id), dia, dia.slice(0, 7) + '-01').first();
-        if (a) {
-          reforco = {};
-          if (!dashFinal) { const d = lê(a.dashboard_json); if (d) { dashFinal = d; reforco.dashboard = { fonte: 'CEVEN', em: a.dash_em || a.updated_at }; } }
-          if (!Object.keys(reforco).length) reforco = null;
-        }
-      } catch { /* sem reforco: fica o que a base tem */ }
-    }
-    // ROTA DE HOJE PELO CLUBE (22/11/2026, auditoria das TVs: 'clientes' vinha do roteiro do CEVEN, travado): roteiro do Clube + check-in/out + pedido
-    //   (positivado = pedido, Vitorio) + justificativa (nao positivado, com o motivo). So nas TELAS.
-    if (comReserva && !rotFinal) {
-      try {
-        const sig = String(row.filial_sigla || filial || '').replace(/1$/, '').toUpperCase(), d = dataHojeBrasilia(), b = [d, sig, String(id)];
+        const b = [diaHoje, sig, String(id)];
         const [ro, ck, pe, ju] = await Promise.all([
-          env.DB.prepare('SELECT cliente, fantasia, razao FROM clube_roteiro WHERE dia = ? AND filial = ? AND rca = ?').bind(...b).all(),
-          env.DB.prepare('SELECT cliente, tipo, data_hora FROM clube_checkin WHERE dia = ? AND filial = ? AND rca = ?').bind(...b).all(),
-          env.DB.prepare('SELECT cliente, SUM(total) v FROM clube_pedido WHERE dia = ? AND filial = ? AND rca = ? GROUP BY cliente').bind(...b).all(),
-          env.DB.prepare('SELECT cliente, motivo FROM clube_justificativa WHERE dia = ? AND filial = ? AND rca = ?').bind(...b).all()
+          env.DB.prepare('SELECT cliente, fantasia, razao FROM clube_roteiro WHERE dia = ? AND UPPER(filial) = ? AND rca = ?').bind(...b).all().catch(() => ({ results: [] })),
+          env.DB.prepare('SELECT cliente, tipo, data_hora FROM clube_checkin WHERE dia = ? AND UPPER(filial) = ? AND rca = ?').bind(...b).all().catch(() => ({ results: [] })),
+          env.DB.prepare('SELECT cliente, SUM(total) v FROM clube_pedido WHERE dia = ? AND UPPER(filial) = ? AND rca = ? GROUP BY cliente').bind(...b).all().catch(() => ({ results: [] })),
+          env.DB.prepare('SELECT cliente, motivo FROM clube_justificativa WHERE dia = ? AND UPPER(filial) = ? AND rca = ?').bind(...b).all().catch(() => ({ results: [] })),
         ]);
         const RO = ro.results || [];
         if (RO.length) {
-          const ci = new Map(), co = new Map(); for (const x of ck.results || []) { const h = String(x.data_hora || '').slice(11, 19), k = String(x.cliente); if (/IN/i.test(x.tipo)) { if (!ci.has(k) || h < ci.get(k)) ci.set(k, h); } else if (/OUT/i.test(x.tipo)) { if (!co.has(k) || h > co.get(k)) co.set(k, h); } }
-          const pv = new Map((pe.results || []).map((x) => [String(x.cliente), Number(x.v) || 0])), jm = new Map((ju.results || []).map((x) => [String(x.cliente), x.motivo]));
-          rotFinal = RO.map((c) => { const k = String(c.cliente); return { id_cliente: c.cliente, nome_cliente: c.fantasia || c.razao || null, status: pv.has(k) ? 'POSITIVADO' : jm.has(k) ? 'NAO_POSITIVADO' : null, motivo_nao_visita: jm.get(k) || null, valor_ultima_compra: pv.has(k) ? pv.get(k) : null, checkin_horario: ci.get(k) || null, checkout_horario: co.get(k) || null }; });
+          const ci = new Map(), co = new Map();
+          for (const x of ck.results || []) {
+            const h = String(x.data_hora || '').slice(11, 19), k = String(x.cliente);
+            if (/IN/i.test(x.tipo)) { if (!ci.has(k) || h < ci.get(k)) ci.set(k, h); }
+            else if (/OUT/i.test(x.tipo)) { if (!co.has(k) || h > co.get(k)) co.set(k, h); }
+          }
+          const pv = new Map((pe.results || []).map((x) => [String(x.cliente), Number(x.v) || 0]));
+          const jm = new Map((ju.results || []).map((x) => [String(x.cliente), x.motivo]));
+          rotFinal = RO.map((c) => {
+            const k = String(c.cliente);
+            return {
+              id_cliente: c.cliente, nome_cliente: c.fantasia || c.razao || null,
+              status: pv.has(k) ? 'POSITIVADO' : jm.has(k) ? 'NAO_POSITIVADO' : null,
+              motivo_nao_visita: jm.get(k) || null, valor_ultima_compra: pv.has(k) ? pv.get(k) : null,
+              checkin_horario: ci.get(k) || null, checkout_horario: co.get(k) || null,
+            };
+          });
           reforco = { ...(reforco || {}), roteiro: { fonte: 'Clube da Venda' } };
         }
-      } catch { /* sem Clube: sem lista */ }
+      } catch {}
     }
-    // CLUBE DA VENDA (12/11/2026): sem a produtividade do CEVEN de hoje, o DIA (digitado, pedidos, visitas) vem do Clube, so nas TELAS (nunca no coletor de lances)
-    let prodFinal = prod || null;
-    const prodVelha = !(Date.now() - Date.parse(String(row.prod_em || '').replace(' ', 'T') + 'Z') < 45 * 60000);   // CEVEN de hoje com +45 min perde para o Clube fresco (12/11/2026)
-    if (comReserva && (!prodFinal || prodVelha)) {
-      try { const sig = String(row.filial_sigla || filial || '').replace(/1$/, '').toUpperCase(); const C = await lerClubeFilial(env, sig, dataHojeBrasilia()); const c = C && C.rcas.get(String(id)); if (c) { prodFinal = { dia: diaDoClube(c), mes: (prodFinal && prodFinal.mes) || {} }; reforco = { ...(reforco || {}), dia: { fonte: 'Clube da Venda', em: c.lido_em } }; } } catch { /* sem Clube */ }
-    }
+
+    // Produtividade do dia pelo Clube da Venda
+    try {
+      const C = await lerClubeFilial(env, sig, diaHoje);
+      const c = C && C.rcas.get(String(id));
+      if (c) {
+        prodFinal = { dia: diaDoClube(c), mes: {} };
+        reforco = { ...(reforco || {}), dia: { fonte: 'Clube da Venda', em: c.lido_em } };
+      }
+    } catch {}
+
+    if (!dashFinal && !prodFinal && !rotFinal) return null;
     return { rot: rotFinal, prod: prodFinal, dash: dashFinal, reforco };
   } catch { return null; }
 }
@@ -394,7 +368,7 @@ export async function onRequestGet({ request, env }) {
       if (env && env.DB) {
         try {
           const { results: ant } = await env.DB.prepare(
-            "SELECT CAST(COALESCE(json_extract(produtividade_json,'$.dia.dig_pedido'),0) AS REAL) AS dig, CAST(COALESCE(json_extract(produtividade_json,'$.dia.positivacao'),0) AS REAL) AS pos, CAST(COALESCE(json_extract(produtividade_json,'$.dia.visitas_na_rota'),0) AS REAL) AS vis FROM varredura_central_rca WHERE rca_codigo = ? AND data_ref < ? AND data_ref >= date(?, '-7 days')"
+            'SELECT total_pedido AS dig, ped_rota AS pos, visitas_rota AS vis FROM clube_venda_dia WHERE rca = ? AND dia < ? AND dia >= date(?, \'-7 days\')'
           ).bind(String(id), hojeSP, hojeSP).all();
           if (ant && ant.length) {
             const d = Math.round(Number(prod.dia.dig_pedido) || 0), p = Number(prod.dia.positivacao) || 0, v = Number(prod.dia.visitas_na_rota) || 0;

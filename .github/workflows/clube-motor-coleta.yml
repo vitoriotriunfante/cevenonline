@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tier:
-        description: "Tier (1 = tempo real completo)"
+        description: "Tier (1 = tempo real, 2 = campo/combos/antifraude, 3 = carteira/produto/rep)"
         required: false
         default: "1"
       dry_run:

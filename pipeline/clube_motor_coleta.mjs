@@ -387,7 +387,7 @@ async function contarPainelPedido(pg) {
 }
 
 if (!process.env.TP_USER || !process.env.TP_PASS) throw new Error('TP_USER / TP_PASS nao configurados');
-if (TIER !== 1) throw new Error(`Tier ${TIER} sera implementado nas Ondas 2/3. Use --tier=1.`);
+if (![1, 2, 3].includes(TIER)) throw new Error(`Tier invalido (${TIER}). Use --tier=1, 2 ou 3.`);
 
 const t0 = Date.now();
 let falhas_raiz_flag = false;
@@ -396,11 +396,230 @@ const browser = await chromium.launch({ headless: true });
 const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 }, acceptDownloads: true });
 const pags = await Promise.all([0, 1, 2, 3].map(() => ctx.newPage()));
 
+const postApiClube = async (payload) => {
+  if (!ENVIAR_API) return { ok: true, dry_run: true };
+  if (!process.env.EVO_KEY) throw new Error('EVO_KEY nao configurada');
+  const site = process.env.CEVEN_SITE_URL || 'https://ceven-cftv-matrix.pages.dev';
+  const r = await fetch(`${site}/api/clube-carga`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Evo-Key': process.env.EVO_KEY },
+    body: JSON.stringify({ dia: diaIso, lido_em: new Date().toISOString(), ...payload }),
+    signal: AbortSignal.timeout(90000),
+  });
+  return r.json();
+};
+
+const extrairTabelaHtml = async (pg) => pg.evaluate(() => {
+  const t = [...document.querySelectorAll('table')].find((tb) => tb.querySelectorAll('thead th').length >= 3 && tb.querySelectorAll('tbody tr').length > 0);
+  if (!t) return { cab: [], rows: [] };
+  return {
+    cab: [...t.querySelectorAll('thead th')].map((x) => x.innerText.trim().replace(/\s+/g, ' ')),
+    rows: [...t.querySelectorAll('tbody tr')].map((tr) => [...tr.children].map((td) => td.innerText.trim().replace(/\s+/g, ' '))),
+  };
+}).catch(() => ({ cab: [], rows: [] }));
+
+const enviarEmLotes = async (campo, lista, tam = 350) => {
+  for (let i = 0; i < lista.length; i += tam) {
+    await postApiClube({ [campo]: lista.slice(i, i + tam) });
+  }
+};
+
 try {
   await garantirLogin(pags[0]);
   log(`Motor Clube TIER ${TIER} | Dia ${diaIso} | dry_run=${DRY_RUN}`);
 
-  // 1) relatorioVenda: Raiz + 11 Filiais (Fornecedores ao vivo) + Supervisores + Vendedores
+  if (TIER === 2) {
+    const falhasT2 = [];
+    // 1) relatorioAtendimento + relatorioQuilometragem + combos + broadcast + carga
+    const atendimentos = [], kms = [], comboVenda = [], comboEstoque = [], alertas = [], saudeCarga = [];
+    const rAtend = await coletarExcelRelatorio(pags[0], 'relatorioAtendimento', tmpDir, /^(CODIGO|REPRESENTANTE)$/).catch((e) => { falhasT2.push('atendimento:' + e.message); return null; });
+    if (rAtend && rAtend.cab.length) {
+      const ix = (n) => rAtend.cab.indexOf(n);
+      const I = { cod: ix('CODIGO'), rep: ix('REPRESENTANTE'), tp: ix('TOTAL PEDIDO'), tt: ix('TOTAL TROCA'), rot: ix('ROTEIROS'), vis: ix('VISITA NAS ROTAS'), rend: ix('RENDIMENTO'), ini: ix('INICIO ROTA'), fim: ix('TERMINO ROTA'), oci: ix('TEMPO OSCIOSO') >= 0 ? ix('TEMPO OSCIOSO') : ix('TEMPO OCIOSO'), fil: ix('FILIAL') };
+      for (const r of rAtend.rows) {
+        const rca = String(r[I.cod] ?? '').replace(/\D/g, '');
+        const fil = I.fil >= 0 ? (String(r[I.fil] || '').match(/\b([A-Z]{3})\b/) || [])[1] : null;
+        if (!rca || !fil) continue;
+        atendimentos.push({ filial: fil, rca, nome: I.rep >= 0 ? String(r[I.rep] || '').trim() : null, total_pedido: I.tp >= 0 ? num(r[I.tp]) : null, total_troca: I.tt >= 0 ? num(r[I.tt]) : null, roteiro: I.rot >= 0 ? num(r[I.rot]) : null, visitas_rota: I.vis >= 0 ? num(r[I.vis]) : null, rendimento: I.rend >= 0 ? num(r[I.rend]) : null, inicio_rota: I.ini >= 0 ? String(r[I.ini] || '').trim() || null : null, termino_rota: I.fim >= 0 ? String(r[I.fim] || '').trim() || null : null, tempo_ocioso: I.oci >= 0 ? String(r[I.oci] || '').trim() || null : null });
+      }
+    }
+
+    const rKm = await coletarExcelRelatorio(pags[1], 'relatorioQuilometragem', tmpDir, /^(REPRESENTANTE|COORDENADOR)$/).catch((e) => { falhasT2.push('km:' + e.message); return null; });
+    if (rKm && rKm.cab.length) {
+      const ix = (n) => rKm.cab.indexOf(n);
+      const I = { co: ix('COORDENADOR'), rep: ix('REPRESENTANTE'), prog: ix('KM PROGRAMADO'), perc: ix('KM PERCORRIDO'), dif: ix('KM DIFERENCA'), fil: ix('FILIAL') };
+      for (const r of rKm.rows) {
+        const repStr = String(r[I.rep] || ''), m = repStr.match(/^\s*(\d+)\s*-\s*(.*)$/);
+        const rca = m ? m[1] : repStr.replace(/\D/g, '');
+        const fil = I.fil >= 0 ? (String(r[I.fil] || '').match(/\b([A-Z]{3})\b/) || [])[1] : null;
+        if (!rca || !fil) continue;
+        kms.push({ filial: fil, rca, sup_cod: I.co >= 0 ? String(r[I.co] || '').split('-')[0].replace(/\D/g, '') || null : null, nome: m ? m[2].trim() : repStr.trim(), km_programado: I.prog >= 0 ? num(r[I.prog]) : null, km_percorrido: I.perc >= 0 ? num(r[I.perc]) : null, km_diferenca: I.dif >= 0 ? num(r[I.dif]) : null });
+      }
+    }
+
+    const rCbProd = await coletarExcelRelatorio(pags[2], 'relatorioComboProduto', tmpDir, /^(REPRESENTANTE|PEDIDO|CODIGO PRODUTO)$/).catch(() => null);
+    if (rCbProd && rCbProd.cab.length) {
+      const ix = (n) => rCbProd.cab.indexOf(n);
+      const I = { rep: ix('REPRESENTANTE'), cli: ix('CLIENTE'), data: ix('DATA'), ped: ix('PEDIDO'), cprod: ix('CODIGO PRODUTO'), dprod: ix('DESCRICAO PRODUTO'), ccb: ix('CODIGO COMBO'), dcb: ix('DESCRICAO COMBO'), qtd: ix('QUANTIDADE'), prc: ix('PRECO'), desc: ix('PERCENTUAL DE DESCONTO DO COMBO'), fil: ix('FILIAL') };
+      for (const r of rCbProd.rows) {
+        const ped = String(r[I.ped] ?? '').replace(/\D/g, ''), cp = String(r[I.cprod] ?? '').trim(), cc = String(r[I.ccb] ?? '').trim();
+        const fil = I.fil >= 0 ? (String(r[I.fil] || '').match(/\b([A-Z]{3})\b/) || [])[1] : 'TODAS';
+        if (!ped || !cp || !cc) continue;
+        const repStr = String(r[I.rep] || ''); const m = repStr.match(/^\s*(\d+)/);
+        comboVenda.push({ dia: dataIso(r[I.data]) || diaIso, filial: fil || 'TODAS', pedido: ped, cod_produto: cp, cod_combo: cc, rca: m ? m[1] : null, cliente: String(r[I.cli] ?? '').replace(/\D/g, '') || null, desc_produto: I.dprod >= 0 ? String(r[I.dprod] || '').trim() : null, desc_combo: I.dcb >= 0 ? String(r[I.dcb] || '').trim() : null, quantidade: num(r[I.qtd]), preco: num(r[I.prc]), pct_desconto: num(r[I.desc]) });
+      }
+    }
+
+    const rCbEst = await coletarExcelRelatorio(pags[3], 'relatorioCombosPromocionais', tmpDir, /^(RCA|ID COMBO)$/).catch(() => null);
+    if (rCbEst && rCbEst.cab.length) {
+      const ix = (n) => rCbEst.cab.indexOf(n);
+      const I = { rca: ix('RCA'), nome: ix('NOME'), id: ix('ID COMBO'), desc: ix('DESCRICAO COMBO'), edit: ix('EDITAVEL'), qv: ix('QTD VENDIDA'), verb: ix('VERBA'), ei: ix('ESTOQUE INICIAL'), ea: ix('ESTOQUE ATUAL'), fil: ix('FILIAL') };
+      for (const r of rCbEst.rows) {
+        const rca = String(r[I.rca] ?? '').replace(/\D/g, ''), cc = String(r[I.id] ?? '').trim();
+        if (!rca || !cc) continue;
+        const fil = I.fil >= 0 ? ((String(r[I.fil] || '').match(/\b([A-Z]{3})\b/) || [])[1] || 'TODAS') : 'TODAS';
+        comboEstoque.push({ filial: fil, rca, cod_combo: cc, nome_rca: I.nome >= 0 ? String(r[I.nome] || '').trim() : null, desc_combo: I.desc >= 0 ? String(r[I.desc] || '').trim() : null, editavel: I.edit >= 0 ? String(r[I.edit] || '').trim() : null, qtd_vendida: num(r[I.qv]), verba: num(r[I.verb]), estoque_inicial: num(r[I.ei]), estoque_atual: num(r[I.ea]) });
+      }
+    }
+
+    // relatorioBroadcast + relatorioCarga (tabelas HTML)
+    for (const [pg, nomePg] of [[pags[0], 'relatorioBroadcast'], [pags[1], 'relatorioCarga']]) {
+      await pg.goto(BASE + nomePg + '.xhtml', { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
+      await pg.waitForTimeout(2500);
+      await preencherDatas(pg);
+      await pg.getByRole('button', { name: 'Gerar' }).first().click({ noWaitAfter: true, timeout: 15000 }).catch(() => {});
+      await pg.waitForTimeout(6000);
+      const t = await extrairTabelaHtml(pg);
+      const cab = t.cab.map(semAc);
+      const ix = (n) => cab.indexOf(n);
+      if (nomePg === 'relatorioBroadcast') {
+        const I = { cod: ix('CODIGO'), rep: ix('REPRESENTANTE'), ac: ix('ACAO'), desc: ix('DESCRICAO DA ACAO'), dh: ix('DATA/HORA') >= 0 ? ix('DATA/HORA') : ix('DATA') };
+        for (const r of t.rows) {
+          const rca = String(r[I.cod] ?? '').replace(/\D/g, '');
+          const acao = I.ac >= 0 ? String(r[I.ac] || '').trim() : '';
+          const dh = I.dh >= 0 ? (dataIso(r[I.dh]) || String(r[I.dh] || '').trim()) : '';
+          if (!rca || !acao || !dh) continue;
+          alertas.push({ filial: 'TODAS', rca, acao, data_hora: dh, nome: I.rep >= 0 ? String(r[I.rep] || '').trim() : null, descricao: I.desc >= 0 ? String(r[I.desc] || '').trim() : null });
+        }
+      } else {
+        const I = { arq: ix('ARQUIVO ERRO'), di: ix('DATA INICIAL'), df: ix('DATA FINAL'), st: ix('STATUS CARGA') };
+        for (const r of t.rows) {
+          const arq = I.arq >= 0 ? String(r[I.arq] || '').trim() : '';
+          const di = I.di >= 0 ? String(r[I.di] || '').trim() : '';
+          if (!arq || !di) continue;
+          saudeCarga.push({ arquivo_erro: arq, data_inicial: di, data_final: I.df >= 0 ? String(r[I.df] || '').trim() : null, status_carga: I.st >= 0 ? String(r[I.st] || '').trim() : null });
+        }
+      }
+    }
+
+    if (ENVIAR_API) {
+      await enviarEmLotes('atendimento_dia', atendimentos);
+      await enviarEmLotes('km_dia', kms);
+      await enviarEmLotes('combo_venda', comboVenda);
+      await enviarEmLotes('combo_estoque', comboEstoque);
+      await enviarEmLotes('alerta_aparelho', alertas);
+      await enviarEmLotes('saude_carga', saudeCarga);
+    }
+    log('CLUBE_TIER2 ' + JSON.stringify({ dia: diaIso, duracao_s: Math.round((Date.now() - t0) / 1000), atendimentos: atendimentos.length, kms: kms.length, combo_venda: comboVenda.length, combo_estoque: comboEstoque.length, alertas: alertas.length, saude_carga: saudeCarga.length, falhas: falhasT2 }));
+  } else if (TIER === 3) {
+    const carteiraCli = [], produtos = [], reps = [], mixFoco = [];
+    // 1) Carteira Clientes CSV por filial (GPS, dias sem visita, comprador, telefone)
+    let kc = 0;
+    await Promise.all([pags[0], pags[1]].map(async (pg) => {
+      while (kc < FILIAIS.length) {
+        const sig = FILIAIS[kc++];
+        try {
+          await pg.goto(BASE + 'relatorioCarteiraClientes.xhtml', { waitUntil: 'domcontentloaded', timeout: 60000 });
+          await pg.waitForTimeout(2500);
+          if (!(await selecionarFilialSelect(pg, sig))) continue;
+          await pg.waitForTimeout(1500);
+          const btnCsv = pg.locator('button, a, input[type=submit]').filter({ hasText: /^\s*Exportar para CSV\s*$/i }).first();
+          if (!(await btnCsv.count())) continue;
+          const dlProm = pg.waitForEvent('download', { timeout: 90000 }).catch(() => null);
+          await btnCsv.click({ timeout: 15000 }).catch(() => {});
+          const dl = await dlProm;
+          if (!dl) continue;
+          const arq = path.join(tmpDir, `cart_${sig}.csv`);
+          await dl.saveAs(arq);
+          try {
+            const { cab, linhas } = lerPlanilha(arq, /^CODIGO CLIENTE$/);
+            const ix = (n) => cab.indexOf(n);
+            const I = { cli: ix('CODIGO CLIENTE'), cnpj: ix('CNPJ'), raz: ix('CLIENTE'), fan: ix('FANTASIA'), ativ: ix('ATIVIDADE COMERCIAL'), cid: ix('CIDADE'), bai: ix('BAIRRO'), end: ix('ENDERECO'), lat: ix('LATITUDE'), lon: ix('LONGITUDE'), comp: ix('COMPRADOR'), tel: ix('TELEFONE'), freq: ix('FREQUENCIA'), vis: ix('VISITA'), dias: ix('DIAS SEM VISITA'), st: ix('STATUS'), rca: ix('ID'), rep: ix('REPRESENTANTE') };
+            let n = 0;
+            for (const r of linhas) {
+              const cli = String(r[I.cli] ?? '').replace(/\D/g, ''), rca = String(r[I.rca] ?? '').replace(/\D/g, '');
+              if (!cli || !rca) continue;
+              carteiraCli.push({ filial: sig, rca, cliente: cli, cnpj: String(r[I.cnpj] || '').trim(), razao: I.raz >= 0 ? String(r[I.raz] || '').trim() : null, fantasia: I.fan >= 0 ? String(r[I.fan] || '').trim() : null, atividade_comercial: I.ativ >= 0 ? String(r[I.ativ] || '').trim() : null, cidade: I.cid >= 0 ? String(r[I.cid] || '').trim() : null, bairro: I.bai >= 0 ? String(r[I.bai] || '').trim() : null, endereco: I.end >= 0 ? String(r[I.end] || '').trim() : null, latitude: num(r[I.lat]), longitude: num(r[I.lon]), comprador: I.comp >= 0 ? String(r[I.comp] || '').trim() : null, telefone: I.tel >= 0 ? String(r[I.tel] || '').trim() : null, frequencia: I.freq >= 0 ? String(r[I.freq] || '').trim() : null, visita: I.vis >= 0 ? String(r[I.vis] || '').trim() : null, dias_sem_visita: I.dias >= 0 ? num(r[I.dias]) : null, status: I.st >= 0 ? String(r[I.st] || '').trim() : null, nome_rca: I.rep >= 0 ? String(r[I.rep] || '').trim() : null });
+              n++;
+            }
+            log(sig, 'carteira CSV:', n);
+          } finally { fs.rmSync(arq, { force: true }); }
+        } catch (e) { log(sig, 'carteira FALHOU:', String(e.message || e).slice(0, 80)); }
+      }
+    }));
+
+    // 2) produto.xhtml (.xls 8.973 SKUs) e representante.xhtml (.xls Tipo Canal)
+    for (const [pg, nomePg] of [[pags[2], 'produto'], [pags[3], 'representante']]) {
+      try {
+        await pg.goto(BASE + nomePg + '.xhtml', { waitUntil: 'domcontentloaded', timeout: 60000 });
+        await pg.waitForTimeout(3000);
+        const btnExcel = pg.locator('button, a, input[type=submit]').filter({ hasText: /^\s*(Excel|Exportar para Excel|Exportar Excel)\s*$/i }).first();
+        if (!(await btnExcel.count())) continue;
+        const dlProm = pg.waitForEvent('download', { timeout: 90000 }).catch(() => null);
+        await btnExcel.click({ timeout: 15000 }).catch(() => {});
+        const dl = await dlProm;
+        if (!dl) continue;
+        const arq = path.join(tmpDir, `${nomePg}.xls`);
+        await dl.saveAs(arq);
+        try {
+          if (nomePg === 'produto') {
+            const { cab, linhas } = lerPlanilha(arq, /^CODIGO$/);
+            const ix = (n) => cab.indexOf(n);
+            const I = { cod: ix('CODIGO'), desc: ix('DESCRICAO'), simp: ix('DESCRICAO SIMPLIFICADA'), forn: ix('FORNECEDOR'), prio: ix('PRIORIDADE'), est: ix('ESTOQUE'), qcx: ix('QUANTIDADE CAIXA'), un: ix('UNIDADE'), emb: ix('EMBALAGEM'), ean: ix('EAN 13'), dun: ix('DUN 14') };
+            for (const r of linhas) {
+              const cod = String(r[I.cod] ?? '').trim();
+              if (!cod) continue;
+              produtos.push({ codigo: cod, descricao: I.desc >= 0 ? String(r[I.desc] || '').trim() : null, desc_simplificada: I.simp >= 0 ? String(r[I.simp] || '').trim() : null, fornecedor: I.forn >= 0 ? String(r[I.forn] || '').trim() : null, prioridade: I.prio >= 0 ? String(r[I.prio] || '').trim() : null, estoque: num(r[I.est]), qtd_caixa: num(r[I.qcx]), unidade: I.un >= 0 ? String(r[I.un] || '').trim() : null, embalagem: I.emb >= 0 ? String(r[I.emb] || '').trim() : null, ean13: I.ean >= 0 ? String(r[I.ean] || '').trim() : null, dun14: I.dun >= 0 ? String(r[I.dun] || '').trim() : null });
+            }
+          } else {
+            const { cab, linhas } = lerPlanilha(arq, /^CODIGO$/);
+            const ix = (n) => cab.indexOf(n);
+            const I = { cod: ix('CODIGO'), nome: ix('NOME'), tel: ix('TELEFONE'), imei: ix('IMEI'), ver: ix('VERSAO'), sup: ix('SUPERVISOR'), fil: ix('CODFILIAL'), ef: ix('CALCULA EFICIENCIA / EFICACIA'), ck: ix('CHECKIN E CHECKOUT OBRIGATORIOS'), at: ix('ATIVO'), on: ix('ONLINE'), tc: ix('TIPO CANAL'), cp: ix('CARGA PENDENTE'), em: ix('EMAIL') };
+            for (const r of linhas) {
+              const rca = String(r[I.cod] ?? '').replace(/\D/g, '');
+              const fil = String((I.fil >= 0 ? r[I.fil] : '') || '').match(/\b([A-Z]{3})\b/)?.[1] || null;
+              if (!rca || !fil) continue;
+              reps.push({ filial: fil, rca, nome: I.nome >= 0 ? String(r[I.nome] || '').trim() : null, supervisor: I.sup >= 0 ? String(r[I.sup] || '').trim() : null, tipo_canal: I.tc >= 0 ? String(r[I.tc] || '').trim() : null, telefone: I.tel >= 0 ? String(r[I.tel] || '').trim() : null, email: I.em >= 0 ? String(r[I.em] || '').trim() : null, imei: I.imei >= 0 ? String(r[I.imei] || '').trim() : null, versao: I.ver >= 0 ? String(r[I.ver] || '').trim() : null, ativo: I.at >= 0 ? String(r[I.at] || '').trim() : null, online: I.on >= 0 ? String(r[I.on] || '').trim() : null, carga_pendente: I.cp >= 0 ? String(r[I.cp] || '').trim() : null, calcula_eficiencia: I.ef >= 0 ? String(r[I.ef] || '').trim() : null, checkin_obrigatorio: I.ck >= 0 ? String(r[I.ck] || '').trim() : null });
+            }
+          }
+        } finally { fs.rmSync(arq, { force: true }); }
+      } catch (e) { log(nomePg, 'FALHOU:', String(e.message || e).slice(0, 80)); }
+    }
+
+    // 3) foco_atividade.xhtml (Mix Foco / Promocao / Lancamento)
+    await pags[2].goto(BASE + 'foco_atividade.xhtml', { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
+    await pags[2].waitForTimeout(2500);
+    const tFoco = await extrairTabelaHtml(pags[2]);
+    if (tFoco.cab.length) {
+      const cab = tFoco.cab.map(semAc), ix = (n) => cab.indexOf(n);
+      const I = { id: ix('ID'), di: ix('DATA INICIAL'), df: ix('DATA FINAL'), desc: ix('DESCRICAO'), prod: ix('PRODUTO'), tp: ix('TIPO') };
+      for (const r of tFoco.rows) {
+        const id = String(r[I.id] ?? '').trim();
+        if (!id || !/^\d+$/.test(id)) continue;
+        mixFoco.push({ id, data_inicial: I.di >= 0 ? dataIso(r[I.di]) || String(r[I.di] || '') : null, data_final: I.df >= 0 ? dataIso(r[I.df]) || String(r[I.df] || '') : null, descricao: I.desc >= 0 ? String(r[I.desc] || '').trim() : null, produto: I.prod >= 0 ? String(r[I.prod] || '').trim() : null, tipo: I.tp >= 0 ? String(r[I.tp] || '').trim() : null });
+      }
+    }
+
+    if (ENVIAR_API) {
+      await enviarEmLotes('carteira_cliente', carteiraCli, 300);
+      await enviarEmLotes('produto', produtos, 400);
+      await enviarEmLotes('representante', reps, 300);
+      await enviarEmLotes('mix_foco', mixFoco, 100);
+    }
+    log('CLUBE_TIER3 ' + JSON.stringify({ dia: diaIso, duracao_s: Math.round((Date.now() - t0) / 1000), carteira: carteiraCli.length, produtos: produtos.length, representantes: reps.length, mix_foco: mixFoco.length }));
+  } else {
+
+  // TIER 1: relatorioVenda: Raiz + 11 Filiais (Fornecedores ao vivo) + Supervisores + Vendedores
   // 27/11/2026 (dry-run 46053791238): a 1a leitura da raiz logo apos o login estourava 35s -> ate 3 tentativas
   let raiz = null;
   for (let tr = 0; tr < 3 && !raiz; tr++) {
@@ -587,6 +806,7 @@ try {
     for (let i = 0; i < checkins.length; i += 600) await postClube({ checkins: checkins.slice(i, i + 600) });
     for (let i = 0; i < justificativas.length; i += 600) await postClube({ justificativas: justificativas.slice(i, i + 600) });
     log('API /api/clube-carga concluida');
+  }
   }
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
