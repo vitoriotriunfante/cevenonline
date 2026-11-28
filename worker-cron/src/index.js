@@ -94,7 +94,7 @@ async function dispararWorkflow(env, workflow, inputs) {
 
 export default {
   async scheduled(event, env, ctx) {
-    if (event.cron === '*/5 * * * *') {
+    if (event.cron === '* * * * *') {
       const agora = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
       const dia = agora.getDay(), h = agora.getHours();
       // CEVEN PARTNER API HOT (28/11/2026, Sprint 1): pedidos + itens + visitas em HTTP puro (~300ms), seg-sab 07h-21h BRT
@@ -142,7 +142,9 @@ export default {
         try { const r = await dispararWorkflow(env, 'jota-auditoria.yml', {}); console.log(`[AUDITORIA] jota-auditoria.yml status=${r.status} ${r.body}`); } catch (e) { console.log('[AUDITORIA][ERRO] ' + (e && e.message ? e.message : e)); }
       }
       // CLUBE DA VENDA (16/11/2026): disparado pelo worker-cron a cada 30 min (:02 e :32, seg-sab 07h-20h45 BRT) para nao depender do schedule do GitHub.
-      if (dia >= 1 && dia <= 6 && h >= 7 && h <= 20 && (mi < 15 || (mi >= 30 && mi < 45))) {
+      // 28/11/2026 (Vitorio: 'Clube a cada 30 minutos, pq?'): a coleta leva ~18 min; disparo a cada 15 min e o GitHub enfileira
+      //   (concurrency sem cancelar) -> uma coleta emendada na outra, dado com no maximo ~18 min.
+      if (dia >= 1 && dia <= 6 && h >= 6 && h <= 21) {
         try { const r = await dispararWorkflow(env, 'clube-coletor.yml', {}); console.log(`[CLUBE] clube-coletor.yml status=${r.status} ${r.body}`); } catch (e) { console.log('[CLUBE][ERRO] ' + (e && e.message ? e.message : e)); }
       }
       const dataSp = dataHojeSP();

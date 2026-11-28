@@ -179,7 +179,7 @@ export function respGlossario(t) { const h = GLOSSARIO.filter(([re]) => re.test(
 export const MENU_VENDEDOR = [
   ['Como estou: meta x realizado, positivação e quanto falta por dia', 'como esta o VENDEDOR'],
   ['Minha posição na Liga (Champions)', '__liga__'],
-  ['Minha premiação / RV: metas e como estou até agora', '__rv__'],
+  // 28/11/2026 (Vitorio): premiacao/RV saiu do menu; quem perguntar e orientado a usar a Premiacao (RV) no menu do CEVEN
   ['Meus pedidos: status, bloqueados e a faturar', 'status dos pedidos'],
   ['Clientes sem compra no mês', '__curva__'],
   ['O que oferecer (+MIX) aos clientes da rota de hoje', '__mixrota__'],
@@ -200,25 +200,24 @@ export const SUB_VENDEDOR = {
   // 10/11/2026 (auditoria da Tamara): 'Meta do mes' saiu (repetia o 1); 9 sem opcoes (o numero depois da rota e o cliente da lista)
   1: [['Quanto vendi hoje', 'quanto vendi hoje'], ['Quanto falta da meta', 'quanto falta da meta'], ['Minhas metas por indústria', 'metas das industrias'], ['Faseamento (AS): 60% da meta até o dia 20', '__fase__']],
   2: [['Meus lances de hoje', 'meus lances'], ['Regras da Liga', '__regras__']],   // o 2 ja e a posicao (auditoria Giovana: 2 e 2.1 repetiam)
-  4: [['Pedidos bloqueados', 'pedidos bloqueados'], ['Pedidos a faturar', 'pedidos pendentes'], ['Pedidos cancelados', 'pedidos cancelados'], ['Cortes do mês: o que cortou e por quê', '__cortes__']],   // o 4 ja e todos os pedidos
+  3: [['Pedidos bloqueados', 'pedidos bloqueados'], ['Pedidos a faturar', 'pedidos pendentes'], ['Pedidos cancelados', 'pedidos cancelados'], ['Cortes do mês: o que cortou e por quê', '__cortes__']],   // o 4 ja e todos os pedidos
 };
 // assunto do texto livre -> indice sugerido (o vendedor so recebe o indice; a resposta sai pelo numero)
 const TEMAS_VENDEDOR = [
-  [3, /COMISS|SALARI|\bRMV\b|\bRV\b|\bGANHOS?\b|REMUNERA|HOLERITE|PREMIACAO/],
-  [12, /FICHA\b|DADOS DO CLIENTE|VER CLIENTE|CONSULTAR CLIENTE/],
-  [7, /MES PASSADO|MES ANTERIOR|OUTUBRO|SETEMBRO|FECHAMENTO/],
-  [5, /SEM VENDA|SEM COMPRA|CURVA|NAO COMPR|NAO POSITIV|NAO FORAM POSITIV|LOJAS?.*NAO POSITIV|FALTA(M)? POSITIV|INATIV|PARAD|LISTA DE CLIENTES|QUAIS CLIENTES/],   // 22/11/2026 + Curador 24/11: 'lojas ainda nao foram positivada'
-  [8, /RECORR/],
+  [11, /FICHA\b|DADOS DO CLIENTE|VER CLIENTE|CONSULTAR CLIENTE/],
+  [6, /MES PASSADO|MES ANTERIOR|OUTUBRO|SETEMBRO|FECHAMENTO/],
+  [4, /SEM VENDA|SEM COMPRA|CURVA|NAO COMPR|NAO POSITIV|NAO FORAM POSITIV|LOJAS?.*NAO POSITIV|FALTA(M)? POSITIV|INATIV|PARAD|LISTA DE CLIENTES|QUAIS CLIENTES/],   // 22/11/2026 + Curador 24/11: 'lojas ainda nao foram positivada'
+  [7, /RECORR/],
   [2, /LIGA|CHAMPION|CHANPION|PONTO|PONTUAC|COLOCAC|LUGAR|RANKING|PENALIDADE|PENALTI|IMPEDIMENTO|CARTAO|CARTOES|LANCE|REGRA/],
-  [16, /CORTE|CORTOU|CORTAD/],
-  [4, /PEDIDO|BLOQUEAD|FATURAR|ENTREG|CANCELAD/],
-  [6, /MIX|OFERECER|SUGESTAO DE|QUE VENDER/],
-  [10, /PROSPEC|CLIENTES? NOVOS?|NOVO CLIENTE/],
-  [11, /DEVOLU/],
-  [14, /QUANTOS CLIENTES|CARTEIRA/],
-  [15, /CAMPANHA|COMBO|PROMO|\bTAGS?\b|FOCO/],
-  [13, /INDUSTRI|MARCA|PRODUTO|(POSITIVA\w*|\bMETAS?\b|\bCOTAS?\b) (DE|DA|DO|NA|NO) (?!(MES|HOJE|SEMANA|FATURAMENTO|VENDAS?|CLIENTES?|RECORRENCIA|MIX|POSITIVA\w*|JANEIRO|FEVEREIRO|MARCO|ABRIL|MAIO|JUNHO|JULHO|AGOSTO|SETEMBRO|OUTUBRO|NOVEMBRO|DEZEMBRO)\b)[A-Z]{3,}|POSITIVACAO DE [A-Z]{3,}/],   // 22/11/2026: 'positivacao de Arcor' = item 13 (metas das industrias), nao o cartao geral
-  [9, /ROTA|ROTEIRO|VISITA/],
+  [15, /CORTE|CORTOU|CORTAD/],
+  [3, /PEDIDO|BLOQUEAD|FATURAR|ENTREG|CANCELAD/],
+  [5, /MIX|OFERECER|SUGESTAO DE|QUE VENDER/],
+  [9, /PROSPEC|CLIENTES? NOVOS?|NOVO CLIENTE/],
+  [10, /DEVOLU/],
+  [13, /QUANTOS CLIENTES|CARTEIRA/],
+  [14, /CAMPANHA|COMBO|PROMO|\bTAGS?\b|FOCO/],
+  [12, /INDUSTRI|MARCA|PRODUTO|(POSITIVA\w*|\bMETAS?\b|\bCOTAS?\b) (DE|DA|DO|NA|NO) (?!(MES|HOJE|SEMANA|FATURAMENTO|VENDAS?|CLIENTES?|RECORRENCIA|MIX|POSITIVA\w*|JANEIRO|FEVEREIRO|MARCO|ABRIL|MAIO|JUNHO|JULHO|AGOSTO|SETEMBRO|OUTUBRO|NOVEMBRO|DEZEMBRO)\b)[A-Z]{3,}|POSITIVACAO DE [A-Z]{3,}/],   // 22/11/2026: 'positivacao de Arcor' = item 13 (metas das industrias), nao o cartao geral
+  [8, /ROTA|ROTEIRO|VISITA/],
   [1, /META|COTA|COMO ESTOU|COMO ESTAMOS|NUMEROS|RESULTADO|FATURA|POSITIV|VENDI|VENDA|DESEMPENHO|PERFORMANCE/]
 ];
 // MENU DO SUPERVISOR (Vitorio, 10/11/2026: 'menu bem parecido com o dos vendedores mas focado na equipe dele e com indices para acessar detalhes').

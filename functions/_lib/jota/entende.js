@@ -787,11 +787,8 @@ export async function respostaInterna(B, c, texto, anteriores) {
     }
     // RV / COMISSAO / SALARIO DO VENDEDOR (Vitorio, 09/11/2026): 'quando perguntar sobre o RV responde que nao tem os dados, mas da as metas e como esta ate agora'.
     // Antes da regra do mes passado: 'meu RMV do mes passado' recebe o fechamento + o aviso.
-    if (rcaV && /COMISS|SALARI|\bRMV\b|\bRV\b|\bGANHOS?\b|REMUNERA|HOLERITE|PREMIACAO DE VENDAS|MINHA PREMIACAO\b/.test(t)) {
-      const euV = `VENDEDOR ${rcaV}`, passado = /MES PASSADO|MES ANTERIOR|OUTUBRO|SETEMBRO/.test(t);
-      const [comoEsta, metas] = await Promise.all([reenvia(passado ? 'fechamento do mes passado' : `como esta o ${euV}`), reenvia('metas da premiacao')]);
-      return `💰 *Não tenho os dados do RV (premiação em R$) aqui no Jota.* Seguem as suas metas e como você está ${passado ? 'no fechamento do mês passado' : 'até agora'}:\n\n${comoEsta}\n\n${metas}`;
-    }
+    // 28/11/2026 (Vitorio): comissao/RV/premiacao em R$ -> Premiacao no menu do CEVEN (saiu do menu do Jota)
+    if (/COMISS|SALARI|\bRMV\b|\bRV\b|\bGANHOS?\b|REMUNERA|HOLERITE|PREMIACAO DE VENDAS|MINHA PREMIACAO\b/.test(t)) return '💰 *Premiação (RV) em R$:* veja direto no app do *CEVEN*: toque nos *três pontinhos* (⋮) no canto de cima e escolha *Premiação*. Lá está o cálculo oficial da Administração de Vendas.\n\nAqui no Jota eu te mostro as metas e como você está: peça *"como estou"*.';
     if (/\bBALLY\b/.test(t)) return reenvia(t.replace(/\bBALLY\b/g, 'BALY'));   // o catalogo escreve BALY (energetico da Bebidas Grassi); o time escreve Bally
     // MES QUE JA FECHOU, em qualquer jeito de perguntar ("como foi outubro", "bati a meta em outubro?", "quanto vendi mes passado", "fechei a meta?"): o fechamento gravado, nunca o mes que comecou (02/11/2026)
     {
@@ -1288,7 +1285,7 @@ export async function respostaInterna(B, c, texto, anteriores) {
   // Vitorio, 31/10/2026: "sell-out = venda... ele quer saber o que ele vendeu"; comissao/holerite: ainda em organizacao, aponta para a Liga
   if (/\bSELL.?OUT\b/.test(t) && !achaPessoa(E, t)) return respResumo(B, E);
   t = t.replace(/\bSELL.?OUT\b/g, 'VENDAS');
-  if (/COMISS|HOLERITE/.test(t)) return '💰 A *comissão em R$* está sendo organizada e em breve estará no ar aqui no Jota.\n\nEnquanto isso, você já pode ver sua *posição e seus lances na Liga Champions Triunfante*: peça "liga" ou "meus lances".';
+  if (/COMISS|HOLERITE/.test(t)) return '💰 *Premiação (RV) em R$:* veja direto no app do *CEVEN*: toque nos *três pontinhos* (⋮) no canto de cima e escolha *Premiação*. Lá está o cálculo oficial da Administração de Vendas.\n\nAqui no Jota eu te mostro as metas e como você está: peça *"como estou"*.';   // 28/11/2026: Premiacao (RV) do CEVEN
   // POSITIVACAO/VENDA DE HOJE (Diego/TBE, 31/10/2026: "positivacao e venda TBE hoje" respondeu o mes): "hoje" manda; o mes vai numa linha so
   if (/POSITIV/.test(t) && /\b(HOJE|HJ)\b/.test(t) && !/\bMES\b|QUEM|QUAIS|FALTA|ROTA|SEM COMPRA/.test(t) && !achaPessoa(E, t)) {
     let posHoje = 0, tem = false;
