@@ -59,6 +59,8 @@ async function abreVendedorComoEle(B, c, v) {
   return `${sem1}\n\n${respMenuVendedor({ nome: v.nome }).replace(/^📋 \*MENU DO JOTA\* —[^\n]*/, `📋 *Para aprofundar em ${vn(v)}, digite o número:*`)}\n_👤 Vendedor ${vn(v)} · mande *menu* para voltar ao seu 〔V:${v.filial}:${v.rca}〕_`;
 }
 export async function respostaPronta(B, c, texto0, anteriores) {
+  // JOTA INDUSTRIA (28/11/2026): executivo de uma industria so ve a propria industria (functions/_lib/jota/respostas/industria_exec.js)
+  if (c && c.papel === 'industria') return (await import('./respostas/industria_exec.js')).respIndustria(B, c, texto0);
   // ESTADO DA CONVERSA (dialogue state tracking / slot carryover, 27/10/2026): cada campo (filial, vendedor) e HERDADO da conversa ate a pessoa citar outro ou
   // abrir o escopo (Brasil, "minha equipe", "por filial"). Vale 2 h. Brasil zera filial e vendedor; filial nova zera vendedor de outra filial.
   const ctx = (c && c.celular && B.ctxLer ? await B.ctxLer(c.celular) : null) || {};

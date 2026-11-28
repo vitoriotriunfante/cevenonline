@@ -15,7 +15,7 @@ import { confereContatos, mapaCanais } from '../_lib/confere_gestao.js';   // in
 import R from '../../public/regras.js'; // regras unicas (public/regras.js)
 
 const CORS = { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Equipe-Senha', 'Cache-Control': 'no-store' };
-const PAPEIS = ['ceo', 'diretoria', 'gerente', 'supervisor', 'vendedor', 'grupo'];
+const PAPEIS = ['ceo', 'diretoria', 'gerente', 'supervisor', 'vendedor', 'grupo', 'industria'];   // industria: 28/11/2026 (GEF Ferrero), escopo em escopo_json
 const FILIAIS = ['TPH', 'ABC', 'API', 'TBL', 'TCV', 'TSJ', 'TCA', 'TBE', 'TPA', 'MCD', 'TCG'];
 const so = (x) => String(x || '').replace(/\D/g, '');
 const j = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: CORS });

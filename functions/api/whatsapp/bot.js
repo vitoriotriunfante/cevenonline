@@ -288,7 +288,13 @@ async function trataMensagem({ request, env }) {
   const B = criaBase(u.origin, env);
   let resp = null, tipo = 'pronta';
   const tN = sem(texto);
-  const ehPerguntaEstrategicaOuConsultiva = podeUsarIAPraEstrategia(c.papel, texto);
+  // JOTA INDUSTRIA (28/11/2026, Vitorio: Paula Brandalise, GEF Ferrero): resposta SO do modulo da industria — sem IA livre, sem saudacao
+  //   por papel e sem as reservas abaixo (nenhuma delas pode mostrar outra industria ou o total da filial)
+  if (c && c.papel === 'industria') {
+    try { const { respIndustria } = await import('../../_lib/jota/respostas/industria_exec.js'); resp = await respIndustria(B, c, texto); } catch (e) { resp = '⏳ Não consegui ler os dados agora. Pergunte de novo em 1 minuto.'; }
+    tipo = 'industria';
+  }
+  const ehPerguntaEstrategicaOuConsultiva = c.papel !== 'industria' && podeUsarIAPraEstrategia(c.papel, texto);
   // 21/11/2026 (auditoria + Diego/TBE: a IA livre disse '424 clientes' quando o GEROT tem 1.068, e 'meta Mondelez R$ 7,4 mi' = meta da filial): IA escrevendo numero so com jota_ia_livre = on
   let iaLivre = false; try { const f = await env.DB.prepare("SELECT valor FROM config_flags WHERE chave = 'jota_ia_livre'").first(); iaLivre = !!(f && String(f.valor) === 'on'); } catch (e) { iaLivre = false; }
   const jaFalou = await env.DB.prepare("SELECT COUNT(*) n, SUM(CASE WHEN direcao = 'out' AND date(quando, '-3 hours') = date('now', '-3 hours') THEN 1 ELSE 0 END) hoje FROM bot_msgs WHERE celular = ?").bind(cel).first().catch(() => ({ n: 1, hoje: 1 }));
