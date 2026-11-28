@@ -100,8 +100,7 @@ export async function respGerotIndustria(env, texto, c, anteriorTexto = null) {
   const esc = escopo(c); if (esc.nada) return null;
   let ult; try { ult = await db.prepare('SELECT MAX(mes) mes FROM gerot_vendas').first(); } catch (e) { return null; }
   if (!ult || !ult.mes) return null;
-  const nomesRes = await db.prepare("SELECT DISTINCT json_extract(dados,'$.Fornecedor') n FROM gerot_vendas WHERE mes >= ?").bind(ult.mes.slice(0, 4) + '-01').all().catch(() => ({ results: [] }));
-  const nomes = (nomesRes.results || []).map((x) => x.n).filter(Boolean);
+  const nomes = await (await import('../fornecedores_cache.js')).nomesFornecedores(db, ult.mes.slice(0, 4) + '-01').catch(() => []);   // 28/11/2026: em memoria 10 min
   const ant = anteriorTexto ? entendeGerot(anteriorTexto, nomes) : null;
   const q = entendeGerot(texto, nomes, hojeSP(), ant);
   if (!q) return null;

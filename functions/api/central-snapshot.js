@@ -36,15 +36,15 @@ export async function onRequestGet({ env, request }) {
       env.DB.prepare("SELECT rca, SUM(COALESCE(json_extract(dados,'$.\"Faturado líquido (R$)\"'),0)) fat, SUM(COALESCE(json_extract(dados,'$.\"Carteira pendente (R$)\"'),0)) cart, SUM(COALESCE(json_extract(dados,'$.\"Devolução (R$)\"'),0)) dev FROM gerot_vendas WHERE mes = ? AND filial = ? GROUP BY rca").bind(mes, filial).all().catch(() => ({ results: [] })),
       env.DB.prepare('SELECT CAST(rca AS INTEGER) AS rca, SUM(valor) AS cart FROM gerot_carteira WHERE filial = ? GROUP BY CAST(rca AS INTEGER)').bind(filial).all().catch(() => ({ results: [] })),
       lerClubeFilial(env, filial, dia).catch(() => null),
-      env.DB.prepare('SELECT vendedor_id, vendedor_nome, meta_faturamento_mes, meta_positivacao_mes FROM ceven_api_equipe WHERE UPPER(filial) = ? AND ativo = 1').bind(filial).all().catch(() => ({ results: [] })),
-      env.DB.prepare('SELECT rca, cliente, nome, razao, fantasia, cnpj, endereco, bairro, cidade, recorrencia FROM clube_roteiro WHERE dia = ? AND UPPER(filial) = ?').bind(dia, filial).all().catch(() => ({ results: [] })),
-      env.DB.prepare('SELECT vendedor_id AS rca, codigo_cliente AS cliente, cnpj, fantasia, latitude, longitude, data_ultima_compra FROM ceven_api_rota WHERE dia = ? AND UPPER(filial) = ?').bind(dia, filial).all().catch(() => ({ results: [] })),
-      env.DB.prepare('SELECT rca, cliente, tipo, data_hora FROM clube_checkin WHERE dia = ? AND UPPER(filial) = ?').bind(dia, filial).all().catch(() => ({ results: [] })),
-      env.DB.prepare('SELECT rca, cliente, motivo, obs FROM clube_justificativa WHERE dia = ? AND UPPER(filial) = ?').bind(dia, filial).all().catch(() => ({ results: [] })),
-      env.DB.prepare('SELECT rca, cliente FROM clube_pedido WHERE dia = ? AND UPPER(filial) = ?').bind(dia, filial).all().catch(() => ({ results: [] })),
-      env.DB.prepare("SELECT vendedor_id AS rca, codigo_cliente AS cliente FROM ceven_api_pedidos WHERE dia = ? AND UPPER(filial) = ? AND COALESCE(UPPER(status),'') NOT LIKE '%CANCEL%'").bind(dia, filial).all().catch(() => ({ results: [] })),
-      env.DB.prepare('SELECT vendedor_id AS rca, numero_nota, valor_total, motivo_principal, dia FROM ceven_api_devolucoes WHERE UPPER(filial) = ? AND dia >= ?').bind(filial, mes + '-01').all().catch(() => ({ results: [] })),
-      env.DB.prepare('SELECT rca, id_cliente, tag FROM cliente_focos WHERE UPPER(filial) = ?').bind(filial).all().catch(() => ({ results: [] })),
+      env.DB.prepare('SELECT vendedor_id, vendedor_nome, meta_faturamento_mes, meta_positivacao_mes FROM ceven_api_equipe WHERE filial = ? AND ativo = 1').bind(filial).all().catch(() => ({ results: [] })),
+      env.DB.prepare('SELECT rca, cliente, nome, razao, fantasia, cnpj, endereco, bairro, cidade, recorrencia FROM clube_roteiro WHERE dia = ? AND filial = ?').bind(dia, filial).all().catch(() => ({ results: [] })),
+      env.DB.prepare('SELECT vendedor_id AS rca, codigo_cliente AS cliente, cnpj, fantasia, latitude, longitude, data_ultima_compra FROM ceven_api_rota WHERE dia = ? AND filial = ?').bind(dia, filial).all().catch(() => ({ results: [] })),
+      env.DB.prepare('SELECT rca, cliente, tipo, data_hora FROM clube_checkin WHERE dia = ? AND filial = ?').bind(dia, filial).all().catch(() => ({ results: [] })),
+      env.DB.prepare('SELECT rca, cliente, motivo, obs FROM clube_justificativa WHERE dia = ? AND filial = ?').bind(dia, filial).all().catch(() => ({ results: [] })),
+      env.DB.prepare('SELECT rca, cliente FROM clube_pedido WHERE dia = ? AND filial = ?').bind(dia, filial).all().catch(() => ({ results: [] })),
+      env.DB.prepare("SELECT vendedor_id AS rca, codigo_cliente AS cliente FROM ceven_api_pedidos WHERE dia = ? AND filial = ? AND COALESCE(UPPER(status),'') NOT LIKE '%CANCEL%'").bind(dia, filial).all().catch(() => ({ results: [] })),
+      env.DB.prepare('SELECT vendedor_id AS rca, numero_nota, valor_total, motivo_principal, dia FROM ceven_api_devolucoes WHERE filial = ? AND dia >= ?').bind(filial, mes + '-01').all().catch(() => ({ results: [] })),
+      env.DB.prepare('SELECT rca, id_cliente, tag FROM cliente_focos WHERE filial = ?').bind(filial).all().catch(() => ({ results: [] })),
     ]);
 
     const rcas = {};
@@ -58,7 +58,7 @@ export async function onRequestGet({ env, request }) {
     // ROTEIRO DO MES pelo Clube (28/11/2026, gabarito V041/V042): a reescrita da Onda 1 deixou roteiro_mes sempre null e o JOTA nao achava
     //   o cliente na carteira do vendedor ("Cliente 157655 historico"). Clientes distintos do roteiro do Clube no mes, com o ultimo dia de visita.
     try {
-      const { results: RMc } = await env.DB.prepare('SELECT rca, cliente, MAX(fantasia) fantasia, MAX(razao) razao, MAX(nome) nome, MAX(cnpj) cnpj, MAX(dia) dia FROM clube_roteiro WHERE UPPER(filial) = ? AND dia >= ? GROUP BY rca, cliente').bind(filial, mes + '-01').all();
+      const { results: RMc } = await env.DB.prepare('SELECT rca, cliente, MAX(fantasia) fantasia, MAX(razao) razao, MAX(nome) nome, MAX(cnpj) cnpj, MAX(dia) dia FROM clube_roteiro WHERE filial = ? AND dia >= ? GROUP BY rca, cliente').bind(filial, mes + '-01').all();
       for (const x of RMc || []) {
         const e = ensureRca(x.rca); if (!e) continue;
         if (!Array.isArray(e.roteiro_mes)) e.roteiro_mes = [];

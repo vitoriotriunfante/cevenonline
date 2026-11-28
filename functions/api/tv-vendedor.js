@@ -236,7 +236,7 @@ async function lerCentral(env, id, maxIdadeMs, filial, comReserva = false) {
 
     if (!dashFinal) {
       try {
-        const ep = await env.DB.prepare('SELECT vendedor_nome, meta_faturamento_mes, meta_positivacao_mes FROM ceven_api_equipe WHERE UPPER(filial) = ? AND vendedor_id = ?').bind(sig, String(id)).first();
+        const ep = await env.DB.prepare('SELECT vendedor_nome, meta_faturamento_mes, meta_positivacao_mes FROM ceven_api_equipe WHERE filial = ? AND vendedor_id = ?').bind(sig, String(id)).first();
         if (ep && (ep.meta_faturamento_mes != null || ep.meta_positivacao_mes != null)) {
           dashFinal = { nome: ep.vendedor_nome || null, financeiro: { meta: ep.meta_faturamento_mes == null ? null : Number(ep.meta_faturamento_mes), faturado: null, pendente: null, devolucao: null }, positivacao: { meta: ep.meta_positivacao_mes == null ? null : Number(ep.meta_positivacao_mes), realizado: null } };
           reforco = { dashboard: { fonte: 'CEVEN Partner API' } };
@@ -249,10 +249,10 @@ async function lerCentral(env, id, maxIdadeMs, filial, comReserva = false) {
       try {
         const b = [diaHoje, sig, String(id)];
         const [ro, ck, pe, ju] = await Promise.all([
-          env.DB.prepare('SELECT cliente, fantasia, razao FROM clube_roteiro WHERE dia = ? AND UPPER(filial) = ? AND rca = ?').bind(...b).all().catch(() => ({ results: [] })),
-          env.DB.prepare('SELECT cliente, tipo, data_hora FROM clube_checkin WHERE dia = ? AND UPPER(filial) = ? AND rca = ?').bind(...b).all().catch(() => ({ results: [] })),
-          env.DB.prepare('SELECT cliente, SUM(total) v FROM clube_pedido WHERE dia = ? AND UPPER(filial) = ? AND rca = ? GROUP BY cliente').bind(...b).all().catch(() => ({ results: [] })),
-          env.DB.prepare('SELECT cliente, motivo FROM clube_justificativa WHERE dia = ? AND UPPER(filial) = ? AND rca = ?').bind(...b).all().catch(() => ({ results: [] })),
+          env.DB.prepare('SELECT cliente, fantasia, razao FROM clube_roteiro WHERE dia = ? AND filial = ? AND rca = ?').bind(...b).all().catch(() => ({ results: [] })),
+          env.DB.prepare('SELECT cliente, tipo, data_hora FROM clube_checkin WHERE dia = ? AND filial = ? AND rca = ?').bind(...b).all().catch(() => ({ results: [] })),
+          env.DB.prepare('SELECT cliente, SUM(total) v FROM clube_pedido WHERE dia = ? AND filial = ? AND rca = ? GROUP BY cliente').bind(...b).all().catch(() => ({ results: [] })),
+          env.DB.prepare('SELECT cliente, motivo FROM clube_justificativa WHERE dia = ? AND filial = ? AND rca = ?').bind(...b).all().catch(() => ({ results: [] })),
         ]);
         const RO = ro.results || [];
         if (RO.length) {
