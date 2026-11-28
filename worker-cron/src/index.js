@@ -165,6 +165,8 @@ export default {
       // LANCES DA LIGA DESACOPLADOS DO CLUBE (27/11/2026, Sprint 0): roda a cada 15 min em dias uteis (07h-21h45 BRT).
       if (dia >= 1 && dia <= 5 && !FERIADOS_NACIONAIS.has(dataSp) && h >= 7 && h <= 21 && env.MONITORIA_CRON_KEY) {
         await rodarTarefaTv(event.cron, { passos: [{ rota: '/api/liga-clube?grava=1', ms: 120000, chaveEnv: 'MONITORIA_CRON_KEY' }] }, env);
+        // ACOES ESPECIAIS DA CHAMPIONS (28/11/2026): acao ativa no periodo calcula e grava os blocos (so dias uteis); 1x por hora no minuto :02-:16
+        if (mi < 15) await rodarTarefaTv(event.cron, { passos: [{ rota: '/api/acao-especial?rodar=1', ms: 280000, chaveEnv: 'MONITORIA_CRON_KEY' }] }, env);
       }
       // BOLA CHEIA DO DIA + AS (27/11/2026, Sprint 0): congela as 18h BRT em dias uteis (tentativas 18:02, 18:17, 18:32; idempotente).
       if (dia >= 1 && dia <= 5 && !FERIADOS_NACIONAIS.has(dataSp) && h === 18 && mi < 45) {
