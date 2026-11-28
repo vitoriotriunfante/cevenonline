@@ -278,7 +278,8 @@ secao('5. Agenda do Worker (wrangler.toml x index.js)');
   const js = ler('worker-cron/src/index.js');
   const cronsJs = [...js.matchAll(/'([0-9*\/, -]+ [0-9*\/, -]+ [0-9*] [0-9*] [0-9*,\/-]+)'\s*:/g)].map(m => m[1]).sort();
   // 21/11/2026: desde 16/11 (CEVEN desligado por ordem do Vitorio) o Worker tem UM relogio, de 15 em 15 min (GEROT, Clube, Liga, MONITOR.IA piloto)
-  ok(JSON.stringify(cronsToml) === JSON.stringify(['2-59/15 * * * *']), `wrangler.toml tem so o relogio de 15 em 15 min (CEVEN desligado) — tem: ${cronsToml.join(', ')}`);
+  // 28/11/2026: + relogio de 5 min da CEVEN Partner API (API oficial; time do CEVEN liberou chamadas de 1 em 1 s). O scraping antigo segue desligado.
+  ok(JSON.stringify(cronsToml) === JSON.stringify(['*/5 * * * *', '2-59/15 * * * *']), `wrangler.toml tem so os relogios de 15 min e o de 5 min da Partner API — tem: ${cronsToml.join(', ')}`);
   ok(/const CEVEN_DESLIGADO = true;/.test(js), 'index.js com CEVEN_DESLIGADO = true (os gatilhos antigos do CEVEN ficam no codigo, desligados)');
   ok(!cronsToml.some(c => /\* \* 1-5$/.test(c)), 'nenhum gatilho usa dia da semana 1-5 (no Cloudflare 1 = domingo)');
   ok(!cronsToml.some(c => /^\*\/2 /.test(c)), 'nenhum relogio de 2 em 2 min (era o da varredura do CEVEN)');
@@ -343,7 +344,8 @@ secao('5c. Coleta de lances usa os dados da varredura central (menos chamadas ao
     const hist = urls.filter(u => u.includes('historico-cliente')).length;
     return { corpo, base, hist };
   };
-  { const r = await chamar('&central=1', linha(3)); ok(r.base === 0 && r.hist === 1, `com dado central recente: 0 chamadas base ao CEVEN e ${r.hist} de historico (so do positivado)`); ok(r.corpo.meta_fat === 1000 && r.corpo.clientes.length === 2, 'e o resultado traz os mesmos campos (meta, clientes)'); }
+  // 28/11/2026: varredura_central_rca congelada desde 16/11 nao e mais lida (Sprint 1 tri-fonte); sem GEROT/Clube no D1 vai ao CEVEN ao vivo (liberado pelo time do CEVEN)
+  { const r = await chamar('&central=1', linha(3)); ok(r.base === 3, `central=1 sem GEROT/Clube no D1: ignora a varredura congelada e consulta o CEVEN ao vivo (${r.base} chamadas base)`); ok(r.corpo.meta_fat === 1000 && r.corpo.clientes.length === 2, 'e o resultado traz os mesmos campos (meta, clientes)'); }
   { // DADO DE ONTEM: roteiro com cliente de outra data, ou com check-in depois da hora de agora, nao pode gerar lance
     const copia = rot.map((c) => ({ ...c }));
     rot.splice(0, rot.length, { ...copia[0], data_visita: '2026-01-01' }, copia[1]);
@@ -359,10 +361,7 @@ secao('5c. Coleta de lances usa os dados da varredura central (menos chamadas ao
     ok(r.corpo.rota_antiga === false && r.corpo.clientes.length === 2, 'roteiro de hoje com check-in ja ocorrido continua valendo');
     rot.splice(0, rot.length, ...copia);
   }
-  { const r = await chamar('&central=1', linha(20)); ok(r.base === 0, 'com dado central de 20 min: usa a base (ate 30 min), nao bate no CEVEN (o excesso de chamadas gerava 429 em 11/10/2026)'); }
-  { const r = await chamar('&central=1', linha(50)); ok(r.base === 3, 'com dado central velho (50 min; limite 30 min no horario, 45 fora): volta a consultar o CEVEN (3 chamadas base)'); }
-  { const r = await chamar('&central=1', linha(3, { dashboard_json: null })); ok(r.base === 1, 'com dado central sem dashboard: busca ao vivo SO o dashboard (1 chamada, nao 3)'); }
-  { const r = await chamar('&central=1', null); ok(r.base === 3, 'sem dado central do vendedor: consulta o CEVEN'); }
+        { const r = await chamar('&central=1', null); ok(r.base === 3, 'sem dado central do vendedor: consulta o CEVEN'); }
   { const r = await chamar('', linha(3)); ok(r.base === 3, 'a tela da TV (sem central=1) segue consultando o CEVEN ao vivo'); }
   globalThis.fetch = original;
 }

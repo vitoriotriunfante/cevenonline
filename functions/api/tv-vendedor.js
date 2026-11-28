@@ -237,7 +237,7 @@ async function lerCentral(env, id, maxIdadeMs, filial, comReserva = false) {
     if (!dashFinal) {
       try {
         const ep = await env.DB.prepare('SELECT vendedor_nome, meta_faturamento_mes, meta_positivacao_mes FROM ceven_api_equipe WHERE UPPER(filial) = ? AND vendedor_id = ?').bind(sig, String(id)).first();
-        if (ep) {
+        if (ep && (ep.meta_faturamento_mes != null || ep.meta_positivacao_mes != null)) {
           dashFinal = { nome: ep.vendedor_nome || null, financeiro: { meta: ep.meta_faturamento_mes == null ? null : Number(ep.meta_faturamento_mes), faturado: null, pendente: null, devolucao: null }, positivacao: { meta: ep.meta_positivacao_mes == null ? null : Number(ep.meta_positivacao_mes), realizado: null } };
           reforco = { dashboard: { fonte: 'CEVEN Partner API' } };
         }
