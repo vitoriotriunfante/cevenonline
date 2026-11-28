@@ -99,6 +99,17 @@ export async function respPedidoGerot(B, E, num) {
     for (const p of ps) { let d = {}; try { d = JSON.parse(p.dados || '{}'); } catch (e) { d = {}; } const v = Number(d['Faturado líquido (R$)']) || 0; if (v >= 0) fat += v; else dev += -v; if (p.nf && !nfs.includes(p.nf)) nfs.push(`${p.nf} (${dm(p.data)})`); }
     if (nfs.length || fat) out.push(`✅ *Faturado:* ${R$(fat)}${nfs.length ? ` · NF ${nfs.slice(0, 4).join(', ')}` : ''}${dev ? ` · ↩️ devolução ${R$(dev)}` : ''}`);
     if (!c && !nfs.length && !fat) out.push('⏳ Sem nota fiscal e fora da carteira na última carga do GEROT (pode ter sido cancelado ou faturado depois da carga).');
+    // ITENS E CORTES DO PEDIDO (Sprint 2 tri-fonte, 28/11/2026): CEVEN Partner (ceven_api_pedidos_itens). Sem itens na Partner: nada muda.
+    try {
+      const { results: IT } = await db.prepare('SELECT descricao, codigo_produto, qt_pedida, qt_cortada, valor, motivo_corte FROM ceven_api_pedidos_itens WHERE UPPER(filial) = ? AND numero = ? ORDER BY valor DESC').bind(f, String(num)).all();
+      if (IT && IT.length) {
+        out.push(`🛒 *Itens (${IT.length}) · CEVEN:*`);
+        for (const i of IT.slice(0, 8)) out.push(`• ${titulo(String(i.descricao || i.codigo_produto).toLowerCase())} · ${N(i.qt_pedida)} un · ${R$(Number(i.valor) || 0)}${Number(i.qt_cortada) > 0 ? ` · ✂️ cortou ${N(i.qt_cortada)}${i.motivo_corte ? ` (${String(i.motivo_corte).toLowerCase()})` : ''}` : ''}`);
+        if (IT.length > 8) out.push(`… e mais ${IT.length - 8} item(ns)`);
+        const ct = IT.filter((i) => Number(i.qt_cortada) > 0).length;
+        out.push(ct ? `✂️ ${ct} item(ns) com corte` : '✅ Nenhum item cortado');
+      }
+    } catch (e) { /* sem itens da Partner */ }
     out.push('');
   }
   let pos = null; try { const st = await db.prepare('SELECT MAX(em) em FROM gerot_carteira').first(); pos = st && st.em ? new Date(st.em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : null; } catch (e) { /* sem hora */ }

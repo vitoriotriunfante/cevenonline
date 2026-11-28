@@ -11,3 +11,6 @@ export { diasUteis, ehDiaUtil, hojeBRT } from './dias.js';
 export { CAMPO, kpisMes, carteira, linhasQueFecham, positivacaoPorGrupos, positivacaoRegra4, posicaoGerot, vendedoresGerot, filiaisGerot, supervisoresGerot, historicoFilialGerot, vendasFornecedorGerot } from './kpis.js';
 export { digitadoPorFilial, produtividadeDiaRede, metricasBolaCheiaDia, metricasBolaCheiaSemana } from './dia.js';
 export { buscarClienteUnificado, historico12mCliente } from './cliente.js';
+export { pedidoDetalhado, pedidosDoDia } from './pedidos.js';
+export { devolucoesMes, itensDevolucao, produtosMaisDevolvidos } from './devolucao.js';
+export { vendaIndustriaHoje } from './industria.js';

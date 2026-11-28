@@ -7,6 +7,7 @@
 // =========================================================================
 import { foraDoHorario } from '../_lib/horario_reduzido.js';
 import { filiaisGerot } from '../_lib/fatos/index.js';
+import { gate3way } from '../_lib/gate_3way.js';
 import R from '../../public/regras.js';
 
 const CORS = {
@@ -265,6 +266,10 @@ export async function onRequestGet({ env, request }) {
     sem_dashboard: 0, sem_produtividade: 0, sem_rota: 0, sem_devolucoes: 0
   };
 
+  // Sprint 2 (28/11/2026): batimento CEVEN Partner × Clube × GEROT + fila Winthor + coletor Partner
+  const ontemSP = (() => { const d = new Date(dia + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); })();
+  const accounting_gate_3way = await safe(() => gate3way(env.DB, { dia, ontem: ontemSP, mes: dia.slice(0, 7) }));
+  if (accounting_gate_3way && accounting_gate_3way.status === 'critico') add('critico', 'gate_3way', 'Fila Clube→Winthor acima de 2 h (INT1)');
   const nivel = problemas.some((p) => p.nivel === 'critico') ? 'critico' : problemas.length ? 'atencao' : 'ok';
   const outObj = {
     gerado_em: new Date(agora).toISOString(),
@@ -279,6 +284,7 @@ export async function onRequestGet({ env, request }) {
     base,
     filiais,
     coleta,
+    accounting_gate_3way,
     ceven: {
       status: 'desligado',
       legado: true,

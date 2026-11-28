@@ -116,6 +116,16 @@ export async function calculaLances(env, origin, dia, conferir = false) {
       if (hp && hp.min >= 5 * 60) { const kr = `${r.filial}|${r.rca}`; const prev = primPed.get(kr); if (prev == null || hp.min < prev) primPed.set(kr, hp.min); }
     }
   } catch (e) { /* dia sem a tabela */ }
+  // CEVEN PARTNER (Sprint 3 tri-fonte, 28/11/2026): pedido do Winthor do dia (Televendas/Vtex/digitado no ERP e o que o Clube ainda nao leu) tambem prova
+  //   'comprou na visita'. So acrescenta prova: mesmo numero ja visto pelo Clube nao duplica. Regras da Liga inalteradas.
+  try {
+    const { results } = await db.prepare('SELECT UPPER(filial) filial, vendedor_id rca, codigo_cliente cliente, numero FROM ceven_api_pedidos WHERE dia = ? AND vendedor_id IS NOT NULL AND codigo_cliente IS NOT NULL').bind(dia).all();
+    for (const r of results || []) {
+      const k = r.filial + '|' + r.rca + '|' + r.cliente;
+      if (!pedCl.has(k)) pedCl.set(k, []);
+      if (!pedCl.get(k).map(String).includes(String(r.numero))) pedCl.get(k).push(r.numero);
+    }
+  } catch (e) { /* Partner ainda sem dado */ }
   // VISITAS por vendedor: cliente -> entrada/saida
   const vis = new Map();
   for (const c of CK || []) {
