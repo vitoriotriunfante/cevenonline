@@ -165,7 +165,8 @@ export async function calculaLances(env, origin, dia, conferir = false) {
       metaFat.set(k, cur);
     }
   } catch (e) { /* sem GEROT */ }
-  const campeaoJa = new Set(); try { const { results } = await db.prepare("SELECT filial, rca FROM tv_lances WHERE chave LIKE 'gol_campeao|%' AND dia >= ? AND dia < ?").bind(dia.slice(0, 8) + '01', dia).all(); for (const r of results || []) campeaoJa.add(`${r.filial}|${r.rca}`); } catch (e) { /* segue */ }
+  // 28/11/2026: trava do campeao olha o MES INTEIRO (antes so os dias anteriores: regravar dia antigo dava o campeao de novo -> 297 lances para 118 vendedores)
+  const campeaoJa = new Set(); try { const { results } = await db.prepare("SELECT filial, rca FROM tv_lances WHERE chave LIKE 'gol_campeao|%' AND dia >= ? AND dia <= ? AND dia <> ?").bind(dia.slice(0, 8) + '01', dia.slice(0, 8) + '31', dia).all(); for (const r of results || []) campeaoJa.add(`${r.filial}|${r.rca}`); } catch (e) { /* segue */ }
   const hatJa = new Set(); if (!conferir) try { const { results } = await db.prepare("SELECT filial, rca FROM tv_lances WHERE dia = ? AND chave LIKE 'gol_hattrick|%'").bind(dia).all(); for (const r of results || []) hatJa.add(`${r.filial}|${r.rca}`); } catch (e) { /* segue */ }
 
   // DEVOLUCOES do dia com motivo oficial (CEVEN admin -> ceven_devolucao_nota + devolucao_nota_motivo)
@@ -238,7 +239,8 @@ export async function calculaLances(env, origin, dia, conferir = false) {
       if (metaDia > 0 && dig >= metaDia) add({ chave: `gol_meta1t|${e.rca}`, nivel: 'gol', obs: `digitado R$ ${Math.round(dig).toLocaleString('pt-BR')} >= meta diária R$ ${Math.round(metaDia).toLocaleString('pt-BR')}; check-in as ${V[V.length - 1].ini.hms}${fonte}`, hora_sp: hhmmss(hojeAgora.min) });
     }
     const mf = metaFat.get(k);
-    if (mf && mf.meta > 0 && mf.fat >= mf.meta && !campeaoJa.has(k)) add({ chave: `gol_campeao|${e.rca}|${dia.slice(0, 7)}`, nivel: 'gol', obs: `faturado do mes ${brl(mf.fat)} >= meta ${brl(mf.meta)} | FONTE: GEROT`, hora_sp: '19:00:00' });
+    // so no PROPRIO dia: o faturado do GEROT e o de agora, nao o daquele dia (28/11/2026: regravacao dava campeao no passado com o valor de hoje)
+    if (dia === hojeAgora.dia && mf && mf.meta > 0 && mf.fat >= mf.meta && !campeaoJa.has(k)) add({ chave: `gol_campeao|${e.rca}|${dia.slice(0, 7)}`, nivel: 'gol', obs: `faturado do mes ${brl(mf.fat)} >= meta ${brl(mf.meta)} | FONTE: GEROT`, hora_sp: '19:00:00' });
     // DEVOLUCAO (22/11/2026): nota registrada NO DIA (data da nota no CEVEN, lida pelo admin como o vendedor) com o MOTIVO OFICIAL da nota.
     //   'CLIENTE NAO PEDIU' = vermelho (ver_dev); motivo comercial = gol contra (golcontra_dev); outro motivo ou sem motivo lido = nada (mesma regra do cron-lances.js)
     for (const n of devs.get(k) || []) {
