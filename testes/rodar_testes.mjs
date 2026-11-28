@@ -279,7 +279,7 @@ secao('5. Agenda do Worker (wrangler.toml x index.js)');
   const cronsJs = [...js.matchAll(/'([0-9*\/, -]+ [0-9*\/, -]+ [0-9*] [0-9*] [0-9*,\/-]+)'\s*:/g)].map(m => m[1]).sort();
   // 21/11/2026: desde 16/11 (CEVEN desligado por ordem do Vitorio) o Worker tem UM relogio, de 15 em 15 min (GEROT, Clube, Liga, MONITOR.IA piloto)
   // 28/11/2026: + relogio de 5 min da CEVEN Partner API (API oficial; time do CEVEN liberou chamadas de 1 em 1 s). O scraping antigo segue desligado.
-  ok(JSON.stringify(cronsToml) === JSON.stringify(['* * * * *', '2-59/15 * * * *']), `wrangler.toml tem so os relogios de 15 min e o de 1 min da Partner API — tem: ${cronsToml.join(', ')}`);
+  ok(JSON.stringify(cronsToml) === JSON.stringify(['*/5 * * * *', '2-59/15 * * * *']), `wrangler.toml tem so os relogios de 15 min e o de 5 min da Partner API — tem: ${cronsToml.join(', ')}`);
   ok(/const CEVEN_DESLIGADO = true;/.test(js), 'index.js com CEVEN_DESLIGADO = true (os gatilhos antigos do CEVEN ficam no codigo, desligados)');
   ok(!cronsToml.some(c => /\* \* 1-5$/.test(c)), 'nenhum gatilho usa dia da semana 1-5 (no Cloudflare 1 = domingo)');
   ok(!cronsToml.some(c => /^\*\/2 /.test(c)), 'nenhum relogio de 2 em 2 min (era o da varredura do CEVEN)');

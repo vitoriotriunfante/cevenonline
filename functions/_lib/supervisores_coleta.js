@@ -31,7 +31,7 @@ const feito = (s) => !!(s && ((s.porDia && s.porDia[0]) || (s.dias && s.dias[0])
 export async function coletaSupervisores(env, forcar = false, diaAlvo = null) {
   if (!env.DB || !env.CEVEN_ADMIN_USER) return { status: 'SEM_D1_OU_SEGREDO' };
   await tabelas(env);
-  const rel = R.relogioSP(), dia = /^d{4}-d{2}-d{2}$/.test(diaAlvo || '') ? diaAlvo : rel.dia, m = rel.min, res = {};
+  const rel = R.relogioSP(), dia = /^\d{4}-\d{2}-\d{2}$/.test(diaAlvo || '') ? diaAlvo : rel.dia, m = rel.min, res = {};
   if (dia !== rel.dia) forcar = true;
   const { results } = await env.DB.prepare('SELECT tipo, atualizado_em FROM supervisores_dia WHERE data_ref = ?').bind(dia).all();
   const ult = new Map((results || []).map((x) => [x.tipo, x.atualizado_em]));

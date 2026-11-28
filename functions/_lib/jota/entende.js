@@ -572,6 +572,8 @@ export async function respostaInterna(B, c, texto, anteriores) {
             if (partes.length >= 2) return partes.join('\n\n━━━━━━━━━━\n\n') + '\n\n*0* Voltar ao menu';
           }
         }
+        // 28/11/2026 (Vitorio): RV/comissao/premiacao saiu do menu -> Premiacao no app do CEVEN (antes do tema, senao 'como estou' pega)
+        if (/COMISS|SALARI|\bRMV\b|\bRV\b|\bGANHOS?\b|REMUNERA|HOLERITE|PREMIACAO/.test(t)) return '💰 *Premiação (RV) em R$:* veja direto no app do *CEVEN*: toque nos *três pontinhos* (⋮) no canto de cima e escolha *Premiação*. Lá está o cálculo oficial da Administração de Vendas.\n\nAqui no Jota eu te mostro as metas e como você está: peça *"como estou"*.';
         const k = temaDoTexto(t);
         if (k) return abre(k, null);
         if (!t || /^\W*(MENUS?|OPCOES|OPCAO|AJUDA|HELP|OI|OLA|BOM DIA+|BOA TA?RDE+|BOA RA+RDE+|BOA NOITE+|E AI|FALA+(?: PRA MIM)?)\W*(JOTA)?\W*$/.test(tOrig)) return respMenuVendedor(c);

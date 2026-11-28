@@ -94,7 +94,7 @@ async function dispararWorkflow(env, workflow, inputs) {
 
 export default {
   async scheduled(event, env, ctx) {
-    if (event.cron === '* * * * *') {
+    if (event.cron === '*/5 * * * *') {
       const agora = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
       const dia = agora.getDay(), h = agora.getHours();
       // CEVEN PARTNER API HOT (28/11/2026, Sprint 1): pedidos + itens + visitas em HTTP puro (~300ms), seg-sab 07h-21h BRT
