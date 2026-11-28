@@ -224,7 +224,7 @@ function calcAlertas(vs, t) {
       if (c.recorrencia && ['POSITIVADO', 'EFETIVADO'].includes(c.status)) out.push({ chave: `def|${v.id}|${c.id}`, nivel: 'defesa', v, c });
       if (v.campo) {
         const distM = distanciaM(c.lat, c.lon, c.checkout_lat, c.checkout_lon);
-        if (impedimentoGpsConfiavel(v, c, distM)) out.push({ chave: `imp|gps|${v.id}|${c.id}`, nivel: 'impedimento', v, c, prova: provaVisita(c, `check-out a ${Math.round(distM)} m do cadastro do cliente; cadastro ${c.lat},${c.lon}; check-out ${c.checkout_lat},${c.checkout_lon}`) });
+        if (false && impedimentoGpsConfiavel(v, c, distM))   /* 28/11/2026: GPS abandonado (Vitorio) */ out.push({ chave: `imp|gps|${v.id}|${c.id}`, nivel: 'impedimento', v, c, prova: provaVisita(c, `check-out a ${Math.round(distM)} m do cadastro do cliente; cadastro ${c.lat},${c.lon}; check-out ${c.checkout_lat},${c.checkout_lon}`) });
       }
       if (['POSITIVADO', 'EFETIVADO'].includes(c.status) || !c.motivo) return;
       const m = c.motivo.toUpperCase();

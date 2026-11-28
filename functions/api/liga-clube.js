@@ -257,17 +257,7 @@ export async function calculaLances(env, origin, dia, conferir = false) {
       else if ((m.includes('FECHADO') || m.includes('ENCERROU')) && (dias != null && dias > DIAS_PENALTI_FECHADO)) add({ chave: `pen|fechado|${e.rca}|${cid}`, nivel: 'penalti', cliente_id: cid, cliente: nome, motivo: j.motivo, dias_sem_compra: dias, obs: `justificativa ${j.motivo} · ${dias ?? '?'} dias sem comprar${fonte}`, hora_sp: hora });
       else if (x && x.ini && x.fim && x.ini.min === x.fim.min) add({ chave: `imp|visita0|${e.rca}|${cid}`, nivel: 'impedimento', cliente_id: cid, cliente: nome, motivo: j.motivo, tempo_visita: '00:00', obs: `check-in ${x.ini.hms} | check-out ${x.fim.hms} | tempo 00:00 | visita de 00:00 (sem permanencia)${fonte}`, hora_sp: hhmmss(Math.max(x.fim.min, 6 * 60)) });
     }
-    // IMPEDIMENTO POR GPS (22/11/2026): GPS do check-out pelo CEVEN do GERENTE (ceven_gps_visita). Mesma regra do coletor antigo (cron-lances.js, 05/10/2026):
-    //   500 m < distancia do cadastro <= 5 km; fora dos pontos da empresa (GPS nao captado); ponto nao repetido (+-100 m) em outra visita do mesmo vendedor
-    { const G = gps.get(k) || [];
-      for (const c of G) {
-        const dM = distM(c.cli_lat, c.cli_lon, c.co_lat, c.co_lon);
-        if (dM == null || !(dM > 500 && dM <= 5000)) continue;
-        if (PONTOS_EMPRESA.some((p) => distM(c.co_lat, c.co_lon, p[0], p[1]) <= 1000)) continue;
-        if (G.filter((x) => distM(x.co_lat, x.co_lon, c.co_lat, c.co_lon) <= 100).length >= 2) continue;
-        const xv = M.get(String(c.cliente)), hc = hmDe(String(c.checkout || '').replace('T', ' ')) || (xv && xv.fim) || null;
-        add({ chave: `imp|gps|${e.rca}|${c.cliente}`, nivel: 'impedimento', cliente_id: String(c.cliente), cliente: (xv && xv.nome) || `Cliente #${c.cliente}`, obs: `check-out a ${Math.round(dM)} m do cadastro do cliente; cadastro ${c.cli_lat},${c.cli_lon}; check-out ${c.co_lat},${c.co_lon}${c.checkin ? ' | check-in ' + c.checkin : ''}${c.checkout ? ' | check-out ' + c.checkout : ''} | FONTE: CEVEN (gerente)`, hora_sp: hc ? hhmmss(Math.max(hc.min, 6 * 60)) : '12:00:00' });
-      } }
+    // IMPEDIMENTO POR GPS: ABANDONADO (Vitorio, 28/11/2026: "abandona... deixa apenas a regra de check-in check-out no mesmo minuto"). Lances antigos retirados.
     // cartoes de rota: rota no Clube e nenhum check-in NEM pedido ate o limite (pedido <10h/11h livra o cartao; gols de visita seguem exigindo check-in)
     const rot = Number(d.roteiros) || 0, prim = V.length ? V[0].ini.min : null, pPed = primPed.get(k) ?? null;
     const primAtiv = prim != null && pPed != null ? Math.min(prim, pPed) : (prim ?? pPed);
@@ -287,8 +277,10 @@ export async function onRequestGet({ request, env }) {
   const dia = /^\d{4}-\d{2}-\d{2}$/.test(u.searchParams.get('dia') || '') ? u.searchParams.get('dia') : hoje;
   if (diaSemLance(dia)) return resp({ dia, status: 'fim de semana ou feriado: sem lance' });
   if (dia > hoje) return resp({ erro: 'dia futuro' }, 400);
-  const c = await calculaLances(env, u.origin, dia, u.searchParams.get('conferir') === '1');
-  if (c.erro) return resp({ dia, erro: c.erro });
+  let c = await calculaLances(env, u.origin, dia, u.searchParams.get('conferir') === '1');
+  // 28/11/2026: dia sem leitura do Clube (antes de 12/11) ainda pode ser REFECHADO (ex.: retirada dos impedimentos por GPS); nada e calculado nem gravado
+  if (c.erro && u.searchParams.get('refecha') === '1' && dia < hoje) c = { L: [], vendedores: 0, pedidos_gerot: 0, so_refecha: c.erro };
+  else if (c.erro) return resp({ dia, erro: c.erro });
   // no dia de hoje so grava o que ja aconteceu (cartao so depois do limite; nada antes das 06h)
   const agoraHms = `${String(agora.h).padStart(2, '0')}:${String(agora.m).padStart(2, '0')}:00`;
   let L = c.L; if (dia === hoje) L = L.filter((l) => l.hora_sp <= agoraHms);
