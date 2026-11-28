@@ -463,7 +463,8 @@ try {
     const rCbProd = await coletarExcelRelatorio(pags[2], 'relatorioComboProduto', tmpDir, /^(PEDIDO|CODIGO PRODUTO)$/).catch((e) => { console.log('[rel] relatorioComboProduto ERRO: ' + (e && e.message)); return null; });   // 28/11: REPRESENTANTE tambem aparece na linha de filtros
     if (rCbProd && rCbProd.cab.length) {
       const ix = (n) => rCbProd.cab.indexOf(n);
-      const I = { rep: ix('REPRESENTANTE'), cli: ix('CLIENTE'), data: ix('DATA'), ped: ix('PEDIDO'), cprod: ix('CODIGO PRODUTO'), dprod: ix('DESCRICAO PRODUTO'), ccb: ix('CODIGO COMBO'), dcb: ix('DESCRICAO COMBO'), qtd: ix('QUANTIDADE'), prc: ix('PRECO'), desc: ix('PERCENTUAL DE DESCONTO DO COMBO'), fil: ix('FILIAL') };
+      const ix2 = (...ns) => { for (const n of ns) { const k = ix(n); if (k >= 0) return k; } return -1; };   // 28/11: o xls real usa ID REPRESENTANTE / CPF/CNPJ CLIENTE / NUMERO PEDIDO
+      const I = { rep: ix2('REPRESENTANTE', 'ID REPRESENTANTE'), cli: ix2('CLIENTE', 'CPF/CNPJ CLIENTE'), data: ix('DATA'), ped: ix2('PEDIDO', 'NUMERO PEDIDO'), cprod: ix('CODIGO PRODUTO'), dprod: ix('DESCRICAO PRODUTO'), ccb: ix('CODIGO COMBO'), dcb: ix('DESCRICAO COMBO'), qtd: ix('QUANTIDADE'), prc: ix('PRECO'), desc: ix('PERCENTUAL DE DESCONTO DO COMBO'), fil: ix('FILIAL') };
       for (const r of rCbProd.rows) {
         const ped = String(r[I.ped] ?? '').replace(/\D/g, ''), cp = String(r[I.cprod] ?? '').trim(), cc = String(r[I.ccb] ?? '').trim();
         const fil = I.fil >= 0 ? (String(r[I.fil] || '').match(/\b([A-Z]{3})\b/) || [])[1] : 'TODAS';
