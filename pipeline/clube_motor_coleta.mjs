@@ -326,11 +326,43 @@ async function coletarAcompFilial(page, sig, tmpDir) {
   }
 }
 
+async function lerTabelaDaTela(pg) {
+  const rows = []; let cab = [], paginas = 0, ultimaAssin = '';
+  for (let p = 0; p < 200; p++) {
+    const fot = await pg.evaluate(() => {
+      const semAcento = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
+      const tb = [...document.querySelectorAll('table')].filter((x) => x.querySelectorAll('thead th').length > 3 && x.querySelectorAll('tbody tr').length > 0)
+        .sort((a, b) => b.querySelectorAll('tbody tr').length - a.querySelectorAll('tbody tr').length)[0];
+      if (!tb) return null;
+      const cab = [...tb.querySelectorAll('thead th')].map((th) => semAcento(th.innerText));
+      const linhas = [...tb.querySelectorAll('tbody tr')].map((tr) => [...tr.querySelectorAll('td')].map((td) => String(td.innerText || '').trim())).filter((l) => l.length > 1);
+      return { cab, linhas };
+    });
+    if (!fot) break;
+    const assin = JSON.stringify(fot.linhas[0] || []) + fot.linhas.length;
+    if (assin === ultimaAssin) break;          // pagina nao mudou: acabou
+    ultimaAssin = assin; paginas++;
+    if (!cab.length) cab = fot.cab;
+    rows.push(...fot.linhas);
+    const prox = pg.locator('.ui-paginator-next:not(.ui-state-disabled)').first();
+    if (!(await prox.count())) break;
+    await prox.click({ timeout: 10000 }).catch(() => {});
+    await pg.waitForTimeout(1500);
+  }
+  return { cab, rows, paginas };
+}
+
 async function coletarExcelRelatorio(pg, nomePg, tmpDir, anchorRegex) {
   await pg.goto(BASE + nomePg + '.xhtml', { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
   await pg.waitForTimeout(3000);
   await preencherDatas(pg);
-  await pg.getByRole('button', { name: 'Gerar' }).first().click({ noWaitAfter: true, timeout: 15000 });
+  // 28/11/2026: nem toda tela chama o botao de 'Gerar' (CombosPromocionais estourava 15 s)
+  let clicou = null;
+  for (const nome of ['Gerar', 'Pesquisar', 'Consultar', 'Buscar', 'Filtrar']) {
+    const b = pg.getByRole('button', { name: nome }).first();
+    if (await b.count().catch(() => 0)) { await b.click({ noWaitAfter: true, timeout: 15000 }).catch(() => {}); clicou = nome; break; }
+  }
+  if (!clicou) console.log(`[rel] ${nomePg}: sem botao Gerar/Pesquisar — botoes: ${(await pg.evaluate(() => [...document.querySelectorAll('button, input[type=submit]')].map((b) => (b.innerText || b.value || '').trim()).filter(Boolean).slice(0, 15).join(' | ')).catch(() => '?'))}`);
 
   let status = 'wait';
   for (let t = 0; t < 180; t++) {
@@ -365,6 +397,12 @@ async function coletarExcelRelatorio(pg, nomePg, tmpDir, anchorRegex) {
         fs.rmSync(arq, { force: true });
       }
     }
+  }
+  // 28/11/2026: tela sem Excel (ex.: Quilometragem) -> le a tabela da propria tela, pagina por pagina (ate 200)
+  const doDom = await lerTabelaDaTela(pg).catch((e) => { console.log(`[rel] ${nomePg}: leitura da tela falhou: ${e && e.message}`); return null; });
+  if (doDom && doDom.cab.length) {
+    console.log(`[rel] ${nomePg}: sem Excel, lido da tela ${doDom.rows.length} linhas em ${doDom.paginas} pag, cab=${doDom.cab.slice(0, 12).join('|')}`);
+    return { cab: doDom.cab, rows: doDom.rows, total: doDom.rows.length, aviso: 'lido_da_tela' };
   }
   console.log(`[rel] ${nomePg}: tela '${status}' mas sem botao/arquivo Excel`);
   return { cab: [], rows: [], total: totalPag, aviso: 'sem_excel' };
@@ -568,16 +606,17 @@ try {
         await pg.goto(BASE + nomePg + '.xhtml', { waitUntil: 'domcontentloaded', timeout: 60000 });
         await pg.waitForTimeout(3000);
         const btnExcel = pg.locator('button, a, input[type=submit]').filter({ hasText: /^\s*(Excel|Exportar para Excel|Exportar Excel)\s*$/i }).first();
-        if (!(await btnExcel.count())) continue;
+        if (!(await btnExcel.count())) { console.log(`[rel] ${nomePg}: sem botao Excel — botoes: ${(await pg.evaluate(() => [...document.querySelectorAll('button, a, input[type=submit]')].map((b) => (b.innerText || b.value || '').trim()).filter(Boolean).slice(0, 20).join(' | ')).catch(() => '?'))}`); continue; }
         const dlProm = pg.waitForEvent('download', { timeout: 90000 }).catch(() => null);
         await btnExcel.click({ timeout: 15000 }).catch(() => {});
         const dl = await dlProm;
-        if (!dl) continue;
+        if (!dl) { console.log(`[rel] ${nomePg}: clicou Excel e nao baixou em 90 s`); continue; }
         const arq = path.join(tmpDir, `${nomePg}.xls`);
         await dl.saveAs(arq);
         try {
           if (nomePg === 'produto') {
             const { cab, linhas } = lerPlanilha(arq, /^CODIGO$/);
+            console.log(`[rel] produto: ${linhas.length} linhas, cab=${cab.slice(0, 14).join('|')}`);
             const ix = (n) => cab.indexOf(n);
             const I = { cod: ix('CODIGO'), desc: ix('DESCRICAO'), simp: ix('DESCRICAO SIMPLIFICADA'), forn: ix('FORNECEDOR'), prio: ix('PRIORIDADE'), est: ix('ESTOQUE'), qcx: ix('QUANTIDADE CAIXA'), un: ix('UNIDADE'), emb: ix('EMBALAGEM'), ean: ix('EAN 13'), dun: ix('DUN 14') };
             for (const r of linhas) {
@@ -587,6 +626,7 @@ try {
             }
           } else {
             const { cab, linhas } = lerPlanilha(arq, /^CODIGO$/);
+            console.log(`[rel] representante: ${linhas.length} linhas, cab=${cab.slice(0, 16).join('|')}`);
             const ix = (n) => cab.indexOf(n);
             const I = { cod: ix('CODIGO'), nome: ix('NOME'), tel: ix('TELEFONE'), imei: ix('IMEI'), ver: ix('VERSAO'), sup: ix('SUPERVISOR'), fil: ix('CODFILIAL'), ef: ix('CALCULA EFICIENCIA / EFICACIA'), ck: ix('CHECKIN E CHECKOUT OBRIGATORIOS'), at: ix('ATIVO'), on: ix('ONLINE'), tc: ix('TIPO CANAL'), cp: ix('CARGA PENDENTE'), em: ix('EMAIL') };
             for (const r of linhas) {
