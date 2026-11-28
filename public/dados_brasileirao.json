@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-11-28T15:48:18.820665Z",
+  "gerado_em": "2026-11-28T16:18:28.009278Z",
   "conceito": "Cada Dia é um Jogo — pontuação real por tipo de lance (config/pontuacao_brasileirao.json)",
   "config_pontuacao_versao": null,
   "dias_rodada": [
@@ -71198,6 +71198,164 @@
         "pos_ant": 10
       },
       {
+        "supervisor": "LUIS THIAGO VIRTUOSO BOEIRA",
+        "filial": "TBE",
+        "gerente": "Diego",
+        "total_vendedores": 3,
+        "com_meta": 3,
+        "meta_mes": 2637525.22,
+        "pct_hoje": 60.8,
+        "fases": [
+          {
+            "n": 1,
+            "ate": 7,
+            "meta": 20,
+            "pontos": 10,
+            "data": "2026-11-07",
+            "status": "nao_batida",
+            "pct": 17.3,
+            "ganhou": 0
+          },
+          {
+            "n": 2,
+            "ate": 14,
+            "meta": 40,
+            "pontos": 20,
+            "data": "2026-11-14",
+            "status": "nao_batida",
+            "pct": 23.4,
+            "ganhou": 0
+          },
+          {
+            "n": 3,
+            "ate": 20,
+            "meta": 60,
+            "pontos": 30,
+            "data": "2026-11-20",
+            "status": "nao_batida",
+            "pct": 23.4,
+            "ganhou": 0
+          },
+          {
+            "n": 4,
+            "ate": 30,
+            "meta": 110,
+            "pontos": 40,
+            "fimDoMes": true,
+            "data": "2026-11-30",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          }
+        ],
+        "bonus": [
+          {
+            "id": "quinzena",
+            "ate": 15,
+            "meta": 100,
+            "pontos": 50,
+            "nome": "Meta batida até o dia 15",
+            "status": "perdido",
+            "quando": null,
+            "ganhou": 0
+          },
+          {
+            "id": "dia25",
+            "ate": 25,
+            "meta": 100,
+            "pontos": 25,
+            "nome": "Meta batida até o dia 25",
+            "status": "perdido",
+            "quando": null,
+            "ganhou": 0
+          }
+        ],
+        "pontos_faseamento": 40,
+        "jogos": 6,
+        "vitorias": 3,
+        "empates": 3,
+        "derrotas": 0,
+        "pts_tabela": 12,
+        "forma": [
+          "V",
+          "E",
+          "V",
+          "V",
+          "E",
+          "E",
+          "J"
+        ],
+        "semanas": [
+          {
+            "n": 1,
+            "mes": "2026-10",
+            "semana_mes": 2,
+            "resultado": "V",
+            "vitorias_equipe": 2,
+            "total": 3,
+            "pts_tabela": 3
+          },
+          {
+            "n": 2,
+            "mes": "2026-10",
+            "semana_mes": 3,
+            "resultado": "E",
+            "vitorias_equipe": 1,
+            "total": 3,
+            "pts_tabela": 1
+          },
+          {
+            "n": 3,
+            "mes": "2026-10",
+            "semana_mes": 4,
+            "resultado": "V",
+            "vitorias_equipe": 3,
+            "total": 3,
+            "pts_tabela": 3
+          },
+          {
+            "n": 4,
+            "mes": "2026-11",
+            "semana_mes": 1,
+            "resultado": "V",
+            "vitorias_equipe": 2,
+            "total": 3,
+            "pts_tabela": 3
+          },
+          {
+            "n": 5,
+            "mes": "2026-11",
+            "semana_mes": 2,
+            "resultado": "E",
+            "vitorias_equipe": 1,
+            "total": 3,
+            "pts_tabela": 1
+          },
+          {
+            "n": 6,
+            "mes": "2026-11",
+            "semana_mes": 3,
+            "resultado": "E",
+            "vitorias_equipe": 1,
+            "total": 3,
+            "pts_tabela": 1
+          },
+          {
+            "n": 7,
+            "mes": "2026-11",
+            "semana_mes": 4,
+            "resultado": "J",
+            "vitorias_equipe": 0,
+            "total": 3,
+            "pts_tabela": 0
+          }
+        ],
+        "aprov": 66.7,
+        "pts_lances_equipe": 180,
+        "pos": 11,
+        "pos_ant": 11
+      },
+      {
         "supervisor": "CIRLENE DE FATIMA GOMES VITORINO",
         "filial": "TBL",
         "gerente": "Fábio",
@@ -71352,7 +71510,7 @@
         ],
         "aprov": 57.1,
         "pts_lances_equipe": 113,
-        "pos": 11,
+        "pos": 12,
         "pos_ant": 12
       },
       {
@@ -71510,166 +71668,8 @@
         ],
         "aprov": 57.1,
         "pts_lances_equipe": 250,
-        "pos": 12,
-        "pos_ant": 13
-      },
-      {
-        "supervisor": "LUIS THIAGO VIRTUOSO BOEIRA",
-        "filial": "TBE",
-        "gerente": "Diego",
-        "total_vendedores": 3,
-        "com_meta": 3,
-        "meta_mes": 2637525.22,
-        "pct_hoje": 60.8,
-        "fases": [
-          {
-            "n": 1,
-            "ate": 7,
-            "meta": 20,
-            "pontos": 10,
-            "data": "2026-11-07",
-            "status": "nao_batida",
-            "pct": 17.3,
-            "ganhou": 0
-          },
-          {
-            "n": 2,
-            "ate": 14,
-            "meta": 40,
-            "pontos": 20,
-            "data": "2026-11-14",
-            "status": "nao_batida",
-            "pct": 23.4,
-            "ganhou": 0
-          },
-          {
-            "n": 3,
-            "ate": 20,
-            "meta": 60,
-            "pontos": 30,
-            "data": "2026-11-20",
-            "status": "nao_batida",
-            "pct": 23.4,
-            "ganhou": 0
-          },
-          {
-            "n": 4,
-            "ate": 30,
-            "meta": 110,
-            "pontos": 40,
-            "fimDoMes": true,
-            "data": "2026-11-30",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          }
-        ],
-        "bonus": [
-          {
-            "id": "quinzena",
-            "ate": 15,
-            "meta": 100,
-            "pontos": 50,
-            "nome": "Meta batida até o dia 15",
-            "status": "perdido",
-            "quando": null,
-            "ganhou": 0
-          },
-          {
-            "id": "dia25",
-            "ate": 25,
-            "meta": 100,
-            "pontos": 25,
-            "nome": "Meta batida até o dia 25",
-            "status": "perdido",
-            "quando": null,
-            "ganhou": 0
-          }
-        ],
-        "pontos_faseamento": 0,
-        "jogos": 6,
-        "vitorias": 3,
-        "empates": 3,
-        "derrotas": 0,
-        "pts_tabela": 12,
-        "forma": [
-          "V",
-          "E",
-          "V",
-          "V",
-          "E",
-          "E",
-          "J"
-        ],
-        "semanas": [
-          {
-            "n": 1,
-            "mes": "2026-10",
-            "semana_mes": 2,
-            "resultado": "V",
-            "vitorias_equipe": 2,
-            "total": 3,
-            "pts_tabela": 3
-          },
-          {
-            "n": 2,
-            "mes": "2026-10",
-            "semana_mes": 3,
-            "resultado": "E",
-            "vitorias_equipe": 1,
-            "total": 3,
-            "pts_tabela": 1
-          },
-          {
-            "n": 3,
-            "mes": "2026-10",
-            "semana_mes": 4,
-            "resultado": "V",
-            "vitorias_equipe": 3,
-            "total": 3,
-            "pts_tabela": 3
-          },
-          {
-            "n": 4,
-            "mes": "2026-11",
-            "semana_mes": 1,
-            "resultado": "V",
-            "vitorias_equipe": 2,
-            "total": 3,
-            "pts_tabela": 3
-          },
-          {
-            "n": 5,
-            "mes": "2026-11",
-            "semana_mes": 2,
-            "resultado": "E",
-            "vitorias_equipe": 1,
-            "total": 3,
-            "pts_tabela": 1
-          },
-          {
-            "n": 6,
-            "mes": "2026-11",
-            "semana_mes": 3,
-            "resultado": "E",
-            "vitorias_equipe": 1,
-            "total": 3,
-            "pts_tabela": 1
-          },
-          {
-            "n": 7,
-            "mes": "2026-11",
-            "semana_mes": 4,
-            "resultado": "J",
-            "vitorias_equipe": 0,
-            "total": 3,
-            "pts_tabela": 0
-          }
-        ],
-        "aprov": 66.7,
-        "pts_lances_equipe": 180,
         "pos": 13,
-        "pos_ant": 11
+        "pos_ant": 13
       },
       {
         "supervisor": "ROBERTO OTFINOSKI",
