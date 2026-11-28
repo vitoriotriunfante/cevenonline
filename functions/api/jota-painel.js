@@ -38,7 +38,7 @@ export async function onRequestGet({ request, env }) {
        FROM bot_contatos c WHERE COALESCE(c.situacao, CASE WHEN c.ativo = 1 THEN 'ativo' END) = 'ativo'`, desde),
     todos(db, `SELECT SUM(ajudou = 1) ajudou_sim, SUM(ajudou = 0) ajudou_nao, AVG(CASE WHEN nota BETWEEN 1 AND 5 THEN nota END) nota_media, SUM(CASE WHEN nota BETWEEN 1 AND 5 THEN 1 ELSE 0 END) notas, SUM(direcao = 'out') respostas FROM bot_msgs WHERE quando >= datetime('now', ?)`, desde),
     todos(db, `SELECT COALESCE(tipo, 'pronta') tipo, COUNT(*) n FROM bot_msgs WHERE direcao = 'out' AND quando >= datetime('now', ?) GROUP BY 1 ORDER BY 2 DESC`, desde),
-    todos(db, `SELECT texto FROM bot_msgs WHERE direcao = 'in' AND quando >= datetime('now', ?) AND texto IS NOT NULL LIMIT 20000`, desde),
+    todos(db, `SELECT texto FROM bot_msgs WHERE direcao = 'in' AND quando >= datetime('now', ?) AND texto IS NOT NULL AND texto NOT LIKE '%enviado no grupo%' AND texto NOT LIKE '%enviada no grupo%' LIMIT 20000`, desde),
     todos(db, `SELECT dia d, COUNT(DISTINCT celular) pessoas, SUM(n) msgs FROM wa_cota WHERE dia >= date('now', '-3 hours', ?) GROUP BY 1 ORDER BY 1`, desde),
     todos(db, `SELECT texto FROM bot_sugestoes WHERE quando >= datetime('now', ?) ORDER BY id DESC LIMIT 15`, desde),
   ]);
