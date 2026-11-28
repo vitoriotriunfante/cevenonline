@@ -27,10 +27,12 @@ async function tabelas(env) {
 const idadeMin = (t) => (t ? (Date.now() - Date.parse(String(t).replace(' ', 'T') + 'Z')) / 60000 : Infinity);
 const feito = (s) => !!(s && ((s.porDia && s.porDia[0]) || (s.dias && s.dias[0])));
 
-export async function coletaSupervisores(env, forcar = false) {
+// 28/11/2026: diaAlvo = buscar um dia ANTERIOR (retroativo do buraco 12-22/11); forca a coleta daquele dia
+export async function coletaSupervisores(env, forcar = false, diaAlvo = null) {
   if (!env.DB || !env.CEVEN_ADMIN_USER) return { status: 'SEM_D1_OU_SEGREDO' };
   await tabelas(env);
-  const rel = R.relogioSP(), dia = rel.dia, m = rel.min, res = {};
+  const rel = R.relogioSP(), dia = /^d{4}-d{2}-d{2}$/.test(diaAlvo || '') ? diaAlvo : rel.dia, m = rel.min, res = {};
+  if (dia !== rel.dia) forcar = true;
   const { results } = await env.DB.prepare('SELECT tipo, atualizado_em FROM supervisores_dia WHERE data_ref = ?').bind(dia).all();
   const ult = new Map((results || []).map((x) => [x.tipo, x.atualizado_em]));
   const querComp = forcar || (m >= 6 * 60 && m <= 10 * 60 + 30 ? idadeMin(ult.get('compromissos')) >= 5 : m <= 14 * 60 ? idadeMin(ult.get('compromissos')) >= 10 : m <= 19 * 60 + 30 && idadeMin(ult.get('compromissos')) >= 20);
@@ -49,7 +51,7 @@ export async function coletaSupervisores(env, forcar = false) {
       await grava('ret', ret);
       const comRota = (ret.supervisores || []).filter(feito);
       res.ret = (ret.supervisores || []).length; res.ret_iniciados = comRota.length; res.detalhes = 0;
-      const loteSupervisores = comRota.slice(0, 18);
+      const loteSupervisores = diaAlvo ? comRota : comRota.slice(0, 18);   // retroativo: todos os supervisores do dia
       for (let i = 0; i < loteSupervisores.length; i += 6) {
         await Promise.all(loteSupervisores.slice(i, i + 6).map(async (s) => {
           const fil = String(s.filial || '').toLowerCase();
