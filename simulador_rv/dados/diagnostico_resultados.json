@@ -2,91 +2,754 @@
   "resumo_geral": {},
   "por_mes": {
     "2026-08": {
-      "totalFatReal": 0,
-      "totalMetaFat": 0,
-      "pctFatGlobal": 0,
-      "countVendedores": 0,
-      "countVarejoCLT": 0,
+      "totalFatReal": 67437452.62,
+      "totalMetaFat": 82969535.00000001,
+      "pctFatGlobal": 81.27977651073974,
+      "countVendedores": 486,
+      "countVarejoCLT": 348,
       "countPJ": 0,
-      "totalRVAtual": 0,
-      "mediaRVPorRep": 0,
+      "totalRVAtual": 317175,
+      "mediaRVPorRep": 911.4224137931035,
       "aceleradores": {
         "cenario_1_base": {
-          "total": 0,
-          "media_rep": 0
+          "total": 21000,
+          "media_rep": 60.3448275862069
         },
         "cenario_2_gatilho_85": {
-          "total": 0,
-          "media_rep": 0
+          "total": 17400,
+          "media_rep": 50
         },
         "cenario_3_top5_filial": {
-          "total": 0,
-          "media_rep": 0
+          "total": 19000,
+          "media_rep": 54.59770114942529
         },
         "cenario_4a_split_100_100": {
-          "total": 0,
-          "media_rep": 0
+          "total": 56700,
+          "media_rep": 162.93103448275863
         }
       },
-      "filiais": {}
+      "filiais": {
+        "TSJ": {
+          "mes": "2026-08",
+          "filial": "TSJ",
+          "reps": 25,
+          "fat_liq": 2033543.7600000002,
+          "meta": 2300000,
+          "rv_atual": 32125,
+          "acel_c1": 2400,
+          "acel_c2": 2200,
+          "acel_c3": 2200,
+          "acel_c4a": 3500,
+          "atingimento_industrias_dist": [
+            15,
+            8,
+            2,
+            0,
+            0,
+            0
+          ]
+        },
+        "TPH": {
+          "mes": "2026-08",
+          "filial": "TPH",
+          "reps": 63,
+          "fat_liq": 3525477.8200000003,
+          "meta": 4299706.420000001,
+          "rv_atual": 36925,
+          "acel_c1": 3200,
+          "acel_c2": 2000,
+          "acel_c3": 1200,
+          "acel_c4a": 8600,
+          "atingimento_industrias_dist": [
+            53,
+            8,
+            0,
+            0,
+            2,
+            0
+          ]
+        },
+        "TBL": {
+          "mes": "2026-08",
+          "filial": "TBL",
+          "reps": 30,
+          "fat_liq": 3433560.21,
+          "meta": 3555871,
+          "rv_atual": 45375,
+          "acel_c1": 4800,
+          "acel_c2": 3400,
+          "acel_c3": 5200,
+          "acel_c4a": 10400,
+          "atingimento_industrias_dist": [
+            13,
+            10,
+            7,
+            0,
+            0,
+            0
+          ]
+        },
+        "TPA": {
+          "mes": "2026-08",
+          "filial": "TPA",
+          "reps": 21,
+          "fat_liq": 762103.6999999997,
+          "meta": 1013712,
+          "rv_atual": 14450,
+          "acel_c1": 1200,
+          "acel_c2": 800,
+          "acel_c3": 1200,
+          "acel_c4a": 2600,
+          "atingimento_industrias_dist": [
+            16,
+            4,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        "TCA": {
+          "mes": "2026-08",
+          "filial": "TCA",
+          "reps": 32,
+          "fat_liq": 4099361.0700000003,
+          "meta": 4661000,
+          "rv_atual": 34650,
+          "acel_c1": 3800,
+          "acel_c2": 3800,
+          "acel_c3": 3400,
+          "acel_c4a": 8200,
+          "atingimento_industrias_dist": [
+            22,
+            5,
+            2,
+            2,
+            1,
+            0
+          ]
+        },
+        "API": {
+          "mes": "2026-08",
+          "filial": "API",
+          "reps": 37,
+          "fat_liq": 1681076.8599999999,
+          "meta": 3574176.2399999998,
+          "rv_atual": 16575,
+          "acel_c1": 0,
+          "acel_c2": 0,
+          "acel_c3": 0,
+          "acel_c4a": 2500,
+          "atingimento_industrias_dist": [
+            37,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "ABC": {
+          "mes": "2026-08",
+          "filial": "ABC",
+          "reps": 27,
+          "fat_liq": 2494573.7300000004,
+          "meta": 2534917,
+          "rv_atual": 55625,
+          "acel_c1": 2800,
+          "acel_c2": 2800,
+          "acel_c3": 2800,
+          "acel_c4a": 8800,
+          "atingimento_industrias_dist": [
+            16,
+            9,
+            1,
+            1,
+            0,
+            0
+          ]
+        },
+        "TCV": {
+          "mes": "2026-08",
+          "filial": "TCV",
+          "reps": 29,
+          "fat_liq": 2398395.82,
+          "meta": 2265000,
+          "rv_atual": 52900,
+          "acel_c1": 1800,
+          "acel_c2": 1600,
+          "acel_c3": 2000,
+          "acel_c4a": 7800,
+          "atingimento_industrias_dist": [
+            20,
+            9,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "MCD": {
+          "mes": "2026-08",
+          "filial": "MCD",
+          "reps": 40,
+          "fat_liq": 2223575.8299999996,
+          "meta": 4600800,
+          "rv_atual": 8075,
+          "acel_c1": 400,
+          "acel_c2": 200,
+          "acel_c3": 400,
+          "acel_c4a": 3000,
+          "atingimento_industrias_dist": [
+            38,
+            2,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "TCG": {
+          "mes": "2026-08",
+          "filial": "TCG",
+          "reps": 22,
+          "fat_liq": 1430801.6900000002,
+          "meta": 3270000,
+          "rv_atual": 4500,
+          "acel_c1": 200,
+          "acel_c2": 200,
+          "acel_c3": 200,
+          "acel_c4a": 600,
+          "atingimento_industrias_dist": [
+            21,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "TBE": {
+          "mes": "2026-08",
+          "filial": "TBE",
+          "reps": 22,
+          "fat_liq": 3629244.5300000003,
+          "meta": 4110000,
+          "rv_atual": 15975,
+          "acel_c1": 400,
+          "acel_c2": 400,
+          "acel_c3": 400,
+          "acel_c4a": 700,
+          "atingimento_industrias_dist": [
+            20,
+            2,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
     },
     "2026-09": {
-      "totalFatReal": 0,
-      "totalMetaFat": 0,
-      "pctFatGlobal": 0,
-      "countVendedores": 0,
-      "countVarejoCLT": 0,
+      "totalFatReal": 78075986.75000003,
+      "totalMetaFat": 76870999.69000001,
+      "pctFatGlobal": 101.56754441188407,
+      "countVendedores": 481,
+      "countVarejoCLT": 336,
       "countPJ": 0,
-      "totalRVAtual": 0,
-      "mediaRVPorRep": 0,
+      "totalRVAtual": 545250,
+      "mediaRVPorRep": 1622.767857142857,
       "aceleradores": {
         "cenario_1_base": {
-          "total": 0,
-          "media_rep": 0
+          "total": 37400,
+          "media_rep": 111.30952380952381
         },
         "cenario_2_gatilho_85": {
-          "total": 0,
-          "media_rep": 0
+          "total": 35200,
+          "media_rep": 104.76190476190476
         },
         "cenario_3_top5_filial": {
-          "total": 0,
-          "media_rep": 0
+          "total": 32800,
+          "media_rep": 97.61904761904762
         },
         "cenario_4a_split_100_100": {
-          "total": 0,
-          "media_rep": 0
+          "total": 82100,
+          "media_rep": 244.3452380952381
         }
       },
-      "filiais": {}
+      "filiais": {
+        "TSJ": {
+          "mes": "2026-09",
+          "filial": "TSJ",
+          "reps": 24,
+          "fat_liq": 2333455.1600000006,
+          "meta": 2290000,
+          "rv_atual": 43050,
+          "acel_c1": 2000,
+          "acel_c2": 2000,
+          "acel_c3": 2000,
+          "acel_c4a": 3300,
+          "atingimento_industrias_dist": [
+            15,
+            8,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        "TPH": {
+          "mes": "2026-09",
+          "filial": "TPH",
+          "reps": 62,
+          "fat_liq": 4151525.6899999995,
+          "meta": 4158716,
+          "rv_atual": 75925,
+          "acel_c1": 5600,
+          "acel_c2": 4600,
+          "acel_c3": 3000,
+          "acel_c4a": 14900,
+          "atingimento_industrias_dist": [
+            41,
+            16,
+            4,
+            0,
+            1,
+            0
+          ]
+        },
+        "API": {
+          "mes": "2026-09",
+          "filial": "API",
+          "reps": 30,
+          "fat_liq": 2333625.34,
+          "meta": 2104354.7,
+          "rv_atual": 51800,
+          "acel_c1": 0,
+          "acel_c2": 0,
+          "acel_c3": 0,
+          "acel_c4a": 6300,
+          "atingimento_industrias_dist": [
+            30,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "TBL": {
+          "mes": "2026-09",
+          "filial": "TBL",
+          "reps": 29,
+          "fat_liq": 3782608.5600000005,
+          "meta": 3174693,
+          "rv_atual": 69275,
+          "acel_c1": 6600,
+          "acel_c2": 6600,
+          "acel_c3": 7000,
+          "acel_c4a": 11400,
+          "atingimento_industrias_dist": [
+            12,
+            7,
+            5,
+            4,
+            1,
+            0
+          ]
+        },
+        "TPA": {
+          "mes": "2026-09",
+          "filial": "TPA",
+          "reps": 17,
+          "fat_liq": 777112.9299999999,
+          "meta": 951629.1099999999,
+          "rv_atual": 31025,
+          "acel_c1": 1400,
+          "acel_c2": 1200,
+          "acel_c3": 1400,
+          "acel_c4a": 4600,
+          "atingimento_industrias_dist": [
+            11,
+            5,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        "TCA": {
+          "mes": "2026-09",
+          "filial": "TCA",
+          "reps": 30,
+          "fat_liq": 3481889.54,
+          "meta": 4730000,
+          "rv_atual": 20575,
+          "acel_c1": 2200,
+          "acel_c2": 1600,
+          "acel_c3": 1000,
+          "acel_c4a": 5900,
+          "atingimento_industrias_dist": [
+            21,
+            8,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        "ABC": {
+          "mes": "2026-09",
+          "filial": "ABC",
+          "reps": 27,
+          "fat_liq": 2047359.29,
+          "meta": 2335000,
+          "rv_atual": 38200,
+          "acel_c1": 7600,
+          "acel_c2": 7400,
+          "acel_c3": 7600,
+          "acel_c4a": 9600,
+          "atingimento_industrias_dist": [
+            12,
+            4,
+            5,
+            2,
+            2,
+            2
+          ]
+        },
+        "TCV": {
+          "mes": "2026-09",
+          "filial": "TCV",
+          "reps": 27,
+          "fat_liq": 2331477.46,
+          "meta": 2109000,
+          "rv_atual": 65525,
+          "acel_c1": 3000,
+          "acel_c2": 3000,
+          "acel_c3": 3600,
+          "acel_c4a": 9600,
+          "atingimento_industrias_dist": [
+            16,
+            8,
+            2,
+            1,
+            0,
+            0
+          ]
+        },
+        "MCD": {
+          "mes": "2026-09",
+          "filial": "MCD",
+          "reps": 43,
+          "fat_liq": 4304187.419999999,
+          "meta": 3394147.7000000007,
+          "rv_atual": 61400,
+          "acel_c1": 3600,
+          "acel_c2": 3400,
+          "acel_c3": 1800,
+          "acel_c4a": 10400,
+          "atingimento_industrias_dist": [
+            30,
+            9,
+            3,
+            1,
+            0,
+            0
+          ]
+        },
+        "TCG": {
+          "mes": "2026-09",
+          "filial": "TCG",
+          "reps": 23,
+          "fat_liq": 2439997.29,
+          "meta": 3245000,
+          "rv_atual": 35900,
+          "acel_c1": 2600,
+          "acel_c2": 2600,
+          "acel_c3": 2600,
+          "acel_c4a": 3100,
+          "atingimento_industrias_dist": [
+            10,
+            13,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "TBE": {
+          "mes": "2026-09",
+          "filial": "TBE",
+          "reps": 24,
+          "fat_liq": 1976389.49,
+          "meta": 3518769.4499999993,
+          "rv_atual": 52575,
+          "acel_c1": 2800,
+          "acel_c2": 2800,
+          "acel_c3": 2800,
+          "acel_c4a": 3000,
+          "atingimento_industrias_dist": [
+            10,
+            14,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
     },
     "2026-10": {
-      "totalFatReal": 0,
-      "totalMetaFat": 0,
-      "pctFatGlobal": 0,
-      "countVendedores": 0,
-      "countVarejoCLT": 0,
+      "totalFatReal": 81746194.26000004,
+      "totalMetaFat": 80043662.02000001,
+      "pctFatGlobal": 102.12700443362353,
+      "countVendedores": 472,
+      "countVarejoCLT": 327,
       "countPJ": 0,
-      "totalRVAtual": 0,
-      "mediaRVPorRep": 0,
+      "totalRVAtual": 647175,
+      "mediaRVPorRep": 1979.1284403669724,
       "aceleradores": {
         "cenario_1_base": {
-          "total": 0,
-          "media_rep": 0
+          "total": 56600,
+          "media_rep": 173.0886850152905
         },
         "cenario_2_gatilho_85": {
-          "total": 0,
-          "media_rep": 0
+          "total": 55400,
+          "media_rep": 169.41896024464833
         },
         "cenario_3_top5_filial": {
-          "total": 0,
-          "media_rep": 0
+          "total": 48200,
+          "media_rep": 147.4006116207951
         },
         "cenario_4a_split_100_100": {
-          "total": 0,
-          "media_rep": 0
+          "total": 100100,
+          "media_rep": 306.11620795107035
         }
       },
-      "filiais": {}
+      "filiais": {
+        "TSJ": {
+          "mes": "2026-10",
+          "filial": "TSJ",
+          "reps": 24,
+          "fat_liq": 2383798.52,
+          "meta": 2265560.9699999997,
+          "rv_atual": 47000,
+          "acel_c1": 3600,
+          "acel_c2": 3600,
+          "acel_c3": 3600,
+          "acel_c4a": 4900,
+          "atingimento_industrias_dist": [
+            13,
+            4,
+            7,
+            0,
+            0,
+            0
+          ]
+        },
+        "TPH": {
+          "mes": "2026-10",
+          "filial": "TPH",
+          "reps": 60,
+          "fat_liq": 4721791.870000001,
+          "meta": 4024286,
+          "rv_atual": 152900,
+          "acel_c1": 18400,
+          "acel_c2": 18200,
+          "acel_c3": 11600,
+          "acel_c4a": 25900,
+          "atingimento_industrias_dist": [
+            15,
+            16,
+            14,
+            13,
+            1,
+            1
+          ]
+        },
+        "API": {
+          "mes": "2026-10",
+          "filial": "API",
+          "reps": 34,
+          "fat_liq": 2659457.25,
+          "meta": 2482176,
+          "rv_atual": 66125,
+          "acel_c1": 6600,
+          "acel_c2": 6200,
+          "acel_c3": 7200,
+          "acel_c4a": 12600,
+          "atingimento_industrias_dist": [
+            19,
+            4,
+            5,
+            5,
+            1,
+            0
+          ]
+        },
+        "TBL": {
+          "mes": "2026-10",
+          "filial": "TBL",
+          "reps": 29,
+          "fat_liq": 3891009.83,
+          "meta": 3889214,
+          "rv_atual": 66400,
+          "acel_c1": 6200,
+          "acel_c2": 6000,
+          "acel_c3": 5800,
+          "acel_c4a": 11100,
+          "atingimento_industrias_dist": [
+            9,
+            10,
+            9,
+            1,
+            0,
+            0
+          ]
+        },
+        "TPA": {
+          "mes": "2026-10",
+          "filial": "TPA",
+          "reps": 16,
+          "fat_liq": 855476.86,
+          "meta": 872800,
+          "rv_atual": 35700,
+          "acel_c1": 2600,
+          "acel_c2": 2600,
+          "acel_c3": 2600,
+          "acel_c4a": 4700,
+          "atingimento_industrias_dist": [
+            8,
+            3,
+            5,
+            0,
+            0,
+            0
+          ]
+        },
+        "TCA": {
+          "mes": "2026-10",
+          "filial": "TCA",
+          "reps": 31,
+          "fat_liq": 4426814.739999999,
+          "meta": 4087000,
+          "rv_atual": 55575,
+          "acel_c1": 4800,
+          "acel_c2": 4400,
+          "acel_c3": 3200,
+          "acel_c4a": 9800,
+          "atingimento_industrias_dist": [
+            16,
+            11,
+            1,
+            1,
+            2,
+            0
+          ]
+        },
+        "ABC": {
+          "mes": "2026-10",
+          "filial": "ABC",
+          "reps": 25,
+          "fat_liq": 2942254.7800000003,
+          "meta": 2430787,
+          "rv_atual": 57425,
+          "acel_c1": 4800,
+          "acel_c2": 4800,
+          "acel_c3": 4800,
+          "acel_c4a": 8900,
+          "atingimento_industrias_dist": [
+            11,
+            8,
+            3,
+            2,
+            1,
+            0
+          ]
+        },
+        "TCV": {
+          "mes": "2026-10",
+          "filial": "TCV",
+          "reps": 27,
+          "fat_liq": 2395956.5900000003,
+          "meta": 2219000,
+          "rv_atual": 57875,
+          "acel_c1": 3800,
+          "acel_c2": 3800,
+          "acel_c3": 3800,
+          "acel_c4a": 10400,
+          "atingimento_industrias_dist": [
+            15,
+            8,
+            2,
+            1,
+            1,
+            0
+          ]
+        },
+        "MCD": {
+          "mes": "2026-10",
+          "filial": "MCD",
+          "reps": 40,
+          "fat_liq": 4435625.78,
+          "meta": 4193660.6900000004,
+          "rv_atual": 47825,
+          "acel_c1": 3000,
+          "acel_c2": 3000,
+          "acel_c3": 2800,
+          "acel_c4a": 7500,
+          "atingimento_industrias_dist": [
+            28,
+            9,
+            3,
+            0,
+            0,
+            0
+          ]
+        },
+        "TCG": {
+          "mes": "2026-10",
+          "filial": "TCG",
+          "reps": 23,
+          "fat_liq": 2466961.159999999,
+          "meta": 2410000,
+          "rv_atual": 36275,
+          "acel_c1": 2000,
+          "acel_c2": 2000,
+          "acel_c3": 2000,
+          "acel_c4a": 2600,
+          "atingimento_industrias_dist": [
+            13,
+            10,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "TBE": {
+          "mes": "2026-10",
+          "filial": "TBE",
+          "reps": 18,
+          "fat_liq": 1153845.77,
+          "meta": 1845000,
+          "rv_atual": 24075,
+          "acel_c1": 800,
+          "acel_c2": 800,
+          "acel_c3": 800,
+          "acel_c4a": 1700,
+          "atingimento_industrias_dist": [
+            14,
+            4,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
     },
     "2026-11": {
       "totalFatReal": 53320956.669999965,
@@ -95,8 +758,8 @@
       "countVendedores": 490,
       "countVarejoCLT": 339,
       "countPJ": 0,
-      "totalRVAtual": 201875,
-      "mediaRVPorRep": 595.5014749262536,
+      "totalRVAtual": 223350,
+      "mediaRVPorRep": 658.8495575221239,
       "aceleradores": {
         "cenario_1_base": {
           "total": 19800,
@@ -122,7 +785,7 @@
           "reps": 23,
           "fat_liq": 1949660.7699999998,
           "meta": 2190000,
-          "rv_atual": 19675,
+          "rv_atual": 21500,
           "acel_c1": 1400,
           "acel_c2": 1000,
           "acel_c3": 1400,
@@ -142,7 +805,7 @@
           "reps": 64,
           "fat_liq": 2738061.52,
           "meta": 3421025,
-          "rv_atual": 50575,
+          "rv_atual": 55450,
           "acel_c1": 6400,
           "acel_c2": 5800,
           "acel_c3": 2800,
@@ -162,7 +825,7 @@
           "reps": 31,
           "fat_liq": 3455353.3599999994,
           "meta": 3534501,
-          "rv_atual": 40400,
+          "rv_atual": 45200,
           "acel_c1": 3800,
           "acel_c2": 2800,
           "acel_c3": 4200,
@@ -182,7 +845,7 @@
           "reps": 33,
           "fat_liq": 1053276.97,
           "meta": 1530740,
-          "rv_atual": 9250,
+          "rv_atual": 10200,
           "acel_c1": 800,
           "acel_c2": 400,
           "acel_c3": 600,
@@ -202,7 +865,7 @@
           "reps": 31,
           "fat_liq": 2825985.6900000004,
           "meta": 4030000,
-          "rv_atual": 11900,
+          "rv_atual": 12775,
           "acel_c1": 1200,
           "acel_c2": 600,
           "acel_c3": 1000,
@@ -222,7 +885,7 @@
           "reps": 28,
           "fat_liq": 2065117.4599999997,
           "meta": 2495234.0000000005,
-          "rv_atual": 16850,
+          "rv_atual": 18300,
           "acel_c1": 2000,
           "acel_c2": 1400,
           "acel_c3": 2200,
@@ -242,7 +905,7 @@
           "reps": 26,
           "fat_liq": 2183953.36,
           "meta": 2509499.9300000006,
-          "rv_atual": 14725,
+          "rv_atual": 16675,
           "acel_c1": 2400,
           "acel_c2": 1200,
           "acel_c3": 2400,
@@ -262,7 +925,7 @@
           "reps": 27,
           "fat_liq": 1961017.7000000004,
           "meta": 2282000,
-          "rv_atual": 17250,
+          "rv_atual": 19775,
           "acel_c1": 1000,
           "acel_c2": 1000,
           "acel_c3": 1000,
@@ -282,7 +945,7 @@
           "reps": 38,
           "fat_liq": 2655058.6199999996,
           "meta": 4840801.739999999,
-          "rv_atual": 12275,
+          "rv_atual": 13825,
           "acel_c1": 600,
           "acel_c2": 400,
           "acel_c3": 600,
@@ -302,7 +965,7 @@
           "reps": 21,
           "fat_liq": 665916.6799999999,
           "meta": 2531000,
-          "rv_atual": 2925,
+          "rv_atual": 3075,
           "acel_c1": 200,
           "acel_c2": 200,
           "acel_c3": 200,
@@ -322,7 +985,7 @@
           "reps": 17,
           "fat_liq": 645905.4999999999,
           "meta": 1179421.67,
-          "rv_atual": 6050,
+          "rv_atual": 6575,
           "acel_c1": 0,
           "acel_c2": 0,
           "acel_c3": 0,
