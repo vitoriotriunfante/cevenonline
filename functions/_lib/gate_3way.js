@@ -11,26 +11,28 @@
 async function todos(db, sql, ...b) {
   try { const { results } = await db.prepare(sql).bind(...b).all(); return results || []; } catch { return []; }
 }
-const pct = (a, b) => (b ? Math.abs(a - b) / Math.abs(b) * 100 : null);
+// diferenca sobre a fonte de REFERENCIA (1o lado: Clube no X1, GEROT no X2 e X4)
+const pct = (ref, outro) => (ref ? Math.abs(ref - outro) / Math.abs(ref) * 100 : null);
 
 function comparar(nome, tol, A, B, rotA, rotB) {
   const filiais = [...new Set([...A.keys(), ...B.keys()])].sort();
   const linhas = filiais.map((f) => {
     const a = A.has(f) ? A.get(f) : null, b = B.has(f) ? B.get(f) : null;
-    if (a == null || b == null) return { filial: f, [rotA]: a, [rotB]: b, dif_pct: null, status: 'sem_dado' };
+    // lado zerado/ausente = sem dado daquela fonte (ex.: Partner nao traz valor_faturado nesta versao), nunca 'divergente'
+    if (a == null || b == null || !a || !b) return { filial: f, [rotA]: a, [rotB]: b, dif_pct: null, status: 'sem_dado' };
     const d = pct(a, b);
     return { filial: f, [rotA]: Math.round(a * 100) / 100, [rotB]: Math.round(b * 100) / 100, dif_pct: d == null ? null : Math.round(d * 100) / 100, status: d != null && d <= tol ? 'ok' : 'divergente' };
   });
   const st = linhas.some((l) => l.status === 'divergente') ? 'divergente' : linhas.length && linhas.every((l) => l.status === 'ok') ? 'ok' : linhas.some((l) => l.status === 'ok') ? 'parcial' : 'sem_dado';
   return { teste: nome, tolerancia_pct: tol, status: st, linhas };
 }
-const mapa = (rows) => new Map(rows.map((r) => [String(r.f).toUpperCase(), Number(r.v) || 0]));
+const mapa = (rows) => new Map(rows.filter((r) => r.f && String(r.f).trim()).map((r) => [String(r.f).toUpperCase(), Number(r.v) || 0]));
 
 export async function gate3way(db, { dia, ontem, mes }) {
   if (!db) return null;
   const [clubeHoje, partnerHoje, partnerOntem, gerotOntem, devG, devP, fila, cursor] = await Promise.all([
-    todos(db, "SELECT UPPER(c.filial) f, SUM(c.total) v FROM clube_pedido c WHERE c.dia = ? AND COALESCE(c.excluido,'') NOT LIKE 'S%' AND EXISTS (SELECT 1 FROM ceven_api_pedidos p WHERE UPPER(p.filial) = UPPER(c.filial) AND p.dia = c.dia AND p.numero = c.pedido_winthor) GROUP BY 1", dia),
-    todos(db, "SELECT UPPER(p.filial) f, SUM(p.valor_digitado) v FROM ceven_api_pedidos p WHERE p.dia = ? AND EXISTS (SELECT 1 FROM clube_pedido c WHERE UPPER(c.filial) = UPPER(p.filial) AND c.dia = p.dia AND c.pedido_winthor = p.numero) GROUP BY 1", dia),
+    todos(db, "SELECT UPPER(c.filial) f, SUM(c.total) v FROM clube_pedido c WHERE c.dia = ? AND COALESCE(c.excluido,'') NOT LIKE 'S%' AND COALESCE(c.operacao,'VENDA') = 'VENDA' AND EXISTS (SELECT 1 FROM ceven_api_pedidos p WHERE UPPER(p.filial) = UPPER(c.filial) AND p.dia = c.dia AND p.numero = c.pedido_winthor) GROUP BY 1", dia),
+    todos(db, "SELECT UPPER(p.filial) f, SUM(p.valor_digitado) v FROM ceven_api_pedidos p WHERE p.dia = ? AND EXISTS (SELECT 1 FROM clube_pedido c WHERE UPPER(c.filial) = UPPER(p.filial) AND c.dia = p.dia AND c.pedido_winthor = p.numero AND COALESCE(c.operacao,'VENDA') = 'VENDA' AND COALESCE(c.excluido,'') NOT LIKE 'S%') GROUP BY 1", dia),
     todos(db, 'SELECT UPPER(filial) f, SUM(valor_faturado) v FROM ceven_api_pedidos WHERE dia = ? AND valor_faturado IS NOT NULL GROUP BY 1', ontem),
     todos(db, "SELECT filial f, json_extract(dados, '$.\"Faturado Dia (R$)\"') v FROM gerot_filial_dia WHERE data = ? AND json_extract(dados, '$.\"Faturado Dia (R$)\"') IS NOT NULL", ontem),
     todos(db, 'SELECT filial f, SUM(valor) v FROM gerot_devolucao_motivo WHERE mes = ? GROUP BY 1', mes),
@@ -45,7 +47,7 @@ export async function gate3way(db, { dia, ontem, mes }) {
   const p1 = { teste: 'P1 coletor CEVEN Partner', status: !cursor.length ? 'sem_dado' : erros.length ? 'atencao' : 'ok', blocos: cursor.length, com_erro: erros.map((e) => ({ bloco: e.bloco, filial: e.filial, erro: String(e.erro || '').slice(0, 160) })), ultimo_sync: cursor.map((c) => c.ultimo_sync_em).filter(Boolean).sort().pop() || null };
   const testes = [
     comparar('X1 Clube × Partner pedidos hoje (só pedidos vinculados)', 0.5, mapa(clubeHoje), mapa(partnerHoje), 'clube', 'partner'),
-    comparar('X2 Partner × GEROT faturado ontem', 2, mapa(partnerOntem), mapa(gerotOntem), 'partner', 'gerot'),
+    comparar('X2 GEROT × Partner faturado ontem', 2, mapa(gerotOntem), mapa(partnerOntem), 'gerot', 'partner'),
     comparar('X4 GEROT × Partner devoluções do mês', 2, mapa(devG), mapa(devP), 'gerot', 'partner'),
     int1, p1,
   ];
