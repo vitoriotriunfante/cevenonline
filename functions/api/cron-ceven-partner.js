@@ -194,7 +194,7 @@ async function syncPedidos(env, filial, dia, usarDesde = true) {
   //   Pedido com o MESMO hash ja gravado nao regrava nada (nem os itens). Antes: ~24 mil gravacoes a cada 5 min.
   const hashAntigo = new Map();
   try {
-    const dias = arr.map((p) => String(p.data || dia).slice(0, 10)).filter((d) => /^d{4}-d{2}-d{2}$/.test(d)).sort();
+    const dias = arr.map((p) => String(p.data || dia).slice(0, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
     if (dias.length) {
       const { results } = await env.DB.prepare('SELECT filial, numero, hash FROM ceven_api_pedidos WHERE dia >= ?').bind(dias[0]).all();
       for (const x of results || []) hashAntigo.set(String(x.filial).toUpperCase() + '|' + x.numero, x.hash);
