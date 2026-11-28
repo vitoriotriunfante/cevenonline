@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jota · Liberações</title>
 <style>
-:root{--bg:#070d18;--card:#101c33;--card2:#0c1527;--borda:#1e3052;--txt:#f1f5f9;--sub:#94a3b8;--azul:#38bdf8;--verde:#22c55e;--verm:#ef4444;--amar:#f59e0b}
+:root{--bg:#070d18;--card:#101c33;--card2:#0c1527;--borda:#1e3052;--txt:#f1f5f9;--sub:#94a3b8;--azul:#38bdf8;--verde:#22c55e;--verm:#ef4444;--amar:#f59e0b;--sel:#0b2236;--tag:#1e3052;--tagblq:#3b1212;--tagblqtx:#fca5a5;color-scheme:dark}
+:root[data-tema="claro"]{--bg:#f4f6fa;--card:#ffffff;--card2:#eef2f7;--borda:#d5dce6;--txt:#0f172a;--sub:#5b6676;--azul:#0284c7;--verde:#15803d;--verm:#dc2626;--sel:#e0f2fe;--tag:#e2e8f0;--tagblq:#fee2e2;--tagblqtx:#b91c1c;color-scheme:light}
+@media (prefers-color-scheme: light){:root:not([data-tema="escuro"]){--bg:#f4f6fa;--card:#ffffff;--card2:#eef2f7;--borda:#d5dce6;--txt:#0f172a;--sub:#5b6676;--azul:#0284c7;--verde:#15803d;--verm:#dc2626;--sel:#e0f2fe;--tag:#e2e8f0;--tagblq:#fee2e2;--tagblqtx:#b91c1c;color-scheme:light}}
+#bt-tema{margin-left:auto}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header{display:flex;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--borda);background:var(--card2);position:sticky;top:0;z-index:2}
 header h1{font-size:17px;margin:0}header .sub{color:var(--sub);font-size:12px}
@@ -13,18 +16,18 @@ main{display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:14px;padding
 @media(max-width:820px){main{grid-template-columns:1fr}}
 .card{background:var(--card);border:1px solid var(--borda);border-radius:12px;padding:12px}
 input,select,button{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--borda);border-radius:8px;padding:8px 10px}
-button{cursor:pointer}button.pri{background:var(--azul);color:#04111f;border:0;font-weight:600}
+button{cursor:pointer}button.pri{background:var(--azul);color:#fff;border:0;font-weight:600}
 .filtros{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.filtros input{grid-column:1/-1}
 .lista{max-height:calc(100vh - 230px);overflow:auto;display:flex;flex-direction:column;gap:4px}
 .pessoa{padding:8px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent}.pessoa:hover{background:var(--card2)}
-.pessoa.sel{border-color:var(--azul);background:#0b2236}.pessoa small{color:var(--sub);display:block}
-.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:#1e3052;color:var(--sub);margin-left:6px}
-.tag.blq{background:#3b1212;color:#fca5a5}
+.pessoa.sel{border-color:var(--azul);background:var(--sel)}.pessoa small{color:var(--sub);display:block}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--tag);color:var(--sub);margin-left:6px}
+.tag.blq{background:var(--tagblq);color:var(--tagblqtx)}
 .linha{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--borda)}
 .linha:last-child{border-bottom:0}.linha .ef{font-size:12px;color:var(--sub)}
 .seg{display:inline-flex;border:1px solid var(--borda);border-radius:8px;overflow:hidden}
 .seg button{border:0;border-radius:0;padding:6px 10px;background:transparent;color:var(--sub)}
-.seg button.on.padrao{background:#1e3052;color:var(--txt)}.seg button.on.liberado{background:var(--verde);color:#04111f}.seg button.on.bloqueado{background:var(--verm);color:#fff}
+.seg button.on.padrao{background:var(--tag);color:var(--txt)}.seg button.on.liberado{background:var(--verde);color:#04111f}.seg button.on.bloqueado{background:var(--verm);color:#fff}
 .vazio{color:var(--sub);padding:30px;text-align:center}.ok{color:var(--verde)}.erro{color:var(--verm)}
 .massa{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #login{max-width:360px;margin:12vh auto}#login h2{margin-top:0}
@@ -39,7 +42,7 @@ button{cursor:pointer}button.pri{background:var(--azul);color:#04111f;border:0;f
   <p id="msg-login" class="erro"></p>
 </div>
 <div id="app" hidden>
-<header><div><h1>🔐 Liberações do Jota</h1><div class="sub">O que cada pessoa pode perguntar. Padrão = regra do cargo (ex.: margem só diretoria e gerência). Toda mudança fica registrada.</div></div></header>
+<header><div><h1>🔐 Liberações do Jota</h1><div class="sub">O que cada pessoa pode perguntar. Padrão = regra do cargo (ex.: margem só diretoria e gerência). Toda mudança fica registrada.</div></div><button id="bt-tema" title="Modo claro / escuro">🌓</button></header>
 <main>
   <section class="card">
     <div class="filtros">
@@ -55,6 +58,15 @@ button{cursor:pointer}button.pri{background:var(--azul);color:#04111f;border:0;f
 </div>
 <script>
 const $ = (id) => document.getElementById(id);
+// TEMA claro / escuro (28/11/2026): segue o aparelho; o botao fixa a escolha neste navegador
+(function () {
+  const raiz = document.documentElement; let t = null; try { t = localStorage.getItem('liberacoes_tema'); } catch (e) {}
+  if (t === 'claro' || t === 'escuro') raiz.dataset.tema = t;
+  const atual = () => raiz.dataset.tema || (matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'escuro');
+  const rot = () => { const b = document.getElementById('bt-tema'); if (b) b.textContent = atual() === 'claro' ? '🌙 Escuro' : '☀️ Claro'; };
+  document.addEventListener('DOMContentLoaded', rot); rot();
+  document.addEventListener('click', (e) => { if (e.target && e.target.id === 'bt-tema') { const n = atual() === 'claro' ? 'escuro' : 'claro'; raiz.dataset.tema = n; try { localStorage.setItem('liberacoes_tema', n); } catch (er) {} rot(); } });
+})();
 let SENHA = ''; try { SENHA = sessionStorage.getItem('equipe_senha') || ''; } catch (e) {}
 let DADOS = null, SEL = null;
 const tit = (s) => String(s || '').toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase());
