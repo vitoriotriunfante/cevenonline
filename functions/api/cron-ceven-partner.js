@@ -711,7 +711,25 @@ export async function onRequestGet({ request, env }) {
   const resultados = [];
   const erros = [];
 
+  // 28/11/2026: 'TODAS' em pedidos/visitas estourava 45 s na Partner; vai filial a filial (3 por vez), cada uma com o proprio cursor
+  const porFilial = async (b, fn) => {
+    const fila = [...FILIAIS], saida = [];
+    await Promise.all([0, 1, 2].map(async () => {
+      while (fila.length) {
+        const fx = fila.shift();
+        try { saida.push(await fn(fx)); }
+        catch (e) { const msg = String((e && e.message) || e).slice(0, 220); erros.push({ bloco: b, filial: fx, erro: msg }); await gravarCursor(env.DB, b, fx, { status: 'erro', linhas: 0, duracaoMs: 0, erro: msg }).catch(() => {}); }
+      }
+    }));
+    const soma = (k) => saida.reduce((t, x) => t + (Number(x && x[k]) || 0), 0);
+    return { bloco: b, filial: 'TODAS', por_filial: saida.length, pedidos: soma('pedidos'), iguais: soma('iguais'), itens: soma('itens'), linhas: soma('linhas') };
+  };
+
   for (const b of blocos) {
+    if (filial === 'TODAS' && (b === 'pedidos' || b === 'visitas')) {
+      resultados.push(await porFilial(b, (fx) => (b === 'pedidos' ? syncPedidos(env, fx, dia, !full) : syncVisitas(env, fx, dia))));
+      continue;
+    }
     try {
       let r;
       if (b === 'equipe') r = await syncEquipe(env, filial);
