@@ -188,7 +188,17 @@ export async function executarCuradoriaAprendizado(env, opcoes = {}) {
       `🧠 *CURADOR JOTA — Aprendizado Diário (${hoje.split('-').reverse().join('/')})*`,
       `Sinais nas últimas 24h: *${amostra.sugestoes.length}* sugestões/falhas · *${amostra.negativos.length}* 👎 · *${amostra.semResposta.length}* sem resposta.`,
       '',
-      ...itens.map((it, i) => `${i + 1}. *[${it.categoria}]* "${String(it.pergunta_exemplo || '').slice(0, 80)}"\n   • Diagnóstico: ${it.diagnostico}\n   • Ação: ${it.acao_sugerida}`)
+      // 28/11/2026 (Vitorio: "já precisa me dar as ideias de como resolver... e eu comando direto por aqui"): cada item com a SOLUCAO e o comando
+      ...(await db.prepare('SELECT * FROM jota_aprendizados WHERE dia = ? ORDER BY id').bind(hoje).all().then((r) => r.results || []).catch(() => [])).map((it) => {
+        const solucao = it.categoria === 'SINONIMO_CAMPO' && it.sinonimo_chave
+          ? `ensinar ao Jota que "${String(it.pergunta_exemplo).slice(0, 40)}" = "${it.sinonimo_chave}" (entra na hora)`
+          : it.categoria === 'NOVO_DADO' ? `buscar o dado na fonte (CEVEN/GEROT/Clube) e criar a resposta — vira tarefa de desenvolvimento`
+          : it.categoria === 'MELHORIA_UX' ? `revisar o texto da resposta e conferir os números com o gabarito — vira tarefa de desenvolvimento`
+          : `criar a resposta para essa pergunta (intenção nova) — vira tarefa de desenvolvimento`;
+        return `*#${it.id}* [${it.categoria}] "${String(it.pergunta_exemplo || '').slice(0, 80)}"\n   • Diagnóstico: ${it.diagnostico}\n   • Solução: ${solucao}${it.acao_sugerida ? `\n   • Detalhe: ${String(it.acao_sugerida).slice(0, 200)}` : ''}`;
+      }),
+      '',
+      '👉 Para resolver, responda aqui: *APROVAR 12* (ou *APROVAR 12 13 15*) · *DESCARTAR 14*. Eu confirmo antes de executar.',
     ].join('\n');
     const cfg = R.evoCfg(env);
     for (const num of NUMEROS_VITORIO) {

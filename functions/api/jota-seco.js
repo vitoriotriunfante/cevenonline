@@ -14,6 +14,12 @@ import { chaveEvoValida } from '../_lib/chave_evo.js';
 export async function onRequestPost({ request, env }) {
   if (!(await chaveAdminOk(env, request)) && !(await chaveEvoValida(request, env))) return new Response(JSON.stringify({ erro: 'nao autorizado' }), { status: 401 });
   const b = await request.json().catch(() => ({}));
+  // 28/11/2026: teste do MODO COMANDO (o mesmo codigo do WhatsApp) — { comando_admin: { celular, textos: [...] } }; so com a chave admin
+  if (b && b.comando_admin && (await chaveAdminOk(env, request))) {
+    const CA = await import('../_lib/jota/comando_admin.js'), cel = String(b.comando_admin.celular || ''), res = [];
+    for (const t of (b.comando_admin.textos || []).slice(0, 6)) res.push({ texto: t, admin: await CA.ehAdmin(env.DB, cel), comando: await CA.ehComando(env.DB, cel, t), resposta: (await CA.ehAdmin(env.DB, cel)) && (await CA.ehComando(env.DB, cel, t)) ? await CA.respComandoAdmin(env, new URL(request.url).origin, cel, t) : null });
+    return new Response(JSON.stringify({ respostas: res }), { headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+  }
   const c = b && b.contato; if (!c || !c.papel) return new Response(JSON.stringify({ erro: 'contato com papel obrigatorio' }), { status: 400 });
   const out = [];
   const feitas = [];   // conversa: true = cada pergunta leva as anteriores (a mais recente primeiro), como no WhatsApp

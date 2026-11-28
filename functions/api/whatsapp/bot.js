@@ -290,7 +290,12 @@ async function trataMensagem({ request, env }) {
   const tN = sem(texto);
   // JOTA INDUSTRIA (28/11/2026, Vitorio: Paula Brandalise, GEF Ferrero): resposta SO do modulo da industria — sem IA livre, sem saudacao
   //   por papel e sem as reservas abaixo (nenhuma delas pode mostrar outra industria ou o total da filial)
-  if (c && c.papel === 'industria') {
+  // MODO COMANDO (28/11/2026, Vitorio: "JOTA FAZER...", "APROVAR n" do Curador, SIM/NAO): so para os numeros de config_flags jota_admins
+  try {
+    const CA = await import('../../_lib/jota/comando_admin.js');
+    if (await CA.ehAdmin(env.DB, cel) && await CA.ehComando(env.DB, cel, texto)) { resp = await CA.respComandoAdmin(env, u.origin, cel, texto); tipo = 'admin'; }
+  } catch (e) { resp = '⚠️ Comando não executado: ' + String(e && e.message || e).slice(0, 160); tipo = 'admin'; }
+  if (!resp && c && c.papel === 'industria') {
     try { const { respIndustria } = await import('../../_lib/jota/respostas/industria_exec.js'); resp = await respIndustria(B, c, texto); } catch (e) { resp = '⏳ Não consegui ler os dados agora. Pergunte de novo em 1 minuto.'; }
     tipo = 'industria';
   }
