@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-11-28T22:12:54.350752Z",
+  "gerado_em": "2026-11-28T22:14:17.412422Z",
   "conceito": "Cada Dia é um Jogo — pontuação real por tipo de lance (config/pontuacao_brasileirao.json)",
   "config_pontuacao_versao": null,
   "dias_rodada": [
@@ -1340,7 +1340,7 @@
       "gerente": "Saldanha",
       "total_vendedores": 8,
       "jogos": 32,
-      "pts_tabela": 86,
+      "pts_tabela": 88,
       "vitorias": 27,
       "empates": 5,
       "derrotas": 0,
@@ -1514,6 +1514,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 2,
       "pos": 1,
       "pos_ant": 1
     },
@@ -1524,7 +1525,7 @@
       "gerente": "Saldanha",
       "total_vendedores": 8,
       "jogos": 32,
-      "pts_tabela": 84,
+      "pts_tabela": 85,
       "vitorias": 26,
       "empates": 6,
       "derrotas": 0,
@@ -1698,6 +1699,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 1,
       "pos": 2,
       "pos_ant": 3
     },
@@ -1708,7 +1710,7 @@
       "gerente": "Leonardo",
       "total_vendedores": 10,
       "jogos": 32,
-      "pts_tabela": 84,
+      "pts_tabela": 85,
       "vitorias": 26,
       "empates": 6,
       "derrotas": 0,
@@ -1882,6 +1884,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 1,
       "pos": 3,
       "pos_ant": 2
     },
@@ -1892,7 +1895,7 @@
       "gerente": "Fábio",
       "total_vendedores": 6,
       "jogos": 32,
-      "pts_tabela": 81,
+      "pts_tabela": 82,
       "vitorias": 25,
       "empates": 6,
       "derrotas": 1,
@@ -2066,6 +2069,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 1,
       "pos": 4,
       "pos_ant": 4
     },
@@ -2076,7 +2080,7 @@
       "gerente": "Marcelo",
       "total_vendedores": 12,
       "jogos": 32,
-      "pts_tabela": 77,
+      "pts_tabela": 79,
       "vitorias": 23,
       "empates": 8,
       "derrotas": 1,
@@ -2250,6 +2254,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 2,
       "pos": 5,
       "pos_ant": 6
     },
@@ -2260,7 +2265,7 @@
       "gerente": "Marcos",
       "total_vendedores": 7,
       "jogos": 32,
-      "pts_tabela": 73,
+      "pts_tabela": 74,
       "vitorias": 21,
       "empates": 10,
       "derrotas": 1,
@@ -2434,8 +2439,379 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 1,
       "pos": 6,
       "pos_ant": 5
+    },
+    {
+      "supervisor": "GIANI GREGOLIN",
+      "filial": "TCV",
+      "canal": "VAREJO",
+      "gerente": "Leonardo",
+      "total_vendedores": 8,
+      "jogos": 32,
+      "pts_tabela": 67,
+      "vitorias": 17,
+      "empates": 15,
+      "derrotas": 0,
+      "gp": 5093,
+      "gc": 904,
+      "sg": 4189,
+      "aprov": 68.8,
+      "forma": [
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "V",
+        "V",
+        "V",
+        "E",
+        "V",
+        "V",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "E",
+        "E",
+        "E",
+        "V",
+        "E",
+        "V",
+        "E",
+        "V",
+        "V",
+        "V",
+        "V",
+        "E",
+        "V",
+        "V",
+        "V",
+        "V"
+      ],
+      "plus_lideranca": 150,
+      "plus_detalhe": {
+        "2026-10-13": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-14": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-15": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-16": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-19": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-20": {
+          "compromisso": 0,
+          "ret": 5
+        },
+        "2026-10-21": {
+          "compromisso": 0,
+          "ret": 5
+        },
+        "2026-10-22": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-23": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-26": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-27": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-28": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-29": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-30": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-03": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-04": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-05": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-06": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-09": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-10": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-11": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-12": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-13": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-16": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-17": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-18": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-19": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-23": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-24": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-25": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-26": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-27": {
+          "compromisso": 5,
+          "ret": 0
+        }
+      },
+      "plus_pendente": false,
+      "bonus_acoes": 1,
+      "pos": 7,
+      "pos_ant": 9
+    },
+    {
+      "supervisor": "IVONEI PEDRO DE MOURA",
+      "filial": "ABC",
+      "canal": "VAREJO",
+      "gerente": "Marcos",
+      "total_vendedores": 6,
+      "jogos": 32,
+      "pts_tabela": 67,
+      "vitorias": 17,
+      "empates": 15,
+      "derrotas": 0,
+      "gp": 5531,
+      "gc": 1352,
+      "sg": 4179,
+      "aprov": 68.8,
+      "forma": [
+        "E",
+        "V",
+        "E",
+        "E",
+        "V",
+        "V",
+        "V",
+        "E",
+        "E",
+        "V",
+        "E",
+        "V",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "E",
+        "V",
+        "E",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "E",
+        "E"
+      ],
+      "plus_lideranca": 75,
+      "plus_detalhe": {
+        "2026-10-13": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-14": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-15": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-16": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-10-19": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-20": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-21": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-22": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-10-23": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-26": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-10-27": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-28": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-29": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-30": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-03": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-04": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-05": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-06": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-09": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-10": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-11": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-12": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-13": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-16": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-17": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-18": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-19": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-23": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-24": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-25": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-26": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-27": {
+          "compromisso": 0,
+          "ret": 0
+        }
+      },
+      "plus_pendente": false,
+      "bonus_acoes": 1,
+      "pos": 8,
+      "pos_ant": 7
     },
     {
       "supervisor": "RODRIGO STELLEO COSTA LEITE",
@@ -2618,376 +2994,9 @@
         }
       },
       "plus_pendente": false,
-      "pos": 7,
-      "pos_ant": 8
-    },
-    {
-      "supervisor": "GIANI GREGOLIN",
-      "filial": "TCV",
-      "canal": "VAREJO",
-      "gerente": "Leonardo",
-      "total_vendedores": 8,
-      "jogos": 32,
-      "pts_tabela": 66,
-      "vitorias": 17,
-      "empates": 15,
-      "derrotas": 0,
-      "gp": 5093,
-      "gc": 904,
-      "sg": 4189,
-      "aprov": 68.8,
-      "forma": [
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "V",
-        "V",
-        "V",
-        "E",
-        "V",
-        "V",
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "E",
-        "E",
-        "E",
-        "V",
-        "E",
-        "V",
-        "E",
-        "V",
-        "V",
-        "V",
-        "V",
-        "E",
-        "V",
-        "V",
-        "V",
-        "V"
-      ],
-      "plus_lideranca": 150,
-      "plus_detalhe": {
-        "2026-10-13": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-14": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-15": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-16": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-19": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-20": {
-          "compromisso": 0,
-          "ret": 5
-        },
-        "2026-10-21": {
-          "compromisso": 0,
-          "ret": 5
-        },
-        "2026-10-22": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-23": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-26": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-27": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-28": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-29": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-30": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-03": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-04": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-05": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-06": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-09": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-10": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-11": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-12": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-13": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-16": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-17": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-18": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-19": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-23": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-24": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-25": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-26": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-27": {
-          "compromisso": 5,
-          "ret": 0
-        }
-      },
-      "plus_pendente": false,
-      "pos": 8,
-      "pos_ant": 9
-    },
-    {
-      "supervisor": "IVONEI PEDRO DE MOURA",
-      "filial": "ABC",
-      "canal": "VAREJO",
-      "gerente": "Marcos",
-      "total_vendedores": 6,
-      "jogos": 32,
-      "pts_tabela": 66,
-      "vitorias": 17,
-      "empates": 15,
-      "derrotas": 0,
-      "gp": 5531,
-      "gc": 1352,
-      "sg": 4179,
-      "aprov": 68.8,
-      "forma": [
-        "E",
-        "V",
-        "E",
-        "E",
-        "V",
-        "V",
-        "V",
-        "E",
-        "E",
-        "V",
-        "E",
-        "V",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "E",
-        "V",
-        "E",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "E",
-        "E"
-      ],
-      "plus_lideranca": 75,
-      "plus_detalhe": {
-        "2026-10-13": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-14": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-15": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-16": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-19": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-20": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-21": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-22": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-23": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-26": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-27": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-28": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-29": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-30": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-03": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-04": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-05": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-06": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-09": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-10": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-11": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-12": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-13": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-16": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-17": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-18": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-19": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-23": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-24": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-25": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-26": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-27": {
-          "compromisso": 0,
-          "ret": 0
-        }
-      },
-      "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 9,
-      "pos_ant": 7
+      "pos_ant": 8
     },
     {
       "supervisor": "IGOR RODRIGUES DUARTE",
@@ -2996,7 +3005,7 @@
       "gerente": "Fábio",
       "total_vendedores": 7,
       "jogos": 32,
-      "pts_tabela": 64,
+      "pts_tabela": 65,
       "vitorias": 16,
       "empates": 16,
       "derrotas": 0,
@@ -3170,6 +3179,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 1,
       "pos": 10,
       "pos_ant": 10
     },
@@ -3354,6 +3364,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 11,
       "pos_ant": 13
     },
@@ -3364,7 +3375,7 @@
       "gerente": "Leonardo",
       "total_vendedores": 10,
       "jogos": 32,
-      "pts_tabela": 52,
+      "pts_tabela": 53,
       "vitorias": 10,
       "empates": 22,
       "derrotas": 0,
@@ -3538,6 +3549,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 1,
       "pos": 12,
       "pos_ant": 11
     },
@@ -3722,6 +3734,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 1,
       "pos_ant": 1
     },
@@ -3732,7 +3745,7 @@
       "gerente": "Diego",
       "total_vendedores": 8,
       "jogos": 32,
-      "pts_tabela": 48,
+      "pts_tabela": 50,
       "vitorias": 9,
       "empates": 21,
       "derrotas": 2,
@@ -3906,8 +3919,194 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 2,
       "pos": 13,
       "pos_ant": 12
+    },
+    {
+      "supervisor": "RODRIGO FARIAS",
+      "filial": "API",
+      "canal": "VAREJO",
+      "gerente": "Marcelo",
+      "total_vendedores": 13,
+      "jogos": 32,
+      "pts_tabela": 48,
+      "vitorias": 7,
+      "empates": 25,
+      "derrotas": 0,
+      "gp": 6030,
+      "gc": 2175,
+      "sg": 3855,
+      "aprov": 47.9,
+      "forma": [
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "V",
+        "E",
+        "E",
+        "V",
+        "V",
+        "V",
+        "E"
+      ],
+      "plus_lideranca": 235,
+      "plus_detalhe": {
+        "2026-10-13": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-14": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-15": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-16": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-19": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-20": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-21": {
+          "compromisso": 0,
+          "ret": 5
+        },
+        "2026-10-22": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-23": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-26": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-27": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-28": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-29": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-30": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-03": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-04": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-05": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-06": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-09": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-10": {
+          "compromisso": 0,
+          "ret": 5
+        },
+        "2026-11-11": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-12": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-13": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-16": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-17": {
+          "compromisso": 0,
+          "ret": 5
+        },
+        "2026-11-18": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-19": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-23": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-24": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-25": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-26": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-27": {
+          "compromisso": 5,
+          "ret": 5
+        }
+      },
+      "plus_pendente": false,
+      "bonus_acoes": 2,
+      "pos": 14,
+      "pos_ant": 16
     },
     {
       "supervisor": "CRISTIANE DE FREITAS DUARTE",
@@ -4090,7 +4289,8 @@
         }
       },
       "plus_pendente": false,
-      "pos": 14,
+      "bonus_acoes": 0,
+      "pos": 15,
       "pos_ant": 21
     },
     {
@@ -4274,7 +4474,8 @@
         }
       },
       "plus_pendente": false,
-      "pos": 15,
+      "bonus_acoes": 0,
+      "pos": 16,
       "pos_ant": 14
     },
     {
@@ -4458,91 +4659,92 @@
         }
       },
       "plus_pendente": false,
-      "pos": 16,
+      "bonus_acoes": 0,
+      "pos": 17,
       "pos_ant": 15
     },
     {
-      "supervisor": "RODRIGO FARIAS",
-      "filial": "API",
+      "supervisor": "ROGERIO DORNELLES PASSOS",
+      "filial": "TPA",
       "canal": "VAREJO",
-      "gerente": "Marcelo",
-      "total_vendedores": 13,
+      "gerente": "Radke",
+      "total_vendedores": 6,
       "jogos": 32,
       "pts_tabela": 46,
-      "vitorias": 7,
-      "empates": 25,
-      "derrotas": 0,
-      "gp": 6030,
-      "gc": 2175,
-      "sg": 3855,
-      "aprov": 47.9,
+      "vitorias": 9,
+      "empates": 18,
+      "derrotas": 5,
+      "gp": 2813,
+      "gc": 1251,
+      "sg": 1562,
+      "aprov": 46.9,
       "forma": [
+        "D",
+        "D",
+        "D",
+        "E",
+        "D",
         "E",
         "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "D",
+        "E",
+        "E",
+        "E",
+        "V",
         "E",
         "E",
         "E",
         "E",
         "V",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "V",
-        "E",
-        "E",
         "V",
         "V",
         "V",
-        "E"
+        "V",
+        "V",
+        "V",
+        "V"
       ],
-      "plus_lideranca": 235,
+      "plus_lideranca": 135,
       "plus_detalhe": {
         "2026-10-13": {
-          "compromisso": 5,
-          "ret": 5
+          "compromisso": 0,
+          "ret": 0
         },
         "2026-10-14": {
-          "compromisso": 5,
-          "ret": 5
+          "compromisso": 0,
+          "ret": 0
         },
         "2026-10-15": {
-          "compromisso": 5,
-          "ret": 5
+          "compromisso": 0,
+          "ret": 0
         },
         "2026-10-16": {
-          "compromisso": 5,
+          "compromisso": 0,
           "ret": 0
         },
         "2026-10-19": {
-          "compromisso": 5,
-          "ret": 5
+          "compromisso": 0,
+          "ret": 0
         },
         "2026-10-20": {
           "compromisso": 5,
           "ret": 5
         },
         "2026-10-21": {
-          "compromisso": 0,
+          "compromisso": 5,
           "ret": 5
         },
         "2026-10-22": {
-          "compromisso": 5,
-          "ret": 5
+          "compromisso": 0,
+          "ret": 0
         },
         "2026-10-23": {
           "compromisso": 5,
@@ -4554,15 +4756,15 @@
         },
         "2026-10-27": {
           "compromisso": 5,
-          "ret": 0
+          "ret": 5
         },
         "2026-10-28": {
           "compromisso": 5,
-          "ret": 5
+          "ret": 0
         },
         "2026-10-29": {
           "compromisso": 5,
-          "ret": 5
+          "ret": 0
         },
         "2026-10-30": {
           "compromisso": 5,
@@ -4573,7 +4775,7 @@
           "ret": 0
         },
         "2026-11-04": {
-          "compromisso": 0,
+          "compromisso": 5,
           "ret": 0
         },
         "2026-11-05": {
@@ -4581,16 +4783,16 @@
           "ret": 5
         },
         "2026-11-06": {
-          "compromisso": 5,
-          "ret": 5
+          "compromisso": 0,
+          "ret": 0
         },
         "2026-11-09": {
           "compromisso": 5,
           "ret": 5
         },
         "2026-11-10": {
-          "compromisso": 0,
-          "ret": 5
+          "compromisso": 5,
+          "ret": 0
         },
         "2026-11-11": {
           "compromisso": 5,
@@ -4610,22 +4812,22 @@
         },
         "2026-11-17": {
           "compromisso": 0,
-          "ret": 5
+          "ret": 0
         },
         "2026-11-18": {
           "compromisso": 5,
-          "ret": 5
+          "ret": 0
         },
         "2026-11-19": {
-          "compromisso": 5,
-          "ret": 5
+          "compromisso": 0,
+          "ret": 0
         },
         "2026-11-23": {
           "compromisso": 5,
-          "ret": 5
+          "ret": 0
         },
         "2026-11-24": {
-          "compromisso": 5,
+          "compromisso": 0,
           "ret": 5
         },
         "2026-11-25": {
@@ -4634,16 +4836,73 @@
         },
         "2026-11-26": {
           "compromisso": 5,
-          "ret": 5
+          "ret": 0
         },
         "2026-11-27": {
           "compromisso": 5,
-          "ret": 5
+          "ret": 0
         }
       },
       "plus_pendente": false,
-      "pos": 17,
-      "pos_ant": 16
+      "bonus_acoes": 1,
+      "pos": 18,
+      "pos_ant": 20
+    },
+    {
+      "supervisor": "IVAYR PRINCIPE FREITAS DE MIRANDA",
+      "filial": "TCA",
+      "canal": "VAREJO",
+      "gerente": "Becher",
+      "total_vendedores": 8,
+      "jogos": 32,
+      "pts_tabela": 46,
+      "vitorias": 7,
+      "empates": 24,
+      "derrotas": 1,
+      "gp": 5589,
+      "gc": 1776,
+      "sg": 3813,
+      "aprov": 46.9,
+      "forma": [
+        "E",
+        "V",
+        "E",
+        "E",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "D",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E"
+      ],
+      "plus_lideranca": null,
+      "plus_detalhe": null,
+      "plus_pendente": null,
+      "bonus_acoes": 1,
+      "pos": 19,
+      "pos_ant": 17
     },
     {
       "supervisor": "ANDREY CAMILLO PIRAGINE",
@@ -4826,247 +5085,9 @@
         }
       },
       "plus_pendente": false,
-      "pos": 18,
-      "pos_ant": 19
-    },
-    {
-      "supervisor": "ROGERIO DORNELLES PASSOS",
-      "filial": "TPA",
-      "canal": "VAREJO",
-      "gerente": "Radke",
-      "total_vendedores": 6,
-      "jogos": 32,
-      "pts_tabela": 45,
-      "vitorias": 9,
-      "empates": 18,
-      "derrotas": 5,
-      "gp": 2813,
-      "gc": 1251,
-      "sg": 1562,
-      "aprov": 46.9,
-      "forma": [
-        "D",
-        "D",
-        "D",
-        "E",
-        "D",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "D",
-        "E",
-        "E",
-        "E",
-        "V",
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V"
-      ],
-      "plus_lideranca": 135,
-      "plus_detalhe": {
-        "2026-10-13": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-14": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-15": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-16": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-19": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-20": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-21": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-22": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-23": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-26": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-27": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-28": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-29": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-30": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-03": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-04": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-05": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-06": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-09": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-10": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-11": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-12": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-13": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-16": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-17": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-18": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-19": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-23": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-24": {
-          "compromisso": 0,
-          "ret": 5
-        },
-        "2026-11-25": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-26": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-27": {
-          "compromisso": 5,
-          "ret": 0
-        }
-      },
-      "plus_pendente": false,
-      "pos": 19,
-      "pos_ant": 20
-    },
-    {
-      "supervisor": "IVAYR PRINCIPE FREITAS DE MIRANDA",
-      "filial": "TCA",
-      "canal": "VAREJO",
-      "gerente": "Becher",
-      "total_vendedores": 8,
-      "jogos": 32,
-      "pts_tabela": 45,
-      "vitorias": 7,
-      "empates": 24,
-      "derrotas": 1,
-      "gp": 5589,
-      "gc": 1776,
-      "sg": 3813,
-      "aprov": 46.9,
-      "forma": [
-        "E",
-        "V",
-        "E",
-        "E",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "D",
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E"
-      ],
-      "plus_lideranca": null,
-      "plus_detalhe": null,
-      "plus_pendente": null,
+      "bonus_acoes": 0,
       "pos": 20,
-      "pos_ant": 17
+      "pos_ant": 19
     },
     {
       "supervisor": "HAMILTON RICARDO DOS SANTOS MENDES",
@@ -5075,7 +5096,7 @@
       "gerente": "Diego",
       "total_vendedores": 7,
       "jogos": 32,
-      "pts_tabela": 40,
+      "pts_tabela": 42,
       "vitorias": 8,
       "empates": 16,
       "derrotas": 8,
@@ -5249,6 +5270,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 2,
       "pos": 21,
       "pos_ant": 24
     },
@@ -5433,6 +5455,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 22,
       "pos_ant": 18
     },
@@ -5617,6 +5640,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 23,
       "pos_ant": 26
     },
@@ -5801,6 +5825,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 24,
       "pos_ant": 22
     },
@@ -5985,6 +6010,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 25,
       "pos_ant": 28
     },
@@ -6169,8 +6195,194 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 26,
       "pos_ant": 23
+    },
+    {
+      "supervisor": "JOSE FRANCISCO OLIVEIRA SANTOS JUNIOR",
+      "filial": "TCA",
+      "canal": "VAREJO",
+      "gerente": "Becher",
+      "total_vendedores": 11,
+      "jogos": 32,
+      "pts_tabela": 33,
+      "vitorias": 1,
+      "empates": 29,
+      "derrotas": 2,
+      "gp": 3750,
+      "gc": 2339,
+      "sg": 1411,
+      "aprov": 33.3,
+      "forma": [
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "E",
+        "E",
+        "E",
+        "E",
+        "D",
+        "E",
+        "E",
+        "D",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E"
+      ],
+      "plus_lideranca": 85,
+      "plus_detalhe": {
+        "2026-10-13": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-10-14": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-10-15": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-16": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-19": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-10-20": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-21": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-22": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-23": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-26": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-10-27": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-28": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-29": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-30": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-03": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-04": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-05": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-06": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-09": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-10": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-11": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-12": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-13": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-16": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-17": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-18": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-19": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-23": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-24": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-25": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-26": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-27": {
+          "compromisso": 5,
+          "ret": 0
+        }
+      },
+      "plus_pendente": false,
+      "bonus_acoes": 1,
+      "pos": 27,
+      "pos_ant": 27
     },
     {
       "supervisor": "MAICON PALU ENES",
@@ -6353,7 +6565,8 @@
         }
       },
       "plus_pendente": false,
-      "pos": 27,
+      "bonus_acoes": 0,
+      "pos": 28,
       "pos_ant": 25
     },
     {
@@ -6537,32 +6750,44 @@
         }
       },
       "plus_pendente": false,
-      "pos": 28,
+      "bonus_acoes": 0,
+      "pos": 29,
       "pos_ant": 29
     },
     {
-      "supervisor": "JOSE FRANCISCO OLIVEIRA SANTOS JUNIOR",
+      "supervisor": "MAICON DION NOVAIS SILVA",
       "filial": "TCA",
       "canal": "VAREJO",
       "gerente": "Becher",
-      "total_vendedores": 11,
+      "total_vendedores": 6,
       "jogos": 32,
-      "pts_tabela": 32,
-      "vitorias": 1,
-      "empates": 29,
-      "derrotas": 2,
-      "gp": 3750,
-      "gc": 2339,
-      "sg": 1411,
-      "aprov": 33.3,
+      "pts_tabela": 31,
+      "vitorias": 2,
+      "empates": 24,
+      "derrotas": 6,
+      "gp": 1812,
+      "gc": 707,
+      "sg": 1105,
+      "aprov": 31.2,
       "forma": [
         "E",
         "E",
         "E",
+        "D",
         "E",
+        "E",
+        "E",
+        "E",
+        "D",
         "E",
         "E",
         "V",
+        "V",
+        "E",
+        "E",
+        "D",
+        "E",
+        "D",
         "E",
         "E",
         "E",
@@ -6570,33 +6795,22 @@
         "D",
         "E",
         "E",
-        "D",
         "E",
         "E",
         "E",
         "E",
         "E",
         "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E"
+        "D"
       ],
       "plus_lideranca": 85,
       "plus_detalhe": {
         "2026-10-13": {
-          "compromisso": 0,
+          "compromisso": 5,
           "ret": 0
         },
         "2026-10-14": {
-          "compromisso": 0,
+          "compromisso": 5,
           "ret": 0
         },
         "2026-10-15": {
@@ -6612,19 +6826,19 @@
           "ret": 0
         },
         "2026-10-20": {
-          "compromisso": 5,
+          "compromisso": 0,
           "ret": 0
         },
         "2026-10-21": {
-          "compromisso": 5,
+          "compromisso": 0,
           "ret": 0
         },
         "2026-10-22": {
-          "compromisso": 5,
+          "compromisso": 0,
           "ret": 0
         },
         "2026-10-23": {
-          "compromisso": 5,
+          "compromisso": 0,
           "ret": 0
         },
         "2026-10-26": {
@@ -6632,23 +6846,23 @@
           "ret": 0
         },
         "2026-10-27": {
-          "compromisso": 5,
+          "compromisso": 0,
           "ret": 0
         },
         "2026-10-28": {
-          "compromisso": 5,
+          "compromisso": 0,
           "ret": 0
         },
         "2026-10-29": {
-          "compromisso": 5,
+          "compromisso": 0,
           "ret": 0
         },
         "2026-10-30": {
-          "compromisso": 5,
+          "compromisso": 0,
           "ret": 0
         },
         "2026-11-03": {
-          "compromisso": 0,
+          "compromisso": 5,
           "ret": 0
         },
         "2026-11-04": {
@@ -6664,15 +6878,15 @@
           "ret": 0
         },
         "2026-11-09": {
-          "compromisso": 0,
+          "compromisso": 5,
           "ret": 0
         },
         "2026-11-10": {
-          "compromisso": 0,
+          "compromisso": 5,
           "ret": 0
         },
         "2026-11-11": {
-          "compromisso": 0,
+          "compromisso": 5,
           "ret": 0
         },
         "2026-11-12": {
@@ -6700,11 +6914,11 @@
           "ret": 0
         },
         "2026-11-23": {
-          "compromisso": 0,
+          "compromisso": 5,
           "ret": 0
         },
         "2026-11-24": {
-          "compromisso": 0,
+          "compromisso": 5,
           "ret": 0
         },
         "2026-11-25": {
@@ -6721,8 +6935,9 @@
         }
       },
       "plus_pendente": false,
-      "pos": 29,
-      "pos_ant": 27
+      "bonus_acoes": 1,
+      "pos": 30,
+      "pos_ant": 30
     },
     {
       "supervisor": "CRISTIANO RODRIGUES MACHADO",
@@ -6905,6 +7120,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 2,
       "pos_ant": 2
     },
@@ -7089,192 +7305,9 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 3,
       "pos_ant": 4
-    },
-    {
-      "supervisor": "MAICON DION NOVAIS SILVA",
-      "filial": "TCA",
-      "canal": "VAREJO",
-      "gerente": "Becher",
-      "total_vendedores": 6,
-      "jogos": 32,
-      "pts_tabela": 30,
-      "vitorias": 2,
-      "empates": 24,
-      "derrotas": 6,
-      "gp": 1812,
-      "gc": 707,
-      "sg": 1105,
-      "aprov": 31.2,
-      "forma": [
-        "E",
-        "E",
-        "E",
-        "D",
-        "E",
-        "E",
-        "E",
-        "E",
-        "D",
-        "E",
-        "E",
-        "V",
-        "V",
-        "E",
-        "E",
-        "D",
-        "E",
-        "D",
-        "E",
-        "E",
-        "E",
-        "E",
-        "D",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "D"
-      ],
-      "plus_lideranca": 85,
-      "plus_detalhe": {
-        "2026-10-13": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-14": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-15": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-16": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-19": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-20": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-21": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-22": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-23": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-26": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-27": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-28": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-29": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-30": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-03": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-04": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-05": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-06": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-09": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-10": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-11": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-12": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-13": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-16": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-17": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-18": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-19": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-23": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-24": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-25": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-26": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-27": {
-          "compromisso": 5,
-          "ret": 0
-        }
-      },
-      "plus_pendente": false,
-      "pos": 30,
-      "pos_ant": 30
     },
     {
       "supervisor": "RAFAEL DA SILVA CARPENA",
@@ -7457,6 +7490,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 31,
       "pos_ant": 31
     },
@@ -7641,6 +7675,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 32,
       "pos_ant": 36
     },
@@ -7825,6 +7860,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 4,
       "pos_ant": 3
     },
@@ -8009,6 +8045,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 33,
       "pos_ant": 32
     },
@@ -8193,6 +8230,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 5,
       "pos_ant": 5
     },
@@ -8377,6 +8415,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 6,
       "pos_ant": 6
     },
@@ -8387,7 +8426,7 @@
       "gerente": "Fábio",
       "total_vendedores": 6,
       "jogos": 32,
-      "pts_tabela": 24,
+      "pts_tabela": 26,
       "vitorias": 1,
       "empates": 21,
       "derrotas": 10,
@@ -8561,6 +8600,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 2,
       "pos": 34,
       "pos_ant": 35
     },
@@ -8745,6 +8785,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 35,
       "pos_ant": 33
     },
@@ -8929,6 +8970,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 36,
       "pos_ant": 34
     },
@@ -9113,8 +9155,194 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 37,
       "pos_ant": 39
+    },
+    {
+      "supervisor": "JONATHAN FERNANDES",
+      "filial": "TPH",
+      "canal": "VAREJO",
+      "gerente": "Vagner",
+      "total_vendedores": 9,
+      "jogos": 32,
+      "pts_tabela": 22,
+      "vitorias": 0,
+      "empates": 21,
+      "derrotas": 11,
+      "gp": 1967,
+      "gc": 2407,
+      "sg": -440,
+      "aprov": 21.9,
+      "forma": [
+        "D",
+        "E",
+        "E",
+        "E",
+        "D",
+        "D",
+        "D",
+        "E",
+        "D",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "D",
+        "D",
+        "E",
+        "E",
+        "E",
+        "E",
+        "D",
+        "E",
+        "E",
+        "E",
+        "D",
+        "D",
+        "E",
+        "D",
+        "E",
+        "E",
+        "E"
+      ],
+      "plus_lideranca": 280,
+      "plus_detalhe": {
+        "2026-10-13": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-14": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-15": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-16": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-10-19": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-20": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-21": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-22": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-23": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-26": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-27": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-28": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-29": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-30": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-03": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-04": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-05": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-06": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-09": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-10": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-11": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-12": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-13": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-16": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-17": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-18": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-19": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-23": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-24": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-25": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-26": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-27": {
+          "compromisso": 5,
+          "ret": 5
+        }
+      },
+      "plus_pendente": false,
+      "bonus_acoes": 1,
+      "pos": 38,
+      "pos_ant": 38
     },
     {
       "supervisor": "TIAGO MARTINES OTAVIANO",
@@ -9297,119 +9525,120 @@
         }
       },
       "plus_pendente": false,
-      "pos": 38,
+      "bonus_acoes": 0,
+      "pos": 39,
       "pos_ant": 37
     },
     {
-      "supervisor": "JONATHAN FERNANDES",
-      "filial": "TPH",
-      "canal": "VAREJO",
-      "gerente": "Vagner",
-      "total_vendedores": 9,
+      "supervisor": "ALYFER PEREIRA MENDES",
+      "filial": "MCD",
+      "canal": "AS",
+      "gerente": "Adriano",
+      "total_vendedores": 5,
       "jogos": 32,
       "pts_tabela": 21,
-      "vitorias": 0,
-      "empates": 21,
-      "derrotas": 11,
-      "gp": 1967,
-      "gc": 2407,
-      "sg": -440,
-      "aprov": 21.9,
+      "vitorias": 1,
+      "empates": 17,
+      "derrotas": 14,
+      "gp": 756,
+      "gc": 152,
+      "sg": 604,
+      "aprov": 20.8,
       "forma": [
         "D",
         "E",
         "E",
-        "E",
-        "D",
-        "D",
-        "D",
-        "E",
-        "D",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "D",
-        "D",
-        "E",
-        "E",
-        "E",
-        "E",
         "D",
         "E",
         "E",
         "E",
         "D",
+        "E",
+        "E",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
         "D",
         "E",
+        "E",
         "D",
         "E",
         "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
         "E"
       ],
-      "plus_lideranca": 280,
+      "plus_lideranca": 95,
       "plus_detalhe": {
         "2026-10-13": {
           "compromisso": 5,
-          "ret": 5
+          "ret": 0
         },
         "2026-10-14": {
-          "compromisso": 5,
-          "ret": 5
+          "compromisso": 0,
+          "ret": 0
         },
         "2026-10-15": {
           "compromisso": 5,
-          "ret": 5
+          "ret": 0
         },
         "2026-10-16": {
-          "compromisso": 0,
+          "compromisso": 5,
           "ret": 0
         },
         "2026-10-19": {
           "compromisso": 5,
-          "ret": 5
+          "ret": 0
         },
         "2026-10-20": {
           "compromisso": 5,
-          "ret": 5
+          "ret": 0
         },
         "2026-10-21": {
           "compromisso": 5,
           "ret": 5
         },
         "2026-10-22": {
-          "compromisso": 5,
+          "compromisso": 0,
           "ret": 5
         },
         "2026-10-23": {
           "compromisso": 5,
-          "ret": 5
+          "ret": 0
         },
         "2026-10-26": {
           "compromisso": 5,
-          "ret": 5
+          "ret": 0
         },
         "2026-10-27": {
-          "compromisso": 5,
-          "ret": 5
+          "compromisso": 0,
+          "ret": 0
         },
         "2026-10-28": {
           "compromisso": 5,
-          "ret": 5
+          "ret": 0
         },
         "2026-10-29": {
-          "compromisso": 5,
-          "ret": 5
+          "compromisso": 0,
+          "ret": 0
         },
         "2026-10-30": {
-          "compromisso": 5,
-          "ret": 5
+          "compromisso": 0,
+          "ret": 0
         },
         "2026-11-03": {
           "compromisso": 5,
-          "ret": 5
+          "ret": 0
         },
         "2026-11-04": {
           "compromisso": 5,
@@ -9417,23 +9646,23 @@
         },
         "2026-11-05": {
           "compromisso": 5,
-          "ret": 5
+          "ret": 0
         },
         "2026-11-06": {
-          "compromisso": 5,
-          "ret": 5
+          "compromisso": 0,
+          "ret": 0
         },
         "2026-11-09": {
-          "compromisso": 5,
-          "ret": 5
+          "compromisso": 0,
+          "ret": 0
         },
         "2026-11-10": {
           "compromisso": 5,
-          "ret": 5
+          "ret": 0
         },
         "2026-11-11": {
-          "compromisso": 5,
-          "ret": 5
+          "compromisso": 0,
+          "ret": 0
         },
         "2026-11-12": {
           "compromisso": 0,
@@ -9448,41 +9677,42 @@
           "ret": 0
         },
         "2026-11-17": {
-          "compromisso": 5,
-          "ret": 5
+          "compromisso": 0,
+          "ret": 0
         },
         "2026-11-18": {
-          "compromisso": 5,
-          "ret": 5
+          "compromisso": 0,
+          "ret": 0
         },
         "2026-11-19": {
-          "compromisso": 5,
-          "ret": 5
+          "compromisso": 0,
+          "ret": 0
         },
         "2026-11-23": {
           "compromisso": 5,
-          "ret": 5
+          "ret": 0
         },
         "2026-11-24": {
-          "compromisso": 5,
-          "ret": 5
+          "compromisso": 0,
+          "ret": 0
         },
         "2026-11-25": {
           "compromisso": 5,
-          "ret": 5
+          "ret": 0
         },
         "2026-11-26": {
           "compromisso": 5,
-          "ret": 5
+          "ret": 0
         },
         "2026-11-27": {
-          "compromisso": 5,
-          "ret": 5
+          "compromisso": 0,
+          "ret": 0
         }
       },
       "plus_pendente": false,
-      "pos": 39,
-      "pos_ant": 38
+      "bonus_acoes": 1,
+      "pos": 7,
+      "pos_ant": 8
     },
     {
       "supervisor": "ANDERSON GIOVANI FERREIRA BOLTER",
@@ -9665,192 +9895,9 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 40,
       "pos_ant": 40
-    },
-    {
-      "supervisor": "ALYFER PEREIRA MENDES",
-      "filial": "MCD",
-      "canal": "AS",
-      "gerente": "Adriano",
-      "total_vendedores": 5,
-      "jogos": 32,
-      "pts_tabela": 20,
-      "vitorias": 1,
-      "empates": 17,
-      "derrotas": 14,
-      "gp": 756,
-      "gc": 152,
-      "sg": 604,
-      "aprov": 20.8,
-      "forma": [
-        "D",
-        "E",
-        "E",
-        "D",
-        "E",
-        "E",
-        "E",
-        "D",
-        "E",
-        "E",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "E",
-        "E",
-        "D",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "E"
-      ],
-      "plus_lideranca": 95,
-      "plus_detalhe": {
-        "2026-10-13": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-14": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-15": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-16": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-19": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-20": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-21": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-22": {
-          "compromisso": 0,
-          "ret": 5
-        },
-        "2026-10-23": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-26": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-27": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-28": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-29": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-30": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-03": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-04": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-05": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-06": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-09": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-10": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-11": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-12": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-13": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-16": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-17": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-18": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-19": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-23": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-24": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-25": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-26": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-27": {
-          "compromisso": 0,
-          "ret": 0
-        }
-      },
-      "plus_pendente": false,
-      "pos": 7,
-      "pos_ant": 8
     },
     {
       "supervisor": "CRISTIAN EDUARDO RAFFAELLI",
@@ -10033,6 +10080,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 8,
       "pos_ant": 9
     },
@@ -10217,6 +10265,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 9,
       "pos_ant": 7
     },
@@ -10401,6 +10450,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 10,
       "pos_ant": 11
     },
@@ -10585,6 +10635,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 41,
       "pos_ant": 41
     },
@@ -10769,6 +10820,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 11,
       "pos_ant": 10
     },
@@ -10953,6 +11005,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 12,
       "pos_ant": 12
     },
@@ -11137,6 +11190,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 13,
       "pos_ant": 16
     },
@@ -11147,7 +11201,7 @@
       "gerente": "Diego",
       "total_vendedores": 3,
       "jogos": 32,
-      "pts_tabela": 14,
+      "pts_tabela": 15,
       "vitorias": 2,
       "empates": 8,
       "derrotas": 22,
@@ -11321,6 +11375,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 1,
       "pos": 14,
       "pos_ant": 13
     },
@@ -11505,6 +11560,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 42,
       "pos_ant": 42
     },
@@ -11689,6 +11745,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 15,
       "pos_ant": 15
     },
@@ -11873,6 +11930,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 16,
       "pos_ant": 17
     },
@@ -12057,6 +12115,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 17,
       "pos_ant": 14
     },
@@ -12241,6 +12300,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 18,
       "pos_ant": 18
     },
@@ -12425,6 +12485,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 43,
       "pos_ant": 43
     },
@@ -12609,6 +12670,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 19,
       "pos_ant": 19
     },
@@ -12793,6 +12855,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 20,
       "pos_ant": 20
     },
@@ -12977,6 +13040,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 44,
       "pos_ant": 44
     },
@@ -13161,6 +13225,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 21,
       "pos_ant": 21
     },
@@ -13345,6 +13410,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 22,
       "pos_ant": 22
     },
@@ -13529,6 +13595,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 23,
       "pos_ant": 24
     },
@@ -13713,6 +13780,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 24,
       "pos_ant": 23
     },
@@ -13897,6 +13965,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 25,
       "pos_ant": 25
     },
@@ -14081,6 +14150,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 26,
       "pos_ant": 26
     },
@@ -14265,6 +14335,7 @@
         }
       },
       "plus_pendente": false,
+      "bonus_acoes": 0,
       "pos": 27,
       "pos_ant": 27
     }
