@@ -527,6 +527,19 @@ for fil, s, canal_s in sorted(sups_set):
         'aprov': round((pts_tabela / (max(1, len(DIAS_RODADA) - forma.count('J')) * 3)) * 100, 1) if DIAS_RODADA else 0, 'forma': forma,
         'plus_lideranca': plus_total, 'plus_detalhe': plus_detalhe, 'plus_pendente': plus_pendente
     })
+# ACOES ESPECIAIS (28/11/2026, Vitorio: Goleada Relampago — supervisor ganha +1 ponto NA TABELA a cada 20 clientes da equipe que nao tinham comprado no mes).
+# Fonte: /api/acao-especial?bonus=1 (calculado no site, so dias uteis). Sem a API: segue sem bonus (nunca inventa).
+try:
+    _bonus = _fetch_json_retry('https://ceven-cftv-matrix.pages.dev/api/acao-especial?bonus=1', timeout=30, tentativas=3, label='acoes especiais').get('supervisores', {})
+except Exception as _e:
+    print('Acoes especiais indisponiveis:', _e)
+    _bonus = {}
+for _s in sups_tabela:
+    _b = int(_bonus.get(f"{_s['filial']}|{_s['supervisor']}", 0) or 0)
+    _s['bonus_acoes'] = _b
+    if _b:
+        _s['pts_tabela'] += _b
+print('Acoes especiais: bonus de tabela para', sum(1 for _s in sups_tabela if _s.get('bonus_acoes')), 'supervisores')
 # O PLUS NAO SOMA PONTOS: e criterio de DESEMPATE (decisao do Vitorio, 04/10/2026). Ordem: pontos do time (V/E/D),
 # depois Plus de Lideranca acumulado, depois vitorias, depois saldo de gols. Supervisor sem Plus (sem dado) conta 0.
 sups_tabela.sort(key=lambda x: (x['pts_tabela'], x['plus_lideranca'] or 0, x['vitorias'], x['sg']), reverse=True)

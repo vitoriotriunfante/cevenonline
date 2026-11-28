@@ -42,6 +42,7 @@ const REGRAS_PONTOS = {
   gol_acrescimos: { nome: 'Gol nos Acréscimos', pontos: 4, motivo: 'Pedido fechado no fim do expediente, sem desistir' },
   gol_mix: { nome: 'Dobrou o Mix', pontos: 4, motivo: 'Vendeu o dobro de SKUs do que costuma no cliente' },
   gol_quinzenas: { nome: 'Dobradinha das Quinzenas', pontos: 3, motivo: 'Comprou na 1ª e na 2ª quinzena do mês' },
+  gol_acao: { nome: '⚡ Ação Especial', pontos: 3, motivo: 'Bloco de clientes da ação especial da semana (ex.: Goleada Relâmpago: 10 clientes que não tinham comprado no mês = +3)' },
   defesa: { nome: 'Defesa (Recorrência)', pontos: 3, motivo: 'Cliente recorrente positivado, mantendo a base ativa' },
   pedido_rota: { nome: 'Pedido Feito na Rota', pontos: 1, motivo: 'Pedido faturado/positivado em cliente da rota do dia com visita/check-in' },
   amarelo: { nome: 'Cartão Amarelo', pontos: -3, motivo: 'Rota ativa sem nenhum check-in até 10h' },
