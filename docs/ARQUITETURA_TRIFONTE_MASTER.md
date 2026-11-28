@@ -139,3 +139,5 @@
 - 14:35: Partner estável filial a filial (pedidos ≤ 3,4 s, visitas 0,35 s; 11/11 ok). Pedidos de hoje: Partner 428 × Clube 382.
 - Bloco **visitas** da Partner devolve 0 linhas (status ok) — levar ao CEVEN; check-in segue pelo Clube.
 - `fatos/campo.js` pronto (Onda 3); Tier 2/3 do Clube disparados de verdade às 14:33 (runs 46171153338 / 46171156369).
+- 14:55: Clube Tier 2/3 gravando de verdade: carteira 53.171 clientes c/ GPS (11 filiais), alertas aparelho 90, combos vendidos 1.393 (166 combos, R$ 685 mil).
+  Ainda zerados (motivo no log `[rel]` do motor): Atendimento/tempo ocioso ("Nenhum registro" na tela), Quilometragem (tela sem botão Excel), Combos estoque (clique estoura 15 s), Produto e Representante (Tier 3).
