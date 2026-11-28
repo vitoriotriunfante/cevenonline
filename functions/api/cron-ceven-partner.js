@@ -33,6 +33,9 @@ async function autorizado(request, env) {
   return false;
 }
 
+// hash curto e estavel de um texto (so para saber se mudou)
+function djb2(t) { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+
 async function execLotes(db, stmts, tam = 60) {
   for (let i = 0; i < stmts.length; i += tam) {
     await db.batch(stmts.slice(i, i + tam));
@@ -186,7 +189,17 @@ async function syncPedidos(env, filial, dia, usarDesde = true) {
   const arr = extrairArray(res.dados, 'pedidos', 'itens');
   const agora = res.gerado_em;
   const stmts = [];
-  let itensCount = 0;
+  let itensCount = 0, iguais = 0;
+  // 28/11/2026 (custo D1 = linhas gravadas): sem ?desde a Partner devolve o espelho inteiro (~3 mil pedidos / ~24 mil itens).
+  //   Pedido com o MESMO hash ja gravado nao regrava nada (nem os itens). Antes: ~24 mil gravacoes a cada 5 min.
+  const hashAntigo = new Map();
+  try {
+    const dias = arr.map((p) => String(p.data || dia).slice(0, 10)).filter((d) => /^d{4}-d{2}-d{2}$/.test(d)).sort();
+    if (dias.length) {
+      const { results } = await env.DB.prepare('SELECT filial, numero, hash FROM ceven_api_pedidos WHERE dia >= ?').bind(dias[0]).all();
+      for (const x of results || []) hashAntigo.set(String(x.filial).toUpperCase() + '|' + x.numero, x.hash);
+    }
+  } catch { /* sem base: grava tudo */ }
 
   for (const p of arr) {
     const f = normSig(p.filial || filial);
@@ -194,6 +207,9 @@ async function syncPedidos(env, filial, dia, usarDesde = true) {
     if (!f || !num) continue;
     const dLinha = String(p.data || dia).slice(0, 10);
     const itens = Array.isArray(p.itens) ? p.itens : [];
+    const hItens = itens.map((it) => [it.codigo_produto, it.qt_pedida, it.qt_faturada, it.qt_cortada, it.valor].join(':')).join(',');
+    const hPrevio = [p.vendedor_id, p.codigo_cliente, p.valor_digitado, p.valor_faturado, p.status, p.motivo_bloqueio, itens.length].join('|') + '#' + hItens.length + ':' + djb2(hItens);
+    if (hashAntigo.get(f + '|' + num) === hPrevio) { iguais++; continue; }
     const skusSet = new Set();
     let valMp = 0;
 
@@ -219,7 +235,7 @@ async function syncPedidos(env, filial, dia, usarDesde = true) {
 
     const vDig = p.valor_digitado == null ? null : Number(p.valor_digitado);
     const vFat = p.valor_faturado == null ? null : Number(p.valor_faturado);
-    const h = [p.vendedor_id, p.codigo_cliente, vDig, vFat, p.status, p.motivo_bloqueio, itens.length, Math.round(valMp * 100) / 100].join('|');
+    const h = hPrevio;
     stmts.push(
       env.DB.prepare(
         `INSERT INTO ceven_api_pedidos (filial, numero, dia, vendedor_id, codigo_cliente, cnpj, data, valor_digitado, valor_faturado, status, motivo_bloqueio, qtd_itens, skus_distintos, valor_mp, hash, sincronizado_em)
@@ -236,7 +252,7 @@ async function syncPedidos(env, filial, dia, usarDesde = true) {
 
   await execLotes(env.DB, stmts);
   await gravarCursor(env.DB, 'pedidos', filial, { geradoEm: agora, desde: agora, status: 'ok', linhas: arr.length, duracaoMs: res.duracao_ms });
-  return { bloco: 'pedidos', filial, pedidos: arr.length, itens: itensCount, desde_usado: desde, falhas: res.falhas, duracao_ms: res.duracao_ms };
+  return { bloco: 'pedidos', filial, pedidos: arr.length, iguais, itens: itensCount, desde_usado: desde, falhas: res.falhas, duracao_ms: res.duracao_ms };
 }
 
 async function syncDevolucoes(env, filial, dia) {
@@ -248,11 +264,18 @@ async function syncDevolucoes(env, filial, dia) {
   const arr = extrairArray(res.dados, 'devolucoes', 'itens');
   const agora = res.gerado_em;
   const stmts = [];
+  // 28/11/2026 (custo D1): nota com o mesmo hash ja gravado nao regrava nada (nem os itens)
+  const hashAntigo = new Map();
+  try {
+    const { results } = await env.DB.prepare('SELECT filial, numero_nota, hash FROM ceven_api_devolucoes').all();
+    for (const x of results || []) hashAntigo.set(String(x.filial).toUpperCase() + '|' + x.numero_nota, x.hash);
+  } catch { /* sem base: grava tudo */ }
 
   for (const d of arr) {
     const f = normSig(d.filial || filial);
     const nota = String(d.numero_nota || d.nota || '').trim();
     if (!f || !nota) continue;
+    const hItensD = (Array.isArray(d.itens) ? d.itens : []).map((it) => [it.codigo_produto, it.quantidade, it.valor, it.motivo, it.nao_pediu ? 1 : 0].join(':')).join(',');
     const dLinha = String(d.data || dia).slice(0, 10);
     const itens = Array.isArray(d.itens) ? d.itens : [];
     let totNota = d.valor_total != null ? Number(d.valor_total) : 0;
@@ -262,6 +285,7 @@ async function syncDevolucoes(env, filial, dia) {
     if (itens.length && d.valor_total == null) {
       totNota = itens.reduce((s, it) => s + (Number(it.valor) || 0), 0);
     }
+    const stmtsAntes = stmts.length;
     for (const it of itens) {
       const cod = String(it.codigo_produto || '0').trim();
       if (!motPrinc && it.motivo) motPrinc = it.motivo;
@@ -277,7 +301,8 @@ async function syncDevolucoes(env, filial, dia) {
       );
     }
 
-    const h = [d.vendedor_id, d.codigo_cliente, Math.round(totNota * 100) / 100, motPrinc, naoPediuNota, itens.length].join('|');
+    const h = [d.vendedor_id, d.codigo_cliente, Math.round(totNota * 100) / 100, motPrinc, naoPediuNota, itens.length].join('|') + '#' + djb2(hItensD);
+    if (hashAntigo.get(f + '|' + nota) === h) { stmts.length = stmtsAntes; continue; }
     stmts.push(
       env.DB.prepare(
         `INSERT INTO ceven_api_devolucoes (filial, numero_nota, dia, vendedor_id, codigo_cliente, cnpj, pedido_origem, valor_total, motivo_principal, nao_pediu, qtd_itens, hash, sincronizado_em)

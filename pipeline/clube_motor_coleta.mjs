@@ -178,7 +178,7 @@ async function coletarPedidosFilial(page, sig, tmpDir) {
   await page.getByRole('button', { name: 'Gerar' }).first().click({ noWaitAfter: true, timeout: 15000 });
 
   let temDados = false, nenhum = false;
-  for (let t = 0; t < 45; t++) {
+  for (let t = 0; t < 90; t++) {   // 28/11/2026: ABC/API/TBE estouravam 45 s (CLUBE_GATE 11:20)
     await page.waitForTimeout(1000);
     const st = await page.evaluate(() => {
       const pag = document.querySelector('.ui-paginator-current')?.innerText || '';
@@ -679,7 +679,7 @@ try {
     while (kf < FILIAIS.length) {
       const sig = FILIAIS[kf++];
       try {
-        const ps = await coletarPedidosFilial(pg, sig, tmpDir);
+        let ps; try { ps = await coletarPedidosFilial(pg, sig, tmpDir); } catch (e1) { log(sig, 'pedidos .xls 2a tentativa:', String(e1.message || e1).slice(0, 60)); ps = await coletarPedidosFilial(pg, sig, tmpDir); }
         pedidosRaw.push(...ps);
         log(sig, 'pedidos .xls:', ps.length);
       } catch (e) {

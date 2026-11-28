@@ -22,7 +22,7 @@ export async function pedidoDetalhado(db, { filial, numero }) {
   const [cab, itens, ger, clube] = await Promise.all([
     todos(db, 'SELECT * FROM ceven_api_pedidos WHERE UPPER(filial) = ? AND numero = ? LIMIT 1', f, n),
     todos(db, 'SELECT codigo_produto, descricao, fornecedor, marca_propria, qt_pedida, qt_faturada, qt_cortada, valor, motivo_corte FROM ceven_api_pedidos_itens WHERE UPPER(filial) = ? AND numero = ? ORDER BY valor DESC', f, n),
-    todos(db, 'SELECT nf, json_extract(dados, '$."Faturado líquido (R$)"') AS fat_liq, json_extract(dados, '$."Cortes total (R$)"') AS corte FROM gerot_pedido WHERE filial = ? AND pedido = ? LIMIT 5', f, n),
+    todos(db, `SELECT nf, json_extract(dados, '$."Faturado líquido (R$)"') AS fat_liq, json_extract(dados, '$."Cortes total (R$)"') AS corte FROM gerot_pedido WHERE filial = ? AND pedido = ? LIMIT 5`, f, n),
     todos(db, 'SELECT dia, rca, cliente, total, tipo_bloqueio, sincronizado, operacao FROM clube_pedido WHERE UPPER(filial) = ? AND (pedido = ? OR pedido_winthor = ?) LIMIT 1', f, n, n),
   ]);
   if (!cab.length && !itens.length && !ger.length && !clube.length) return null;
