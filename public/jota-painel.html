@@ -34,6 +34,18 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 .ver{font-size:12px;color:var(--s1);cursor:pointer;background:none;border:0;padding:0;margin-top:6px}
 .aviso{border-left:4px solid var(--alerta);padding:8px 12px;background:var(--surface2);border-radius:8px;font-size:13px}
 #login{max-width:360px;margin:14vh auto}
+html.embed .so-fora{display:none}
+.subnav{grid-column:span 12;display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:62px;z-index:4;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--borda)}
+.subnav .sb{font-weight:600}.subnav .sb.on{background:var(--s1);color:#fff;border-color:var(--s1)}.subnav .esp{flex:1}
+.subnav input{min-width:220px}
+.badge{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700}.b-ok{background:rgba(10,125,40,.14);color:var(--bom)}.b-mal{background:rgba(200,30,30,.14);color:var(--ruim)}
+.tabwrap{max-height:none!important;overflow-x:auto!important;overflow-y:visible!important}
+.dg-bar{display:flex;gap:6px;align-items:center;margin:6px 0}.dg-bar input{flex:1;max-width:280px;padding:5px 9px;font-size:13px}.dg-bar button{padding:5px 9px;font-size:12px}
+th.ord{cursor:pointer;user-select:none;white-space:nowrap}th.ord::after{content:' ↕';opacity:.35}th.ord.asc::after{content:' ▲';opacity:1}th.ord.desc::after{content:' ▼';opacity:1}
+.dg-mais{font-size:12px;color:var(--s1);background:none;border:0;padding:6px 0;cursor:pointer}
+.grupo-off{display:none!important}
+@media print{header,.subnav,.dg-bar,.dg-mais,#dica{display:none!important}body{background:#fff}.card{break-inside:avoid;border-color:#ccc}tr.dg-esc{display:table-row!important}}
+tr.dg-esc{display:none}tr.dg-fil{display:none!important}
 </style>
 <script>
 // 28/11/2026: um lugar so — fora da Central, abre a Central nesta aba
@@ -45,11 +57,12 @@ if (window.top === window && !/embed=1/.test(location.search)) location.replace(
 <input id="in-senha" type="password" placeholder="Senha" style="width:100%;margin:8px 0"><button class="on" id="bt-entrar" style="width:100%">Entrar</button><p id="msg-login" style="color:var(--ruim)"></p></div>
 <div id="app" hidden>
 <header><div><h1>📊 Painel do Jota</h1><div class="sub" id="geradoem">—</div></div>
-  <div class="filtros"><span class="sub">Período</span><button data-d="7">7 dias</button><button data-d="30" class="on">30 dias</button><button data-d="60">60 dias</button><button id="bt-tema">🌓</button></div></header>
+  <div class="filtros"><span class="sub">Período</span><button data-d="7">7 dias</button><button data-d="30" class="on">30 dias</button><button data-d="60">60 dias</button><button id="bt-tema" class="so-fora">🌓</button></div></header>
 <main id="main"></main>
 </div>
 <div id="dica"></div>
 <script>
+if (/embed=1/.test(location.search)) document.documentElement.classList.add("embed");   /* 29/11: na Central o tema ja tem botao proprio */
 const $ = (id) => document.getElementById(id);
 const N = (v, d = 0) => v == null || !isFinite(v) ? '—' : Number(v).toLocaleString('pt-BR', { maximumFractionDigits: d, minimumFractionDigits: d });
 const P = (v, d = 1) => v == null || !isFinite(v) ? '—' : N(v, d) + '%';
@@ -112,6 +125,51 @@ function tile(rot, num, det, cls = 'c3') { return `<div class="card tile ${cls}"
 function tabela(cab, linhas, id) { return `<div class="tabwrap" ${id ? `id="${id}"` : ''}><table><thead><tr>${cab.map((c) => `<th${c.n ? ' style="text-align:right"' : ''}>${c.t}</th>`).join('')}</tr></thead><tbody>${linhas.join('')}</tbody></table></div>`; }
 const sinal = (v, d = 1) => v == null ? '—' : `<span class="${v >= 0 ? 'pos' : 'neg'}">${v >= 0 ? '+' : ''}${N(v, d)} pts</span>`;
 
+// ===== REORGANIZACAO (29/11/2026, comite UI/UX: "tripa infinita, scroll dentro de scroll, zero ordenacao e zero busca, sem exportar")
+// 4 sub-abas por secao, filtro global (filial + busca), e TODA tabela vira DataGrid: ordena no cabecalho, busca, 20 linhas + ver todas, CSV.
+const ABAS = [['exec', '🎯 Visão executiva', /^(Adoção do Jota|Ferramentas)/], ['adocao', '👥 Adoção e cobrança', /^(Quem não está usando)/], ['impacto', '💰 Impacto e R$', /^(Impacto|Comportamento)/], ['oper', '⚙️ Operação', /.*/]];
+let ABA = (() => { try { return localStorage.getItem('painel_aba') || 'exec'; } catch (e) { return 'exec'; } })(), FILTRO = '', FIL = '';
+function organiza() {
+  const main = $('main'), kids = [...main.children]; let g = 'oper';
+  for (const el of kids) { if (el.classList.contains('secao')) { const t = el.textContent.trim(); g = (ABAS.find(([, , re]) => re.test(t)) || ABAS[3])[0]; } el.dataset.grupo = g; }
+  const fils = [...new Set(((D.adocao && D.adocao.por_filial) || []).map((x) => x.chave))].sort();
+  const nav = document.createElement('div'); nav.className = 'subnav';
+  nav.innerHTML = ABAS.map(([id, nome]) => `<button class="sb${id === ABA ? ' on' : ''}" data-aba="${id}">${nome}</button>`).join('') + '<span class="esp"></span>'
+    + `<select id="f-fil" title="Filtrar todas as tabelas por filial"><option value="">Todas as filiais</option>${fils.map((f) => `<option${f === FIL ? ' selected' : ''}>${f}</option>`).join('')}</select>`
+    + `<input id="f-busca" placeholder="🔎 Buscar em todas as tabelas (nome, supervisor, código…)" value="${esc(FILTRO)}">`
+    + '<button id="f-pdf" title="Salvar esta aba em PDF">⬇ PDF</button>';
+  main.prepend(nav);
+  nav.querySelectorAll('.sb').forEach((b) => b.onclick = () => { ABA = b.dataset.aba; try { localStorage.setItem('painel_aba', ABA); } catch (e) {} nav.querySelectorAll('.sb').forEach((x) => x.classList.toggle('on', x === b)); mostraAba(); });
+  $('f-fil').onchange = (e) => { FIL = e.target.value; aplicaFiltros(); };
+  $('f-busca').oninput = (e) => { FILTRO = e.target.value; aplicaFiltros(); };
+  $('f-pdf').onclick = () => window.print();
+  main.querySelectorAll('table').forEach(dataGrid);
+  mostraAba(); aplicaFiltros();
+}
+function mostraAba() { $('main').querySelectorAll('[data-grupo]').forEach((el) => el.classList.toggle('grupo-off', el.dataset.grupo !== ABA)); }
+const sem0 = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function aplicaFiltros() { $('main').querySelectorAll('table').forEach((tb) => tb._filtra && tb._filtra()); }
+function dataGrid(tb) {
+  const ths = [...tb.querySelectorAll('thead th')], corpo = tb.tBodies[0]; if (!corpo || !ths.length) return;
+  const linhas = [...corpo.rows]; let ord = null, dir = 1, todas = false, busca = '';
+  const val = (tr, i) => { const td = tr.cells[i]; if (!td) return ''; if (td.dataset.v !== undefined && td.dataset.v !== '') return Number(td.dataset.v); const t = td.textContent.trim(); const n = t.replace(/[R$\s%pts▲▼+]/g, '').replace(/\./g, '').replace(',', '.').replace('−', '-'); return /^-?\d+(\.\d+)?$/.test(n) ? Number(n) : sem0(t); };
+  ths.forEach((th, i) => { th.classList.add('ord'); th.onclick = () => { dir = ord === i ? -dir : (typeof val(linhas[0] || corpo.rows[0], i) === 'number' ? -1 : 1); ord = i; ths.forEach((x) => x.classList.remove('asc', 'desc')); th.classList.add(dir > 0 ? 'asc' : 'desc');
+    linhas.sort((a, b) => { const x = val(a, i), y = val(b, i); if (x === '' || x == null) return 1; if (y === '' || y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * dir; }); linhas.forEach((r) => corpo.appendChild(r)); tb._filtra(); }; });
+  const bar = document.createElement('div'); bar.className = 'dg-bar';
+  bar.innerHTML = '<input placeholder="Buscar nesta tabela…"><button title="Baixar em Excel (CSV)">⬇ Excel</button><span class="sub"></span>';
+  const wrap = tb.closest('.tabwrap') || tb; wrap.parentNode.insertBefore(bar, wrap);
+  const mais = document.createElement('button'); mais.className = 'dg-mais'; wrap.after(mais);
+  bar.querySelector('input').oninput = (e) => { busca = sem0(e.target.value); tb._filtra(); };
+  bar.querySelector('button').onclick = () => { const vis = linhas.filter((r) => !r.classList.contains('dg-fil')); const cel = (t) => '"' + String(t).replace(/"/g, '""').trim() + '"';
+    const csv = [ths.map((t) => cel(t.textContent.replace(/[↕▲▼]/g, ''))).join(';'), ...vis.map((r) => [...r.cells].map((c) => cel(c.title ? c.textContent + ' (' + c.title + ')' : c.textContent)).join(';'))].join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'jota_' + ((tb.closest('.card') || {}).querySelector ? ((tb.closest('.card').querySelector('h2') || {}).textContent || 'tabela') : 'tabela').trim().replace(/[^\w]+/g, '_').slice(0, 40) + '.csv'; a.click(); };
+  mais.onclick = () => { todas = !todas; tb._filtra(); };
+  tb._filtra = () => { const q = sem0(FILTRO), f = sem0(FIL); let n = 0, vis = 0;
+    for (const r of linhas) { const t = sem0(r.textContent), ok = (!busca || t.includes(busca)) && (!q || t.includes(q)) && (!f || new RegExp('\\b' + f + '\\b').test(t));
+      r.classList.toggle('dg-fil', !ok); if (ok) { n++; r.classList.toggle('dg-esc', !todas && n > 20); if (todas || n <= 20) vis++; } }
+    bar.querySelector('.sub').textContent = n === linhas.length ? `${n} linhas` : `${n} de ${linhas.length} linhas`;
+    mais.style.display = n > 20 ? '' : 'none'; mais.textContent = todas ? 'Mostrar só 20' : `Ver todas (${n})`; };
+}
 function desenha() {
   if (!D) return; const r = D.resumo, I = D.impacto, dd = I.diferenca_mesma_filial;
   $('geradoem').textContent = `Últimos ${D.dias} dias · atualizado ${new Date(D.gerado_em).toLocaleString('pt-BR')}`;
@@ -134,14 +192,15 @@ function desenha() {
       + `<div class="card c12"><div class="sub">${esc(G.regra)}. Funciona se o citado compra mais que o resto da rota.</div>${tabela([{ t: 'Dia' }, { t: 'Receberam', n: 1 }, { t: 'Responderam', n: 1 }, { t: 'Citado comprou no dia', n: 1 }, { t: 'Citado comprou em 7 dias', n: 1 }, { t: 'Outros da rota no dia', n: 1 }],
         L.map((x) => `<tr><td>${esc(x.dia.split('-').reverse().slice(0, 2).join('/'))}</td><td class="n">${N(x.enviados)}</td><td class="n">${P(pc(x.responderam, x.enviados), 0)}</td><td class="n"><b>${P(pc(x.cit_dia, x.citados), 0)}</b></td><td class="n">${P(pc(x.cit_7d, x.citados), 0)}</td><td class="n">${P(pc(x.out_dia, x.outros), 0)}</td></tr>`))}</div>`; })()}
   ${(() => { const A = D.adocao; if (!A || A.erro) return '';
-    const cab = (t) => [{ t }, { t: 'Vendedores', n: 1 }, { t: 'Usam', n: 1 }, { t: '% uso', n: 1 }, { t: 'Liberados sem uso', n: 1 }, { t: 'Sem cadastro', n: 1 }, { t: '% meta usa × não', n: 1 }, { t: '% posit. usa × não', n: 1 }, { t: 'Eficácia usa × não', n: 1 }];
-    const lin = (L, extra) => L.map((x) => `<tr><td>${esc(x.chave)}${extra ? extra(x) : ''}</td><td class="n">${N(x.vendedores)}</td><td class="n">${N(x.usam)}</td><td class="n"><b>${P(x.pct_uso, 0)}</b></td><td class="n">${N(x.liberados_sem_uso)}</td><td class="n">${N(x.sem_cadastro)}</td><td class="n">${P(x.meta_usa, 0)} × ${P(x.meta_nao, 0)}</td><td class="n">${P(x.pos_usa, 0)} × ${P(x.pos_nao, 0)}</td><td class="n">${P(x.eficacia_usa, 0)} × ${P(x.eficacia_nao, 0)}</td></tr>`);
+    const dCel = (d, a, b) => `<td class="n" data-v="${d == null ? '' : d.toFixed(2)}" title="usa ${P(a, 0)} · não usa ${P(b, 0)} (mediana)">${d == null ? '—' : Math.round(d) === 0 ? '<span class="badge">0 pts</span>' : `<span class="badge ${d > 0 ? 'b-ok' : 'b-mal'}">${d > 0 ? '+' : '−'}${N(Math.abs(d), 0)} pts</span>`}</td>`;
+    const cab = (t) => [{ t }, { t: 'Vendedores', n: 1 }, { t: 'Usam', n: 1 }, { t: '% uso', n: 1 }, { t: 'Liberados sem uso', n: 1 }, { t: 'Sem cadastro', n: 1 }, { t: 'Δ % meta (usa − não)', n: 1 }, { t: 'Δ % posit.', n: 1 }, { t: 'Δ eficácia', n: 1 }];
+    const lin = (L, extra) => L.map((x) => `<tr><td>${esc(x.chave)}${extra ? extra(x) : ''}</td><td class="n">${N(x.vendedores)}</td><td class="n">${N(x.usam)}</td><td class="n"><b>${P(x.pct_uso, 0)}</b></td><td class="n">${N(x.liberados_sem_uso)}</td><td class="n">${N(x.sem_cadastro)}</td>${dCel(x.d_meta, x.meta_usa, x.meta_nao)}${dCel(x.d_pos, x.pos_usa, x.pos_nao)}${dCel(x.d_efic, x.eficacia_usa, x.eficacia_nao)}</tr>`);
     // ===== ADOCAO EM PRIMEIRO PLANO (29/11/2026): KPI da semana, funil, tendencia semanal, mapa filial x semana
     const S = A.semanas || [], u = A.ultima, an = A.anterior, P0 = A.papeis || {};
     const dl = (k) => u && an ? u[k] - an[k] : null, sd = (v) => v == null ? '' : `<span class="${v >= 0 ? 'pos' : 'neg'}">${v >= 0 ? '▲ +' : '▼ '}${N(v)}</span> vs semana anterior`;
     const pc = (a, b) => b ? a / b * 100 : null, dm = (w) => w.slice(8, 10) + '/' + w.slice(5, 7);
     const F = A.funil || [], fmax = F.length ? F[0].n : 1;
-    const funilSvg = barrasH(F.map((x, i) => ({ r: x.etapa, v: x.n, extra: i ? `${P(pc(x.n, F[i - 1].n), 0)} da etapa anterior · ${P(pc(x.n, fmax), 0)} do total` : 'base' })), { fmt: (v) => `${N(v)} (${P(pc(v, fmax), 0)})`, rotW: 230, largura: 760 });
+    const funilSvg = barrasH(F.map((x, i) => ({ r: x.etapa, v: x.n, extra: i ? `${P(pc(x.n, F[i - 1].n), 0)} da etapa anterior · ${P(pc(x.n, fmax), 0)} do total` : 'base' })), { fmt: (v) => `${N(v)} (${P(pc(v, fmax), 0)})`, rotW: 300, largura: 820 });
     const linhaSvg = linhas([{ nome: 'Vendedores', cor: 'var(--s1)', v: S.map((w) => pc(w.vendedor, P0.vendedor) || 0) }, { nome: 'Supervisores', cor: 'var(--s2)', v: S.map((w) => pc(w.supervisor, P0.supervisor) || 0) }, { nome: 'Gerentes', cor: 'var(--s3)', v: S.map((w) => pc(w.gerente, P0.gerente) || 0) }], S.map((w) => dm(w.semana)), { fmt: (v) => P(v, 0) });
     const fils = Object.keys(A.univ_filial || {}).sort(), cw = 64, chh = 26, Wc = 70 + S.length * cw;
     let hm = S.map((w, j) => `<text class="ax" x="${70 + j * cw + cw / 2}" y="12" text-anchor="middle">${dm(w.semana)}</text>`).join('');
@@ -156,7 +215,7 @@ function desenha() {
     <div class="card c6"><h2>Funil do vendedor</h2><div class="sub">Onde a adoção trava. Passe o mouse para ver a conversão de cada etapa.</div>${funilSvg}</div>
     <div class="card c6"><h2>% ativos por semana</h2><div class="sub">Ativo = mandou ao menos 1 mensagem ao Jota na semana (seg–dom).</div>
       <div class="leg"><span><i style="background:var(--s1)"></i>Vendedores</span><span><i style="background:var(--s2)"></i>Supervisores</span><span><i style="background:var(--s3)"></i>Gerentes</span></div>${linhaSvg}</div>
-    <div class="card c12"><h2>Vendedores ativos por filial e semana</h2><div class="sub">% dos vendedores com meta da filial que usaram o Jota na semana. Mais escuro = mais uso.</div><svg viewBox="0 0 ${Wc} ${22 + fils.length * chh}" role="img" style="max-width:${Wc * 1.3}px">${hm}</svg></div>`;
+    <div class="card c12"><h2>Vendedores ativos por filial e semana</h2><div class="sub">% dos vendedores com meta da filial que usaram o Jota na semana. Cor mais forte = mais uso.</div><svg viewBox="0 0 ${Wc} ${22 + fils.length * chh}" role="img" style="max-width:${Wc * 1.3}px">${hm}</svg></div>`;
     return topo + `<div class="secao">Quem não está usando o Jota — ${N(A.total.vendedores - A.total.usam)} de ${N(A.total.vendedores)} vendedores</div>
     <div class="card c12"><div class="sub">${esc(A.regra)}. Menor % de uso primeiro. "Liberados sem uso" = tem o JOTA e não pergunta; "sem cadastro" = nem foi liberado.</div>
       <h2>Por filial</h2>${tabela(cab('Filial'), lin(A.por_filial))}
@@ -238,6 +297,7 @@ function desenha() {
     ${linhas([{ nome: 'Pessoas', cor: 'var(--s1)', v: D.cota.map((x) => x.pessoas) }, { nome: 'Teto', cor: 'var(--ruim)', v: D.cota.map(() => 40) }], D.cota.map((x) => x.d.slice(8) + '/' + x.d.slice(5, 7)), { h: 200 })}</div>
   <div class="card c4"><h2>Tipos de resposta</h2><div class="sub">De onde saiu cada resposta</div>${barrasH(D.tipos.slice(0, 10).map((x) => ({ r: x.tipo, v: x.n })), { largura: 420, rotW: 150 })}</div>`;
   ligaTodos($('main'));
+  organiza();
 }
 async function carrega() {
   if (!SENHA) return mostraLogin();

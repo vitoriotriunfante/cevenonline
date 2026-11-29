@@ -77,7 +77,9 @@ export async function onRequestGet({ request, env }) {
     return { filial: g.filial, rca: String(g.rca), nome: us ? us.nome : null, usa: !!(us && us.msgs >= 3), msgs: us ? us.msgs : 0, liberado: !!us,
       pct_meta: (Number(g.fat) + Number(g.cart)) / Number(g.meta) * 100, pct_pos: Number(g.meta_pos) > 0 ? Number(g.pos) / Number(g.meta_pos) * 100 : null, eficiencia: efic, eficacia: efca, antes, depois };
   });
-  const grupo = (L) => ({ n: L.length, pct_meta: media(L.map((x) => x.pct_meta)), pct_pos: media(L.map((x) => x.pct_pos)), eficiencia: media(L.map((x) => x.eficiencia)), eficacia: media(L.map((x) => x.eficacia)) });
+  // 29/11/2026 (comite de dados: -1.803% e 5.300% contaminavam as medias): MEDIANA de % meta e % positivacao, so valores entre 0% e 300%
+  const mediana = (a) => { const v = a.filter((x) => Number.isFinite(x) && x >= 0 && x <= 300).sort((p, q) => p - q); if (!v.length) return null; const m = Math.floor(v.length / 2); return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+  const grupo = (L) => ({ n: L.length, pct_meta: mediana(L.map((x) => x.pct_meta)), pct_pos: mediana(L.map((x) => x.pct_pos)), eficiencia: media(L.map((x) => x.eficiencia)), eficacia: media(L.map((x) => x.eficacia)) });
   const filiais = [...new Set(vend.map((v) => v.filial))].sort();
   const porFil = filiais.map((f) => { const L = vend.filter((v) => v.filial === f); return { filial: f, usa: grupo(L.filter((v) => v.usa)), nao: grupo(L.filter((v) => !v.usa)) }; }).filter((x) => x.usa.n && x.nao.n);
   // consolidado pareado por filial (media das diferencas ponderada pelo n de usuarios)
@@ -137,11 +139,11 @@ export async function onRequestGet({ request, env }) {
     const ge = await db.prepare('SELECT conteudo_json FROM config_equipe_soberana WHERE id = 1').first(), G = new Map();
     try { const j = JSON.parse(ge.conteudo_json); for (const [fil, L] of Object.entries(j.filiais || {})) for (const v of L || []) G.set(`${fil}|${String(Number(v.rca) || v.rca)}`, v); } catch (e) {}
     const supUso = new Map(); for (const c of contatos) if (c.papel === 'supervisor') supUso.set(String(c.nome || '').toUpperCase().split(' ').slice(0, 2).join(' '), Number(c.msgs) || 0);
-    const V = vend.map((v) => { const g = G.get(`${v.filial}|${v.rca}`) || {}; return { ...v, nome: v.nome || g.nome || null, supervisor: g.supervisor || 'Sem supervisor', gerente: (g.grupo || g.gerente || '').toString().toUpperCase() || 'FORA DA GESTÃO' }; });
+    const V = vend.filter((v) => { const g = G.get(`${v.filial}|${v.rca}`); return g && g.supervisor && !/VAGO|INATIV|GERENTE/i.test(String(g.nome || v.nome || '')); }).map((v) => { const g = G.get(`${v.filial}|${v.rca}`) || {};   /* 29/11: so quem esta na Gestao, com supervisor e nao e setor vago */ return { ...v, nome: v.nome || g.nome || null, supervisor: g.supervisor || 'Sem supervisor', gerente: (g.grupo || g.gerente || '').toString().toUpperCase() || 'FORA DA GESTÃO' }; });
     const agrega = (chave) => { const M = new Map(); for (const v of V) { const k = chave(v); if (!M.has(k)) M.set(k, []); M.get(k).push(v); }
       return [...M].map(([k, L]) => { const U = L.filter((x) => x.usa), N = L.filter((x) => !x.usa), gu = grupo(U), gn = grupo(N);
         return { chave: k, filial: L[0].filial, vendedores: L.length, usam: U.length, nao_usam: N.length, liberados_sem_uso: N.filter((x) => x.liberado).length, sem_cadastro: L.filter((x) => !x.liberado).length,
-          pct_uso: L.length ? U.length / L.length * 100 : null, meta_usa: gu.pct_meta, meta_nao: gn.pct_meta, pos_usa: gu.pct_pos, pos_nao: gn.pct_pos, eficacia_usa: gu.eficacia, eficacia_nao: gn.eficacia }; })
+          pct_uso: L.length ? U.length / L.length * 100 : null, meta_usa: gu.pct_meta, meta_nao: gn.pct_meta, d_meta: gu.pct_meta != null && gn.pct_meta != null ? gu.pct_meta - gn.pct_meta : null, d_pos: gu.pct_pos != null && gn.pct_pos != null ? gu.pct_pos - gn.pct_pos : null, d_efic: gu.eficacia != null && gn.eficacia != null ? gu.eficacia - gn.eficacia : null, pos_usa: gu.pct_pos, pos_nao: gn.pct_pos, eficacia_usa: gu.eficacia, eficacia_nao: gn.eficacia }; })
         .sort((a, b) => (/FORA DA GEST|Sem supervisor/.test(a.chave) - /FORA DA GEST|Sem supervisor/.test(b.chave)) || (a.pct_uso ?? 0) - (b.pct_uso ?? 0)); };   // 29/11: sem gerente/supervisor no fim
     const porSup = agrega((v) => `${v.filial} · ${v.supervisor}`).map((x) => { const nm = x.chave.split(' · ')[1].toUpperCase().split(' ').slice(0, 2).join(' '); return { ...x, supervisor_usa: supUso.has(nm) ? supUso.get(nm) >= 3 : null }; });
     // SEMANAS + FUNIL (29/11/2026, Vitorio: "olha o nivel do GEROT e do nosso painel... o que um especialista em dados diria?"):
@@ -156,7 +158,7 @@ export async function onRequestGet({ request, env }) {
     const ult = porSem.at(-1) || null, ant = porSem.at(-2) || null;
     const funil = [{ etapa: 'Vendedores com meta', n: V.length }, { etapa: 'Cadastrados no JOTA', n: V.filter((x) => x.liberado).length },
       { etapa: 'Já perguntaram alguma vez', n: V.filter((x) => x.liberado && contatos.some((c) => c.papel === 'vendedor' && c.filial === x.filial && String(Number(c.rca) || c.rca) === x.rca && c.primeiro)).length },
-      { etapa: `Usam (3+ perguntas em ${dias} dias)`, n: V.filter((x) => x.usa).length }, { etapa: 'Ativos na última semana', n: ult ? ult.vendedor : 0 }];
+      { etapa: `Usam (3+ perguntas)`, n: V.filter((x) => x.usa).length }, { etapa: 'Ativos na última semana', n: ult ? ult.vendedor : 0 }];
     const univFil = {}; for (const v of V) univFil[v.filial] = (univFil[v.filial] || 0) + 1;
     adocao = { semanas: porSem, papeis, funil, univ_filial: univFil, ultima: ult, anterior: ant,
       regra: 'usa = 3+ perguntas no periodo; universo = vendedores com meta no GEROT; equipe pela Gestao de Equipe',
