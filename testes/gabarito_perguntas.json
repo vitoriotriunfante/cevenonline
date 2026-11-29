@@ -4605,6 +4605,26 @@
    "checagens": []
   },
   {
+   "id": "I04",
+   "linha": "7.industria",
+   "obs": "29/11/2026: pergunta real da Paula com saudacao na frente recebia o menu",
+   "contato": { "nome": "PAULA BRANDALISE", "papel": "industria", "filial": "TCA", "rca": null, "grupo": null, "escopo_json": "{\"industria\":{\"cod\":\"19950\",\"nome\":\"FERRERO\"},\"filiais\":[\"TCA\"]}" },
+   "pergunta": "Oi jota como está a meta de Ferrero?",
+   "assunto": "Faturado",
+   "proibido": "Mondelez|Aqui é o \\*Jota",
+   "checagens": []
+  },
+  {
+   "id": "I05",
+   "linha": "7.industria",
+   "obs": "29/11/2026: pergunta real da Paula caia na equipe 'VENDA EMPRESA (INTERNO)' e respondia 'sem vendedor com dado'",
+   "contato": { "nome": "PAULA BRANDALISE", "papel": "industria", "filial": "TCA", "rca": null, "grupo": null, "escopo_json": "{\"industria\":{\"cod\":\"19950\",\"nome\":\"FERRERO\"},\"filiais\":[\"TCA\"]}" },
+   "pergunta": "Venda e positivação",
+   "assunto": "Faturado",
+   "proibido": "Sem vendedor|Mondelez",
+   "checagens": []
+  },
+  {
    "id": "P01",
    "linha": "3.bloq_papel",
    "obs": "28/11/2026 Vitorio: margem so diretoria e gerencia",

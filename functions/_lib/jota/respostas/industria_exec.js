@@ -212,7 +212,8 @@ export async function respIndustria(B, c, texto) {
   const db = B.env && B.env.DB; if (!db) return null;
   const E = escopoIndustria(c);
   if (!E) return '⚙️ Seu acesso ao Jota está sendo configurado. Em breve você recebe os relatórios da sua indústria.';
-  const mes = hojeSP().slice(0, 7), t = sem(texto).trim();
+  const mes = hojeSP().slice(0, 7);
+  let t = sem(texto).trim();
   const num = t.match(/^\W*(\d{1,2})\W*$/);
   const chave = num ? (MENU[Number(num[1]) - 1] || [])[1] : null;
   // 28/11/2026 (gabarito I02): pergunta que cita OUTRA industria nao recebe os numeros da propria (enganaria) — avisa e mostra o menu
@@ -225,13 +226,21 @@ export async function respIndustria(B, c, texto) {
   if (/^\W*BOM DIA\b/.test(t)) return momento(db, E, c, 'dia');
   if (/^\W*BOA TARDE\b/.test(t)) return momento(db, E, c, 'tarde');
   if (/^\W*BOA NOITE\b|FECHAMENTO DO DIA|COMO FECHOU (HOJE|O DIA)/.test(t)) return momento(db, E, c, 'noite');
-  if (!t || /^(OI|OLA|MENU|AJUDA|0)\b/.test(t) && !chave) return menu(E, c.nome);
+  // 29/11/2026 (Paula: "Oi jota como está a meta de Ferrero?" recebeu o menu): saudacao na frente nao engole a pergunta
+  t = t.replace(/^\W*(OI|OLA|OPA|E AI|EAI)\b\W*/, '').replace(/^JOTA\b\W*/, '').trim();
+  if (!t || /^(MENU|AJUDA|0)\b/.test(t) && !chave) return menu(E, c.nome);
+  // "venda e positivacao" / "meta e positivacao" = visao geral (ela traz faturado, meta e positivacao)
+  if (!chave && /VENDA|FATUR|META/.test(t) && /POSITIV/.test(t) && !/VENDEDOR|SUPERVISOR|RANKING/.test(t)) return geral(db, E, mes);
   // pessoa / cliente / produto citados
   const mCli = t.match(/CLIENTE\W*#?\s*(\d{3,})|#(\d{3,})/); if (mCli) return fichaCliente(db, E, mCli[1] || mCli[2]);
   const V = await vendasPorVendedor(db, E, mes);
   const mVend = t.match(/VENDEDOR(A)?\W+(\d{1,5})\b/); if (mVend) { const r = await pararam(db, E, mes, mVend[2]); const x = V.find((v) => String(v.rca) === mVend[2]); return (x ? `🧑‍💼 *${x.rca} - ${tit(x.vendedor)}*: ${R$(Number(x.fat) + Number(x.cart))} de ${R$(x.meta)} (*${pct(Number(x.fat) + Number(x.cart), x.meta)}*) · pos. ${N(x.pos)}${x.meta_pos ? '/' + N(x.meta_pos) : ''}\n\n` : '') + r; }
-  const sup = [...new Map(V.map((x) => [x.cod_sup, { cod: x.cod_sup, nome: x.supervisor }])).values()].find((s) => s.nome && sem(s.nome).split(' ').filter((w) => w.length >= 4).some((w) => new RegExp(`\\b${w}\\b`).test(t)));
-  if (sup && /SUPERVISOR|EQUIPE|TIME|DA |DO /.test(t + ' ')) return porVendedor(db, E, mes, sup);
+  // 29/11/2026 (Paula: "Venda e positivação" caiu na equipe "VENDA EMPRESA (INTERNO)"): palavra generica do nome nao identifica supervisor,
+  //   e "DA/DO" so vale como palavra solta antes do nome ("equipe do Ivayr"), nunca o fim de "venDA"
+  const GENERICO = /^(VENDA|VENDAS|EMPRESA|INTERNO|INTERNA|FILIAL|EQUIPE|SILVA|SANTOS|SOUZA|OLIVEIRA|JUNIOR|FILHO)$/;
+  const sup = [...new Map(V.map((x) => [x.cod_sup, { cod: x.cod_sup, nome: x.supervisor }])).values()].find((s) => s.nome && sem(s.nome).replace(/[^A-Z ]/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !GENERICO.test(w))
+    .some((w) => new RegExp(`\\b(SUPERVISOR|SUPERVISORA|EQUIPE|TIME|DA|DO)\\b\\W+(\\w+\\W+)?${w}\\b`).test(t) || new RegExp(`^\\W*${w}\\W*$`).test(t)));
+  if (sup) return porVendedor(db, E, mes, sup);
   if (chave === 'geral' || /^(GERAL|COMO ESTA|COMO ESTAMOS|RESULTADO|META|FATURA)/.test(t) && !/SUPERVISOR|VENDEDOR|POSITIV|CLIENTE|SKU|PRODUTO|HOJE/.test(t)) return geral(db, E, mes);
   if (chave === 'sup' || /SUPERVISOR/.test(t)) return porSupervisor(db, E, mes);
   if (chave === 'pos' || /POSITIV/.test(t)) return positivacao(db, E, mes);
