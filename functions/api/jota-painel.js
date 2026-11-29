@@ -142,7 +142,7 @@ export async function onRequestGet({ request, env }) {
       return [...M].map(([k, L]) => { const U = L.filter((x) => x.usa), N = L.filter((x) => !x.usa), gu = grupo(U), gn = grupo(N);
         return { chave: k, filial: L[0].filial, vendedores: L.length, usam: U.length, nao_usam: N.length, liberados_sem_uso: N.filter((x) => x.liberado).length, sem_cadastro: L.filter((x) => !x.liberado).length,
           pct_uso: L.length ? U.length / L.length * 100 : null, meta_usa: gu.pct_meta, meta_nao: gn.pct_meta, pos_usa: gu.pct_pos, pos_nao: gn.pct_pos, eficacia_usa: gu.eficacia, eficacia_nao: gn.eficacia }; })
-        .sort((a, b) => (a.pct_uso ?? 0) - (b.pct_uso ?? 0)); };
+        .sort((a, b) => (/FORA DA GEST|Sem supervisor/.test(a.chave) - /FORA DA GEST|Sem supervisor/.test(b.chave)) || (a.pct_uso ?? 0) - (b.pct_uso ?? 0)); };   // 29/11: sem gerente/supervisor no fim
     const porSup = agrega((v) => `${v.filial} · ${v.supervisor}`).map((x) => { const nm = x.chave.split(' · ')[1].toUpperCase().split(' ').slice(0, 2).join(' '); return { ...x, supervisor_usa: supUso.has(nm) ? supUso.get(nm) >= 3 : null }; });
     // SEMANAS + FUNIL (29/11/2026, Vitorio: "olha o nivel do GEROT e do nosso painel... o que um especialista em dados diria?"):
     // ativo na semana = mandou 1+ mensagem ao JOTA naquela semana (seg-dom, horario de Brasilia). 8 semanas. Universo de vendedor = com meta no GEROT.
