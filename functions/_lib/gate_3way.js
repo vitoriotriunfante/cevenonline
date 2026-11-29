@@ -35,7 +35,7 @@ export async function gate3way(db, { dia, ontem, mes }) {
     todos(db, "SELECT UPPER(p.filial) f, SUM(p.valor_digitado) v FROM ceven_api_pedidos p WHERE p.dia = ? AND EXISTS (SELECT 1 FROM clube_pedido c WHERE UPPER(c.filial) = UPPER(p.filial) AND c.dia = p.dia AND c.pedido_winthor = p.numero AND COALESCE(c.operacao,'VENDA') = 'VENDA' AND COALESCE(c.excluido,'') NOT LIKE 'S%') GROUP BY 1", dia),
     todos(db, 'SELECT UPPER(filial) f, SUM(valor_faturado) v FROM ceven_api_pedidos WHERE dia = ? AND valor_faturado IS NOT NULL GROUP BY 1', ontem),
     todos(db, "SELECT filial f, json_extract(dados, '$.\"Faturado Dia (R$)\"') v FROM gerot_filial_dia WHERE data = ? AND json_extract(dados, '$.\"Faturado Dia (R$)\"') IS NOT NULL", ontem),
-    todos(db, "SELECT filial f, SUM(valor) v FROM gerot_devolucao_motivo WHERE mes = ? AND filial <> '' AND motivo NOT LIKE 'TROCA%' GROUP BY 1", mes),   // trocas ficam fora: o CEVEN nao as mostra (Jaime TBE 317, 29/11)
+    todos(db, 'SELECT filial f, SUM(valor) v FROM gerot_devolucao_motivo WHERE mes = ? GROUP BY 1', mes),
     todos(db, 'SELECT UPPER(filial) f, SUM(valor_total) v FROM ceven_api_devolucoes WHERE dia BETWEEN ? AND ? GROUP BY 1', mes + '-01', mes + '-31'),
     todos(db, "SELECT UPPER(filial) f, COUNT(*) n, SUM(total) v FROM clube_pedido WHERE dia = ? AND sincronizado = 'Não' AND COALESCE(excluido,'') NOT LIKE 'S%' AND data_inicial IS NOT NULL AND (julianday('now') - julianday(replace(data_inicial,' ','T'))) * 24 > 5 GROUP BY 1", dia),
     todos(db, 'SELECT bloco, filial, ultimo_sync_em, status, linhas, erro FROM ceven_api_cursor'),
