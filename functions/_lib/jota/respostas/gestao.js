@@ -267,7 +267,8 @@ export async function respMatinal(B, E) {
     const meta = Number(d['Meta (R$)']) || 0, fat = Number(d['Faturado líquido (R$)']) || 0, pend = Number(d['Carteira pendente (R$)']) || 0;
     const pos = Number(d['Positivação (filial + CNPJ)']) || 0, metaPos = Number(d['Meta de positivação'] ?? d['Meta clientes']) || 0;
     const cap = d['Captação (R$)'] == null ? null : Number(d['Captação (R$)']), ideal = Number(d['Meta Ideal captação (R$)']) || 0;   // 17/11/2026: ritmo do GEROT
-    const vend = fat + pend, tend = cap != null && ideal > 0 ? meta * cap / ideal : dec ? (vend / dec) * tot : vend, tendPct = meta > 0 ? (tend / meta) * 100 : 0;
+    // 29/11/2026 (sugestoes 573/578, Iracema TPH 62: ja em 109% e a matinal dizia 'tendencia 98%' e 'faltam 21 mil'): a tendencia nunca fica abaixo do que ja foi vendido
+    const vend = fat + pend, tend = Math.max(vend, cap != null && ideal > 0 ? meta * cap / ideal : dec ? (vend / dec) * tot : vend), tendPct = meta > 0 ? (tend / meta) * 100 : 0;
     const k = `${v.filial}|${rcaS}`, ped = pedMap.get(k) || { qtd: 0, vlr: 0 };
     const nmRaw = String(v.vendedor || '').trim();
     const nmArv = nomeArv.get(k);
@@ -275,7 +276,7 @@ export async function respMatinal(B, E) {
     return {
       filial: v.filial, rca: rcaS, cod_sup: v.cod_sup, sup: v.supervisor || '', nome,
       meta, vend, pct: meta > 0 ? (vend / meta) * 100 : 0, tend, tendPct,
-      precisaDia: d['Necessidade dia captação (R$)'] != null ? Math.max(0, Number(d['Necessidade dia captação (R$)']) || 0) : Math.max(0, meta - vend) / falt,   // 21/11/2026: a mesma conta do GEROT em todas as visoes
+      precisaDia: meta > 0 && vend >= meta ? 0 : d['Necessidade dia captação (R$)'] != null ? Math.max(0, Number(d['Necessidade dia captação (R$)']) || 0) : Math.max(0, meta - vend) / falt,   // 21/11/2026: a mesma conta do GEROT em todas as visoes
       pos, metaPos, rota: rotaMap.get(k) || 0, prospects: prospMap.get(k) || 0,
       bloqQtd: ped.qtd, bloqVlr: ped.vlr
     };
