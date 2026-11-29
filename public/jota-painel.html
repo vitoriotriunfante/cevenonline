@@ -132,6 +132,15 @@ function desenha() {
     ${tabela([{ t: 'Vendedor' }, { t: 'Filial' }, { t: 'Perguntas', n: 1 }, { t: '% meta', n: 1 }, { t: '% posit.', n: 1 }, { t: 'Eficiência', n: 1 }, { t: 'Eficácia', n: 1 }, { t: 'Eficácia antes → depois', n: 1 }],
       vend.map((v) => `<tr><td>${esc(v.rca)} - ${esc(tit(v.nome))}</td><td>${esc(v.filial)}</td><td class="n">${N(v.msgs)}</td><td class="n">${P(v.pct_meta)}</td><td class="n">${P(v.pct_pos)}</td><td class="n">${P(v.eficiencia)}</td><td class="n">${P(v.eficacia)}</td><td class="n">${v.antes != null ? P(v.antes) + ' → ' + P(v.depois) : '—'}</td></tr>`))}</div>
 
+  ${(() => { const C = D.comportamento; if (!C || C.erro || !C.linhas) return ''; const L = C.linhas.filter((l) => !l.sem_dado).sort((a, b) => Math.abs(b.corr_aprov || 0) - Math.abs(a.corr_aprov || 0));
+    const dif = (a, b, d = 0) => a == null || b == null ? '—' : `<span class="${a - b >= 0 ? 'pos' : 'neg'}">${a - b >= 0 ? '+' : ''}${N(a - b, d)}</span>`;
+    const forca = (r) => r == null ? '—' : `${N(r, 2)} <span class="pill">${Math.abs(r) >= 0.6 ? 'forte' : Math.abs(r) >= 0.3 ? 'média' : 'fraca'}</span>`;
+    return `<div class="secao">Comportamento → resultado (vendedores de varejo com meta, ${esc(C.mes)})</div>
+    <div class="card c12"><h2>Quais hábitos andam junto com ganhar</h2><div class="sub">Para cada comportamento: os 25% que mais fazem × os 25% que menos fazem. ${N(C.vendedores)} vendedores; ${N(C.champions_ligados)} com Champions. Ordenado pela força da relação com a Champions.</div>
+    ${tabela([{ t: 'Comportamento' }, { t: 'Vendedores', n: 1 }, { t: '% meta: mais × menos', n: 1 }, { t: 'Diferença', n: 1 }, { t: '% positivação: mais × menos', n: 1 }, { t: 'Diferença', n: 1 }, { t: 'Champions (aprov.): mais × menos', n: 1 }, { t: 'Diferença', n: 1 }, { t: 'Relação com a Champions', n: 1 }],
+      L.map((l) => `<tr><td>${esc(l.nome)}</td><td class="n">${N(l.n)}</td><td class="n">${P(l.alto.pct_meta, 0)} × ${P(l.baixo.pct_meta, 0)}</td><td class="n">${dif(l.alto.pct_meta, l.baixo.pct_meta)}</td><td class="n">${P(l.alto.pct_pos, 0)} × ${P(l.baixo.pct_pos, 0)}</td><td class="n">${dif(l.alto.pct_pos, l.baixo.pct_pos)}</td><td class="n">${P(l.alto.aprov, 0)} × ${P(l.baixo.aprov, 0)}</td><td class="n">${dif(l.alto.aprov, l.baixo.aprov)}</td><td class="n">${forca(l.corr_aprov)}</td></tr>`))}
+    <p class="sub" style="margin-top:10px">Correlação não prova causa: os melhores vendedores podem simplesmente usar mais o Jota. A Champions é calculada em parte a partir de visita com venda, então a relação com eficácia e cobertura é em parte circular. ${esc(C.observacao)}</p></div>`; })()}
+
   <div class="secao">Uso</div>
   ${tile('Pessoas que perguntaram', N(r.pessoas), `de ${N(r.liberados)} liberados · ${N(r.ativos7)} nos últimos 7 dias`)}
   ${tile('Perguntas recebidas', N(r.msgs_in), `${N(r.msgs_in / Math.max(1, D.por_dia.length), 0)} por dia em média`)}
