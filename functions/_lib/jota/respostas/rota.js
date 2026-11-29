@@ -89,7 +89,13 @@ export async function respZerados(E, B = null) {
   if (!Z.length && !SV.length) return `✅ *Zerados hoje — ${E.nome}: 0.* Todo o varejo com rota já vendeu hoje.${FORA.length ? `\n\nℹ️ _Fora dos zerados: *${FORA.length}* vendedor(es) já venderam hoje (fora da rota), sem check-in na rota. Escreva *sem visita* para ver._` : ''}`;
   const J = await justif30(B, E), j30 = (v) => (J.get(v.filial + '|' + v.rca) || []).length;
   const L = [`⚠️ *Zerados hoje — ${E.nome}* (varejo com rota)`, `🚨 Sem nenhuma visita: *${SV.length}* · 🟡 visitou e não vendeu: *${Z.length}*`];
-  const bloco = (lista, fmt) => { const G = [...agrupa(lista, (v) => supChave(v, E.nacional))].sort((a, b) => b[1].V.length - a[1].V.length); for (const [k, x] of G) { L.push(`*${supNome(k)}* (${x.V.length}):`); for (const v of x.V) L.push(fmt(v)); } };
+  // 29/11/2026 (Vitorio: "eu pergunto zerados e vc nao agrupa por filial"): no Brasil, abre por FILIAL (pior primeiro) e dentro dela por supervisor
+  const porSup = (lista, fmt) => { const G = [...agrupa(lista, (v) => supChave(v, false))].sort((a, b) => b[1].V.length - a[1].V.length); for (const [k, x] of G) { L.push(`*${supNome(k)}* (${x.V.length}):`); for (const v of x.V) L.push(fmt(v)); } };
+  const bloco = (lista, fmt) => { if (!E.nacional) return porSup(lista, fmt);
+    const F = new Map(); for (const v of lista) { if (!F.has(v.filial)) F.set(v.filial, []); F.get(v.filial).push(v); }
+    for (const [fil, V] of [...F].sort((a, b) => b[1].length - a[1].length)) { L.push('', `🏢 *${fil}* — ${V.length}`); porSup(V, fmt); } };
+  if (E.nacional) { const F = new Map(); for (const v of SV.concat(Z)) { const o = F.get(v.filial) || { sv: 0, z: 0 }; if (v.semVisita) o.sv++; else o.z++; F.set(v.filial, o); }
+    L.push('', '*Por filial* (sem visita · visitou sem vender):', ...[...F].sort((a, b) => (b[1].sv + b[1].z) - (a[1].sv + a[1].z)).map(([fil, o]) => `• *${fil}*: ${o.sv} · ${o.z}`)); }
   if (SV.length) {
     L.push('', `🚨 *SEM NENHUMA VISITA E SEM VENDA (${SV.length})* — o pior: rota parada`);
     bloco(SV, (v) => `• ${vn(v)} · 0 de ${v.visP} clientes`);
