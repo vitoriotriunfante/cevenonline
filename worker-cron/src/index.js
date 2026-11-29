@@ -181,7 +181,7 @@ export default {
       if (dia >= 1 && dia <= 6 && h >= 6 && h <= 20 && env.MONITORIA_CRON_KEY) {
         // 22/11/2026: cada parte numa chamada propria (as TAGs levam minutos e cortavam o resto)
         await Promise.all([
-          rodarTarefaTv(event.cron, { passos: [{ rota: '/api/cron-ceven-admin?so=sup', ms: 120000, chaveEnv: 'MONITORIA_CRON_KEY' }, { rota: '/api/cron-ceven-admin?so=gps', ms: 280000, chaveEnv: 'MONITORIA_CRON_KEY' }] }, env),
+          rodarTarefaTv(event.cron, { passos: [{ rota: '/api/cron-ceven-admin?so=sup', ms: 120000, chaveEnv: 'MONITORIA_CRON_KEY' }] }, env),   // 29/11/2026: GPS desligado (impedimento por GPS abandonado; economiza escrita no D1)
           rodarTarefaTv(event.cron, { passos: [{ rota: '/api/cron-ceven-admin?so=dev', ms: 280000, chaveEnv: 'MONITORIA_CRON_KEY' }] }, env),
           rodarTarefaTv(event.cron, { passos: [{ rota: '/api/cron-ceven-admin?so=tags', ms: 600000, chaveEnv: 'MONITORIA_CRON_KEY' }] }, env),
           rodarTarefaTv(event.cron, { passos: [{ rota: '/api/cron-ceven-admin?so=rota', ms: 280000, chaveEnv: 'MONITORIA_CRON_KEY' }] }, env)   // rota planejada 06h/12h/18h (23/11/2026)
