@@ -10,19 +10,21 @@ Redesenhado em 29/10/2026: UI/UX moderna tipo Inbox CRM (conversas agrupadas por
 sugestões em grid com resposta, pedidos de acesso com 1 clique, e gestão de cadastros em aba separada).
 -->
 <style>
+/* 28/11/2026 (Vitorio: "precisamos de um especialista em UI/UX nesse Jota... bem feio"): paleta neutra, igual ao Painel; escuro e claro */
 :root {
-  --bg: #070d18;
-  --sidebar: #0c1527;
-  --card: #101c33;
-  --card-hover: #162544;
-  --card-active: #1a2c50;
-  --borda: #1e3052;
-  --borda-sub: #16243d;
-  --txt: #f1f5f9;
-  --txt-mut: #94a3b8;
-  --txt-dim: #64748b;
-  --azul: #38bdf8;
-  --azul-glow: rgba(56, 189, 248, 0.15);
+  color-scheme: dark;
+  --bg: #0f1115;
+  --sidebar: #15171b;
+  --card: #1b1d22;
+  --card-hover: #23262c;
+  --card-active: #1d2a3a;
+  --borda: #2c3037;
+  --borda-sub: #24272d;
+  --txt: #eef0f3;
+  --txt-mut: #a3a9b3;
+  --txt-dim: #7b818c;
+  --azul: #4c9cf0;
+  --azul-glow: rgba(76, 156, 240, 0.14);
   --verde: #22c55e;
   --verde-bg: rgba(34, 197, 94, 0.12);
   --verde-borda: #166534;
@@ -34,6 +36,16 @@ sugestões em grid com resposta, pedidos de acesso com 1 clique, e gestão de ca
   --vermelho-borda: #991b1b;
   --roxo: #a855f7;
 }
+:root[data-tema="claro"] {
+  color-scheme: light;
+  --bg: #f4f6f9; --sidebar: #ffffff; --card: #ffffff; --card-hover: #f1f4f8; --card-active: #e6f0fc;
+  --borda: #dde2e9; --borda-sub: #e8ecf1; --txt: #16191d; --txt-mut: #5b6470; --txt-dim: #8a929c;
+  --azul: #1f6fd1; --azul-glow: rgba(31, 111, 209, 0.10);
+  --verde: #15803d; --verde-bg: rgba(21, 128, 61, 0.10); --verde-borda: #86efac;
+  --amarelo: #b45309; --amarelo-bg: rgba(180, 83, 9, 0.10); --amarelo-borda: #fcd34d;
+  --vermelho: #c62828; --vermelho-bg: rgba(198, 40, 40, 0.08); --vermelho-borda: #fca5a5; --roxo: #7c3aed;
+}
+#bt-tema-central { margin-right: 8px; }
 
 * { box-sizing: border-box; }
 body {
@@ -601,6 +613,25 @@ header { padding: 10px 20px; background: var(--sidebar); backdrop-filter: none; 
   color: #38bdf8;
   word-break: break-all;
 }
+/* ===== TEMA CLARO (28/11/2026): as regras acima tinham cor fixa de tema escuro; aqui a versao clara de cada uma ===== */
+:root[data-tema="claro"] header { background: rgba(255, 255, 255, 0.96); }
+:root[data-tema="claro"] .tabs-nav, :root[data-tema="claro"] .view-mode-bar { background: #ffffff; }
+:root[data-tema="claro"] .search-box input, :root[data-tema="claro"] input, :root[data-tema="claro"] select { background: #ffffff; color: var(--txt); }
+:root[data-tema="claro"] .chip, :root[data-tema="claro"] .mode-btn, :root[data-tema="claro"] button { background: #f1f4f8; color: var(--txt-mut); }
+:root[data-tema="claro"] .chip.active, :root[data-tema="claro"] .w-btn.active, :root[data-tema="claro"] .mode-btn.active { background: var(--azul); color: #ffffff; }
+:root[data-tema="claro"] button.pri { background: var(--azul); color: #fff; } :root[data-tema="claro"] button.ok { background: var(--verde); color: #fff; }
+:root[data-tema="claro"] .avatar { background: #dfe7f1; color: #1b2a3d; }
+:root[data-tema="claro"] .chat-name, :root[data-tema="claro"] .chat-view-profile h2 { color: var(--txt); }
+:root[data-tema="claro"] .tab-btn { background: transparent; }
+:root[data-tema="claro"] .chat-view-header, :root[data-tema="claro"] .grid-chat-header, :root[data-tema="claro"] .grid-chat-footer { background: #ffffff; }
+:root[data-tema="claro"] .chat-view-body, :root[data-tema="claro"] .grid-chat-body { background: #efeae2; }
+:root[data-tema="claro"] .msg-row.in .bubble { background: #ffffff; color: #111b21; border: 1px solid #e3e6ea; }
+:root[data-tema="claro"] .msg-row.out .bubble { background: #d9fdd3; color: #111b21; border: 1px solid #c3eabc; }
+:root[data-tema="claro"] .dia-sep { background: #ffffff; color: var(--txt-mut); }
+:root[data-tema="claro"] .card-body { color: var(--txt); }
+:root[data-tema="claro"] th { background: #f1f4f8; }
+:root[data-tema="claro"] .fig-preview-box, :root[data-tema="claro"] .fig-code-box { background: #f1f4f8; }
+:root[data-tema="claro"] .fig-num-badge { background: rgba(255, 255, 255, 0.9); color: var(--txt); }
 </style>
 </head>
 <body>
@@ -615,6 +646,7 @@ header { padding: 10px 20px; background: var(--sidebar); backdrop-filter: none; 
   </div>
   <div class="grow"></div>
   <div class="header-nav">
+    <button id="bt-tema-central" class="link-btn" title="Modo claro / escuro">🌓 Tema</button>
     <a href="/saude" class="link-btn">🚀 Sala de Controle (NASA)</a>
     <button id="btn-atualizar" class="link-btn" title="Recarregar dados">🔄 Atualizar</button>
   </div>
@@ -1164,6 +1196,14 @@ header { padding: 10px 20px; background: var(--sidebar); backdrop-filter: none; 
 
 <script>
 const $ = (id) => document.getElementById(id);
+// TEMA claro/escuro da Central (28/11/2026) — segue o aparelho; o botao fixa. As abas embutidas (Painel, Liberacoes) recebem o mesmo tema.
+(function () {
+  const r = document.documentElement; let t = null; try { t = localStorage.getItem('central_tema'); } catch (e) {}
+  r.dataset.tema = t || (matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'escuro');
+  const propaga = () => document.querySelectorAll('iframe').forEach((f) => { try { f.contentDocument && (f.contentDocument.documentElement.dataset.tema = r.dataset.tema); } catch (e) {} });
+  document.addEventListener('click', (e) => { if (!e.target.closest || !e.target.closest('#bt-tema-central')) return; r.dataset.tema = r.dataset.tema === 'claro' ? 'escuro' : 'claro'; try { localStorage.setItem('central_tema', r.dataset.tema); } catch (er) {} propaga(); });
+  document.addEventListener('load', (e) => { if (e.target && e.target.tagName === 'IFRAME') propaga(); }, true);
+})();
 let SENHA = ''; try { SENHA = sessionStorage.getItem('equipe_senha') || ''; } catch (e) {}
 
 let DADOS_CONTATOS = null;
@@ -1325,7 +1365,9 @@ function agruparERenderizarConversas() {
     }
     const chat = mapChats.get(c.celular);
     chat.mensagens.push(c);
-    if (c.nao_ajudou) chat.temProblema = true;
+    // 28/11/2026 (selo "Nao ajudou" em quase todo mundo): o selo vale so para a ULTIMA pergunta (a lista vem da mais nova); falhas antigas viram contador
+    if (!c.saida && !chat._viuUltima) { chat._viuUltima = true; if (c.nao_ajudou) chat.temProblema = true; }
+    if (c.nao_ajudou) chat.falhas = (chat.falhas || 0) + 1;
     if (c.ajudou === 0) chat.temReclamacao = true;
     if (c.tipo === 'ia') chat.temIA = true;
     if (chat.mensagens.length === 1 && c.saida) chat.ultimoTexto = c.figurinha ? 'Figurinha' : (c.resposta || '');
@@ -1374,7 +1416,7 @@ function agruparERenderizarConversas() {
     }
 
     const badgeProblema = ch.temReclamacao ? `<span class="tag-badge reclamou">⚠️ Reclamou</span>`
-      : ch.temProblema ? `<span class="tag-badge erro">Não ajudou</span>` : '';
+      : ch.temProblema ? `<span class="tag-badge erro">Não ajudou</span>` : ch.falhas ? `<span class="tag-badge" style="opacity:.75" title="perguntas sem resposta boa no período (a última foi bem)">${ch.falhas} falha(s) no período</span>` : '';
     const badgeNaoCad = !ch.cadastrado ? `<span class="tag-badge" style="background:#334155; color:#cbd5e1;">Não cadastrado</span>` : '';
 
     return `
@@ -1467,7 +1509,7 @@ function renderizarGradeConversas(qtd) {
       badgeNota = `<span class="tag-badge" style="background:rgba(255,255,255,0.08); color:${cor}; border:1px solid ${cor}">⭐ Nota ${ch.piorNota}</span>`;
     }
     const badgeProblema = ch.temReclamacao ? `<span class="tag-badge reclamou">⚠️ Reclamou</span>`
-      : ch.temProblema ? `<span class="tag-badge erro">Não ajudou</span>` : '';
+      : ch.temProblema ? `<span class="tag-badge erro">Não ajudou</span>` : ch.falhas ? `<span class="tag-badge" style="opacity:.75" title="perguntas sem resposta boa no período (a última foi bem)">${ch.falhas} falha(s) no período</span>` : '';
 
     const msgsHtml = msgsCron.map((m) => {
       const h = brt(m.quando).slice(11, 16);
