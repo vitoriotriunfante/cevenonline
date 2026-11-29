@@ -12,6 +12,7 @@ import { chaveAdminOk } from '../_lib/chave_admin_jota.js';
 const CORS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, X-Equipe-Senha' };
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: CORS });
 async function todos(db, sql, ...b) { try { const { results } = await db.prepare(sql).bind(...b).all(); return results || []; } catch (e) { return []; } }
+const num = (v) => (v == null || v === '' || !isFinite(Number(v)) ? null : Number(v));
 const sem = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 
 const TEMAS = [
@@ -86,11 +87,40 @@ export async function onRequestGet({ request, env }) {
     por_filial: porFil, antes_depois: { n: AD.length, eficacia_antes: media(AD.map((x) => x.antes)), eficacia_depois: media(AD.map((x) => x.depois)) },
     vendedores: vend.filter((v) => v.liberado).sort((a, b) => b.msgs - a.msgs).slice(0, 80) };
 
+  // ===== COMPORTAMENTO -> RESULTADO (28/11/2026, Vitorio: "ligar com os IVs... cadastros... tabelas de relacionamento de comportamento com resultado")
+  // Para cada comportamento: 25% que mais fazem x 25% que menos fazem (varejo, com meta), nos resultados % meta, % positivacao e aproveitamento na Champions.
+  let comportamento = null;
+  try {
+    const [cm, cad, mx] = await Promise.all([
+      todos(db, "SELECT filial, cod, eficiencia_pct, eficacia_pct, hora_checkin, min_visita, cobertura_pdv_pct, carteira_visitada_pct, pct_sem_visita, pct_ped18 FROM gerot_campo_mes WHERE mes = ? AND nivel = 'vendedor'", mes),
+      todos(db, 'SELECT filial, rca, SUM(cadastrados) cad, SUM(ja_compraram) comp FROM gerot_cadastro_clientes WHERE mes = ? GROUP BY filial, rca', mes),
+      todos(db, "SELECT UPPER(filial) filial, vendedor_id rca, json_extract(mix_mes, '$.soma_skus_por_cliente') mix FROM ceven_api_resumo_mes WHERE mes = ?", mes),
+    ]);
+    let champ = new Map();
+    try { const dj = await (await fetch(new URL('/dados_brasileirao.json', request.url), { signal: AbortSignal.timeout(15000) })).json(); for (const v of dj.vendedores || []) champ.set(`${v.filial}|${String(Number(v.rca) || v.rca)}`, v); } catch (e) {}
+    const kk = (f, r) => `${String(f).toUpperCase()}|${String(Number(r) || r)}`;
+    const CM = new Map(cm.map((x) => [kk(x.filial, x.cod), x])), CAD = new Map(cad.map((x) => [kk(x.filial, x.rca), x])), MX = new Map(mx.map((x) => [kk(x.filial, x.rca), Number(x.mix)]));
+    const hm = (s) => { const m = /^(\d{1,2}):(\d{2})/.exec(String(s || '')); return m ? +m[1] * 60 + +m[2] : null; };
+    const base = gv.filter((g) => Number(g.meta) > 0).map((g) => { const k = kk(g.filial, g.rca), c = CM.get(k) || {}, ch = champ.get(k), us = usoRca.get(k), cd = CAD.get(k);
+      return { pct_meta: (Number(g.fat) + Number(g.cart)) / Number(g.meta) * 100, pct_pos: Number(g.meta_pos) > 0 ? Number(g.pos) / Number(g.meta_pos) * 100 : null, aprov: ch && ch.canal === 'VAREJO' ? Number(ch.aprov) : null,
+        b: { jota: us ? us.msgs : 0, eficiencia: num(c.eficiencia_pct), eficacia: num(c.eficacia_pct), checkin_cedo: hm(c.hora_checkin) != null ? -hm(c.hora_checkin) : null, min_visita: num(c.min_visita), cobertura: num(c.cobertura_pdv_pct), carteira: num(c.carteira_visitada_pct), com_visita: c.pct_sem_visita != null ? 100 - Number(c.pct_sem_visita) : null, cadastros: cd ? Number(cd.cad) : null, mix: MX.has(k) && isFinite(MX.get(k)) ? MX.get(k) : null } }; });
+    const NOMES = { jota: 'Usa o Jota (perguntas no período)', eficiencia: 'Eficiência (visitas feitas ÷ rota)', eficacia: 'Eficácia (visitas com venda)', checkin_cedo: '1º check-in mais cedo', min_visita: 'Tempo de visita', cobertura: 'Cobertura de PDV', carteira: 'Carteira visitada', com_visita: 'Venda com visita (não só por telefone)', cadastros: 'Cadastros de clientes novos', mix: 'Mix vendido (SKUs por cliente)' };
+    const spear = (pares) => { const n = pares.length; if (n < 8) return null; const rk = (a) => { const o = a.map((v, i) => [v, i]).sort((x, y) => x[0] - y[0]), r = new Array(n); o.forEach(([, i], j) => { r[i] = j; }); return r; }; const ra = rk(pares.map((p) => p[0])), rb = rk(pares.map((p) => p[1])); let d = 0; for (let i = 0; i < n; i++) d += (ra[i] - rb[i]) ** 2; return 1 - 6 * d / (n * (n * n - 1)); };
+    const linhas = Object.keys(NOMES).map((id) => {
+      const L = base.filter((v) => v.b[id] != null && isFinite(v.b[id])).sort((a, b) => a.b[id] - b.b[id]); if (L.length < 20) return { id, nome: NOMES[id], n: L.length, sem_dado: true };
+      const q = Math.floor(L.length / 4), baixo = L.slice(0, q), alto = L.slice(-q);
+      const m = (A, k) => media(A.map((x) => x[k]));
+      return { id, nome: NOMES[id], n: L.length, alto: { pct_meta: m(alto, 'pct_meta'), pct_pos: m(alto, 'pct_pos'), aprov: m(alto, 'aprov') }, baixo: { pct_meta: m(baixo, 'pct_meta'), pct_pos: m(baixo, 'pct_pos'), aprov: m(baixo, 'aprov') },
+        corr_meta: spear(L.filter((x) => isFinite(x.pct_meta)).map((x) => [x.b[id], x.pct_meta])), corr_aprov: spear(L.filter((x) => x.aprov != null).map((x) => [x.b[id], x.aprov])) };
+    });
+    comportamento = { mes, vendedores: base.length, champions_ligados: base.filter((v) => v.aprov != null).length, linhas, observacao: 'Uso do +MIX (dias de acesso) e o R$ da premiação não estão na base: o primeiro fica no app do CEVEN, o segundo no arquivo da Adm. de Vendas.' };
+  } catch (e) { comportamento = { erro: String(e && e.message || e).slice(0, 160) }; }
+
   const q = qual[0] || {};
   const semResposta = tipos.filter((t) => /seguro|reserva|sem_resposta|nao_entend|fallback/i.test(t.tipo)).reduce((s, t) => s + t.n, 0);
   return J({ dias, gerado_em: new Date().toISOString(),
     resumo: { msgs_in: porDia.reduce((s, x) => s + x.entrada, 0), msgs_out: porDia.reduce((s, x) => s + x.saida, 0), pessoas: new Set(contatos.filter((c) => c.msgs > 0).map((c) => c.celular)).size,
       liberados: contatos.length, ativos7: porFilial.reduce((s, x) => s + x.ativos7, 0), ajudou_sim: q.ajudou_sim || 0, ajudou_nao: q.ajudou_nao || 0, nota_media: q.nota_media, notas: q.notas || 0, respostas: q.respostas || 0, sem_resposta: semResposta },
     por_dia: porDia, por_hora: porHora, por_papel: porPapel, por_filial: porFilial, tipos, temas: [...temas].map(([tema, n]) => ({ tema, n })).concat([{ tema: 'Outros', n: outros }]).sort((a, b) => b.n - a.n),
-    top_perguntas: topPerguntas, perguntas_raras: raras, cota, sugestoes: notas.map((x) => String(x.texto || '').slice(0, 220)), impacto });
+    top_perguntas: topPerguntas, perguntas_raras: raras, cota, sugestoes: notas.map((x) => String(x.texto || '').slice(0, 220)), impacto, comportamento });
 }
