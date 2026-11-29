@@ -28,8 +28,12 @@ export async function cobrarPlanos(env, opts = {}) {
   const PR = await todos(db, 'SELECT filial, json FROM plano_acao_dia WHERE data_ref = (SELECT MAX(data_ref) FROM plano_acao_dia)');
   const P = new Map(); for (const r of PR) { let j = []; try { j = JSON.parse(r.json); } catch (e) {} for (const x of (Array.isArray(j) ? j : (j.items || j.data || []))) { const k = r.filial + '|' + chave2(x.supervisor_name); if (!P.has(k)) P.set(k, []); P.get(k).push(x); } }
   // equipes de ontem (Clube): supervisor -> vendedores com conversao
-  const S = await todos(db, 'SELECT filial, sup_cod, MAX(sup_nome) sup FROM clube_acompanhamento_dia WHERE dia >= date(?, \'-10 days\') AND sup_nome IS NOT NULL AND sup_nome <> \'\' GROUP BY 1, 2', hoje);
-  const V = await todos(db, 'SELECT filial, sup_cod, CAST(rca AS INTEGER) r, MAX(nome) nome, SUM(visitas_rota) v, SUM(ped_rota) p FROM clube_venda_dia WHERE dia = ? GROUP BY 1, 2, 3', ontem);
+  // 29/11/2026: equipes pela GESTAO DE EQUIPE (o acompanhamento do Clube gravava a TSJ com a copia da MCD); conversao de ontem do Clube por RCA
+  const VC = new Map((await todos(db, 'SELECT filial, CAST(rca AS INTEGER) r, MAX(nome) nome, SUM(visitas_rota) v, SUM(ped_rota) p FROM clube_venda_dia WHERE dia = ? GROUP BY 1, 2', ontem)).map((x) => [x.filial + '|' + x.r, x]));
+  let GE = {}; try { GE = JSON.parse((await db.prepare('SELECT conteudo_json FROM config_equipe_soberana WHERE id = 1').first()).conteudo_json).filiais || {}; } catch (e) {}
+  const SM = new Map(); for (const [fil, L] of Object.entries(GE)) for (const v of L || []) { const sp = String(v.supervisor || '').trim(); if (!sp) continue; const k = fil + '|' + chave2(sp); if (!SM.has(k)) SM.set(k, { filial: fil, sup: sp, vend: [] }); SM.get(k).vend.push(v); }
+  for (const k of P.keys()) if (!SM.has(k)) { const L = P.get(k); SM.set(k, { filial: k.split('|')[0], sup: L[0].supervisor_name, vend: [] }); }   // so no CEVEN: cobra os vencidos
+  const S = [...SM.values()];
   const C = await todos(db, "SELECT celular, nome, filial FROM bot_contatos WHERE papel = 'supervisor' AND COALESCE(situacao, CASE WHEN ativo = 1 THEN 'ativo' END) = 'ativo'");
   const contato = new Map(C.map((c) => [c.filial + '|' + chave2(c.nome), c]));
   const ja = new Set((await todos(db, 'SELECT celular FROM planos_cobranca WHERE dia = ?', hoje)).map((x) => x.celular));
@@ -37,15 +41,16 @@ export async function cobrarPlanos(env, opts = {}) {
   for (const s of S) {
     if (/GERENTE|VAGO|INATIV|VENDA/.test(sem(s.sup))) continue;
     const kS = s.filial + '|' + chave2(s.sup), L = P.get(kS) || [];
-    const piores = V.filter((x) => x.filial === s.filial && String(x.sup_cod) === String(s.sup_cod) && Number(x.v) >= 5 && sem(x.nome) !== sem(s.sup)).map((x) => ({ ...x, conv: Number(x.p) / Number(x.v) })).sort((a, b) => a.conv - b.conv).slice(0, 2);
-    if (!piores.length) continue;
+    const piores = s.vend.map((v) => VC.get(s.filial + '|' + Number(v.rca))).filter((x) => x && Number(x.v) >= 5 && chave2(x.nome) !== chave2(s.sup)).map((x) => ({ ...x, conv: Number(x.p) / Number(x.v) })).sort((a, b) => a.conv - b.conv).slice(0, 2);
+    const vencidos0 = L.filter((x) => x.status !== 'completed' && x.overdue);
+    if (!piores.length && !vencidos0.length) continue;
     out.supervisores++;
     const criadosOntem = L.filter((x) => x.created_at && loc(x.created_at) >= ontem), alvo = new Set(piores.map((x) => chave2(x.nome)));
     const cobertos = piores.filter((x) => criadosOntem.some((p) => chave2(p.vendedor_name) === chave2(x.nome)));
     const vencidos = L.filter((x) => x.status !== 'completed' && x.overdue);
-    const fez = cobertos.length === piores.length;
+    const fez = cobertos.length === piores.length;   // sem vendedor com 5+ visitas ontem = nada a cobrar de plano novo, so os vencidos
     const t = [`📝 *Plano de ação — ${curto(s.sup)}* (${s.filial})`, `Regra: todo dia, plano no CEVEN (Vespertina → PA) para os 2 de menor conversão do dia anterior.`, '',
-      `*Ontem (${ontem.slice(8)}/${ontem.slice(5, 7)}), menor conversão da sua equipe:*`,
+      ...(piores.length ? [`*Ontem (${ontem.slice(8)}/${ontem.slice(5, 7)}), menor conversão da sua equipe:*`] : []),
       ...piores.map((x) => `• *${x.r} - ${curto(x.nome)}*: ${Math.round(x.conv * 100)}% (${N(x.p)} pedidos em ${N(x.v)} visitas) · plano ${cobertos.includes(x) ? '✅ feito' : '❌ não encontrado'}`), ''];
     if (vencidos.length) t.push(`⏰ Você tem *${N(vencidos.length)} plano(s) vencido(s)* no CEVEN sem conclusão${vencidos[0] ? `, ex.: "${String(vencidos[0].title || '').slice(0, 50)}" (${curto(vencidos[0].vendedor_name)})` : ''}. Conclua ou atualize na tela PA.`, '');
     t.push(fez ? '✅ Obrigado! Hoje de novo na Vespertina.' : '👉 Lance hoje no CEVEN e faça a Vespertina no fim do dia. A diretoria acompanha.', '🎯 _Meta até 18/12: 50% das visitas virando pedido._');
