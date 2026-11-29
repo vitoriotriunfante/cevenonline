@@ -1,6 +1,6 @@
 # MAPA DOS DADOS — GERADO DO CÓDIGO
 
-> **Não editar à mão.** Gerado por `node scripts/mapa_dados.mjs` em 2026-11-29 10:25 UTC. Plano e decisões: [BASE_UNICA.md](BASE_UNICA.md).
+> **Não editar à mão.** Gerado por `node scripts/mapa_dados.mjs` em 2026-11-29 11:15 UTC. Plano e decisões: [BASE_UNICA.md](BASE_UNICA.md).
 
 ## 1. Quem chama o CEVEN e RODA SOZINHO (16)
 Meta: só `functions/api/cron-varredura-central.js`.
@@ -43,7 +43,7 @@ Meta: só `functions/api/cron-varredura-central.js`.
 | `bot_contatos_log` | `functions/api/jota-contatos.js` |
 | `bot_contexto` | `functions/_lib/jota/fontes.js` |
 | `bot_envio_fila` | `functions/api/cron-varredura-central.js`, `functions/api/jota-contatos.js`, `functions/api/whatsapp/bot.js` |
-| `bot_msgs` | `functions/api/cron-varredura-central.js`, `functions/api/jota-aviso-matinal.js`, `functions/api/jota-boas-vindas.js`, `functions/api/jota-cardapio.js`, `functions/api/jota-contatos.js`, `functions/api/jota-convite-vendedores.js`, `functions/api/jota-proativo.js`, `functions/api/jota-reenviar.js`, `functions/api/whatsapp/bot.js`, `functions/api/whatsapp/registro.js`, `functions/_lib/monitoria/analista.js`, `functions/_lib/monitoria/piloto.js` |
+| `bot_msgs` | `functions/api/cron-varredura-central.js`, `functions/api/jota-aviso-matinal.js`, `functions/api/jota-boas-vindas.js`, `functions/api/jota-cardapio.js`, `functions/api/jota-contatos.js`, `functions/api/jota-convite-vendedores.js`, `functions/api/jota-proativo.js`, `functions/api/jota-reenviar.js`, `functions/api/whatsapp/bot.js`, `functions/api/whatsapp/registro.js`, `functions/_lib/monitoria/analista.js`, `functions/_lib/monitoria/eventos.js`, `functions/_lib/monitoria/piloto.js` |
 | `bot_reproc` | `functions/api/cron-varredura-central.js` |
 | `bot_sem_acesso_excluidos` | `functions/api/jota-contatos.js` |
 | `bot_sugestoes` | `functions/api/jota-conversas.js`, `functions/api/jota-passaporte.js`, `functions/api/whatsapp/bot.js`, `functions/_lib/jota/fontes.js`, `functions/_lib/jota/intencao.js` |
@@ -162,7 +162,8 @@ Meta: só `functions/api/cron-varredura-central.js`.
 | `mapa_executivo_live` | `functions/api/cron-mapa-executivo.js` |
 | `matinal_cards` | `functions/api/matinal-cards.js` |
 | `meta_hierarquia` | `functions/api/cron-varredura-central.js` |
-| `monitoria_envios` | `functions/_lib/jota/intencao.js`, `functions/_lib/monitoria/analista.js`, `functions/_lib/monitoria/detector.js`, `functions/_lib/monitoria/motor.js`, `functions/_lib/monitoria/piloto.js`, `functions/_lib/monitoria/supervisores.js` |
+| `monitoria_envios` | `functions/_lib/jota/intencao.js`, `functions/_lib/monitoria/analista.js`, `functions/_lib/monitoria/detector.js`, `functions/_lib/monitoria/eventos.js`, `functions/_lib/monitoria/motor.js`, `functions/_lib/monitoria/piloto.js`, `functions/_lib/monitoria/supervisores.js` |
+| `monitoria_eventos` | `functions/_lib/monitoria/eventos.js` |
 | `notif_envio_log` | `functions/api/cron-notificacoes-supervisores.js` |
 | `notif_lance_enviado` | `functions/api/cron-notificacoes-supervisores.js` |
 | `painel_gerente_dia` | `functions/_lib/arvore_ceven.js` |

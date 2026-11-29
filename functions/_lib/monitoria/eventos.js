@@ -1,0 +1,199 @@
+// =========================================================================
+// MONITOR.IA · EVENTOS (29/11/2026) · functions/_lib/monitoria/eventos.js
+// Vitorio (29/11): "temos um monte de problema na rota e vc quer monitorar de tempos em tempos e bem resumido... tem que ser mais ativo.
+//   O vendedor nao fez check-in ontem, hoje, amanha: o alerta tem que ser diferente. Justificativa com check-in/check-out zerado em cliente
+//   que o vendedor tem historico: na hora. Devolucao 'nao pediu': na hora, cobrando tratativa do supervisor."
+//   "Comeca notificando os supervisores e no final do dia da um resumo para cada gerente do que notificou os supervisores dele... e um pra mim geral."
+// COMO: roda junto com o piloto (worker-cron chama /api/monitoria-piloto?filial=X de 15 em 15 min, seg-sex 09h-20h BRT).
+//   Cada evento tem chave unica (monitoria_eventos): sai UMA vez, no primeiro ciclo em que aparece. Uma mensagem por supervisor por ciclo junta os novos.
+//   E1 SEM CHECK-IN (a partir das 10h local): vendedor com rota no Clube, sem visita, sem check-in e sem pedido. Nivel = dias uteis seguidos assim.
+//   E2 JUSTIFICATIVA 0 MIN: justificativa de nao venda em cliente com check-in e check-out no MESMO minuto e que compra (ate 120 dias sem comprar).
+//   E3 DEVOLUCAO "CLIENTE NAO PEDIU": nota vista pelo CEVEN admin nas ultimas 24h. Pede tratativa.
+//   RESUMO 18h30 BRT: cada gerente recebe o que foi notificado aos supervisores dele (grupo em TPH/MCD), com o que se resolveu; o Vitorio recebe o geral.
+// Fontes: Clube (clube_venda_dia, clube_checkin, clube_justificativa, clube_pedido, clube_acompanhamento_dia) e CEVEN admin (ceven_devolucao_nota).
+// =========================================================================
+import { cotaEnvio, hojeSP, R$, N, titulo } from '../jota/base.js';
+import { ehFeriado, ehFimDeSemana } from '../feriados.js';
+import R from '../../../public/regras.js';
+import { horaLocal, horaBRT } from './piloto.js';
+
+const NL = String.fromCharCode(10), MAX_MSG_DIA = 8, ADMIN_PADRAO = ['554187525605'];
+const sem = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+const nomeCurto = (s) => titulo(String(s || '').replace(/^(CLT|PJ)\s*-?\s*/i, '').toLowerCase()).split(' ').filter((w) => !/^(De|Da|Do|Dos|Das|E)$/.test(w)).slice(0, 2).join(' ');
+const min = (hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); return h * 60 + m; };
+const todos = async (db, sql, ...b) => { try { return (await db.prepare(sql).bind(...b).all()).results || []; } catch (e) { return []; } };
+const diaUtil = (iso) => !ehFimDeSemana(iso) && !ehFeriado(iso);
+function diasUteisAntes(hoje, n) { const out = []; const d = new Date(hoje + 'T12:00:00Z'); while (out.length < n) { d.setUTCDate(d.getUTCDate() - 1); const iso = d.toISOString().slice(0, 10); if (diaUtil(iso)) out.push(iso); } return out; }
+const flag = async (db, k) => { try { const r = await db.prepare('SELECT valor FROM config_flags WHERE chave = ?').bind(k).first(); return r ? r.valor : null; } catch (e) { return null; } };
+async function liberado(db) {
+  const de = String(await flag(db, 'monitoria_liberada_de') || ''), ate = String(await flag(db, 'monitoria_liberada_ate') || ''), agora = new Date().toISOString();
+  return ate > agora && (!de || agora >= de);
+}
+async function enviar(env, db, celular, nome, texto, tipo) {
+  const cota = await cotaEnvio(env, celular, { manual: true });
+  if (!cota.ok) return 'BLOQUEADO_COTA';
+  const cfg = env.EVO_URL && env.EVO_KEY ? R.evoCfg(env) : null;
+  const rt = cfg ? await R.enviarTexto(cfg, celular, texto) : { ok: false };
+  if (!(rt && rt.ok)) return 'ERRO';
+  await db.prepare("INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?, ?, 'out', ?, ?)").bind(celular, nome, texto.slice(0, 2500), tipo).run().catch(() => {});
+  return 'ENVIADO';
+}
+
+// supervisor de cada vendedor no dia (Clube) + contato do supervisor no JOTA
+async function mapaEquipe(db, fil, hoje) {
+  const VD = await todos(db, 'SELECT CAST(rca AS INTEGER) r, nome, sup_cod, roteiros, visitas_rota, ped_total FROM clube_venda_dia WHERE dia = ? AND filial = ?', hoje, fil);
+  const SN = new Map((await todos(db, 'SELECT sup_cod, MAX(sup_nome) sup_nome FROM clube_acompanhamento_dia WHERE filial = ? GROUP BY sup_cod', fil)).map((x) => [String(x.sup_cod), x.sup_nome]));
+  const C = await todos(db, "SELECT celular, nome, supervisor, grupo FROM bot_contatos WHERE papel = 'supervisor' AND filial = ? AND ativo = 1", fil);
+  const contatoDe = (supNome) => { const a = sem(supNome); if (!a || /GERENTE|VAGO/.test(a)) return null; return C.find((c) => { const b = sem(c.supervisor || c.nome); return b === a || b.startsWith(a) || a.startsWith(b) || b.split(' ').slice(0, 2).join(' ') === a.split(' ').slice(0, 2).join(' '); }) || null; };
+  const vend = new Map(VD.map((v) => [String(v.r), { ...v, sup_nome: SN.get(String(v.sup_cod)) || '' }]));
+  return { VD, vend, contatoDe };
+}
+
+async function detectar(db, fil, hoje, hl, E) {
+  const ev = [];
+  const rcas = [...E.vend.keys()].filter((r) => r && r !== 'NaN'); if (!rcas.length) return ev;
+  const inR = rcas.join(',');
+  // E1 sem check-in (10h local em diante)
+  if (min(hl) >= min('10:00')) {
+    const ck = new Set((await todos(db, `SELECT DISTINCT CAST(rca AS INTEGER) r FROM clube_checkin WHERE dia = ? AND CAST(rca AS INTEGER) IN (${inR})`, hoje)).map((x) => String(x.r)));
+    const pd = new Set((await todos(db, `SELECT DISTINCT CAST(rca AS INTEGER) r FROM clube_pedido WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inR})`, hoje, fil)).map((x) => String(x.r)));
+    const parados = E.VD.filter((v) => Number(v.roteiros) > 0 && !(Number(v.visitas_rota) > 0) && !(Number(v.ped_total) > 0) && !ck.has(String(v.r)) && !pd.has(String(v.r)));
+    if (parados.length) {
+      const ant = diasUteisAntes(hoje, 6);
+      const H = await todos(db, `SELECT dia, CAST(rca AS INTEGER) r, roteiros, visitas_rota, ped_total FROM clube_venda_dia WHERE filial = ? AND dia >= ? AND dia < ? AND CAST(rca AS INTEGER) IN (${parados.map((v) => Number(v.r)).join(',')})`, fil, ant.at(-1), hoje);
+      const hm = new Map(H.map((x) => [`${x.r}|${x.dia}`, x]));
+      for (const v of parados) {
+        let seguidos = 0;
+        for (const d of ant) { const x = hm.get(`${v.r}|${d}`); if (x && Number(x.roteiros) > 0 && !(Number(x.visitas_rota) > 0) && !(Number(x.ped_total) > 0)) seguidos++; else break; }
+        ev.push({ tipo: 'sem_checkin', chave: `semck|${fil}|${v.r}|${hoje}`, nivel: seguidos + 1, rca: String(v.r), vendedor: v.nome, detalhe: `rota de ${N(v.roteiros)} clientes, nenhuma visita ate ${hl}` });
+      }
+    }
+  }
+  // E2 justificativa com check-in e check-out no mesmo minuto, em cliente que compra
+  const J = await todos(db, `SELECT CAST(rca AS INTEGER) r, cliente, fantasia, razao, motivo, data_hora, dias_sem_comprar FROM clube_justificativa WHERE filial = ? AND substr(data_hora, 1, 10) = ? AND CAST(rca AS INTEGER) IN (${inR})`, fil, hoje);
+  if (J.length) {
+    const K = await todos(db, `SELECT CAST(rca AS INTEGER) r, cliente, tipo, data_hora FROM clube_checkin WHERE dia = ? AND CAST(rca AS INTEGER) IN (${[...new Set(J.map((j) => j.r))].join(',')})`, hoje);
+    const par = new Map(); for (const k of K) { const c = `${k.r}|${k.cliente}`; const o = par.get(c) || {}; if (k.tipo === 'CHECKIN' && (!o.ci || k.data_hora < o.ci)) o.ci = k.data_hora; if (k.tipo === 'CHECKOUT' && (!o.co || k.data_hora > o.co)) o.co = k.data_hora; par.set(c, o); }
+    for (const j of J) {
+      const p = par.get(`${j.r}|${j.cliente}`); const dsc = Number(j.dias_sem_comprar);
+      if (!p || !p.ci || !p.co || String(p.ci).slice(0, 16) !== String(p.co).slice(0, 16)) continue;
+      if (!(isFinite(dsc) && dsc <= 120)) continue;
+      const v = E.vend.get(String(j.r));
+      ev.push({ tipo: 'just_zero', chave: `just0|${fil}|${j.r}|${j.cliente}|${hoje}`, nivel: 1, rca: String(j.r), vendedor: v ? v.nome : '', cliente: j.cliente,
+        detalhe: `${titulo(String(j.fantasia || j.razao || 'cliente').toLowerCase()).slice(0, 34)} (#${j.cliente}) · compra a cada ${N(dsc)} dias · check-in e check-out às ${String(p.ci).slice(11, 16)} · "${titulo(String(j.motivo || 'sem motivo').toLowerCase())}"` });
+    }
+  }
+  // E3 devolucao "cliente nao pediu" (CEVEN admin, vista nas ultimas 24h)
+  const D = await todos(db, "SELECT n.rca, n.nota, n.data, n.valor, n.cliente, n.cliente_id FROM ceven_devolucao_nota n JOIN devolucao_nota_motivo m ON m.rca = n.rca AND m.nota = n.nota WHERE n.filial = ? AND m.nao_pediu = 1 AND n.visto_em >= datetime('now', '-1 day')", fil);
+  for (const d of D) {
+    const v = E.vend.get(String(Number(d.rca)));
+    ev.push({ tipo: 'devolucao', chave: `devnp|${fil}|${d.nota}`, nivel: 1, rca: String(Number(d.rca)), vendedor: v ? v.nome : '', sup_nome: v ? v.sup_nome : null,
+      detalhe: `nota ${d.nota} · ${R$(d.valor)} · ${titulo(String(d.cliente || '').toLowerCase()).slice(0, 34)} (#${d.cliente_id})` });
+  }
+  return ev;
+}
+
+function texto(supNome, L) {
+  const ini = ['🚨 *MONITOR.IA — ' + 'Equipe ' + nomeCurto(supNome) + '*', ''];
+  const sc = L.filter((e) => e.tipo === 'sem_checkin').sort((a, b) => b.nivel - a.nivel), jz = L.filter((e) => e.tipo === 'just_zero'), dv = L.filter((e) => e.tipo === 'devolucao');
+  const nv = (n) => n >= 3 ? `🔴 *${n}º dia útil seguido*` : n === 2 ? '🟠 *2º dia seguido*' : '🟡 1º dia';
+  if (sc.length) ini.push('📍 *Sem check-in hoje:*', ...sc.map((e) => `• ${e.rca} - ${nomeCurto(e.vendedor)} · ${nv(e.nivel)} · ${e.detalhe}`), '');
+  if (jz.length) ini.push('⏱️ *Justificativa com visita de 0 minuto em cliente que compra:*', ...jz.map((e) => `• ${e.rca} - ${nomeCurto(e.vendedor)} · ${e.detalhe}`), '');
+  if (dv.length) ini.push('↩️ *Devolução "cliente não pediu" (cartão vermelho na Liga):*', ...dv.map((e) => `• ${e.rca} - ${nomeCurto(e.vendedor)} · ${e.detalhe}`), '');
+  const acao = sc.find((e) => e.nivel >= 2) ? `Ligar agora para *${sc[0].rca} - ${nomeCurto(sc[0].vendedor)}*: ${sc[0].nivel}º dia sem rodar.` : jz.length ? `Revisitar ou ligar hoje para o cliente de *${jz[0].rca} - ${nomeCurto(jz[0].vendedor)}*.` : dv.length ? 'Tratar a devolução com o vendedor e o cliente hoje.' : `Falar com *${sc[0].rca} - ${nomeCurto(sc[0].vendedor)}*.`;
+  ini.push(`👉 ${acao}`, '', '_Responda com a tratativa (ex.: "tratado: liguei, pedido amanhã"). Seu gerente recebe o resumo do dia às 18h30._');
+  return ini.join(NL);
+}
+
+export async function executarEventos(origin, env, opts0 = {}) {
+  let opts = opts0;
+  const db = env.DB, fil = String(opts.filial || '').toUpperCase(), hoje = (opts.sombra && opts.dia) || hojeSP();   // ?dia= so em sombra (conferencia)
+  if (!/^[A-Z]{3}$/.test(fil)) return { erro: 'filial obrigatoria' };
+  if (!opts.forcar && !diaUtil(hoje)) return { silencio: 'fim de semana ou feriado' };
+  const hl = (opts.sombra && opts.hl) || horaLocal(fil);
+  if (!opts.forcar && (min(hl) < min('08:00') || min(hl) > min('19:00'))) return { silencio: 'fora do expediente', hora_local: hl };
+  const E = await mapaEquipe(db, fil, hoje);
+  if (!E.VD.length) return { silencio: 'sem Clube do dia' };
+  const ev = await detectar(db, fil, hoje, hl, E);
+  if (!ev.length) return { filial: fil, eventos: 0 };
+  const ja = new Set((await todos(db, `SELECT chave FROM monitoria_eventos WHERE chave IN (${ev.map(() => '?').join(',')})`, ...ev.map((e) => e.chave))).map((x) => x.chave));
+  const novos = ev.filter((e) => !ja.has(e.chave));
+  if (!novos.length) return { filial: fil, eventos: ev.length, novos: 0 };
+  // 29/11/2026 (Vitorio: "reflita comigo"): so envia com config_flags monitoria_eventos = on; sem isso, conferencia (nao grava nem envia)
+  if (String(await flag(db, 'monitoria_eventos') || '') !== 'on') opts = { ...opts, sombra: true };
+  const lib = !opts.sombra && await liberado(db), porSup = new Map();
+  for (const e of novos) { const v = E.vend.get(e.rca); const sn = e.sup_nome || (v && v.sup_nome) || ''; const k = sem(sn) || 'SEM SUPERVISOR'; if (!porSup.has(k)) porSup.set(k, { sn, L: [] }); porSup.get(k).L.push(e); }
+  const out = [];
+  for (const { sn, L } of porSup.values()) {
+    const c = E.contatoDe(sn);
+    let status = !c ? 'SEM_CONTATO' : lib ? 'ENVIANDO' : 'SOMBRA';
+    if (c && lib) {
+      const n = await db.prepare("SELECT COUNT(*) n FROM monitoria_envios WHERE regra_id = 'EVENTO' AND data = ? AND celular = ? AND status = 'ENVIADO'").bind(hoje, c.celular).first().catch(() => ({ n: 0 }));
+      if (Number(n && n.n) >= MAX_MSG_DIA) status = 'TETO_DIA';
+      else {
+        const t = texto(sn, L);
+        status = await enviar(env, db, c.celular, c.nome, t, 'monitoria_evento');
+        await db.prepare('INSERT INTO monitoria_envios (regra_id, data, celular, destino_real, papel, filial, rca, modo, texto_preview, bonequinho, status, enviado_em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+          .bind('EVENTO', hoje, c.celular, c.nome, 'supervisor', fil, '', 'EVENTO', t.slice(0, 1800), L.map((e) => e.tipo).join(','), status, new Date().toISOString()).run().catch(() => {});
+      }
+    }
+    if (opts.sombra) { out.push({ sup: sn, contato: c ? c.nome : null, eventos: L.length, texto: texto(sn, L) }); continue; }   // conferencia: nao grava nada
+    for (const e of L) await db.prepare('INSERT OR IGNORE INTO monitoria_eventos (chave, dia, filial, tipo, nivel, rca, vendedor, sup_nome, sup_celular, sup_grupo, detalhe, status, criado_em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(e.chave, hoje, fil, e.tipo, e.nivel, e.rca, e.vendedor || '', sn, c ? c.celular : null, c ? (c.grupo || null) : null, e.detalhe + (e.cliente ? `|cli:${e.cliente}` : ''), status, new Date().toISOString()).run().catch(() => {});
+    out.push({ sup: sn, eventos: L.length, status });
+  }
+  return { filial: fil, hora_local: hl, eventos: ev.length, novos: novos.length, envios: out };
+}
+
+// ===== RESUMO DO DIA (18h30 BRT): gerente = o que foi notificado aos supervisores dele; Vitorio = geral =====
+async function marcarResolvidos(db, hoje) {
+  const L = await todos(db, "SELECT chave, filial, tipo, rca, detalhe FROM monitoria_eventos WHERE dia = ? AND resolvido_em IS NULL AND tipo IN ('sem_checkin','just_zero')", hoje);
+  for (const e of L) {
+    let ok = false;
+    if (e.tipo === 'sem_checkin') { const r = await db.prepare('SELECT visitas_rota, ped_total FROM clube_venda_dia WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) = ?').bind(hoje, e.filial, Number(e.rca)).first().catch(() => null); ok = !!(r && (Number(r.visitas_rota) > 0 || Number(r.ped_total) > 0)); }
+    else { const cli = (String(e.detalhe).match(/\|cli:(\S+)$/) || [])[1]; if (cli) { const r = await db.prepare('SELECT 1 FROM clube_pedido WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) = ? AND cliente = ?').bind(hoje, e.filial, Number(e.rca), cli).first().catch(() => null); ok = !!r; } }
+    if (ok) await db.prepare("UPDATE monitoria_eventos SET resolvido_em = datetime('now') WHERE chave = ?").bind(e.chave).run().catch(() => {});
+  }
+}
+function blocoResumo(E, titulo1) {
+  const fs = [...new Set(E.map((e) => e.filial))].sort(), L = [titulo1, ''];
+  const cont = (A, t) => A.filter((e) => e.tipo === t).length, res = (A, t) => A.filter((e) => e.tipo === t && e.resolvido_em).length;
+  L.push(`📍 Sem check-in: *${N(cont(E, 'sem_checkin'))}* (rodaram depois do aviso: ${N(res(E, 'sem_checkin'))}) · ⏱️ Visita de 0 min: *${N(cont(E, 'just_zero'))}* (viraram pedido: ${N(res(E, 'just_zero'))}) · ↩️ Não pediu: *${N(cont(E, 'devolucao'))}*`, '');
+  for (const f of fs) {
+    const F = E.filter((e) => e.filial === f), sups = [...new Set(F.map((e) => e.sup_nome || 'Sem supervisor'))];
+    if (fs.length > 1) L.push(`*${f}*`);
+    for (const s of sups) { const S = F.filter((e) => (e.sup_nome || 'Sem supervisor') === s); L.push(`• ${nomeCurto(s)}: ${N(S.length)} aviso(s)${S.some((e) => !e.sup_celular) ? ' (sem WhatsApp no JOTA, não recebeu)' : ''} · resolvidos ${N(S.filter((e) => e.resolvido_em).length)}`); }
+    const graves = F.filter((e) => e.tipo === 'sem_checkin' && e.nivel >= 3);
+    if (graves.length) L.push(`  🔴 3+ dias sem rodar: ${graves.map((e) => `${e.rca} - ${nomeCurto(e.vendedor)} (${e.nivel}d)`).join(', ')}`);
+    const dv = F.filter((e) => e.tipo === 'devolucao'); if (dv.length) L.push(`  ↩️ ${dv.map((e) => `${e.rca} - ${nomeCurto(e.vendedor)}: ${String(e.detalhe).split('|')[0]}`).join(' · ')}`);
+    L.push('');
+  }
+  L.push('_Fonte: Clube da Venda e CEVEN admin. Resolvido = o vendedor visitou ou fez pedido depois do aviso._');
+  return L.join(NL);
+}
+export async function resumoDoDia(env, opts = {}) {
+  const db = env.DB, hoje = (opts.sombra && opts.dia) || hojeSP();
+  if (!opts.forcar && !diaUtil(hoje)) return { silencio: 'fim de semana ou feriado' };
+  await marcarResolvidos(db, hoje);
+  const E = await todos(db, 'SELECT * FROM monitoria_eventos WHERE dia = ?', hoje);
+  if (!E.length) return { silencio: 'nenhum evento hoje' };
+  const lib = !opts.sombra && await liberado(db), out = [];
+  const manda = async (cel, nome, t, papel) => {
+    const ja = await db.prepare("SELECT 1 FROM monitoria_envios WHERE regra_id = 'RESUMO_EVENTOS' AND data = ? AND celular = ?").bind(hoje, cel).first().catch(() => null);
+    if (ja && !opts.forcar) return out.push({ nome, status: 'JA_FEITO' });
+    const st = lib ? await enviar(env, db, cel, nome, t, 'monitoria_resumo') : 'SOMBRA';
+    await db.prepare('INSERT INTO monitoria_envios (regra_id, data, celular, destino_real, papel, filial, rca, modo, texto_preview, bonequinho, status, enviado_em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind('RESUMO_EVENTOS', hoje, cel, nome, papel, '', '', 'RESUMO', t.slice(0, 1800), '', st, new Date().toISOString()).run().catch(() => {});
+    out.push({ nome, papel, status: st, texto: opts.ver ? t : undefined });
+  };
+  const G = await todos(db, "SELECT celular, nome, filial, grupo FROM bot_contatos WHERE papel = 'gerente' AND ativo = 1");
+  for (const g of G) {
+    const M = E.filter((e) => e.filial === g.filial && (!g.grupo || String(e.sup_grupo || '') === String(g.grupo)));
+    if (!M.length) continue;
+    await manda(g.celular, g.nome, blocoResumo(M, `🌙 *MONITOR.IA — resumo do dia ${hoje.slice(8)}/${hoje.slice(5, 7)} · ${g.filial}${g.grupo ? ' (' + titulo(String(g.grupo).toLowerCase()) + ')' : ''}*${NL}O que foi avisado aos seus supervisores hoje:`), 'gerente');
+  }
+  let adm = ADMIN_PADRAO; try { const v = await flag(db, 'jota_admins'); if (v) adm = JSON.parse(v).map(String); } catch (e) {}
+  for (const cel of adm) await manda(cel, 'Vitorio', blocoResumo(E, `🌙 *MONITOR.IA — resumo geral ${hoje.slice(8)}/${hoje.slice(5, 7)}*${NL}${N(E.length)} aviso(s) aos supervisores nas 11 filiais:`), 'diretoria');
+  return { dia: hoje, eventos: E.length, resumos: out };
+}
+export { horaBRT };

@@ -28,14 +28,11 @@ const FUSO1H = ['TCG', 'MCD', 'TCA'];
 // 28/11/2026 (Vitorio: "no horario x mando y... depois inverto... vejo qual tem mais efetividade"): TESTE A/B DE HORARIO.
 //   'grupo' = A ou B: cada supervisor cai num grupo (hash do celular) e os grupos INVERTEM toda semana (semana ISO par/impar).
 //   peso = gravidade base da janela para a NOTA DE PRIORIDADE (quando a cota antiban aperta, so sai o mais critico).
+// 29/11/2026: sem check-in e justificativas sairam das janelas fixas — viraram EVENTO (eventos.js), avisados na hora, com nivel por dias seguidos
 export const JANELAS = [
   { id: 'compromisso', ini: '09:30', fuso: 'BRT', peso: 60 },
-  { id: 'sem_checkin', ini: '10:00', fuso: 'LOCAL', peso: 80, grupo: 'A' },
-  { id: 'sem_checkin', ini: '10:30', fuso: 'LOCAL', peso: 80, grupo: 'B' },
-  { id: 'just30d_12h', ini: '12:00', fuso: 'LOCAL', peso: 50 },
   { id: 'zerados_14h', ini: '14:00', fuso: 'LOCAL', peso: 90, grupo: 'A' },
   { id: 'zerados_14h', ini: '15:00', fuso: 'LOCAL', peso: 90, grupo: 'B' },
-  { id: 'just30d_16h', ini: '16:00', fuso: 'LOCAL', peso: 50 },
   { id: 'pulso_1130', ini: '11:30', fuso: 'LOCAL', peso: 70 },        // 28/11/2026: o que vai bem e mal + ritmo
   { id: 'bloqueados_1530', ini: '15:30', fuso: 'LOCAL', peso: 85 },   // 28/11/2026: bloqueados que destravam fat + positivacao
 ];

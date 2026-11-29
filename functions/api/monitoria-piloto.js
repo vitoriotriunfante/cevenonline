@@ -6,7 +6,8 @@
 // =========================================================================
 import { chaveEvoValida } from '../_lib/chave_evo.js';
 import { chaveAdminOk } from '../_lib/chave_admin_jota.js';
-import { executarPiloto } from '../_lib/monitoria/piloto.js';
+import { executarPiloto, horaBRT } from '../_lib/monitoria/piloto.js';
+import { executarEventos, resumoDoDia } from '../_lib/monitoria/eventos.js';
 
 const J = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
 const resp = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: J });
@@ -22,7 +23,13 @@ export async function onRequestGet({ request, env }) {
     return resp({ dia, total: (results || []).length, envios: results || [] });
   }
   try {
+    // 29/11/2026: resumo do dia aos gerentes e ao Vitorio (?resumo=1 forca; no agendador sai 18h30 BRT na chamada da ABC, a primeira do laco)
+    if (p('resumo') === '1') return resp(await resumoDoDia(env, { forcar: p('forcar') === '1', sombra: p('sombra') === '1', ver: p('ver') === '1', dia: p('dia') }));
+    // 29/11/2026: MONITOR.IA por EVENTO (sem check-in com nivel, justificativa de 0 min, devolucao nao pediu) — roda em todo ciclo
+    let eventos = null; try { eventos = await executarEventos(u.origin, env, { filial: p('filial'), forcar: p('forcar') === '1', sombra: p('sombra') === '1', dia: p('dia'), hl: p('hl') }); } catch (e) { eventos = { erro: String(e && e.message || e).slice(0, 200) }; }
+    let resumo = null; const hb = horaBRT(); if (String(p('filial') || '').toUpperCase() === 'ABC' && hb >= '18:30' && hb < '18:45') { try { resumo = await resumoDoDia(env, {}); } catch (e) { resumo = { erro: String(e && e.message || e).slice(0, 200) }; } }
+    if (p('so_eventos') === '1') return resp({ eventos, resumo });
     const r = await executarPiloto(u.origin, env, { filial: p('filial'), janela: p('janela') || null, sombra: p('sombra') === '1', teste: p('teste') === '1', ver: p('ver') === '1', forcar: p('forcar') === '1' });
-    return resp(r);
+    return resp({ ...r, eventos, resumo });
   } catch (e) { return resp({ erro: String(e && e.message || e).slice(0, 300) }, 500); }
 }
