@@ -215,6 +215,13 @@ export async function respIndustria(B, c, texto) {
   const mes = hojeSP().slice(0, 7), t = sem(texto).trim();
   const num = t.match(/^\W*(\d{1,2})\W*$/);
   const chave = num ? (MENU[Number(num[1]) - 1] || [])[1] : null;
+  // 28/11/2026 (gabarito I02): pergunta que cita OUTRA industria nao recebe os numeros da propria (enganaria) — avisa e mostra o menu
+  try {
+    const nomes = await (await import('../fornecedores_cache.js')).nomesFornecedores(db, hojeSP().slice(0, 4) + '-01');
+    const outra = nomes.map((n) => sem(n).split(/[^A-Z0-9]+/).find((w) => w.length >= 5 && !/^(BRASIL|INDUSTRIA|COMERCIO|ALIMENTOS|DISTRIBUIDORA|PRODUTOS|LTDA)$/.test(w))).filter(Boolean)
+      .find((w) => !sem(E.nome).includes(w) && new RegExp(`\\b${w}\\b`).test(t));
+    if (outra) return `🔒 Aqui no seu Jota eu mostro só a *${tit(E.nome)}* (${E.filiais.join(', ')}). Não tenho como abrir *${tit(outra)}* para você.\n\n` + menu(E, c.nome);
+  } catch (e) { /* sem a lista: segue */ }
   if (/^\W*BOM DIA\b/.test(t)) return momento(db, E, c, 'dia');
   if (/^\W*BOA TARDE\b/.test(t)) return momento(db, E, c, 'tarde');
   if (/^\W*BOA NOITE\b|FECHAMENTO DO DIA|COMO FECHOU (HOJE|O DIA)/.test(t)) return momento(db, E, c, 'noite');

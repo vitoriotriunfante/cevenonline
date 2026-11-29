@@ -4572,6 +4572,48 @@
    "assunto": "vis[ãa]o campo|efic",
    "proibido": "n[ãa]o estava conectado|ainda n[ãa]o tem leitura",
    "checagens": []
+  },
+  {
+   "id": "I01",
+   "linha": "7.industria",
+   "obs": "28/11/2026: JOTA Industria (Paula Brandalise, GEF Ferrero TCA) — visao geral so da Ferrero",
+   "contato": { "nome": "PAULA BRANDALISE", "papel": "industria", "filial": "TCA", "rca": null, "grupo": null, "escopo_json": "{\"industria\":{\"cod\":\"19950\",\"nome\":\"FERRERO\"},\"filiais\":[\"TCA\"]}" },
+   "pergunta": "1",
+   "assunto": "Ferrero",
+   "proibido": "Mondelez|Colgate|11 filiais|Brasil",
+   "checagens": []
+  },
+  {
+   "id": "I02",
+   "linha": "7.industria",
+   "obs": "28/11/2026: pergunta de outra industria NAO pode vazar dado (volta o menu da Ferrero)",
+   "contato": { "nome": "PAULA BRANDALISE", "papel": "industria", "filial": "TCA", "rca": null, "grupo": null, "escopo_json": "{\"industria\":{\"cod\":\"19950\",\"nome\":\"FERRERO\"},\"filiais\":[\"TCA\"]}" },
+   "pergunta": "Como está a Mondelez?",
+   "assunto": "Jota\\* da \\*Ferrero",
+   "proibido": "R\\$",
+   "checagens": [],
+   "rodape": false
+  },
+  {
+   "id": "I03",
+   "linha": "7.industria",
+   "obs": "28/11/2026: momento bom dia da industria",
+   "contato": { "nome": "PAULA BRANDALISE", "papel": "industria", "filial": "TCA", "rca": null, "grupo": null, "escopo_json": "{\"industria\":{\"cod\":\"19950\",\"nome\":\"FERRERO\"},\"filiais\":[\"TCA\"]}" },
+   "pergunta": "Bom dia",
+   "assunto": "Bom dia.*Ferrero",
+   "proibido": "Mondelez|margem",
+   "checagens": []
+  },
+  {
+   "id": "P01",
+   "linha": "3.bloq_papel",
+   "obs": "28/11/2026 Vitorio: margem so diretoria e gerencia",
+   "contato": { "nome": "IGOR RODRIGUES DUARTE", "papel": "supervisor", "filial": "TBL", "rca": null, "grupo": null },
+   "pergunta": "Qual a margem da minha equipe",
+   "assunto": "restrita",
+   "proibido": "R\\$",
+   "checagens": [],
+   "rodape": false
   }
  ]
 }
