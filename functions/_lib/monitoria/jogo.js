@@ -43,20 +43,43 @@ export async function montaJogo(db, v, hoje, mix = null) {
   return [`⚽ *Começou o jogo, ${curto(v.nome)}!*`, `Sua rota de hoje tem *${N(rota.length)} clientes*. ${L.length === 1 ? "Um" : L.length === 2 ? "Dois" : "Três"} para não passar batido:`, '', ...L, '', '_Me pergunte qualquer cliente pelo código. Bom jogo!_'].join('\n');
 }
 
+// RAMPA (29/11/2026, Vitorio: "comecar aos poucos... nao ferrar o servidor nem o antispam"; pesquisa: crescer devagar, exigir resposta ~30%,
+//   espacar envios, texto sempre diferente). config_flags jogo_rampa = {"base":20,"max":200}. Dia 1 = base; cada dia util seguinte DOBRA
+//   se o anterior teve 0 erro/bloqueio e 30%+ dos que receberam escreveram ao Jota depois; senao repete o tamanho; com bloqueio, volta a metade.
+const POR_RODADA = 12;
+async function rampaDoDia(db, hoje) {
+  let cfg = { base: 20, max: 200 }; try { cfg = { ...cfg, ...JSON.parse((await flag(db, 'jogo_rampa')) || '{}') }; } catch (e) {}
+  const H = await todos(db, "SELECT dia, COUNT(*) n, SUM(status = 'ENVIADO') ok, SUM(status IN ('ERRO','BLOQUEADO_COTA')) ruim, SUM(CASE WHEN status = 'ENVIADO' AND EXISTS (SELECT 1 FROM bot_msgs m WHERE m.celular = jogo_envios.celular AND m.direcao = 'in' AND m.quando >= jogo_envios.em) THEN 1 ELSE 0 END) resp FROM jogo_envios WHERE dia < ? GROUP BY 1 ORDER BY 1 DESC LIMIT 1", hoje);
+  const u = H[0]; let tam = cfg.base;
+  if (u) { const ult = await todos(db, "SELECT valor FROM config_flags WHERE chave = 'jogo_rampa_tam'"); const ant = Number(ult[0] && ult[0].valor) || cfg.base;
+    const taxa = Number(u.ok) ? Number(u.resp) / Number(u.ok) : 0;
+    tam = Number(u.ruim) > 0 ? Math.max(cfg.base, Math.floor(ant / 2)) : taxa >= 0.3 ? Math.min(cfg.max, ant * 2) : ant;
+    if (!(await todos(db, "SELECT 1 FROM config_flags WHERE chave = 'jogo_rampa_dia' AND valor = ?", hoje)).length) {
+      await db.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('jogo_rampa_tam', ?)").bind(String(tam)).run().catch(() => {});
+      await db.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('jogo_rampa_dia', ?)").bind(hoje).run().catch(() => {});
+    } else tam = ant;
+    return { hoje: tam, ontem: { dia: u.dia, enviados: Number(u.ok), responderam: Number(u.resp), taxa: Math.round(taxa * 100), problemas: Number(u.ruim) } };
+  }
+  return { hoje: tam, ontem: null };
+}
 export async function rodarJogo(env, opts = {}) {
   const mixCache = {}; const mixDe = async (fil) => { if (fil in mixCache) return mixCache[fil]; mixCache[fil] = null; if (opts.origin) { try { const q = new Request(`${opts.origin}/mix_rec/${fil}.json`), r = env.ASSETS ? await env.ASSETS.fetch(q) : await fetch(q);   /* ASSETS: arquivo estatico direto, sem a senha do +MIX */ if (r.ok) mixCache[fil] = (await r.json()).clientes || null; } catch (e) {} } return mixCache[fil]; };
   const db = env.DB, hoje = opts.dia || hojeSP(), ligado = (await flag(db, 'jogo_vendedor')) === 'on' && !opts.ensaio;
   await db.prepare('CREATE TABLE IF NOT EXISTS jogo_envios (dia TEXT NOT NULL, celular TEXT NOT NULL, filial TEXT, rca TEXT, status TEXT, texto TEXT, em TEXT, PRIMARY KEY (dia, celular))').run().catch(() => {});
   const piloto = String((await flag(db, 'jogo_piloto')) || 'ativos'), lista = piloto === 'ativos' ? null : new Set(piloto.split(',').map((s) => s.trim().toUpperCase()));
   // vendedor que usa: 3+ perguntas em 30 dias
-  const V = await todos(db, `SELECT c.celular, c.nome, c.filial, c.rca FROM bot_contatos c WHERE c.papel = 'vendedor' AND COALESCE(c.situacao, CASE WHEN c.ativo = 1 THEN 'ativo' END) = 'ativo' AND c.rca IS NOT NULL
-    AND (SELECT COUNT(*) FROM bot_msgs m WHERE m.celular = c.celular AND m.direcao = 'in' AND m.quando >= datetime('now', '-30 days')) >= 3`);
+  const V = await todos(db, `SELECT c.celular, c.nome, c.filial, c.rca, (SELECT COUNT(*) FROM bot_msgs m WHERE m.celular = c.celular AND m.direcao = 'in' AND m.quando >= datetime('now', '-30 days')) msgs FROM bot_contatos c WHERE c.papel = 'vendedor' AND COALESCE(c.situacao, CASE WHEN c.ativo = 1 THEN 'ativo' END) = 'ativo' AND c.rca IS NOT NULL
+    AND (SELECT COUNT(*) FROM bot_msgs m WHERE m.celular = c.celular AND m.direcao = 'in' AND m.quando >= datetime('now', '-30 days')) >= 3 ORDER BY msgs DESC`);
+  const ramp = opts.ensaio ? null : await rampaDoDia(db, hoje), quota = ramp ? ramp.hoje : Infinity;
+  const elegiveis = new Set(V.slice(0, quota).map((v) => v.celular));
   const C = new Set((await todos(db, 'SELECT DISTINCT filial, CAST(rca AS INTEGER) r FROM clube_checkin WHERE dia = ?', hoje)).map((x) => `${x.filial}|${x.r}`));
   const ja = new Set((await todos(db, 'SELECT celular FROM jogo_envios WHERE dia = ?', hoje)).map((x) => x.celular));
   const out = { dia: hoje, ligado, candidatos: 0, enviados: 0, amostras: [] };
   for (const v of V) {
     const k = `${v.filial}|${Number(v.rca)}`;
     if (lista && !lista.has(k)) continue;
+    if (!opts.ensaio && !elegiveis.has(v.celular)) continue;
+    if (ligado && out.enviados >= POR_RODADA) break;   // espaca: no maximo POR_RODADA por rodada de 15 min
     if (!opts.ensaio && (!C.has(k) || ja.has(v.celular))) continue;
     out.candidatos++;
     const t = await montaJogo(db, v, hoje, await mixDe(v.filial)); if (!t) continue;
@@ -65,7 +88,8 @@ export async function rodarJogo(env, opts = {}) {
     if (cota.ok) { const cfg = env.EVO_URL && env.EVO_KEY ? R.evoCfg(env) : null; const rt = cfg ? await R.enviarTexto(cfg, v.celular, t) : { ok: false }; st = rt && rt.ok ? 'ENVIADO' : 'ERRO';
       if (st === 'ENVIADO') await db.prepare("INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?, ?, 'out', ?, 'jogo')").bind(v.celular, v.nome, t.slice(0, 2500)).run().catch(() => {}); }
     await db.prepare("INSERT OR IGNORE INTO jogo_envios (dia, celular, filial, rca, status, texto, em) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))").bind(hoje, v.celular, v.filial, String(v.rca), st, t.slice(0, 1500)).run().catch(() => {});
-    if (st === 'ENVIADO') out.enviados++;
+    if (st === 'ENVIADO') { out.enviados++; await new Promise((r) => setTimeout(r, 4000 + Math.random() * 5000)); }   // 4-9 s entre envios
   }
+  out.rampa = ramp;
   return out;
 }
