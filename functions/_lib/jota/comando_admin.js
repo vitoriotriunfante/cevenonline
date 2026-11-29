@@ -12,6 +12,7 @@
 //   SIM / NÃO                                                        -> confirma ou cancela o comando pendente
 // =========================================================================
 import { ASSUNTOS } from './permissoes.js';
+import { achaSupervisor, analiseSupervisor } from './respostas/analise_supervisor.js';   // analise na hora (29/11/2026)
 
 const sem = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
 const tit = (s) => String(s || '').toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase());
@@ -104,6 +105,12 @@ export async function respComandoAdmin(env, origin, celular, texto) {
   if (!c || /^TAREFAS?\W*$/.test(c)) {
     const { results: T } = await db.prepare("SELECT id, texto, status, criado_em FROM jota_dev_tarefas WHERE status IN ('aberta','em_andamento') ORDER BY id DESC LIMIT 15").all();
     return T && T.length ? `🛠️ *Fila de desenvolvimento* (${T.length})\n` + T.map((x) => `• *T${x.id}* [${x.status}] ${String(x.texto).slice(0, 110)}`).join('\n') : '🛠️ Fila de desenvolvimento vazia.';
+  }
+  // ANALISE NA HORA (29/11/2026, Vitorio: "Eu queria a análise agora... não depois"): "JOTA FAZER análise da supervisora X de TPH"
+  if (/^ANALIS/.test(c) || /\bANALISE\b/.test(c)) {
+    const al = await achaSupervisor(db, cmd);
+    if (al && !al.varios) return await analiseSupervisor(db, al);
+    if (al && al.varios) return `Achei mais de um supervisor: ${al.varios.map((s) => `${s.sup_nome} (${s.filial})`).join(', ')}. Diga o nome e a filial.`;
   }
   // permissao por assunto
   const mP = c.match(/^(BLOQUEAR|LIBERAR|PADRAO|PADRÃO)\s+(.+?)\s+(?:PARA|PRO|PRA|DO|DA|DE)\s+(.+)$/);

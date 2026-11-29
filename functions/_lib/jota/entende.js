@@ -65,6 +65,11 @@ export async function respostaPronta(B, c, texto0, anteriores) {
   if (c && c.papel === 'industria') return (await import('./respostas/industria_exec.js')).respIndustria(B, c, texto0);
   // PERMISSOES POR ASSUNTO (28/11/2026): margem so diretoria/gerencia + bloqueios/liberacoes por pessoa do painel /liberacoes
   { const { permissao, msgNaoLiberado } = await import('./permissoes.js'); const p = permissao(c, texto0); if (!p.ok) return msgNaoLiberado(p.assunto); }
+  // ANALISE DE EQUIPE DE SUPERVISOR (29/11/2026, Vitorio: "Analise da positivação da Priscila supervisora de tph" vinha so a lista de numeros): gerente/diretoria/admin
+  if (c && /^(gerente|diretoria|admin|diretor)/.test(String(c.papel || '')) && /^\W*ANALIS/.test(sem(texto0)) && B && B.env && B.env.DB) {
+    const A = await import('./respostas/analise_supervisor.js'), al = await A.achaSupervisor(B.env.DB, texto0);
+    if (al && !al.varios && (!c.filial || String(c.papel).startsWith('dir') || c.papel === 'admin' || al.filial === c.filial)) return A.analiseSupervisor(B.env.DB, al);
+  }
   // ESTADO DA CONVERSA (dialogue state tracking / slot carryover, 27/10/2026): cada campo (filial, vendedor) e HERDADO da conversa ate a pessoa citar outro ou
   // abrir o escopo (Brasil, "minha equipe", "por filial"). Vale 2 h. Brasil zera filial e vendedor; filial nova zera vendedor de outra filial.
   const ctx = (c && c.celular && B.ctxLer ? await B.ctxLer(c.celular) : null) || {};
