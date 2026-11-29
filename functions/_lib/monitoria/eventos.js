@@ -165,6 +165,7 @@ export async function executarEventos(origin, env, opts0 = {}) {
   let opts = opts0;
   const db = env.DB, fil = String(opts.filial || '').toUpperCase(), hoje = (opts.sombra && opts.dia) || hojeSP();   // ?dia= so em sombra (conferencia)
   if (!/^[A-Z]{3}$/.test(fil)) return { erro: 'filial obrigatoria' };
+  if (!opts.sombra) await gravarTratativas(db, hoje).catch(() => {});   // resposta do supervisor -> painel (29/11)
   if (!opts.forcar && !diaUtil(hoje)) return { silencio: 'fim de semana ou feriado' };
   const hl = (opts.sombra && opts.hl) || horaLocal(fil);
   if (!opts.forcar && (min(hl) < min('08:00') || min(hl) > min('19:00'))) return { silencio: 'fora do expediente', hora_local: hl };
@@ -250,7 +251,8 @@ function blocoResumo(E, titulo1) {
   for (const f of fs) {
     const F = E.filter((e) => e.filial === f), sups = [...new Set(F.map((e) => e.sup_nome || 'Sem supervisor'))];
     if (fs.length > 1) L.push(`*${f}*`);
-    for (const s of sups) { const S = F.filter((e) => (e.sup_nome || 'Sem supervisor') === s); const tr = S.find((e) => e.tratativa); L.push(`• ${nomeCurto(s)}: ${N(S.length)} aviso(s)${S.some((e) => !e.sup_celular) ? ' (sem WhatsApp no JOTA, não recebeu)' : ''} · resolvidos ${N(S.filter((e) => e.resolvido_em).length)} · ${tr ? '💬 respondeu: "' + String(tr.tratativa).slice(0, 120) + '"' : S.some((e) => e.sup_celular) ? '🔇 não respondeu' : ''}`); }
+    for (const s of sups) { const S = F.filter((e) => (e.sup_nome || 'Sem supervisor') === s); // tratativa fica so no painel (Vitorio 29/11: primeiro tratamos com os supervisores)
+      L.push(`• ${nomeCurto(s)}: ${N(S.length)} aviso(s)${S.some((e) => !e.sup_celular) ? ' (sem WhatsApp no JOTA, não recebeu)' : ''} · resolvidos ${N(S.filter((e) => e.resolvido_em).length)}`); }
     const graves = F.filter((e) => e.tipo === 'sem_checkin' && e.nivel >= 3);
     if (graves.length) L.push(`  🔴 3+ dias sem rodar: ${graves.map((e) => `${e.rca} - ${nomeCurto(e.vendedor)} (${e.nivel}d)`).join(', ')}`);
     const cvs = F.filter((e) => e.tipo === 'justifica_tudo').sort((a, b) => (Number(String(a.detalhe).match(/(\d+)%/)?.[1]) || 0) - (Number(String(b.detalhe).match(/(\d+)%/)?.[1]) || 0));

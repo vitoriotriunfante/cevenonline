@@ -130,9 +130,36 @@ export async function onRequestGet({ request, env }) {
 
   const q = qual[0] || {};
   const semResposta = tipos.filter((t) => /seguro|reserva|sem_resposta|nao_entend|fallback/i.test(t.tipo)).reduce((s, t) => s + t.n, 0);
+  // ===== ADOCAO: QUEM NAO USA O JOTA (29/11/2026, Vitorio: "quem nao esta usando o Jota... por filial, gerente, supervisor... mesmas comparacoes dos outros")
+  // Universo = vendedores com meta no GEROT do mes; supervisor/gerente/grupo da Gestao de Equipe. Usa = 3+ perguntas no periodo (mesma regra do impacto).
+  let adocao = null;
+  try {
+    const ge = await db.prepare('SELECT conteudo_json FROM config_equipe_soberana WHERE id = 1').first(), G = new Map();
+    try { const j = JSON.parse(ge.conteudo_json); for (const [fil, L] of Object.entries(j.filiais || {})) for (const v of L || []) G.set(`${fil}|${String(Number(v.rca) || v.rca)}`, v); } catch (e) {}
+    const supUso = new Map(); for (const c of contatos) if (c.papel === 'supervisor') supUso.set(String(c.nome || '').toUpperCase().split(' ').slice(0, 2).join(' '), Number(c.msgs) || 0);
+    const V = vend.map((v) => { const g = G.get(`${v.filial}|${v.rca}`) || {}; return { ...v, nome: v.nome || g.nome || null, supervisor: g.supervisor || 'Sem supervisor', gerente: (g.grupo || g.gerente || '').toString().toUpperCase() || 'FORA DA GESTÃO' }; });
+    const agrega = (chave) => { const M = new Map(); for (const v of V) { const k = chave(v); if (!M.has(k)) M.set(k, []); M.get(k).push(v); }
+      return [...M].map(([k, L]) => { const U = L.filter((x) => x.usa), N = L.filter((x) => !x.usa), gu = grupo(U), gn = grupo(N);
+        return { chave: k, filial: L[0].filial, vendedores: L.length, usam: U.length, nao_usam: N.length, liberados_sem_uso: N.filter((x) => x.liberado).length, sem_cadastro: L.filter((x) => !x.liberado).length,
+          pct_uso: L.length ? U.length / L.length * 100 : null, meta_usa: gu.pct_meta, meta_nao: gn.pct_meta, pos_usa: gu.pct_pos, pos_nao: gn.pct_pos, eficacia_usa: gu.eficacia, eficacia_nao: gn.eficacia }; })
+        .sort((a, b) => (a.pct_uso ?? 0) - (b.pct_uso ?? 0)); };
+    const porSup = agrega((v) => `${v.filial} · ${v.supervisor}`).map((x) => { const nm = x.chave.split(' · ')[1].toUpperCase().split(' ').slice(0, 2).join(' '); return { ...x, supervisor_usa: supUso.has(nm) ? supUso.get(nm) >= 3 : null }; });
+    adocao = { regra: 'usa = 3+ perguntas no periodo; universo = vendedores com meta no GEROT; equipe pela Gestao de Equipe',
+      total: { vendedores: V.length, usam: V.filter((x) => x.usa).length },
+      por_filial: agrega((v) => v.filial), por_gerente: agrega((v) => `${v.filial} · ${v.gerente}`), por_supervisor: porSup,
+      nao_usam: V.filter((x) => !x.usa).sort((a, b) => (a.pct_meta ?? 0) - (b.pct_meta ?? 0)).map((x) => ({ filial: x.filial, rca: x.rca, nome: x.nome, supervisor: x.supervisor, liberado: x.liberado, msgs: x.msgs, pct_meta: x.pct_meta, pct_pos: x.pct_pos })) };
+  } catch (e) { adocao = { erro: String(e && e.message || e).slice(0, 160) }; }
+  // ===== MONITOR.IA: avisos e respostas dos supervisores (so no painel; Vitorio 29/11: "primeiro tratamos direto com os supervisores")
+  let monitor = null;
+  try {
+    const E = await todos(db, "SELECT dia, filial, sup_nome, tipo, rca, vendedor, status, resolvido_em, tratativa, tratativa_em FROM monitoria_eventos WHERE dia >= date('now', '-3 hours', ?) ORDER BY dia DESC", '-' + Math.max(1, dias) + ' days');
+    const M = new Map(); for (const e of E) { const k = `${e.filial} · ${e.sup_nome || 'Sem supervisor'}`; if (!M.has(k)) M.set(k, []); M.get(k).push(e); }
+    monitor = { avisos: E.length, por_supervisor: [...M].map(([k, L]) => ({ chave: k, avisos: L.length, enviados: L.filter((e) => e.status === 'ENVIADO').length, respondeu: L.filter((e) => e.tratativa).length, resolvidos: L.filter((e) => e.resolvido_em).length,
+      ultima_resposta: (L.find((e) => e.tratativa) || {}).tratativa || null })).sort((a, b) => b.avisos - a.avisos) };
+  } catch (e) { monitor = { erro: String(e && e.message || e).slice(0, 160) }; }
   return J({ dias, gerado_em: new Date().toISOString(),
     resumo: { msgs_in: porDia.reduce((s, x) => s + x.entrada, 0), msgs_out: porDia.reduce((s, x) => s + x.saida, 0), pessoas: new Set(contatos.filter((c) => c.msgs > 0).map((c) => c.celular)).size,
       liberados: contatos.length, ativos7: porFilial.reduce((s, x) => s + x.ativos7, 0), ajudou_sim: q.ajudou_sim || 0, ajudou_nao: q.ajudou_nao || 0, nota_media: q.nota_media, notas: q.notas || 0, respostas: q.respostas || 0, sem_resposta: semResposta },
     por_dia: porDia, por_hora: porHora, por_papel: porPapel, por_filial: porFilial, tipos, temas: [...temas].map(([tema, n]) => ({ tema, n })).concat([{ tema: 'Outros', n: outros }]).sort((a, b) => b.n - a.n),
-    top_perguntas: topPerguntas, perguntas_raras: raras, cota, sugestoes: notas.map((x) => String(x.texto || '').slice(0, 220)), impacto, comportamento, dinheiro });
+    top_perguntas: topPerguntas, perguntas_raras: raras, cota, sugestoes: notas.map((x) => String(x.texto || '').slice(0, 220)), impacto, comportamento, dinheiro, adocao, monitor });
 }
