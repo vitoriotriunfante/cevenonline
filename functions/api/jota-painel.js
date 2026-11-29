@@ -19,7 +19,11 @@ const TEMAS = [
   ['Clientes sem compra', /SEM COMPRA|NAO COMPR|CURVA|INATIV|PAROU|POSITIV/], ['Pedidos e bloqueados', /PEDIDO|BLOQUEAD|A FATURAR|PENDENTE/],
   ['Indústrias e produtos', /INDUSTRI|FORNECEDOR|PRODUTO|MARCA|\bSKU/], ['Liga / Champions', /LIGA|CHAMPION|LANCE|RANKING|PONTO/],
   ['+MIX / oferecer', /\bMIX\b|OFERECER/], ['Devoluções e cortes', /DEVOLU|CORTE/], ['Prospecção', /PROSPEC/], ['Premiação / RV', /COMISS|PREMIACAO|\bRV\b/],
-  ['Equipe / vendedores', /EQUIPE|VENDEDORES|SUPERVISOR/], ['Saudação / menu', /^\W*(OI|OLA|BOM DIA|BOA TARDE|BOA NOITE|MENU|\d{1,2})\W*$/],
+  ['Equipe / vendedores', /EQUIPE|VENDEDORES|SUPERVISOR|VENDEDOR \d|SETOR \d/], ['Saudação / menu', /^\W*(OI|OLA|BOM DI[AQ]|BOA TARDE|BOA NOITE|MENU|JOTA|\d{1,4}(\.\d)?)\W*$/],
+  // 28/11/2026: "Outros" era o maior grupo — estes cobrem o que caia nele
+  ['Matinal / fechamento / vendas do dia', /MATINAL|FECHAMENTO|MEU DIA|COMO FOI|VENDAS? D[OA] (DIA|MES)|VENDA BRASIL|ACUMULADO|ATUALIZ|AGORA\W*$/],
+  ['Justificativas', /JUSTIFICATIV/], ['Recorrência e TAGs', /RECORR|\bTAGS?\b|COMBO/], ['Carteira', /CARTEIRA/], ['Sugestões e reclamações', /SUGEST|RECLAM|ERRAD|NAO BATE|DIVERGE/],
+  ['Ver mais / navegação', /^\W*("?VER MAIS"?|MAIS|PROXIMO|VOLTAR|LISTA)\W*$/], ['Reação (ok, 👍, sim)', /^\W*(OK|SIM|NAO|OBRIGAD\w*|VALEU|TOP|SHOW|BELEZA|TUDO BEM.*)\W*$|^[^A-Z0-9]*$/],
 ];
 
 export async function onRequestGet({ request, env }) {
@@ -38,7 +42,7 @@ export async function onRequestGet({ request, env }) {
        FROM bot_contatos c WHERE COALESCE(c.situacao, CASE WHEN c.ativo = 1 THEN 'ativo' END) = 'ativo'`, desde),
     todos(db, `SELECT SUM(ajudou = 1) ajudou_sim, SUM(ajudou = 0) ajudou_nao, AVG(CASE WHEN nota BETWEEN 1 AND 5 THEN nota END) nota_media, SUM(CASE WHEN nota BETWEEN 1 AND 5 THEN 1 ELSE 0 END) notas, SUM(direcao = 'out') respostas FROM bot_msgs WHERE quando >= datetime('now', ?)`, desde),
     todos(db, `SELECT COALESCE(tipo, 'pronta') tipo, COUNT(*) n FROM bot_msgs WHERE direcao = 'out' AND quando >= datetime('now', ?) GROUP BY 1 ORDER BY 2 DESC`, desde),
-    todos(db, `SELECT texto FROM bot_msgs WHERE direcao = 'in' AND quando >= datetime('now', ?) AND texto IS NOT NULL AND texto NOT LIKE '%enviado no grupo%' AND texto NOT LIKE '%enviada no grupo%' LIMIT 20000`, desde),
+    todos(db, `SELECT texto FROM bot_msgs WHERE direcao = 'in' AND quando >= datetime('now', ?) AND texto IS NOT NULL AND texto NOT LIKE '%enviado no grupo%' AND texto NOT LIKE '%enviada no grupo%' AND texto NOT LIKE '👤%' LIMIT 20000`, desde),
     todos(db, `SELECT dia d, COUNT(DISTINCT celular) pessoas, SUM(n) msgs FROM wa_cota WHERE dia >= date('now', '-3 hours', ?) GROUP BY 1 ORDER BY 1`, desde),
     todos(db, `SELECT texto FROM bot_sugestoes WHERE quando >= datetime('now', ?) ORDER BY id DESC LIMIT 15`, desde),
   ]);
