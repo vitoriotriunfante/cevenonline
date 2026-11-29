@@ -144,7 +144,22 @@ export async function onRequestGet({ request, env }) {
           pct_uso: L.length ? U.length / L.length * 100 : null, meta_usa: gu.pct_meta, meta_nao: gn.pct_meta, pos_usa: gu.pct_pos, pos_nao: gn.pct_pos, eficacia_usa: gu.eficacia, eficacia_nao: gn.eficacia }; })
         .sort((a, b) => (a.pct_uso ?? 0) - (b.pct_uso ?? 0)); };
     const porSup = agrega((v) => `${v.filial} · ${v.supervisor}`).map((x) => { const nm = x.chave.split(' · ')[1].toUpperCase().split(' ').slice(0, 2).join(' '); return { ...x, supervisor_usa: supUso.has(nm) ? supUso.get(nm) >= 3 : null }; });
-    adocao = { regra: 'usa = 3+ perguntas no periodo; universo = vendedores com meta no GEROT; equipe pela Gestao de Equipe',
+    // SEMANAS + FUNIL (29/11/2026, Vitorio: "olha o nivel do GEROT e do nosso painel... o que um especialista em dados diria?"):
+    // ativo na semana = mandou 1+ mensagem ao JOTA naquela semana (seg-dom, horario de Brasilia). 8 semanas. Universo de vendedor = com meta no GEROT.
+    const SW = await todos(db, `SELECT date(m.quando, '-3 hours', '-6 days', 'weekday 1') sem, c.papel, c.filial, CAST(c.rca AS TEXT) rca, m.celular FROM bot_msgs m JOIN bot_contatos c ON c.celular = m.celular
+      WHERE m.direcao = 'in' AND m.quando >= datetime('now', '-63 days') GROUP BY 1, 2, 3, 4, 5`);
+    const univ = new Set(V.map((v) => `${v.filial}|${v.rca}`)), papeis = { vendedor: V.length, supervisor: contatos.filter((x) => x.papel === 'supervisor').length, gerente: contatos.filter((x) => x.papel === 'gerente').length };
+    const semanas = [...new Set(SW.map((x) => x.sem))].sort().slice(-8);
+    const porSem = semanas.map((w) => { const L = SW.filter((x) => x.sem === w), cnt = (p) => new Set(L.filter((x) => x.papel === p && (p !== 'vendedor' || univ.has(`${x.filial}|${String(Number(x.rca) || x.rca)}`))).map((x) => x.celular)).size;
+      const fil = {}; for (const x of L) if (x.papel === 'vendedor' && univ.has(`${x.filial}|${String(Number(x.rca) || x.rca)}`)) { fil[x.filial] = fil[x.filial] || new Set(); fil[x.filial].add(x.celular); }
+      return { semana: w, vendedor: cnt('vendedor'), supervisor: cnt('supervisor'), gerente: cnt('gerente'), por_filial: Object.fromEntries(Object.entries(fil).map(([k, st]) => [k, st.size])) }; });
+    const ult = porSem.at(-1) || null, ant = porSem.at(-2) || null;
+    const funil = [{ etapa: 'Vendedores com meta', n: V.length }, { etapa: 'Cadastrados no JOTA', n: V.filter((x) => x.liberado).length },
+      { etapa: 'Já perguntaram alguma vez', n: V.filter((x) => x.liberado && contatos.some((c) => c.papel === 'vendedor' && c.filial === x.filial && String(Number(c.rca) || c.rca) === x.rca && c.primeiro)).length },
+      { etapa: `Usam (3+ perguntas em ${dias} dias)`, n: V.filter((x) => x.usa).length }, { etapa: 'Ativos na última semana', n: ult ? ult.vendedor : 0 }];
+    const univFil = {}; for (const v of V) univFil[v.filial] = (univFil[v.filial] || 0) + 1;
+    adocao = { semanas: porSem, papeis, funil, univ_filial: univFil, ultima: ult, anterior: ant,
+      regra: 'usa = 3+ perguntas no periodo; universo = vendedores com meta no GEROT; equipe pela Gestao de Equipe',
       total: { vendedores: V.length, usam: V.filter((x) => x.usa).length },
       por_filial: agrega((v) => v.filial), por_gerente: agrega((v) => `${v.filial} · ${v.gerente}`), por_supervisor: porSup,
       nao_usam: V.filter((x) => !x.usa).sort((a, b) => (a.pct_meta ?? 0) - (b.pct_meta ?? 0)).map((x) => ({ filial: x.filial, rca: x.rca, nome: x.nome, supervisor: x.supervisor, liberado: x.liberado, msgs: x.msgs, pct_meta: x.pct_meta, pct_pos: x.pct_pos })) };
