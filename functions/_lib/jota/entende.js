@@ -76,6 +76,8 @@ export async function respostaPronta(B, c, texto0, anteriores) {
     for (const [re, nova] of MAPA) if (re.test(ts)) { texto0 = nova; break; } }
   // PERMISSOES POR ASSUNTO (28/11/2026): margem so diretoria/gerencia + bloqueios/liberacoes por pessoa do painel /liberacoes
   { const { permissao, msgNaoLiberado } = await import('./permissoes.js'); const p = permissao(c, texto0); if (!p.ok) return msgNaoLiberado(p.assunto); }
+  // VOLUME EM CAIXAS E TONELADAS (29/11/2026, sugestao 576 do Vitorio)
+  if (B && B.env && B.env.DB && c && c.papel !== 'industria') { const V = await import('./respostas/volume.js'), tv = sem(String(texto0 || '')); if (V.ehPerguntaVolume(tv)) { const r = await V.respVolume(B.env.DB, c, tv); if (r) return r; } }
   // ANALISE DE EQUIPE DE SUPERVISOR (29/11/2026, Vitorio: "Analise da positivação da Priscila supervisora de tph" vinha so a lista de numeros): gerente/diretoria/admin
   if (c && /^(gerente|diretoria|admin|diretor)/.test(String(c.papel || '')) && /^\W*ANALIS/.test(sem(texto0)) && B && B.env && B.env.DB) {
     const A = await import('./respostas/analise_supervisor.js'), al = await A.achaSupervisor(B.env.DB, texto0);
