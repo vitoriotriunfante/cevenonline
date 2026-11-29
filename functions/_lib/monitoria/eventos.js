@@ -118,6 +118,7 @@ function notaVendedor(ev, C) {
     let n = Math.max(pesoConv, ...L.filter((e) => e.tipo !== 'justifica_tudo').map((e) => BASE[e.tipo] || 30)) + (L.length - 1) * 10;
     const sc = L.find((e) => e.tipo === 'sem_checkin'); if (sc) n += Math.min(30, (sc.nivel - 1) * 10);
     const zs = L.filter((e) => e.tipo === 'just_zero').length; if (zs >= 3) n += 15;
+    if (cv && cv.cliRep >= 3) n += 10;
     const atrasF = c.rf < 0.8 ? 20 : c.rf < 0.95 ? 10 : c.rf >= 1.1 ? -15 : 0;
     const atrasP = c.rp == null ? 0 : c.rp < 0.8 ? 15 : c.rp < 0.95 ? 5 : c.rp >= 1.1 ? -10 : 0;
     n += Math.max(atrasF, atrasP) > 0 ? Math.max(atrasF, atrasP) : atrasF + atrasP;
@@ -142,7 +143,7 @@ function texto(supNome, L) {
     const zs = X.filter((e) => e.tipo === 'just_zero'); if (zs.length > 2) X = [...X.filter((e) => e.tipo !== 'just_zero'), { tipo: 'just_zero', detalhe: `*${zs.length} visitas de 0 min* hoje com justificativa, ex.: ${zs[0].detalhe}` }];
     for (const e of X) T.push(e.tipo === 'sem_checkin' ? `   • ${nv(e.nivel)} (${e.detalhe})` : e.tipo === 'just_zero' ? `   • visita de 0 min: ${e.detalhe}` : e.tipo === 'justifica_tudo' ? `   • conversão: ${e.detalhe}` : `   • devolução "não pediu": ${e.detalhe}`);
     const sc = X.find((e) => e.tipo === 'sem_checkin');
-    T.push(`   👉 ${sc ? (sc.nivel >= 2 ? 'Ligar agora: ' + sc.nivel + 'º dia parado' + (c.falta > 0 ? ' e faltam ' + R$(c.falta) : '') + '.' : 'Ligar para começar a rota.') : X.some((e) => e.tipo === 'devolucao') ? 'Tratar a devolução com ele e com o cliente hoje.' : c.pp != null && c.pp < c.pf ? 'Conversar: ' + (c.pf >= 1 ? 'faturamento já bateu, ' : '') + 'positivação está atrás — visita tem que virar pedido.' : X.some((e) => e.tipo === 'justifica_tudo') ? 'Acompanhar 2 visitas dele hoje: a visita está terminando sem pedido.' : 'Revisitar ou ligar para o cliente hoje.'}`, '');
+    T.push(`   👉 ${sc ? (sc.nivel >= 2 ? 'Ligar agora: ' + sc.nivel + 'º dia parado' + (c.falta > 0 ? ' e faltam ' + R$(c.falta) : '') + '.' : 'Ligar para começar a rota.') : X.some((e) => e.tipo === 'devolucao') ? 'Tratar a devolução com ele e com o cliente hoje.' : c.pp != null && c.pp < c.pf ? 'Conversar: ' + (c.pf >= 1 ? 'faturamento já bateu, ' : '') + 'positivação está atrás — visita tem que virar pedido.' : X.some((e) => e.tipo === 'justifica_tudo' && e.cliRep) ? 'Ir junto nos clientes que ele justifica toda semana: a visita está terminando sem pedido.' : X.some((e) => e.tipo === 'justifica_tudo') ? 'Acompanhar 2 visitas dele hoje: a visita está terminando sem pedido.' : 'Revisitar ou ligar para o cliente hoje.'}`, '');
   }
   if (todosV.length > V.length) T.push(`_e mais ${todosV.length - V.length} vendedor(es) com alerta menor — no resumo do gerente às 18h30._`, '');
   T.push('_Responda com a tratativa (ex.: "tratado: liguei, pedido amanhã"). Seu gerente recebe o resumo do dia às 18h30._');
@@ -174,8 +175,16 @@ export async function executarEventos(origin, env, opts0 = {}) {
   { const ini = diasUteisAntes(hoje, 4).at(-1), rr = [...E.vend.keys()].filter((r) => r && r !== 'NaN').join(',');
     if (rr) { const VV = await todos(db, `SELECT CAST(rca AS INTEGER) r, SUM(visitas_rota) v, SUM(ped_rota) p FROM clube_venda_dia WHERE filial = ? AND dia >= ? AND dia <= ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1`, fil, ini, hoje);
       const JJ = new Map((await todos(db, `SELECT CAST(rca AS INTEGER) r, COUNT(*) n FROM clube_justificativa WHERE filial = ? AND substr(data_hora, 1, 10) >= ? AND substr(data_hora, 1, 10) <= ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1`, fil, ini, hoje)).map((x) => [String(x.r), Number(x.n)]));
+      // motivo mais usado (5 dias uteis) e clientes justificados em 3+ dias diferentes nos ultimos 15 dias
+      const MM = new Map(); for (const x of await todos(db, `SELECT CAST(rca AS INTEGER) r, motivo m, COUNT(*) n FROM clube_justificativa WHERE filial = ? AND dia >= ? AND dia <= ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1, 2`, fil, ini, hoje)) { const k = String(x.r), o = MM.get(k) || { t: 0, m: '', n: 0 }; o.t += Number(x.n); if (Number(x.n) > o.n) { o.n = Number(x.n); o.m = x.m; } MM.set(k, o); }
+      const ini15 = diasUteisAntes(hoje, 10).at(-1), RC = new Map();
+      for (const x of await todos(db, `SELECT CAST(rca AS INTEGER) r, COALESCE(cliente, cnpj) c, MAX(fantasia) fan, COUNT(DISTINCT dia) d FROM clube_justificativa WHERE filial = ? AND dia >= ? AND dia <= ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1, 2 HAVING d >= 3 ORDER BY d DESC`, fil, ini15, hoje)) { const k = String(x.r); if (!RC.has(k)) RC.set(k, []); RC.get(k).push(x); }
+      const motTxt = (r) => { const o = MM.get(r), L = RC.get(r) || [], a = [];
+        if (o && o.t >= 5 && o.n / o.t >= 0.5) a.push(`motivo repetido: "${String(o.m).toLowerCase()}" em ${Math.round(o.n / o.t * 100)}% das justificativas`);
+        if (L.length) a.push(`${N(L.length)} cliente(s) justificados 3+ vezes em 15 dias sem pedido (ex.: ${L[0].c} ${String(L[0].fan || '').slice(0, 25)}, ${L[0].d}x)`);
+        return a.length ? ' · ' + a.join(' · ') : ''; };
       const tv = VV.reduce((t, x) => t + (Number(x.v) || 0), 0), tp = VV.reduce((t, x) => t + (Number(x.p) || 0), 0), efFil = tv ? tp / tv : 0;
-      for (const x of VV) { const j = JJ.get(String(x.r)) || 0, v = Number(x.v) || 0, p = Number(x.p) || 0; if (v >= 10 && p / v < META_CONVERSAO) { const vv = E.vend.get(String(x.r)); ev.push({ tipo: 'justifica_tudo', chave: `justall|${fil}|${x.r}|${hoje}`, nivel: 1, rca: String(x.r), vendedor: vv ? vv.nome : '', detalhe: `converteu *${Math.round(p / v * 100)}%* das visitas (meta 70%): visitou ${N(v)}, vendeu em ${N(p)}, *${N(v - p)} sem venda* nos últimos 5 dias úteis · filial ${Math.round(efFil * 100)}%`, sv: v - p, conv: p / v }); } } } }
+      for (const x of VV) { const j = JJ.get(String(x.r)) || 0, v = Number(x.v) || 0, p = Number(x.p) || 0; if (v >= 10 && p / v < META_CONVERSAO) { const vv = E.vend.get(String(x.r)); ev.push({ tipo: 'justifica_tudo', chave: `justall|${fil}|${x.r}|${hoje}`, nivel: 1, rca: String(x.r), vendedor: vv ? vv.nome : '', detalhe: `converteu *${Math.round(p / v * 100)}%* das visitas (meta 70%): visitou ${N(v)}, vendeu em ${N(p)}, *${N(v - p)} sem venda* nos últimos 5 dias úteis · filial ${Math.round(efFil * 100)}%${motTxt(String(x.r))}`, sv: v - p, conv: p / v, cliRep: (RC.get(String(x.r)) || []).length }); } } } }
   if (!ev.length) return { filial: fil, eventos: 0 };
   // CONTEXTO + NOTA (29/11/2026, Vitorio: "o que e mais critico? e padrao? foi hoje? como esta a meta do cara?"): uma nota 0-100 por vendedor
   const C = await contexto(db, fil, hoje, [...new Set(ev.map((e) => e.rca))], E);
