@@ -582,3 +582,41 @@ export async function coletaPlanosAcao(env, dia, prazoMs = 60000) {
   }
   return res;
 }
+
+// PROSPECTS PELO LOGIN DO GERENTE (29/11/2026, Vitorio: "comeca a popular hoje pelo login dos gerentes... resolve! ja falamos sobre isso").
+// O prospect vem marcado no ROTEIRO DO MES de cada supervisor (/api/gerente/supervisor/roteiro-mes, ja liberado na trava). Guarda TODOS (memoria
+// "Prospects: guardar todos"), so insere o que nao existia e atualiza o visto_em: prospects_gerente (filial, cliente) -> nome, cnpj, vendedor, supervisor.
+export async function coletaProspectsGerente(env, prazoMs = 150000) {
+  if (!env.CEVEN_GERENTE_SENHA || !env.DB) return { status: 'SEM_SEGREDO_OU_D1' };
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS prospects_gerente (filial TEXT NOT NULL, cliente TEXT NOT NULL, nome TEXT, cnpj TEXT, vendedor TEXT, supervisor_id TEXT, primeiro_em TEXT, visto_em TEXT, json TEXT, PRIMARY KEY (filial, cliente))').run();
+  const { results } = await env.DB.prepare('SELECT filial, json FROM cascata_dia WHERE data_ref = (SELECT MAX(data_ref) FROM cascata_dia)').all();
+  const fila = []; for (const c of results || []) { const g = GERENTES.find((x) => x.sigla === c.filial); let j = null; try { j = JSON.parse(c.json); } catch { continue; } if (g && j) for (const s of j.supervisores || []) if (s.supervisorId != null) fila.push({ g, id: s.supervisorId }); }
+  const fim = Date.now() + prazoMs, res = { supervisores: fila.length, lidos: 0, itens: 0, prospects: 0, novos: 0, falhas: {}, chaves: null };
+  const falha = (m) => { res.falhas[m] = (res.falhas[m] || 0) + 1; }; let k = 0; const agora = new Date().toISOString();
+  const ehProsp = (x) => x && (x.prospect === true || x.prospect === 1 || x.prospect === 'S' || x.prospect === 'true' || x.isProspect === true || /PROSPECT/i.test(String(x.tipo || x.status_cliente || '')));
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (k < fila.length && Date.now() < fim) {
+      const { g, id } = fila[k++];
+      try {
+        const tk = await tokenGerente(g, env.CEVEN_GERENTE_SENHA); if (!tk) { falha('login'); continue; }
+        const r = await fetch(`${CEVEN}/api/gerente/supervisor/roteiro-mes?filial=${g.filialKey}&supervisorId=${id}`, { headers: { Authorization: 'Bearer ' + tk, 'User-Agent': 'Mozilla/5.0', 'X-App-Secret': CEVEN_APP_SECRET }, signal: AbortSignal.timeout(25000) });
+        if (r.status === 401) tokGer.delete(g.filialKey);
+        if (!r.ok) { falha('http' + r.status); continue; }
+        const a = await r.json(); res.lidos++;
+        const L = Array.isArray(a) ? a : Array.isArray(a && a.visitas) ? a.visitas : Array.isArray(a && a.items) ? a.items : Array.isArray(a && a.data) ? a.data : [];
+        if (!res.amostra && L.length) res.amostra = JSON.stringify(L[0]).slice(0, 1500);
+        res.itens += L.length;
+        const P = L.filter(ehProsp); res.prospects += P.length;
+        for (const x of P) {
+          const cli = String(x.codigo_cliente ?? x.cliente_id ?? x.clientId ?? x.client_id ?? x.cnpj ?? x.CNPJ ?? '').trim(); if (!cli) continue;
+          const w = await env.DB.prepare("INSERT INTO prospects_gerente (filial, cliente, nome, cnpj, vendedor, supervisor_id, primeiro_em, visto_em, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (filial, cliente) DO UPDATE SET visto_em = excluded.visto_em")
+            .bind(g.sigla, cli, String(x.fantasia ?? x.FANTASIA ?? x.nome ?? x.client_name ?? '').slice(0, 120), String(x.cnpj ?? x.CNPJ ?? ''), String(x.vendedor_id ?? x.rca ?? x.rca_id ?? ''), String(id), agora, agora, JSON.stringify(x).slice(0, 1500)).run();
+          if (w && w.meta && w.meta.changes && w.meta.last_row_id) res.novos++;
+        }
+      } catch (e) { falha(String((e && e.name) || 'erro')); }
+    }
+  }));
+  res.nao_lidos_prazo = fila.length - k;
+  return res;
+}
+

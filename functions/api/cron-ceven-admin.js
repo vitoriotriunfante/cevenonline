@@ -41,6 +41,7 @@ export async function onRequest({ request, env }) {
   // VARREDURA NOTURNA (Vitorio, 29/11/2026: "amanhecia com tudo populado, ajustado, auditado, inclusive as arvores... comecar a 01h, filial por filial, pelos acessos dos gerentes";
   //   "faz sentido... ter redundancia, uma segunda comparacao"). So com so=noite (worker 01h e 03h BRT). Arvore (quem e de quem), cascata do gerente e rota do dia de cada supervisor.
   //   Grava so o que mudou (upsert); nada le daqui sem conferencia contra Clube/GEROT.
+  if (so === 'prospects') { const AR = await import('../_lib/arvore_ceven.js'); out.prospects = await AR.coletaProspectsGerente(env, 200000); }   // 29/11: prospects pelo gerente (tambem na noite)
   if (so === 'planos') { const AR = await import('../_lib/arvore_ceven.js'); out.planos = await AR.coletaPlanosAcao(env, rel.dia, 90000); }   // 29/11: plano de acao (19h30 + noite)
   if (so === 'noite') {
     const AR = await import('../_lib/arvore_ceven.js'), t0 = Date.now();
