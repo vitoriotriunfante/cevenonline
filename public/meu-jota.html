@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Meu Jota</title>
+<style>
+:root{color-scheme:light;--bg:#f3f4f6;--sur:#fff;--sur2:#eef0f3;--borda:#e2e5ea;--txt:#16181d;--sub:#6b7280;--eu:#d9fdd3;--ele:#ffffff;--acc:#0e7490;--ok:#15803d;--ruim:#b91c1c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0b0f14;--sur:#141a22;--sur2:#1b2330;--borda:#263041;--txt:#e7ecf2;--sub:#94a3b8;--eu:#14532d;--ele:#1b2330;--acc:#22d3ee;--ok:#4ade80;--ruim:#f87171}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0b0f14;--sur:#141a22;--sur2:#1b2330;--borda:#263041;--txt:#e7ecf2;--sub:#94a3b8;--eu:#14532d;--ele:#1b2330;--acc:#22d3ee;--ok:#4ade80;--ruim:#f87171}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;padding:12px 16px;background:var(--sur);border-bottom:1px solid var(--borda)}
+header h1{font-size:16px;margin:0}.sub{color:var(--sub);font-size:12px}.esp{flex:1}
+button,input,select{font:inherit;color:var(--txt);background:var(--sur2);border:1px solid var(--borda);border-radius:8px;padding:7px 11px}
+button{cursor:pointer}button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+main{max-width:1100px;margin:0 auto;padding:14px 16px;display:grid;grid-template-columns:1fr 340px;gap:14px}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.card{background:var(--sur);border:1px solid var(--borda);border-radius:12px;padding:12px;min-width:0}
+.dia{text-align:center;margin:14px 0 6px}.dia span{font-size:11px;color:var(--sub);background:var(--sur2);padding:3px 10px;border-radius:99px}
+.m{max-width:82%;margin:6px 0;padding:8px 11px;border-radius:10px;white-space:pre-wrap;word-wrap:break-word;border:1px solid var(--borda)}
+.m.in{background:var(--eu);margin-left:auto}.m.out{background:var(--ele)}
+.m .h{font-size:11px;color:var(--sub);margin-top:4px;text-align:right}
+.t{border-bottom:1px solid var(--borda);padding:8px 0}.t:last-child{border:0}.st{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--sur2)}
+.st.feita{color:var(--ok)}.st.aberta{color:var(--ruim)}
+#login{max-width:340px;margin:16vh auto}.erro{color:var(--ruim)}
+</style>
+</head>
+<body>
+<div id="login" class="card"><h1 style="font-size:16px;margin:0 0 6px">🔒 Meu Jota</h1><p class="sub">Senha pessoal (não é a da diretoria).</p>
+  <input id="senha" type="password" inputmode="numeric" placeholder="Senha" style="width:100%;margin:8px 0" autocomplete="off"><button class="on" id="entrar" style="width:100%">Entrar</button><p id="msg" class="erro"></p></div>
+<div id="app" hidden>
+  <header><h1>💬 Meu Jota</h1><span class="sub" id="info"></span><span class="esp"></span>
+    <select id="dias"><option value="1">Hoje</option><option value="7" selected>7 dias</option><option value="30">30 dias</option></select>
+    <button id="atual">Atualizar</button><button id="sair">Sair</button></header>
+  <main><section class="card" id="conv"></section><aside class="card"><h2 style="font-size:14px;margin:0 0 6px">🛠️ JOTA FAZER — fila</h2><div id="tar"></div></aside></main>
+</div>
+<script>
+const $ = (i) => document.getElementById(i), esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let SENHA = ''; try { SENHA = sessionStorage.getItem('meu_jota') || ''; } catch (e) {}
+const loc = (q) => new Date(String(q).replace(' ', 'T') + 'Z');
+const fmt = (s) => esc(s).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/_([^_\n]+)_/g, '<i>$1</i>');
+async function carrega() {
+  if (!SENHA) return;
+  const r = await fetch('/api/meu-jota?dias=' + $('dias').value, { headers: { 'x-senha': SENHA } });
+  if (!r.ok) { SENHA = ''; try { sessionStorage.removeItem('meu_jota'); } catch (e) {} $('app').hidden = true; $('login').hidden = false; $('msg').textContent = r.status === 429 ? 'Bloqueado por 15 minutos.' : 'Senha inválida.'; return; }
+  const d = await r.json(); $('login').hidden = true; $('app').hidden = false;
+  $('info').textContent = `${d.msgs.length} mensagens · últimos ${d.dias} dia(s)`;
+  let ult = '', h = '';
+  for (const m of d.msgs) { const t = loc(m.quando), dia = t.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+    if (dia !== ult) { h += `<div class="dia"><span>${dia}</span></div>`; ult = dia; }
+    h += `<div class="m ${m.direcao === 'in' ? 'in' : 'out'}">${fmt(m.texto)}<div class="h">${t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}${m.tipo && m.direcao !== 'in' ? ' · ' + esc(m.tipo) : ''}</div></div>`; }
+  $('conv').innerHTML = h || '<p class="sub">Sem mensagens no período.</p>'; window.scrollTo(0, document.body.scrollHeight);
+  $('tar').innerHTML = d.tarefas.map((t) => `<div class="t"><span class="st ${esc(t.status)}">T${t.id} · ${esc(t.status)}</span> <span class="sub">${esc(String(t.criado_em).slice(5, 16))}</span><div>${esc(t.texto)}</div>${t.resposta ? `<div class="sub">↳ ${esc(String(t.resposta).slice(0, 300))}</div>` : ''}</div>`).join('') || '<p class="sub">Fila vazia.</p>';
+}
+$('entrar').onclick = () => { SENHA = $('senha').value.trim(); try { sessionStorage.setItem('meu_jota', SENHA); } catch (e) {} carrega(); };
+$('senha').onkeydown = (e) => { if (e.key === 'Enter') $('entrar').click(); };
+$('atual').onclick = carrega; $('dias').onchange = carrega;
+$('sair').onclick = () => { SENHA = ''; try { sessionStorage.removeItem('meu_jota'); } catch (e) {} location.reload(); };
+carrega(); setInterval(() => { if (SENHA) carrega(); }, 60000);
+</script>
+</body>
+</html>
