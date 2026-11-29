@@ -70,7 +70,7 @@ function horaBRT() {
     hour: '2-digit'
   }).formatToParts(new Date());
   const g = (t) => p.find((x) => x.type === t)?.value || '';
-  return { diaIso: `${g('year')}-${g('month')}-${g('day')}`, hora: Number(g('hour')) || 0 };
+  return { diaIso: `${g('year')}-${g('month')}-${g('day')}`, hora: (Number(g('hour')) || 0) % 24 };   // 29/11: Node do GitHub devolve '24' a meia-noite -> RFV/recorrencia/JBP/PMI nao rodavam (ok do Vitorio)
 }
 
 function tiersAtivos() {
