@@ -136,7 +136,7 @@ function texto(supNome, L) {
   const por = new Map(); for (const e of L) { if (!por.has(e.rca)) por.set(e.rca, []); por.get(e.rca).push(e); }
   const todosV = [...por.values()].sort((a, b) => b[0].nota - a[0].nota), V = todosV.slice(0, 5);
   const nv = (n) => n >= 3 ? `🔴 ${n}º dia útil seguido sem rodar` : n === 2 ? '🟠 2º dia seguido sem rodar' : '🟡 ainda não rodou hoje';
-  const T = [`🚨 *MONITOR.IA — Equipe ${nomeCurto(supNome)}*`, '_em ordem de prioridade: o mais crítico primeiro_', ''];
+  const T = [`🚨 *MONITOR.IA — Equipe ${nomeCurto(supNome)}*`, '🎯 _Meta da empresa até 18/12: 50% das visitas virando pedido._', '_Em ordem de prioridade: o mais crítico primeiro._', ''];
   for (let X of V) {
     const e0 = X[0], c = e0.ctx, cor = e0.nota >= 80 ? '🔴' : e0.nota >= 65 ? '🟠' : '🟡';
     T.push(`${cor} *${e0.rca} - ${nomeCurto(e0.vendedor)}*`, `   ${linhaMeta(c)}`);

@@ -560,3 +560,25 @@ export async function coletaRotaPlanejada(env, hoje, prazoMs = 220000) {
   res.lidas = ultR;
   return res;
 }
+
+// PLANO DE ACAO DOS SUPERVISORES (29/11/2026, Vitorio: "impor ele fazer o check no final do dia... obrigar fazer plano de acao e vamos monitorar...
+//   colocamos o plano no proprio CEVEN"): o supervisor lanca no CEVEN (RET -> tela PA); aqui so LE, pelo login de cada gerente
+//   (/api/gerente/supervisor/action-plans), e grava o retrato do dia por filial em plano_acao_dia. Nada escreve no CEVEN.
+export async function coletaPlanosAcao(env, dia, prazoMs = 60000) {
+  if (!env.CEVEN_GERENTE_SENHA || !env.DB) return { status: 'SEM_SEGREDO_OU_D1' };
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS plano_acao_dia (data_ref TEXT NOT NULL, filial TEXT NOT NULL, json TEXT NOT NULL, lido_em TEXT NOT NULL, PRIMARY KEY (data_ref, filial))').run();
+  const res = { lidas: 0, itens: 0, falhas: [], amostra: null }, fim = Date.now() + prazoMs;
+  for (const g of GERENTES) {
+    if (Date.now() > fim) { res.falhas.push(g.sigla + ':prazo'); continue; }
+    try {
+      const tk = await tokenGerente(g, env.CEVEN_GERENTE_SENHA); if (!tk) { res.falhas.push(g.sigla + ':login'); continue; }
+      const r = await fetch(`${CEVEN}/api/gerente/supervisor/action-plans?filial=${g.filialKey}`, { headers: { Authorization: 'Bearer ' + tk, 'User-Agent': 'Mozilla/5.0', 'X-App-Secret': CEVEN_APP_SECRET }, signal: AbortSignal.timeout(20000) });
+      if (!r.ok) { res.falhas.push(g.sigla + ':' + r.status); continue; }
+      const j = await r.json(); res.lidas++;
+      const n = Array.isArray(j) ? j.length : Array.isArray(j && j.items) ? j.items.length : Array.isArray(j && j.data) ? j.data.length : 0; res.itens += n;
+      if (!res.amostra) res.amostra = { filial: g.sigla, chaves: Array.isArray(j) ? Object.keys(j[0] || {}) : Object.keys(j || {}), n };
+      await env.DB.prepare("INSERT INTO plano_acao_dia (data_ref, filial, json, lido_em) VALUES (?, ?, ?, datetime('now')) ON CONFLICT (data_ref, filial) DO UPDATE SET json = excluded.json, lido_em = excluded.lido_em").bind(dia, g.sigla, JSON.stringify(j)).run();
+    } catch (e) { res.falhas.push(g.sigla + ':' + String(e.message || e).slice(0, 30)); }
+  }
+  return res;
+}

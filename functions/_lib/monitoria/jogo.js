@@ -15,6 +15,7 @@ const todos = async (db, sql, ...b) => { try { return (await db.prepare(sql).bin
 const flag = async (db, k) => { try { const r = await db.prepare('SELECT valor FROM config_flags WHERE chave = ?').bind(k).first(); return r ? r.valor : null; } catch (e) { return null; } };
 const curto = (s) => titulo(String(s || '').toLowerCase()).split(' ').filter((w, i) => w && (i === 0 || !/^(De|Da|Do|Dos|Das|E|A)$/.test(w))).slice(0, 2).join(' ');
 const nomeCli = (x) => titulo(String(x.nome || x.fantasia || x.razao || '').toLowerCase()).slice(0, 34);
+const sem0 = (x) => String(x || '').toUpperCase().trim();
 const dias = (iso, hoje) => iso ? Math.round((Date.parse(hoje + 'T12:00:00Z') - Date.parse(String(iso).slice(0, 10) + 'T12:00:00Z')) / 864e5) : null;
 
 export async function montaJogo(db, v, hoje, mix = null) {
@@ -37,10 +38,11 @@ export async function montaJogo(db, v, hoje, mix = null) {
   const recDe = (c) => { const m = mix && mix[String(c.cnpj || '').replace(/\D/g, '')]; return m && Array.isArray(m.rec) && m.rec.length ? m.rec : null; };
   const yMix = R0.find((c) => !usados.has(String(c.cliente)) && recDe(c));
   const y = yMix || R0.filter((c) => !usados.has(String(c.cliente)) && c.ult_compra && dias(c.ult_compra, hoje) <= 90).sort((a, b) => dias(a.ult_compra, hoje) - dias(b.ult_compra, hoje))[0] || R0.find((c) => !usados.has(String(c.cliente)));
-  if (y && yMix) { const r = [...new Set(recDe(y).map((p) => titulo(String(p[1]).toLowerCase())))].slice(0, 2); L.push(`🧺 *${nomeCli(y)}* (#${y.cliente}): o +MIX sugere *${r.join('* e *')}* (clientes parecidos compram, ele não). Peça *oferecer cliente ${y.cliente}* para a lista.`); }
+  if (y && yMix) { const vis = new Set(), r = recDe(y).filter((p) => { const k = sem0(p[1]); if (vis.has(k)) return false; vis.add(k); return true; }).slice(0, 2), tipo = String((mix[String(y.cnpj || '').replace(/D/g, '')] || {}).a || 'clientes').toLowerCase();
+    L.push(`🧺 *${nomeCli(y)}* (#${y.cliente}): argumento pronto — ${r.map((p) => `*${titulo(String(p[1]).toLowerCase())}*${Number(p[3]) ? ` (${Math.round(Number(p[3]))}% dos ${tipo} parecidos compram)` : ''}`).join(' e ')}, ele não. Peça *oferecer cliente ${y.cliente}* para a lista.`); }
   else if (y) L.push(`🧺 *${nomeCli(y)}* (#${y.cliente}): antes de entrar, peça *oferecer cliente ${y.cliente}* e eu te digo o que levar.`);
   if (!L.length) return null;
-  return [`⚽ *Começou o jogo, ${curto(v.nome)}!*`, `Sua rota de hoje tem *${N(rota.length)} clientes*. ${L.length === 1 ? "Um" : L.length === 2 ? "Dois" : "Três"} para não passar batido:`, '', ...L, '', '_Me pergunte qualquer cliente pelo código. Bom jogo!_'].join('\n');
+  return [`⚽ *Começou o jogo, ${curto(v.nome)}!*`, `Sua rota de hoje tem *${N(rota.length)} clientes*. ${L.length === 1 ? "Um" : L.length === 2 ? "Dois" : "Três"} para não passar batido:`, '', ...L, '', '🎯 _Meta até 18/12: 50% das visitas virando pedido. Me pergunte qualquer cliente pelo código. Bom jogo!_'].join('\n');
 }
 
 // RAMPA (29/11/2026, Vitorio: "comecar aos poucos... nao ferrar o servidor nem o antispam"; pesquisa: crescer devagar, exigir resposta ~30%,

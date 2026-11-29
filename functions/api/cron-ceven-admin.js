@@ -41,12 +41,14 @@ export async function onRequest({ request, env }) {
   // VARREDURA NOTURNA (Vitorio, 29/11/2026: "amanhecia com tudo populado, ajustado, auditado, inclusive as arvores... comecar a 01h, filial por filial, pelos acessos dos gerentes";
   //   "faz sentido... ter redundancia, uma segunda comparacao"). So com so=noite (worker 01h e 03h BRT). Arvore (quem e de quem), cascata do gerente e rota do dia de cada supervisor.
   //   Grava so o que mudou (upsert); nada le daqui sem conferencia contra Clube/GEROT.
+  if (so === 'planos') { const AR = await import('../_lib/arvore_ceven.js'); out.planos = await AR.coletaPlanosAcao(env, rel.dia, 90000); }   // 29/11: plano de acao (19h30 + noite)
   if (so === 'noite') {
     const AR = await import('../_lib/arvore_ceven.js'), t0 = Date.now();
     out.noite = {};
     try { out.noite.cascata = await AR.gravaCascatas(env, rel.dia, 60000); } catch (e) { out.noite.cascata = { erro: String(e.message || e).slice(0, 80) }; }
     try { out.noite.rotas = await AR.gravaRotasGerente(env, rel.dia, 150000); } catch (e) { out.noite.rotas = { erro: String(e.message || e).slice(0, 80) }; }
     try { out.noite.arvore = await AR.atualizaArvore(env); } catch (e) { out.noite.arvore = { erro: String(e.message || e).slice(0, 80) }; }   // depois da cascata: 11 logins juntos davam 429 em 6 filiais (29/11)
+    try { out.noite.planos = await AR.coletaPlanosAcao(env, rel.dia, 60000); } catch (e) { out.noite.planos = { erro: String(e.message || e).slice(0, 80) }; }
     out.noite.ms = Date.now() - t0;
     try { await env.DB.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('varredura_noite_ultima', ?)").bind(JSON.stringify({ em: out.em, ...out.noite }).slice(0, 1800)).run(); } catch (e) {}
   }

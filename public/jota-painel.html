@@ -119,6 +119,12 @@ function desenha() {
   const dias = D.por_dia.map((x) => x.d.slice(8) + '/' + x.d.slice(5, 7));
   const vend = I.vendedores || [];
   $('main').innerHTML = `
+  ${(() => { const Q = D.planos; if (!Q || Q.erro || !Q.total) return '';
+    return `<div class="secao">📝 Plano de ação dos supervisores no CEVEN (tela PA)</div>`
+      + tile('Planos atrasados', `<span class="neg">${N(Q.atrasados)}</span>`, `de ${N(Q.total)} no CEVEN · ${N(Q.concluidos)} concluídos`) + tile('Criados nos últimos 7 dias', N(Q.semana), `hoje: ${N(Q.hoje)}`)
+      + tile('Vindos da Vespertina', N(Q.da_vespertina), 'fechamento do dia que virou plano') + tile('Supervisores com plano', N(Q.por_supervisor.length), 'já criaram ao menos 1')
+      + `<div class="card c12"><div class="sub">Mais atrasados primeiro. O supervisor lança no CEVEN (RET ou Vespertina → PA); aqui só lemos, pelo login do gerente.</div>${tabela([{ t: 'Supervisor' }, { t: 'Planos', n: 1 }, { t: '7 dias', n: 1 }, { t: 'Atrasados', n: 1 }, { t: 'Concluídos', n: 1 }, { t: 'Último' }],
+        Q.por_supervisor.map((x) => `<tr><td>${esc(x.chave)}</td><td class="n">${N(x.total)}</td><td class="n">${N(x.semana)}</td><td class="n">${x.atrasados ? '<span class="neg">' + N(x.atrasados) + '</span>' : '0'}</td><td class="n">${N(x.concluidos)}</td><td>${x.ultimo ? esc(x.ultimo.split('-').reverse().join('/')) : '—'}</td></tr>`))}</div>`; })()}
   ${(() => { const G = D.jogo; if (!G || G.erro) return ''; const L = G.dias || [];
     const t = (k) => L.reduce((a, x) => a + (x[k] || 0), 0), pc = (a, b2) => b2 ? a / b2 * 100 : null;
     const head = `<div class="secao">⚽ Começou o jogo — está funcionando?</div>`;

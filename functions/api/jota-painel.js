@@ -164,6 +164,19 @@ export async function onRequestGet({ request, env }) {
       por_filial: agrega((v) => v.filial), por_gerente: agrega((v) => `${v.filial} · ${v.gerente}`), por_supervisor: porSup,
       nao_usam: V.filter((x) => !x.usa).sort((a, b) => (a.pct_meta ?? 0) - (b.pct_meta ?? 0)).map((x) => ({ filial: x.filial, rca: x.rca, nome: x.nome, supervisor: x.supervisor, liberado: x.liberado, msgs: x.msgs, pct_meta: x.pct_meta, pct_pos: x.pct_pos })) };
   } catch (e) { adocao = { erro: String(e && e.message || e).slice(0, 160) }; }
+  // ===== PLANO DE ACAO DO SUPERVISOR NO CEVEN (29/11/2026, Vitorio: "impor ele fazer o check no final do dia com as duas primeiras performances
+  // e obrigar fazer plano de acao e vamos monitorar... colocamos o plano no proprio CEVEN"). Fonte: /api/gerente/supervisor/action-plans (plano_acao_dia).
+  let planos = null;
+  try {
+    const PR = await todos(db, 'SELECT filial, json FROM plano_acao_dia WHERE data_ref = (SELECT MAX(data_ref) FROM plano_acao_dia)');
+    const A = []; for (const r of PR) { let j = []; try { j = JSON.parse(r.json); } catch (e) {} for (const x of (Array.isArray(j) ? j : (j.items || j.data || []))) A.push({ ...x, filial: r.filial }); }
+    const hojeS = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), d7 = new Date(Date.now() - 3 * 3600e3 - 7 * 864e5).toISOString().slice(0, 10);
+    const M = new Map(); for (const x of A) { const k = `${x.filial} · ${String(x.supervisor_name || '?').replace(/^CLT\s*-\s*/i, '')}`; if (!M.has(k)) M.set(k, []); M.get(k).push(x); }
+    const loc = (x) => new Date(Date.parse(x.created_at) - 3 * 3600e3).toISOString().slice(0, 10);
+    planos = { total: A.length, atrasados: A.filter((x) => x.status !== 'completed' && x.overdue).length, concluidos: A.filter((x) => x.status === 'completed').length,
+      semana: A.filter((x) => loc(x) >= d7).length, hoje: A.filter((x) => loc(x) === hojeS).length, da_vespertina: A.filter((x) => x.source === 'vespertina').length,
+      por_supervisor: [...M].map(([k, L]) => ({ chave: k, total: L.length, semana: L.filter((x) => loc(x) >= d7).length, atrasados: L.filter((x) => x.status !== 'completed' && x.overdue).length, concluidos: L.filter((x) => x.status === 'completed').length, ultimo: L.map(loc).sort().at(-1) || null })).sort((a, b) => b.atrasados - a.atrasados) };
+  } catch (e) { planos = { erro: String(e && e.message || e).slice(0, 160) }; }
   // ===== COMECOU O JOGO: EFETIVIDADE (29/11/2026, Vitorio: "precisamos monitorar se esta sendo efetivo")
   // Por dia: quantos receberam, quantos escreveram ao Jota depois, e se os CLIENTES CITADOS compraram (pedido no Clube) no dia e em 7 dias,
   // contra os OUTROS clientes da mesma rota (mesmo vendedor, mesmo dia) que nao foram citados. Se citado nao compra mais que o resto, nao funciona.
@@ -196,5 +209,5 @@ export async function onRequestGet({ request, env }) {
     resumo: { msgs_in: porDia.reduce((s, x) => s + x.entrada, 0), msgs_out: porDia.reduce((s, x) => s + x.saida, 0), pessoas: new Set(contatos.filter((c) => c.msgs > 0).map((c) => c.celular)).size,
       liberados: contatos.length, ativos7: porFilial.reduce((s, x) => s + x.ativos7, 0), ajudou_sim: q.ajudou_sim || 0, ajudou_nao: q.ajudou_nao || 0, nota_media: q.nota_media, notas: q.notas || 0, respostas: q.respostas || 0, sem_resposta: semResposta },
     por_dia: porDia, por_hora: porHora, por_papel: porPapel, por_filial: porFilial, tipos, temas: [...temas].map(([tema, n]) => ({ tema, n })).concat([{ tema: 'Outros', n: outros }]).sort((a, b) => b.n - a.n),
-    top_perguntas: topPerguntas, perguntas_raras: raras, cota, sugestoes: notas.map((x) => String(x.texto || '').slice(0, 220)), impacto, comportamento, dinheiro, adocao, monitor, jogo });
+    top_perguntas: topPerguntas, perguntas_raras: raras, cota, sugestoes: notas.map((x) => String(x.texto || '').slice(0, 220)), impacto, comportamento, dinheiro, adocao, monitor, jogo, planos });
 }
