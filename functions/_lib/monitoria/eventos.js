@@ -241,6 +241,8 @@ function blocoResumo(E, titulo1) {
     for (const s of sups) { const S = F.filter((e) => (e.sup_nome || 'Sem supervisor') === s); L.push(`• ${nomeCurto(s)}: ${N(S.length)} aviso(s)${S.some((e) => !e.sup_celular) ? ' (sem WhatsApp no JOTA, não recebeu)' : ''} · resolvidos ${N(S.filter((e) => e.resolvido_em).length)}`); }
     const graves = F.filter((e) => e.tipo === 'sem_checkin' && e.nivel >= 3);
     if (graves.length) L.push(`  🔴 3+ dias sem rodar: ${graves.map((e) => `${e.rca} - ${nomeCurto(e.vendedor)} (${e.nivel}d)`).join(', ')}`);
+    const cvs = F.filter((e) => e.tipo === 'justifica_tudo').sort((a, b) => (Number(String(a.detalhe).match(/(\d+)%/)?.[1]) || 0) - (Number(String(b.detalhe).match(/(\d+)%/)?.[1]) || 0));
+    if (cvs.length) L.push(`  🎯 Abaixo de 70% de conversão: *${N(cvs.length)}* · piores: ${cvs.slice(0, 3).map((e) => `${e.rca} - ${nomeCurto(e.vendedor)} (${String(e.detalhe).match(/(\d+)%/)?.[1] || '?'}%)`).join(', ')}`);
     const dv = F.filter((e) => e.tipo === 'devolucao'); if (dv.length) L.push(`  ↩️ ${dv.map((e) => `${e.rca} - ${nomeCurto(e.vendedor)}: ${String(e.detalhe).split('|')[0]}`).join(' · ')}`);
     L.push('');
   }
