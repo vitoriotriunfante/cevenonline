@@ -119,6 +119,14 @@ function desenha() {
   const dias = D.por_dia.map((x) => x.d.slice(8) + '/' + x.d.slice(5, 7));
   const vend = I.vendedores || [];
   $('main').innerHTML = `
+  ${(() => { const G = D.jogo; if (!G || G.erro) return ''; const L = G.dias || [];
+    const t = (k) => L.reduce((a, x) => a + (x[k] || 0), 0), pc = (a, b2) => b2 ? a / b2 * 100 : null;
+    const head = `<div class="secao">⚽ Começou o jogo — está funcionando?</div>`;
+    if (!L.length) return head + '<div class="card c12"><div class="sub">Ainda sem envio. Liga no 1º check-in do dia (dia útil, 07h–12h), começando com 20 vendedores; dobra a cada dia com 30%+ de resposta e nenhum bloqueio.</div></div>';
+    return head + tile('Vendedores que receberam', N(t('enviados')), `em ${L.length} dia(s)`) + tile('Responderam ao Jota', P(pc(t('responderam'), t('enviados')), 0), 'meta antiban: 30% ou mais')
+      + tile('Cliente citado comprou no dia', P(pc(t('cit_dia'), t('citados')), 0), `${N(t('cit_dia'))} de ${N(t('citados'))} citados`) + tile('Outros clientes da rota', P(pc(t('out_dia'), t('outros')), 0), 'compraram no mesmo dia (base de comparação)')
+      + `<div class="card c12"><div class="sub">${esc(G.regra)}. Funciona se o citado compra mais que o resto da rota.</div>${tabela([{ t: 'Dia' }, { t: 'Receberam', n: 1 }, { t: 'Responderam', n: 1 }, { t: 'Citado comprou no dia', n: 1 }, { t: 'Citado comprou em 7 dias', n: 1 }, { t: 'Outros da rota no dia', n: 1 }],
+        L.map((x) => `<tr><td>${esc(x.dia.split('-').reverse().slice(0, 2).join('/'))}</td><td class="n">${N(x.enviados)}</td><td class="n">${P(pc(x.responderam, x.enviados), 0)}</td><td class="n"><b>${P(pc(x.cit_dia, x.citados), 0)}</b></td><td class="n">${P(pc(x.cit_7d, x.citados), 0)}</td><td class="n">${P(pc(x.out_dia, x.outros), 0)}</td></tr>`))}</div>`; })()}
   ${(() => { const A = D.adocao; if (!A || A.erro) return '';
     const cab = (t) => [{ t }, { t: 'Vendedores', n: 1 }, { t: 'Usam', n: 1 }, { t: '% uso', n: 1 }, { t: 'Liberados sem uso', n: 1 }, { t: 'Sem cadastro', n: 1 }, { t: '% meta usa × não', n: 1 }, { t: '% posit. usa × não', n: 1 }, { t: 'Eficácia usa × não', n: 1 }];
     const lin = (L, extra) => L.map((x) => `<tr><td>${esc(x.chave)}${extra ? extra(x) : ''}</td><td class="n">${N(x.vendedores)}</td><td class="n">${N(x.usam)}</td><td class="n"><b>${P(x.pct_uso, 0)}</b></td><td class="n">${N(x.liberados_sem_uso)}</td><td class="n">${N(x.sem_cadastro)}</td><td class="n">${P(x.meta_usa, 0)} × ${P(x.meta_nao, 0)}</td><td class="n">${P(x.pos_usa, 0)} × ${P(x.pos_nao, 0)}</td><td class="n">${P(x.eficacia_usa, 0)} × ${P(x.eficacia_nao, 0)}</td></tr>`);

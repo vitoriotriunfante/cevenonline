@@ -164,6 +164,26 @@ export async function onRequestGet({ request, env }) {
       por_filial: agrega((v) => v.filial), por_gerente: agrega((v) => `${v.filial} · ${v.gerente}`), por_supervisor: porSup,
       nao_usam: V.filter((x) => !x.usa).sort((a, b) => (a.pct_meta ?? 0) - (b.pct_meta ?? 0)).map((x) => ({ filial: x.filial, rca: x.rca, nome: x.nome, supervisor: x.supervisor, liberado: x.liberado, msgs: x.msgs, pct_meta: x.pct_meta, pct_pos: x.pct_pos })) };
   } catch (e) { adocao = { erro: String(e && e.message || e).slice(0, 160) }; }
+  // ===== COMECOU O JOGO: EFETIVIDADE (29/11/2026, Vitorio: "precisamos monitorar se esta sendo efetivo")
+  // Por dia: quantos receberam, quantos escreveram ao Jota depois, e se os CLIENTES CITADOS compraram (pedido no Clube) no dia e em 7 dias,
+  // contra os OUTROS clientes da mesma rota (mesmo vendedor, mesmo dia) que nao foram citados. Se citado nao compra mais que o resto, nao funciona.
+  let jogo = null;
+  try {
+    const EV = await todos(db, "SELECT dia, celular, filial, rca, status, texto, em FROM jogo_envios WHERE dia >= date('now', '-3 hours', ?) ORDER BY dia", '-' + Math.max(1, dias) + ' days');
+    const porDia = new Map();
+    for (const e of EV) {
+      const o = porDia.get(e.dia) || { dia: e.dia, enviados: 0, responderam: 0, citados: 0, cit_dia: 0, cit_7d: 0, outros: 0, out_dia: 0 }; porDia.set(e.dia, o);
+      if (e.status !== 'ENVIADO') continue; o.enviados++;
+      if ((await todos(db, "SELECT 1 FROM bot_msgs WHERE celular = ? AND direcao = 'in' AND quando >= ? LIMIT 1", e.celular, e.em)).length) o.responderam++;
+      const cit = [...String(e.texto || '').matchAll(/\(#(\d+)\)/g)].map((m) => m[1]);
+      const comp = new Set((await todos(db, "SELECT DISTINCT cliente FROM clube_pedido WHERE filial = ? AND CAST(rca AS INTEGER) = ? AND dia = ?", e.filial, Number(e.rca), e.dia)).map((x) => String(x.cliente)));
+      const comp7 = new Set((await todos(db, "SELECT DISTINCT cliente FROM clube_pedido WHERE filial = ? AND CAST(rca AS INTEGER) = ? AND dia >= ? AND dia <= date(?, '+7 days')", e.filial, Number(e.rca), e.dia, e.dia)).map((x) => String(x.cliente)));
+      o.citados += cit.length; o.cit_dia += cit.filter((c) => comp.has(c)).length; o.cit_7d += cit.filter((c) => comp7.has(c)).length;
+      const rota = (await todos(db, 'SELECT cliente FROM rota_planejada WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) = ?', e.dia, e.filial, Number(e.rca))).map((x) => String(x.cliente)).filter((c) => !cit.includes(c));
+      o.outros += rota.length; o.out_dia += rota.filter((c) => comp.has(c)).length;
+    }
+    jogo = { regra: 'citado = cliente na mensagem; compra = pedido no Clube do mesmo vendedor; outros = demais clientes da rota do dia', dias: [...porDia.values()] };
+  } catch (e) { jogo = { erro: String(e && e.message || e).slice(0, 160) }; }
   // ===== MONITOR.IA: avisos e respostas dos supervisores (so no painel; Vitorio 29/11: "primeiro tratamos direto com os supervisores")
   let monitor = null;
   try {
@@ -176,5 +196,5 @@ export async function onRequestGet({ request, env }) {
     resumo: { msgs_in: porDia.reduce((s, x) => s + x.entrada, 0), msgs_out: porDia.reduce((s, x) => s + x.saida, 0), pessoas: new Set(contatos.filter((c) => c.msgs > 0).map((c) => c.celular)).size,
       liberados: contatos.length, ativos7: porFilial.reduce((s, x) => s + x.ativos7, 0), ajudou_sim: q.ajudou_sim || 0, ajudou_nao: q.ajudou_nao || 0, nota_media: q.nota_media, notas: q.notas || 0, respostas: q.respostas || 0, sem_resposta: semResposta },
     por_dia: porDia, por_hora: porHora, por_papel: porPapel, por_filial: porFilial, tipos, temas: [...temas].map(([tema, n]) => ({ tema, n })).concat([{ tema: 'Outros', n: outros }]).sort((a, b) => b.n - a.n),
-    top_perguntas: topPerguntas, perguntas_raras: raras, cota, sugestoes: notas.map((x) => String(x.texto || '').slice(0, 220)), impacto, comportamento, dinheiro, adocao, monitor });
+    top_perguntas: topPerguntas, perguntas_raras: raras, cota, sugestoes: notas.map((x) => String(x.texto || '').slice(0, 220)), impacto, comportamento, dinheiro, adocao, monitor, jogo });
 }
