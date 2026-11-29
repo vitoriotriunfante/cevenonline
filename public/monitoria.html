@@ -62,6 +62,11 @@ if (window.top === window && !/embed=1/.test(location.search)) location.replace(
   <section class="kpis" id="kpis"></section>
 
   <section>
+    <h2 class="section-title">📡 Alertas no ar para os supervisores (o que é enviado de verdade)</h2>
+    <div class="envios" id="pilotoNoAr"></div>
+  </section>
+
+  <section>
     <h2 class="section-title">📋 Acompanhamento de Alertas &amp; Execução por Filial (Últimos 30 dias no D1)</h2>
     <div class="envios" id="listaFiliaisRoi" style="margin-bottom:10px;"></div>
     <div class="envios" id="listaRoi"></div>
@@ -84,9 +89,9 @@ if (window.top === window && !/embed=1/.test(location.search)) location.replace(
       <button onclick="cicloSupervisores()">👥 Piloto Supervisores (D1)</button>
       <button class="primary" onclick="detectar(true)">🚨 Enviar Alertas Tempo Real</button>
     </div>
-    <h2 class="section-title">Onda 1 · Regras Prioritárias</h2>
+    <h2 class="section-title">Motor antigo (Analista IA) · Onda 1 — em simulação, NÃO envia a ninguém</h2>
     <div class="grid" id="gridOnda1" style="margin-bottom:16px;"></div>
-    <h2 class="section-title">Onda 2 · Backlog Planejado</h2>
+    <h2 class="section-title">Motor antigo · Onda 2 — planejado, desligado</h2>
     <div class="grid" id="gridOnda2"></div>
   </details>
 </main>
@@ -244,8 +249,14 @@ async function carregar() {
     { lbl: 'Volume Pós-Alerta (30d)', val: brl(roi.valor_recuperado_total) },
     { lbl: 'Alertas Resolvidos', val: `${roi.taxa_resolucao_pct}% (${roi.casos_recuperados}/${roi.casos_abertos + roi.casos_recuperados + (roi.casos_expirados || 0)})${roi.tempo_medio_min != null ? ` · ${roi.tempo_medio_min}m` : ''}` },
     { lbl: 'Em Aberto Hoje', val: brl(roi.valor_em_risco_aberto) },
-    { lbl: 'Regras Ativas', val: `${regras.filter((x) => x.ativo === 1).length}/${regras.length}` }
+    { lbl: 'Alertas no ar (piloto)', val: `${(d.piloto && d.piloto.janelas ? d.piloto.janelas.length : 0)} horários` }
   ].map((k) => `<div class="kpi"><div class="lbl">${k.lbl}</div><div class="val">${k.val}</div></div>`).join('');
+  // 28/11/2026: o piloto (o que sai de verdade) no topo; as regras antigas ficam embaixo, rotuladas como simulacao
+  const P = d.piloto || {}, NOMES = { compromisso: 'Compromisso matinal não lançado', sem_checkin: 'Vendedores sem check-in', just30d_12h: 'Justificativas em clientes +30 dias sem compra', zerados_14h: 'Zerados (sem visita / sem venda)', just30d_16h: 'Justificativas em clientes +30 dias sem compra', pulso_1130: 'Pulso: o que vai bem, o que vai mal e o ritmo', bloqueados_1530: 'Bloqueados que destravam (cliente novo 🆕)' };
+  const est = new Map(); for (const e of (P.envios_30d || [])) { const o = est.get(e.janela) || { env: 0, sombra: 0, adiado: 0, acao: 0 }; if (e.status === 'ENVIADO') o.env += e.n; else if (/SOMBRA/.test(e.status)) o.sombra += e.n; else if (/ADIADO/.test(e.status)) o.adiado += e.n; o.acao += e.acao || 0; est.set(e.janela, o); }
+  let rp = {}; try { rp = JSON.parse(P.rampa || '{}'); } catch (e) {}
+  document.getElementById('pilotoNoAr').innerHTML = `<div class="envio"><div class="envio-head"><span><strong>Público:</strong> ${P.publico === 'rampa' ? `rampa — começa ${rp.inicio || '?'} com ${rp.base || '?'} supervisores e soma ${rp.passo || '?'} por dia útil` : (P.publico || '—')} · teste A/B de horário (grupos invertem toda semana) · nota de prioridade quando a cota do WhatsApp aperta</span></div></div>` +
+    (P.janelas || []).map((j) => { const o = est.get(j.id) || { env: 0, sombra: 0, adiado: 0, acao: 0 }; return `<div class="envio"><div class="envio-head"><span><strong>${j.ini}</strong> ${j.fuso === 'BRT' ? '(Brasília)' : '(hora da filial)'} · ${NOMES[j.id] || j.id}${j.grupo ? ` · <span class="pill">grupo ${j.grupo}</span>` : ''} · <span class="pill">peso ${j.peso}</span></span><span>30 dias: ${o.env} enviados · ${o.sombra} em teste · ${o.adiado} adiados · ${o.acao} com ação</span></div></div>`; }).join('');
 
   document.getElementById('gridOnda1').innerHTML = o1.map(renderRegra).join('');
   document.getElementById('gridOnda2').innerHTML = o2.map(renderRegra).join('');

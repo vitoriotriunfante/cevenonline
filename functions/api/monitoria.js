@@ -21,7 +21,15 @@ export async function onRequestGet({ env }) {
     db.prepare('SELECT event_type, COUNT(*) total, SUM(CASE WHEN processed_at IS NULL THEN 1 ELSE 0 END) pendentes FROM domain_events GROUP BY event_type').all().catch(() => ({ results: [] })),
     resumoRoiMonitoria(db),
   ]);
-  return resp({ ok: true, regras, envios: envios.results || [], eventos: eventos.results || [], roi });
+  // 28/11/2026 (Vitorio: "pq só 9? onde estão todas as regras?"): o que SAI de verdade e o PILOTO (janelas), nao as regras antigas (simulacao)
+  let piloto = null;
+  try {
+    const { JANELAS } = await import('../_lib/monitoria/piloto.js');
+    const fl = async (k) => { const r = await db.prepare('SELECT valor FROM config_flags WHERE chave = ?').bind(k).first().catch(() => null); return r ? r.valor : null; };
+    const { results: est } = await db.prepare("SELECT substr(regra_id, 8) janela, status, COUNT(*) n, SUM(CASE WHEN acao_pos_alerta IS NOT NULL THEN 1 ELSE 0 END) acao FROM monitoria_envios WHERE regra_id LIKE 'PILOTO:%' AND data >= date('now', '-30 days') GROUP BY 1, 2").all();
+    piloto = { janelas: JANELAS, publico: await fl('monitoria_publico'), rampa: await fl('monitoria_rampa'), liberada_ate: await fl('monitoria_liberada_ate'), envios_30d: est || [] };
+  } catch (e) { piloto = { erro: String(e && e.message || e).slice(0, 120) }; }
+  return resp({ ok: true, regras, envios: envios.results || [], eventos: eventos.results || [], roi, piloto });
 }
 
 export async function onRequestPost({ request, env }) {
