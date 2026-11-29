@@ -1,6 +1,6 @@
 # MAPA DOS DADOS — GERADO DO CÓDIGO
 
-> **Não editar à mão.** Gerado por `node scripts/mapa_dados.mjs` em 2026-11-29 01:37 UTC. Plano e decisões: [BASE_UNICA.md](BASE_UNICA.md).
+> **Não editar à mão.** Gerado por `node scripts/mapa_dados.mjs` em 2026-11-29 02:04 UTC. Plano e decisões: [BASE_UNICA.md](BASE_UNICA.md).
 
 ## 1. Quem chama o CEVEN e RODA SOZINHO (16)
 Meta: só `functions/api/cron-varredura-central.js`.
@@ -295,6 +295,7 @@ Meta: só `functions/api/cron-varredura-central.js`.
 - `pipeline/gerot_coletor_online.mjs` (manual): `recorrencia.json`
 - `pipeline/gerot_inventario.mjs` (GitHub Actions (workflow)): `endpoints_descobertos.json`, `menu.json`, `resumo_menus.json`
 - `analises/gerar_dados_mix.js` (GitHub Actions (workflow)): `dados_mix.json`, `mix_cubo.json`
+- `analises/gerar_dinheiro_ferramentas_out.mjs` (manual): `public/dinheiro_ferramentas_2026-10.json`
 - `scripts/analisar_discrepancia_visitas.js` (manual): `scripts/discrepancias_visitas_api.json`
 - `scripts/analisar_endpoints_har.js` (manual): `scripts/endpoints_har_descobertos.json`
 - `scripts/analisar_geral_filial_abc.js` (manual): `analise_geral_abc.json`

@@ -8,6 +8,7 @@
 // =========================================================================
 import { exigeSenhaEquipe } from '../_lib/senha_equipe.js';
 import { chaveAdminOk } from '../_lib/chave_admin_jota.js';
+import { rvFatPos } from '../_lib/rv_modelo.js';
 
 const CORS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, X-Equipe-Senha' };
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: CORS });
@@ -89,7 +90,7 @@ export async function onRequestGet({ request, env }) {
 
   // ===== COMPORTAMENTO -> RESULTADO (28/11/2026, Vitorio: "ligar com os IVs... cadastros... tabelas de relacionamento de comportamento com resultado")
   // Para cada comportamento: 25% que mais fazem x 25% que menos fazem (varejo, com meta), nos resultados % meta, % positivacao e aproveitamento na Champions.
-  let comportamento = null;
+  let comportamento = null, dinheiro = null;
   try {
     const [cm, cad, mx] = await Promise.all([
       todos(db, "SELECT filial, cod, eficiencia_pct, eficacia_pct, hora_checkin, min_visita, cobertura_pdv_pct, carteira_visitada_pct, pct_sem_visita, pct_ped18 FROM gerot_campo_mes WHERE mes = ? AND nivel = 'vendedor'", mes),
@@ -102,7 +103,7 @@ export async function onRequestGet({ request, env }) {
     const CM = new Map(cm.map((x) => [kk(x.filial, x.cod), x])), CAD = new Map(cad.map((x) => [kk(x.filial, x.rca), x])), MX = new Map(mx.map((x) => [kk(x.filial, x.rca), Number(x.mix)]));
     const hm = (s) => { const m = /^(\d{1,2}):(\d{2})/.exec(String(s || '')); return m ? +m[1] * 60 + +m[2] : null; };
     const base = gv.filter((g) => Number(g.meta) > 0).map((g) => { const k = kk(g.filial, g.rca), c = CM.get(k) || {}, ch = champ.get(k), us = usoRca.get(k), cd = CAD.get(k);
-      return { pct_meta: (Number(g.fat) + Number(g.cart)) / Number(g.meta) * 100, pct_pos: Number(g.meta_pos) > 0 ? Number(g.pos) / Number(g.meta_pos) * 100 : null, aprov: ch && ch.canal === 'VAREJO' ? Number(ch.aprov) : null,
+      return { filial: String(g.filial).toUpperCase(), usa: !!(us && us.msgs >= 3), pct_meta: (Number(g.fat) + Number(g.cart)) / Number(g.meta) * 100, pct_pos: Number(g.meta_pos) > 0 ? Number(g.pos) / Number(g.meta_pos) * 100 : null, aprov: ch && ch.canal === 'VAREJO' ? Number(ch.aprov) : null,
         b: { jota: us ? us.msgs : 0, eficiencia: num(c.eficiencia_pct), eficacia: num(c.eficacia_pct), checkin_cedo: hm(c.hora_checkin) != null ? -hm(c.hora_checkin) : null, min_visita: num(c.min_visita), cobertura: num(c.cobertura_pdv_pct), carteira: num(c.carteira_visitada_pct), com_visita: c.pct_sem_visita != null ? 100 - Number(c.pct_sem_visita) : null, cadastros: cd ? Number(cd.cad) : null, mix: MX.has(k) && isFinite(MX.get(k)) ? MX.get(k) : null } }; });
     const NOMES = { jota: 'Usa o Jota (perguntas no período)', eficiencia: 'Eficiência (visitas feitas ÷ rota)', eficacia: 'Eficácia (visitas com venda)', checkin_cedo: '1º check-in mais cedo', min_visita: 'Tempo de visita', cobertura: 'Cobertura de PDV', carteira: 'Carteira visitada', com_visita: 'Venda com visita (não só por telefone)', cadastros: 'Cadastros de clientes novos', mix: 'Mix vendido (SKUs por cliente)' };
     const spear = (pares) => { const n = pares.length; if (n < 8) return null; const rk = (a) => { const o = a.map((v, i) => [v, i]).sort((x, y) => x[0] - y[0]), r = new Array(n); o.forEach(([, i], j) => { r[i] = j; }); return r; }; const ra = rk(pares.map((p) => p[0])), rb = rk(pares.map((p) => p[1])); let d = 0; for (let i = 0; i < n; i++) d += (ra[i] - rb[i]) ** 2; return 1 - 6 * d / (n * (n * n - 1)); };
@@ -113,6 +114,17 @@ export async function onRequestGet({ request, env }) {
       return { id, nome: NOMES[id], n: L.length, alto: { pct_meta: m(alto, 'pct_meta'), pct_pos: m(alto, 'pct_pos'), aprov: m(alto, 'aprov') }, baixo: { pct_meta: m(baixo, 'pct_meta'), pct_pos: m(baixo, 'pct_pos'), aprov: m(baixo, 'aprov') },
         corr_meta: spear(L.filter((x) => isFinite(x.pct_meta)).map((x) => [x.b[id], x.pct_meta])), corr_aprov: spear(L.filter((x) => x.aprov != null).map((x) => [x.b[id], x.aprov])) };
     });
+    // ===== DINHEIRO (28/11/2026, Vitorio: "temos o modelo de remuneracao e todos os dados... e so calcular"): RV de faturamento + positivacao pela regra
+    // (functions/_lib/rv_modelo.js), se o mes fechasse hoje. JOTA: usa (>=3 perguntas) x nao usa, MESMA FILIAL. Champions: quartis de aproveitamento.
+    try {
+      const B = base.map((v) => ({ ...v, rv: (rvFatPos(v.pct_meta, v.pct_pos) || {}).total })).filter((v) => v.rv != null);
+      const g = (L) => ({ n: L.length, pct_meta: media(L.map((x) => x.pct_meta)), pct_pos: media(L.map((x) => x.pct_pos)), aprov: media(L.map((x) => x.aprov)), rv: media(L.map((x) => x.rv)) });
+      let s2 = 0, w2 = 0; for (const f of [...new Set(B.map((x) => x.filial))]) { const U = B.filter((x) => x.filial === f && x.usa), N = B.filter((x) => x.filial === f && !x.usa); if (!U.length || !N.length) continue; s2 += (media(U.map((x) => x.rv)) - media(N.map((x) => x.rv))) * U.length; w2 += U.length; }
+      const C = B.filter((x) => x.aprov != null).sort((a, b) => a.aprov - b.aprov), q4 = C.length / 4;
+      let outubro = null; try { outubro = await (await fetch(new URL('/dinheiro_ferramentas_2026-10.json', request.url), { signal: AbortSignal.timeout(10000) })).json(); } catch (e) {}
+      dinheiro = { mes, jota: { usa: g(B.filter((x) => x.usa)), nao: g(B.filter((x) => !x.usa)), mesma_filial_rs: w2 ? s2 / w2 : null },
+        champions: ['25% piores na Champions', '2º quartil', '3º quartil', '25% melhores na Champions'].map((nome, i) => ({ nome, ...g(C.slice(Math.round(q4 * i), Math.round(q4 * (i + 1)))) })), outubro };
+    } catch (e) { dinheiro = { erro: String(e && e.message || e).slice(0, 160) }; }
     comportamento = { mes, vendedores: base.length, champions_ligados: base.filter((v) => v.aprov != null).length, linhas, observacao: 'Uso do +MIX (dias de acesso) e o R$ da premiação não estão na base: o primeiro fica no app do CEVEN, o segundo no arquivo da Adm. de Vendas.' };
   } catch (e) { comportamento = { erro: String(e && e.message || e).slice(0, 160) }; }
 
@@ -122,5 +134,5 @@ export async function onRequestGet({ request, env }) {
     resumo: { msgs_in: porDia.reduce((s, x) => s + x.entrada, 0), msgs_out: porDia.reduce((s, x) => s + x.saida, 0), pessoas: new Set(contatos.filter((c) => c.msgs > 0).map((c) => c.celular)).size,
       liberados: contatos.length, ativos7: porFilial.reduce((s, x) => s + x.ativos7, 0), ajudou_sim: q.ajudou_sim || 0, ajudou_nao: q.ajudou_nao || 0, nota_media: q.nota_media, notas: q.notas || 0, respostas: q.respostas || 0, sem_resposta: semResposta },
     por_dia: porDia, por_hora: porHora, por_papel: porPapel, por_filial: porFilial, tipos, temas: [...temas].map(([tema, n]) => ({ tema, n })).concat([{ tema: 'Outros', n: outros }]).sort((a, b) => b.n - a.n),
-    top_perguntas: topPerguntas, perguntas_raras: raras, cota, sugestoes: notas.map((x) => String(x.texto || '').slice(0, 220)), impacto, comportamento });
+    top_perguntas: topPerguntas, perguntas_raras: raras, cota, sugestoes: notas.map((x) => String(x.texto || '').slice(0, 220)), impacto, comportamento, dinheiro });
 }

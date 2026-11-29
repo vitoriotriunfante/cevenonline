@@ -150,3 +150,10 @@
 - **Premiação/RV fora do menu do JOTA**: menu do vendedor renumerado (15 itens; pedidos virou 3, submenu 3.x). Pergunta de comissão/RV/premiação → "Premiação" nos três pontinhos do app do CEVEN.
 - **Clube emendado**: worker dispara a cada 15 min, GitHub enfileira (coleta ~18 min) → dado com no máximo ~18 min.
 - **Partner**: aguentou 30/30 chamadas a 1/s (mediana 0,18 s), mas a 1 min o **D1 sobrecarregou** ("D1 DB is overloaded") → mantido a cada 5 min. A Partner espelha pedidos a cada 15 min, então 5 min já pega tudo.
+
+### 28/11/2026 — Ferramentas → dinheiro (Painel do JOTA, aba 📊 da Central)
+- Vitório: "temos o modelo de remuneração e todos os dados, é só calcular; se quem usa não ganhar mais, abandonamos o projeto".
+- R$ por vendedor/mês = incentivo de out (G1 R$150 + G2 R$350, regra real) + RV de faturamento e positivação pela regra da RV Varejo (`functions/_lib/rv_modelo.js`).
+- Outubro fechado (`public/dinheiro_ferramentas_2026-10.json`, foto única): +MIX quartis R$ 1.137 → 1.560 → 1.721 → 1.775; mesma filial +R$ 423/mês; Champions R$ 1.104 → 2.120.
+- Novembro ao vivo (`/api/jota-painel` → `dinheiro`): JOTA usa × não usa na mesma filial e Champions em quartis, RV se o mês fechasse hoje.
+- Fora do cálculo: recorrência e mix (sem meta por vendedor na base). Em outubro nenhum vendedor usava o JOTA.

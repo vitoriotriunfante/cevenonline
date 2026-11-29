@@ -1,0 +1,100 @@
+{
+ "mes": "2026-10",
+ "gerado_em": "2026-11-29T01:57:09.472Z",
+ "vendedores": 300,
+ "regra": "Dinheiro do mês por vendedor = incentivo de outubro pago pela regra (G1 R$150 + G2 R$350) + RV de faturamento e positivação pela regra da RV de Varejo (R$1.000 + R$750, escada 85/90/100/110). Recorrência e mix fora (sem meta por vendedor na base).",
+ "por_mix": [
+  {
+   "nome": "25% que menos convertem +MIX",
+   "n": 75,
+   "pct_fat": 96.3,
+   "pct_pos": 74.8,
+   "aprov": 28.4,
+   "com_premio_pct": 61.6,
+   "incentivo": 119,
+   "rv": 1021,
+   "total": 1137
+  },
+  {
+   "nome": "2º quartil",
+   "n": 75,
+   "pct_fat": 103.5,
+   "pct_pos": 99.1,
+   "aprov": 35.6,
+   "com_premio_pct": 84,
+   "incentivo": 171,
+   "rv": 1388,
+   "total": 1560
+  },
+  {
+   "nome": "3º quartil",
+   "n": 75,
+   "pct_fat": 112.9,
+   "pct_pos": 100,
+   "aprov": 51.2,
+   "com_premio_pct": 93.3,
+   "incentivo": 185,
+   "rv": 1536,
+   "total": 1721
+  },
+  {
+   "nome": "25% que mais convertem +MIX",
+   "n": 75,
+   "pct_fat": 112.7,
+   "pct_pos": 93,
+   "aprov": 49.6,
+   "com_premio_pct": 94.4,
+   "incentivo": 172,
+   "rv": 1610,
+   "total": 1775
+  }
+ ],
+ "por_champions": [
+  {
+   "nome": "25% piores na Champions",
+   "n": 74,
+   "pct_fat": 91.7,
+   "pct_pos": 76,
+   "aprov": 7.9,
+   "com_premio_pct": 60.8,
+   "incentivo": 130,
+   "rv": 975,
+   "total": 1104
+  },
+  {
+   "nome": "2º quartil",
+   "n": 74,
+   "pct_fat": 109.1,
+   "pct_pos": 88.1,
+   "aprov": 27.6,
+   "com_premio_pct": 86.5,
+   "incentivo": 161,
+   "rv": 1333,
+   "total": 1494
+  },
+  {
+   "nome": "3º quartil",
+   "n": 73,
+   "pct_fat": 108.7,
+   "pct_pos": 89.7,
+   "aprov": 48.7,
+   "com_premio_pct": 89,
+   "incentivo": 153,
+   "rv": 1308,
+   "total": 1460
+  },
+  {
+   "nome": "25% melhores na Champions",
+   "n": 74,
+   "pct_fat": 117,
+   "pct_pos": 113.6,
+   "aprov": 80.8,
+   "com_premio_pct": 97.3,
+   "incentivo": 204,
+   "rv": 1916,
+   "total": 2120
+  }
+ ],
+ "mix_mesma_filial_rs": 423,
+ "jota": "Em outubro só supervisores usavam o JOTA (nenhum vendedor): a comparação do JOTA começa em novembro."
+}

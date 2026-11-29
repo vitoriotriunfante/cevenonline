@@ -29,6 +29,7 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--borda)}th{color:var(--sub);font-weight:600;font-size:12px}td.n{text-align:right;font-variant-numeric:tabular-nums}
 .tabwrap{max-height:340px;overflow:auto}
 .pos{color:var(--bom);font-weight:600}.neg{color:var(--ruim);font-weight:600}
+.rsbar{display:inline-block;vertical-align:middle;width:70px;height:6px;border-radius:99px;background:var(--surface2);margin-left:6px;overflow:hidden}.rsbar i{display:block;height:100%;background:var(--s1);border-radius:99px}
 .pill{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--surface2);color:var(--sub)}
 .ver{font-size:12px;color:var(--s1);cursor:pointer;background:none;border:0;padding:0;margin-top:6px}
 .aviso{border-left:4px solid var(--alerta);padding:8px 12px;background:var(--surface2);border-radius:8px;font-size:13px}
@@ -118,6 +119,26 @@ function desenha() {
   const dias = D.por_dia.map((x) => x.d.slice(8) + '/' + x.d.slice(5, 7));
   const vend = I.vendedores || [];
   $('main').innerHTML = `
+  ${(() => { const M = D.dinheiro; if (!M || M.erro) return ''; const O = M.outubro || {};
+    const R = (v) => v == null || !isFinite(v) ? '—' : 'R$ ' + N(v); const RS = (v) => v == null || !isFinite(v) ? '—' : `<span class="${v >= 0 ? 'pos' : 'neg'}">${v >= 0 ? '+' : '−'}R$ ${N(Math.abs(v))}</span>`;
+    const barra = (v, max) => `<span class="rsbar"><i style="width:${Math.max(2, Math.min(100, (v || 0) / max * 100))}%"></i></span>`;
+    const tab = (L, comInc) => { const max = Math.max(...L.map((x) => (comInc ? x.total : x.rv) || 0), 1);
+      return tabela([{ t: 'Grupo' }, { t: 'Vendedores', n: 1 }, { t: '% meta fat.', n: 1 }, { t: '% posit.', n: 1 }, ...(comInc ? [{ t: 'Com prêmio', n: 1 }, { t: 'Incentivo', n: 1 }] : []), { t: 'RV fat. + posit.', n: 1 }, { t: comInc ? 'Total no mês' : 'RV se fechasse hoje', n: 1 }],
+        L.map((x) => `<tr><td>${esc(x.nome)}</td><td class="n">${N(x.n)}</td><td class="n">${P(x.pct_fat ?? x.pct_meta, 0)}</td><td class="n">${P(x.pct_pos, 0)}</td>${comInc ? `<td class="n">${P(x.com_premio_pct, 0)}</td><td class="n">${R(x.incentivo)}</td>` : ''}<td class="n">${R(x.rv)}</td><td class="n"><b>${R(comInc ? x.total : x.rv)}</b> ${barra(comInc ? x.total : x.rv, max)}</td></tr>`)); };
+    const pm = O.por_mix || [], pc = O.por_champions || [], cn = M.champions || [];
+    const dMix = pm.length ? pm[3].total - pm[0].total : null, dCh = pc.length ? pc[3].total - pc[0].total : null, dChN = cn.length ? cn[3].rv - cn[0].rv : null;
+    return `<div class="secao">Ferramentas → dinheiro no bolso do vendedor (R$ por mês, pela regra da RV)</div>
+    ${tile('+MIX · outubro fechado', RS(O.mix_mesma_filial_rs), 'por mês, metade que mais converte × metade que menos, dentro da mesma filial')}
+    ${tile('Champions · outubro fechado', RS(dCh), '25% melhores × 25% piores (' + R(pc[3] && pc[3].total) + ' × ' + R(pc[0] && pc[0].total) + ')')}
+    ${tile('JOTA · novembro até hoje', RS(M.jota.mesma_filial_rs), `quem usa × quem não usa, mesma filial · ${N(M.jota.usa.n)} usam`)}
+    ${tile('Champions · novembro até hoje', RS(dChN), '25% melhores × 25% piores, RV se o mês fechasse hoje')}
+    <div class="card c6"><h2>+MIX × dinheiro · outubro fechado</h2><div class="sub">Vendedores de varejo em 4 grupos pelo número de produtos novos vendidos pelo +MIX (estudo oficial do +MIX). ${N(O.vendedores)} vendedores.</div>${tab(pm, true)}</div>
+    <div class="card c6"><h2>Champions × dinheiro · outubro fechado</h2><div class="sub">Os mesmos vendedores em 4 grupos pelo aproveitamento na Champions.</div>${tab(pc, true)}</div>
+    <div class="card c6"><h2>JOTA × dinheiro · novembro até hoje</h2><div class="sub">Usa = 3 perguntas ou mais no período. RV de faturamento e positivação se o mês fechasse hoje.</div>
+      ${tab([{ nome: 'Usam o JOTA', ...M.jota.usa }, { nome: 'Não usam', ...M.jota.nao }], false)}
+      <p class="sub" style="margin-top:8px">Comparando dentro da mesma filial: ${RS(M.jota.mesma_filial_rs)} por mês para quem usa. ${esc(O.jota || '')}</p></div>
+    <div class="card c6"><h2>Champions × dinheiro · novembro até hoje</h2><div class="sub">Vendedores de varejo em 4 grupos pelo aproveitamento na Champions de novembro.</div>${tab(cn, false)}</div>
+    <div class="card c12"><p class="sub">Como o R$ é calculado: incentivo de outubro pela regra que pagou (G1 R$ 150 com 60% da positivação até 17/10; G2 R$ 350 com 110% no fechamento) + RV de faturamento (R$ 1.000) e positivação (R$ 750) pela escada da RV de Varejo (85% paga 30%, 90% paga 60%, 100% paga 130%, 110% paga 150%; positivação limitada pelo % do faturamento). Recorrência e mix ficam fora porque a meta deles por vendedor não está na base. É o que a regra paga para aquele % de meta, não o valor lançado pela Adm. de Vendas. Diferença entre grupos não prova que a ferramenta causa o ganho; a comparação na mesma filial tira o efeito de filial forte.</p></div>`; })()}
   <div class="secao">Impacto — quem usa o Jota está melhor? (vendedores, mesma filial)</div>
   <div class="card c12"><div class="aviso">Comparação <b>justa</b>: em cada filial, vendedores que usam o Jota (3+ perguntas no período) contra os que não usam, e a média das diferenças pesada pelo nº de usuários.
     Resultado do mês (${esc(I.mes)}): % da meta ${sinal(dd.pct_meta)} · positivação ${sinal(dd.pct_pos)} · eficiência ${sinal(dd.eficiencia)} · eficácia ${sinal(dd.eficacia)}.
