@@ -19,6 +19,9 @@ function diaUtilAnterior(hoje) { let d = new Date(hoje + 'T12:00:00Z'); do { d =
 const loc = (iso) => new Date(Date.parse(iso) - 3 * 3600e3).toISOString().slice(0, 10);
 const ADMIN = '554187525605';
 
+// CANAL (regra fixa do projeto: so canais de varejo entram em cobranca de rota/eficacia; AS, G e S fora). Fonte: Gestao de Equipe.
+async function canaisGestao(db) { const M = new Map(); try { const g = JSON.parse((await db.prepare('SELECT conteudo_json FROM config_equipe_soberana WHERE id = 1').first()).conteudo_json); for (const [f, L] of Object.entries(g.filiais || {})) for (const v of L || []) M.set(f + '|' + String(Number(v.rca) || v.rca), String(v.canal || '').toUpperCase()); } catch (e) {} return M; }
+const varejo = (M, f, r) => { const c = M.get(f + '|' + String(Number(r) || r)); return c == null ? true : R.ehVarejo(c); };   // fora da Gestao: nao barra (o filtro de meta ja segura)
 export async function cobrarPlanos(env, opts = {}) {
   const db = env.DB, hoje = opts.dia || hojeSP();
   if (!opts.forcar && !util(hoje)) return { silencio: 'fim de semana ou feriado' };
@@ -41,7 +44,7 @@ export async function cobrarPlanos(env, opts = {}) {
   for (const s of S) {
     if (/GERENTE|VAGO|INATIV|VENDA/.test(sem(s.sup))) continue;
     const kS = s.filial + '|' + chave2(s.sup), L = P.get(kS) || [];
-    const piores = s.vend.map((v) => VC.get(s.filial + '|' + Number(v.rca))).filter((x) => x && Number(x.v) >= 5 && chave2(x.nome) !== chave2(s.sup)).map((x) => ({ ...x, conv: Number(x.p) / Number(x.v) })).sort((a, b) => a.conv - b.conv).slice(0, 2);
+    const piores = s.vend.filter((v) => R.ehVarejo(String(v.canal || '').toUpperCase())).map((v) => VC.get(s.filial + '|' + Number(v.rca))).filter((x) => x && Number(x.v) >= 5 && chave2(x.nome) !== chave2(s.sup)).map((x) => ({ ...x, conv: Number(x.p) / Number(x.v) })).sort((a, b) => a.conv - b.conv).slice(0, 2);
     const vencidos0 = L.filter((x) => x.status !== 'completed' && x.overdue);
     if (!piores.length && !vencidos0.length) continue;
     out.supervisores++;

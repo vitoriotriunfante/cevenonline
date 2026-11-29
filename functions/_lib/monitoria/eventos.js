@@ -94,7 +94,11 @@ async function detectar(db, fil, hoje, hl, E) {
 }
 
 const LIMIAR = 50, META_CONVERSAO = 0.70;   // meta de conversao de visita em pedido (Vitorio, 29/11/2026)
+// CANAL (regra fixa do projeto: so canais de varejo entram em cobranca de rota/eficacia; AS, G e S fora). Fonte: Gestao de Equipe.
+async function canaisGestao(db) { const M = new Map(); try { const g = JSON.parse((await db.prepare('SELECT conteudo_json FROM config_equipe_soberana WHERE id = 1').first()).conteudo_json); for (const [f, L] of Object.entries(g.filiais || {})) for (const v of L || []) M.set(f + '|' + String(Number(v.rca) || v.rca), String(v.canal || '').toUpperCase()); } catch (e) {} return M; }
+const varejo = (M, f, r) => { const c = M.get(f + '|' + String(Number(r) || r)); return c == null ? true : R.ehVarejo(c); };   // fora da Gestao: nao barra (o filtro de meta ja segura)
 async function contexto(db, fil, hoje, rcas, E) {
+  const CAN = await canaisGestao(db);
   const out = new Map(); if (!rcas.length) return out;
   const mes = hoje.slice(0, 7), [y, m] = mes.split('-').map(Number), fim = new Date(Date.UTC(y, m, 0)).getUTCDate();
   let tot = 0, ate = 0; for (let d = 1; d <= fim; d++) { const iso = `${mes}-${String(d).padStart(2, '0')}`; if (diaUtil(iso)) { tot++; if (iso < hoje) ate++; else if (iso === hoje) ate += 0.5; } }
@@ -102,7 +106,7 @@ async function contexto(db, fil, hoje, rcas, E) {
   const G = await todos(db, `SELECT CAST(rca AS INTEGER) r, MAX(vendedor) nome, SUM(fat_liq) fat, SUM(carteira) cart, SUM(meta) meta, MAX(pos) pos, MAX(meta_pos) meta_pos FROM gerot_vendedor_mes WHERE mes = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${rcas.map(Number).filter((x) => x).join(',') || 0}) GROUP BY 1`, mes, fil);
   for (const g of G) {
     const v = E.vend.get(String(g.r)), nm = sem(g.nome || (v && v.nome));
-    if (!(Number(g.meta) > 0) || /VAGO|SUPERVISOR|GERENTE|SETOR/.test(nm) || (v && sem(v.sup_nome) === nm)) continue;
+    if (!(Number(g.meta) > 0) || /VAGO|SUPERVISOR|GERENTE|SETOR/.test(nm) || (v && sem(v.sup_nome) === nm) || !varejo(CAN, fil, g.r)) continue;   // 29/11: AS fora (TCG contestou)
     const pf = (Number(g.fat) + Number(g.cart || 0)) / Number(g.meta), pp = Number(g.meta_pos) > 0 ? Number(g.pos) / Number(g.meta_pos) : null;
     out.set(String(g.r), { pf, pp, rf: pd ? pf / pd : pf, rp: pp != null && pd ? pp / pd : null, falta: Math.max(0, Number(g.meta) - Number(g.fat) - Number(g.cart || 0)), faltaPos: Number(g.meta_pos) > 0 ? Math.max(0, Number(g.meta_pos) - Number(g.pos)) : null, pd });
   }

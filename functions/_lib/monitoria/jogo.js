@@ -64,6 +64,9 @@ async function rampaDoDia(db, hoje) {
   }
   return { hoje: tam, ontem: null };
 }
+// CANAL (regra fixa do projeto: so canais de varejo entram em cobranca de rota/eficacia; AS, G e S fora). Fonte: Gestao de Equipe.
+async function canaisGestao(db) { const M = new Map(); try { const g = JSON.parse((await db.prepare('SELECT conteudo_json FROM config_equipe_soberana WHERE id = 1').first()).conteudo_json); for (const [f, L] of Object.entries(g.filiais || {})) for (const v of L || []) M.set(f + '|' + String(Number(v.rca) || v.rca), String(v.canal || '').toUpperCase()); } catch (e) {} return M; }
+const varejo = (M, f, r) => { const c = M.get(f + '|' + String(Number(r) || r)); return c == null ? true : R.ehVarejo(c); };   // fora da Gestao: nao barra (o filtro de meta ja segura)
 export async function rodarJogo(env, opts = {}) {
   const mixCache = {}; const mixDe = async (fil) => { if (fil in mixCache) return mixCache[fil]; mixCache[fil] = null; if (opts.origin) { try { const q = new Request(`${opts.origin}/mix_rec/${fil}.json`), r = env.ASSETS ? await env.ASSETS.fetch(q) : await fetch(q);   /* ASSETS: arquivo estatico direto, sem a senha do +MIX */ if (r.ok) mixCache[fil] = (await r.json()).clientes || null; } catch (e) {} } return mixCache[fil]; };
   const db = env.DB, hoje = opts.dia || hojeSP(), ligado = (await flag(db, 'jogo_vendedor')) === 'on' && !opts.ensaio;
@@ -75,11 +78,13 @@ export async function rodarJogo(env, opts = {}) {
   const ramp = opts.ensaio ? null : await rampaDoDia(db, hoje), quota = ramp ? ramp.hoje : Infinity;
   const elegiveis = new Set(V.slice(0, quota).map((v) => v.celular));
   const C = new Set((await todos(db, 'SELECT DISTINCT filial, CAST(rca AS INTEGER) r FROM clube_checkin WHERE dia = ?', hoje)).map((x) => `${x.filial}|${x.r}`));
+  const CAN = await canaisGestao(db);
   const ja = new Set((await todos(db, 'SELECT celular FROM jogo_envios WHERE dia = ?', hoje)).map((x) => x.celular));
   const out = { dia: hoje, ligado, candidatos: 0, enviados: 0, amostras: [] };
   for (const v of V) {
     const k = `${v.filial}|${Number(v.rca)}`;
     if (lista && !lista.has(k)) continue;
+    if (!varejo(CAN, v.filial, v.rca)) continue;   // AS nao tem rota de visita semanal
     if (!opts.ensaio && !elegiveis.has(v.celular)) continue;
     if (ligado && out.enviados >= POR_RODADA) break;   // espaca: no maximo POR_RODADA por rodada de 15 min
     if (!opts.ensaio && (!C.has(k) || ja.has(v.celular))) continue;
