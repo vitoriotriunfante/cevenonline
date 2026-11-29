@@ -93,7 +93,62 @@ async function detectar(db, fil, hoje, hl, E) {
   return ev;
 }
 
+const LIMIAR = 50, META_CONVERSAO = 0.70;   // meta de conversao de visita em pedido (Vitorio, 29/11/2026)
+async function contexto(db, fil, hoje, rcas, E) {
+  const out = new Map(); if (!rcas.length) return out;
+  const mes = hoje.slice(0, 7), [y, m] = mes.split('-').map(Number), fim = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  let tot = 0, ate = 0; for (let d = 1; d <= fim; d++) { const iso = `${mes}-${String(d).padStart(2, '0')}`; if (diaUtil(iso)) { tot++; if (iso < hoje) ate++; else if (iso === hoje) ate += 0.5; } }
+  const pd = tot ? ate / tot : 1;
+  const G = await todos(db, `SELECT CAST(rca AS INTEGER) r, MAX(vendedor) nome, SUM(fat_liq) fat, SUM(carteira) cart, SUM(meta) meta, MAX(pos) pos, MAX(meta_pos) meta_pos FROM gerot_vendedor_mes WHERE mes = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${rcas.map(Number).filter((x) => x).join(',') || 0}) GROUP BY 1`, mes, fil);
+  for (const g of G) {
+    const v = E.vend.get(String(g.r)), nm = sem(g.nome || (v && v.nome));
+    if (!(Number(g.meta) > 0) || /VAGO|SUPERVISOR|GERENTE|SETOR/.test(nm) || (v && sem(v.sup_nome) === nm)) continue;
+    const pf = (Number(g.fat) + Number(g.cart || 0)) / Number(g.meta), pp = Number(g.meta_pos) > 0 ? Number(g.pos) / Number(g.meta_pos) : null;
+    out.set(String(g.r), { pf, pp, rf: pd ? pf / pd : pf, rp: pp != null && pd ? pp / pd : null, falta: Math.max(0, Number(g.meta) - Number(g.fat) - Number(g.cart || 0)), faltaPos: Number(g.meta_pos) > 0 ? Math.max(0, Number(g.meta_pos) - Number(g.pos)) : null, pd });
+  }
+  return out;
+}
+const BASE = { sem_checkin: 60, devolucao: 55, just_zero: 40, justifica_tudo: 40 };
+function notaVendedor(ev, C) {
+  const por = new Map(); for (const e of ev) { if (!por.has(e.rca)) por.set(e.rca, []); por.get(e.rca).push(e); }
+  const out = new Map();
+  for (const [r, L] of por) {
+    const c = C.get(r); if (!c) continue;
+    const cv = L.find((e) => e.tipo === 'justifica_tudo'); const pesoConv = cv ? Math.round(30 + 30 * Math.min(1, (META_CONVERSAO - cv.conv) / META_CONVERSAO)) : 0;
+    let n = Math.max(pesoConv, ...L.filter((e) => e.tipo !== 'justifica_tudo').map((e) => BASE[e.tipo] || 30)) + (L.length - 1) * 10;
+    const sc = L.find((e) => e.tipo === 'sem_checkin'); if (sc) n += Math.min(30, (sc.nivel - 1) * 10);
+    const zs = L.filter((e) => e.tipo === 'just_zero').length; if (zs >= 3) n += 15;
+    const atrasF = c.rf < 0.8 ? 20 : c.rf < 0.95 ? 10 : c.rf >= 1.1 ? -15 : 0;
+    const atrasP = c.rp == null ? 0 : c.rp < 0.8 ? 15 : c.rp < 0.95 ? 5 : c.rp >= 1.1 ? -10 : 0;
+    n += Math.max(atrasF, atrasP) > 0 ? Math.max(atrasF, atrasP) : atrasF + atrasP;
+    out.set(r, Math.max(0, Math.min(100, Math.round(n))));
+  }
+  return out;
+}
+const pc = (x) => `${Math.round(x * 100)}%`;
+function linhaMeta(c) {
+  const f = `fat. ${pc(c.pf)} da meta${c.falta > 0 ? ' (faltam ' + R$(c.falta) + ')' : ''}`, p = c.pp != null ? ` · positivação ${pc(c.pp)}${c.faltaPos ? ' (faltam ' + N(c.faltaPos) + ' cli.)' : ''}` : '';
+  const t = c.rf < 0.95 || (c.rp != null && c.rp < 0.95) ? ' · 📉 abaixo do ritmo do mês' : ' · 📈 no ritmo';
+  return f + p + t;
+}
 function texto(supNome, L) {
+  const por = new Map(); for (const e of L) { if (!por.has(e.rca)) por.set(e.rca, []); por.get(e.rca).push(e); }
+  const todosV = [...por.values()].sort((a, b) => b[0].nota - a[0].nota), V = todosV.slice(0, 5);
+  const nv = (n) => n >= 3 ? `🔴 ${n}º dia útil seguido sem rodar` : n === 2 ? '🟠 2º dia seguido sem rodar' : '🟡 ainda não rodou hoje';
+  const T = [`🚨 *MONITOR.IA — Equipe ${nomeCurto(supNome)}*`, '_em ordem de prioridade: o mais crítico primeiro_', ''];
+  for (let X of V) {
+    const e0 = X[0], c = e0.ctx, cor = e0.nota >= 80 ? '🔴' : e0.nota >= 65 ? '🟠' : '🟡';
+    T.push(`${cor} *${e0.rca} - ${nomeCurto(e0.vendedor)}*`, `   ${linhaMeta(c)}`);
+    const zs = X.filter((e) => e.tipo === 'just_zero'); if (zs.length > 2) X = [...X.filter((e) => e.tipo !== 'just_zero'), { tipo: 'just_zero', detalhe: `*${zs.length} visitas de 0 min* hoje com justificativa, ex.: ${zs[0].detalhe}` }];
+    for (const e of X) T.push(e.tipo === 'sem_checkin' ? `   • ${nv(e.nivel)} (${e.detalhe})` : e.tipo === 'just_zero' ? `   • visita de 0 min: ${e.detalhe}` : e.tipo === 'justifica_tudo' ? `   • conversão: ${e.detalhe}` : `   • devolução "não pediu": ${e.detalhe}`);
+    const sc = X.find((e) => e.tipo === 'sem_checkin');
+    T.push(`   👉 ${sc ? (sc.nivel >= 2 ? 'Ligar agora: ' + sc.nivel + 'º dia parado' + (c.falta > 0 ? ' e faltam ' + R$(c.falta) : '') + '.' : 'Ligar para começar a rota.') : X.some((e) => e.tipo === 'devolucao') ? 'Tratar a devolução com ele e com o cliente hoje.' : c.pp != null && c.pp < c.pf ? 'Conversar: ' + (c.pf >= 1 ? 'faturamento já bateu, ' : '') + 'positivação está atrás — visita tem que virar pedido.' : X.some((e) => e.tipo === 'justifica_tudo') ? 'Acompanhar 2 visitas dele hoje: a visita está terminando sem pedido.' : 'Revisitar ou ligar para o cliente hoje.'}`, '');
+  }
+  if (todosV.length > V.length) T.push(`_e mais ${todosV.length - V.length} vendedor(es) com alerta menor — no resumo do gerente às 18h30._`, '');
+  T.push('_Responda com a tratativa (ex.: "tratado: liguei, pedido amanhã"). Seu gerente recebe o resumo do dia às 18h30._');
+  return T.join(NL);
+}
+function textoAntigo(supNome, L) {
   const ini = ['🚨 *MONITOR.IA — ' + 'Equipe ' + nomeCurto(supNome) + '*', ''];
   const sc = L.filter((e) => e.tipo === 'sem_checkin').sort((a, b) => b.nivel - a.nivel), jz = L.filter((e) => e.tipo === 'just_zero'), dv = L.filter((e) => e.tipo === 'devolucao');
   const nv = (n) => n >= 3 ? `🔴 *${n}º dia útil seguido*` : n === 2 ? '🟠 *2º dia seguido*' : '🟡 1º dia';
@@ -114,8 +169,20 @@ export async function executarEventos(origin, env, opts0 = {}) {
   if (!opts.forcar && (min(hl) < min('08:00') || min(hl) > min('19:00'))) return { silencio: 'fora do expediente', hora_local: hl };
   const E = await mapaEquipe(db, fil, hoje);
   if (!E.VD.length) return { silencio: 'sem Clube do dia' };
-  const ev = await detectar(db, fil, hoje, hl, E);
+  let ev = await detectar(db, fil, hoje, hl, E);
+  // PADRAO: justifica quase toda visita nos ultimos 5 dias uteis (Florentino TPH 100: 32 visitas, 32 justificativas)
+  { const ini = diasUteisAntes(hoje, 4).at(-1), rr = [...E.vend.keys()].filter((r) => r && r !== 'NaN').join(',');
+    if (rr) { const VV = await todos(db, `SELECT CAST(rca AS INTEGER) r, SUM(visitas_rota) v, SUM(ped_rota) p FROM clube_venda_dia WHERE filial = ? AND dia >= ? AND dia <= ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1`, fil, ini, hoje);
+      const JJ = new Map((await todos(db, `SELECT CAST(rca AS INTEGER) r, COUNT(*) n FROM clube_justificativa WHERE filial = ? AND substr(data_hora, 1, 10) >= ? AND substr(data_hora, 1, 10) <= ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1`, fil, ini, hoje)).map((x) => [String(x.r), Number(x.n)]));
+      const tv = VV.reduce((t, x) => t + (Number(x.v) || 0), 0), tp = VV.reduce((t, x) => t + (Number(x.p) || 0), 0), efFil = tv ? tp / tv : 0;
+      for (const x of VV) { const j = JJ.get(String(x.r)) || 0, v = Number(x.v) || 0, p = Number(x.p) || 0; if (v >= 10 && p / v < META_CONVERSAO) { const vv = E.vend.get(String(x.r)); ev.push({ tipo: 'justifica_tudo', chave: `justall|${fil}|${x.r}|${hoje}`, nivel: 1, rca: String(x.r), vendedor: vv ? vv.nome : '', detalhe: `converteu *${Math.round(p / v * 100)}%* das visitas (meta 70%): visitou ${N(v)}, vendeu em ${N(p)}, *${N(v - p)} sem venda* nos últimos 5 dias úteis · filial ${Math.round(efFil * 100)}%`, sv: v - p, conv: p / v }); } } } }
   if (!ev.length) return { filial: fil, eventos: 0 };
+  // CONTEXTO + NOTA (29/11/2026, Vitorio: "o que e mais critico? e padrao? foi hoje? como esta a meta do cara?"): uma nota 0-100 por vendedor
+  const C = await contexto(db, fil, hoje, [...new Set(ev.map((e) => e.rca))], E);
+  ev = ev.filter((e) => C.has(e.rca));   // sem meta, supervisor, gerente ou setor vago: fora
+  const nota = notaVendedor(ev, C);
+  ev = ev.filter((e) => (nota.get(e.rca) || 0) >= LIMIAR).map((e) => ({ ...e, nota: nota.get(e.rca), ctx: C.get(e.rca) }));
+  if (!ev.length) return { filial: fil, eventos: 0, abaixo_do_limiar: true };
   const ja = new Set((await todos(db, `SELECT chave FROM monitoria_eventos WHERE chave IN (${ev.map(() => '?').join(',')})`, ...ev.map((e) => e.chave))).map((x) => x.chave));
   const novos = ev.filter((e) => !ja.has(e.chave));
   if (!novos.length) return { filial: fil, eventos: ev.length, novos: 0 };
@@ -126,7 +193,7 @@ export async function executarEventos(origin, env, opts0 = {}) {
   const out = [];
   for (const { sn, L } of porSup.values()) {
     const c = E.contatoDe(sn);
-    let status = !c ? 'SEM_CONTATO' : lib ? 'ENVIANDO' : 'SOMBRA';
+    let status = !c ? 'SEM_CONTATO' : lib ? 'ENVIANDO' : 'SOMBRA';   // sem supervisor (Clube vazio ou 'Gerente'): nao envia, entra no resumo do gerente
     if (c && lib) {
       const n = await db.prepare("SELECT COUNT(*) n FROM monitoria_envios WHERE regra_id = 'EVENTO' AND data = ? AND celular = ? AND status = 'ENVIADO'").bind(hoje, c.celular).first().catch(() => ({ n: 0 }));
       if (Number(n && n.n) >= MAX_MSG_DIA) status = 'TETO_DIA';
