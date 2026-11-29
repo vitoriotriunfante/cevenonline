@@ -142,8 +142,8 @@ export default {
       if (dia >= 1 && dia <= 6 && [0, 6, 14, 20].includes(h) && mi >= 45) {
         try { const r = await dispararWorkflow(env, 'gerot-coleta.yml', {}); console.log(`[GEROT] gerot-coleta.yml status=${r.status} ${r.body}`); } catch (e) { console.log('[GEROT][ERRO] ' + (e && e.message ? e.message : e)); }
       }
-      // CARDS DA MATINAL (29/11/2026, sugestoes 484/545: 'ontem veio imagem, hoje so texto'): 2a geracao garantida as 07h47 BRT, seg-sab
-      if (dia >= 1 && dia <= 6 && h === 7 && mi >= 45) {
+      // CARDS DA MATINAL (29/11/2026, sugestoes 484/545: 'ontem veio imagem, hoje so texto'): geracao garantida as 04h47 BRT (Vitorio: 'a matinal comeca 07h30... popular mais cedo, as 04'), seg-sab
+      if (dia >= 1 && dia <= 6 && h === 4 && mi >= 45) {
         try { const r = await dispararWorkflow(env, 'gerot-coleta.yml', { gerar_cards: 'true' }); console.log(`[MATINAL] cards status=${r.status} ${r.body}`); } catch (e) { console.log('[MATINAL][ERRO] ' + (e && e.message ? e.message : e)); }
       }
       // AUDITORIA DO JOTA (21/11/2026, plano bloco B): o schedule do GitHub atrasava 7 h (06h30 rodava 13h54). 06h32 e 13h02 BRT, seg-sab.
