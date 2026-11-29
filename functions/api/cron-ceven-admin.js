@@ -38,5 +38,17 @@ export async function onRequest({ request, env }) {
   if (quer('dev') && (u.searchParams.get('dev') === '1' || (rel.h >= 6 && rel.h <= 20))) { try { out.devolucoes = await A.coletaDevolucoesAdmin(env, rel.dia, Number(u.searchParams.get('max')) || 40, 200000); } catch (e) { out.devolucoes = { erro: String(e.message || e).slice(0, 80) }; } }
   // ROTA PLANEJADA (hoje a +7 dias) pelo roteiro do mes dos gerentes: rodizio a cada 15 min, 05h-20h (filial mais antiga primeiro) ou ?rota=1
   if (quer('rota') && (u.searchParams.get('rota') === '1' || (rel.h >= 5 && rel.h <= 20))) { try { out.rota = await A.coletaRotaPlanejada(env, rel.dia, 220000); } catch (e) { out.rota = { erro: String(e.message || e).slice(0, 80) }; } }
+  // VARREDURA NOTURNA (Vitorio, 29/11/2026: "amanhecia com tudo populado, ajustado, auditado, inclusive as arvores... comecar a 01h, filial por filial, pelos acessos dos gerentes";
+  //   "faz sentido... ter redundancia, uma segunda comparacao"). So com so=noite (worker 01h e 03h BRT). Arvore (quem e de quem), cascata do gerente e rota do dia de cada supervisor.
+  //   Grava so o que mudou (upsert); nada le daqui sem conferencia contra Clube/GEROT.
+  if (so === 'noite') {
+    const AR = await import('../_lib/arvore_ceven.js'), t0 = Date.now();
+    out.noite = {};
+    try { out.noite.cascata = await AR.gravaCascatas(env, rel.dia, 60000); } catch (e) { out.noite.cascata = { erro: String(e.message || e).slice(0, 80) }; }
+    try { out.noite.rotas = await AR.gravaRotasGerente(env, rel.dia, 150000); } catch (e) { out.noite.rotas = { erro: String(e.message || e).slice(0, 80) }; }
+    try { out.noite.arvore = await AR.atualizaArvore(env); } catch (e) { out.noite.arvore = { erro: String(e.message || e).slice(0, 80) }; }   // depois da cascata: 11 logins juntos davam 429 em 6 filiais (29/11)
+    out.noite.ms = Date.now() - t0;
+    try { await env.DB.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('varredura_noite_ultima', ?)").bind(JSON.stringify({ em: out.em, ...out.noite }).slice(0, 1800)).run(); } catch (e) {}
+  }
   return J(out);
 }

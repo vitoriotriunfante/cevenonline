@@ -222,7 +222,19 @@ export async function executarEventos(origin, env, opts0 = {}) {
 }
 
 // ===== RESUMO DO DIA (18h30 BRT): gerente = o que foi notificado aos supervisores dele; Vitorio = geral =====
+async function gravarTratativas(db, hoje) {
+  for (const c of ['tratativa TEXT', 'tratativa_em TEXT']) await db.prepare('ALTER TABLE monitoria_eventos ADD COLUMN ' + c).run().catch(() => {});
+  const S = await todos(db, "SELECT sup_celular c, MIN(criado_em) ini FROM monitoria_eventos WHERE dia = ? AND sup_celular <> '' AND status = 'ENVIADO' AND tratativa IS NULL GROUP BY 1", hoje);
+  for (const x of S) {
+    const fim8 = String(x.c).replace(/\D/g, '').slice(-8), ini = String(x.ini || hoje).replace('T', ' ').slice(0, 19);
+    const M = await todos(db, "SELECT quando, texto FROM bot_msgs WHERE direcao = 'in' AND substr(celular, -8) = ? AND quando >= ? ORDER BY quando LIMIT 5", fim8, ini);
+    if (!M.length) continue;
+    const t = M.map((m) => String(m.texto || '').trim()).filter(Boolean).join(' | ').slice(0, 400);
+    await db.prepare("UPDATE monitoria_eventos SET tratativa = ?, tratativa_em = ? WHERE dia = ? AND sup_celular = ? AND tratativa IS NULL").bind(t, M[0].quando, hoje, x.c).run().catch(() => {});
+  }
+}
 async function marcarResolvidos(db, hoje) {
+  await gravarTratativas(db, hoje).catch(() => {});
   const L = await todos(db, "SELECT chave, filial, tipo, rca, detalhe FROM monitoria_eventos WHERE dia = ? AND resolvido_em IS NULL AND tipo IN ('sem_checkin','just_zero')", hoje);
   for (const e of L) {
     let ok = false;
@@ -238,7 +250,7 @@ function blocoResumo(E, titulo1) {
   for (const f of fs) {
     const F = E.filter((e) => e.filial === f), sups = [...new Set(F.map((e) => e.sup_nome || 'Sem supervisor'))];
     if (fs.length > 1) L.push(`*${f}*`);
-    for (const s of sups) { const S = F.filter((e) => (e.sup_nome || 'Sem supervisor') === s); L.push(`• ${nomeCurto(s)}: ${N(S.length)} aviso(s)${S.some((e) => !e.sup_celular) ? ' (sem WhatsApp no JOTA, não recebeu)' : ''} · resolvidos ${N(S.filter((e) => e.resolvido_em).length)}`); }
+    for (const s of sups) { const S = F.filter((e) => (e.sup_nome || 'Sem supervisor') === s); const tr = S.find((e) => e.tratativa); L.push(`• ${nomeCurto(s)}: ${N(S.length)} aviso(s)${S.some((e) => !e.sup_celular) ? ' (sem WhatsApp no JOTA, não recebeu)' : ''} · resolvidos ${N(S.filter((e) => e.resolvido_em).length)} · ${tr ? '💬 respondeu: "' + String(tr.tratativa).slice(0, 120) + '"' : S.some((e) => e.sup_celular) ? '🔇 não respondeu' : ''}`); }
     const graves = F.filter((e) => e.tipo === 'sem_checkin' && e.nivel >= 3);
     if (graves.length) L.push(`  🔴 3+ dias sem rodar: ${graves.map((e) => `${e.rca} - ${nomeCurto(e.vendedor)} (${e.nivel}d)`).join(', ')}`);
     const cvs = F.filter((e) => e.tipo === 'justifica_tudo').sort((a, b) => (Number(String(a.detalhe).match(/(\d+)%/)?.[1]) || 0) - (Number(String(b.detalhe).match(/(\d+)%/)?.[1]) || 0));

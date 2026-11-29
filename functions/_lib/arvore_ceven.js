@@ -51,10 +51,7 @@ async function tabela(env) {
 // Lê a cascata de UMA filial: devolve [{rca, sup_id, sup_nome}] ou null se o CEVEN não respondeu
 async function arvoreDaFilial(g, senha) {
   try {
-    const lr = await fetch(`${CEVEN}/api/gerente-auth/login`, { method: 'POST', headers: UA, body: JSON.stringify({ filial: g.filialKey, nome: g.loginNome, password: senha }), signal: AbortSignal.timeout(15000) });
-    if (!lr.ok) return null;
-    const lj = await lr.json();
-    const tk = lj.access_token || lj.token;
+    const tk = await tokenGerente(g, senha);   // 29/11: reusa o token do gerente (login repetido dava 429)
     if (!tk) return null;
     const cr = await fetch(`${CEVEN}/api/gerente/tabelas-cascata?filial=${g.filialKey}`, { headers: { Authorization: 'Bearer ' + tk, 'User-Agent': 'Mozilla/5.0', 'X-App-Secret': CEVEN_APP_SECRET }, signal: AbortSignal.timeout(30000) });
     if (!cr.ok) return null;
@@ -103,6 +100,8 @@ export async function atualizaArvore(env) {
   await tabela(env);
   const agora = new Date().toISOString();
   const resultados = await Promise.all(GERENTES.map(async (g) => ({ g, rows: await arvoreDaFilial(g, env.CEVEN_GERENTE_SENHA) })));
+  // 29/11/2026: filial que falhou (429) usa a cascata do gerente gravada nas ultimas 3 h (mesmo endpoint, mesma tabela)
+  for (const it of resultados) if (!it.rows) { try { const c = await env.DB.prepare("SELECT json FROM cascata_dia WHERE filial = ? AND atualizado_em >= datetime('now', '-3 hours') ORDER BY atualizado_em DESC LIMIT 1").bind(it.g.sigla).first(); if (c) { const cj = JSON.parse(c.json), out = new Map(); for (const s2 of cj.supervisores || []) for (const t of ['produtividade', 'faturamento', 'positivacao']) for (const v of (s2.tabelas && s2.tabelas[t]) || []) if (v && v.id != null && !out.has(String(v.id))) out.set(String(v.id), { rca: String(v.id), sup_id: String(s2.supervisorId == null ? '' : s2.supervisorId), sup_nome: limpaSup(s2.supervisorNome), nome: String(v.nome || v.nome_rca || v.nomeRca || '').trim() }); if (out.size) it.rows = [...out.values()]; } } catch (e) {} }
   // junta a lista da administracao: quem so existe nela entra tambem (RCA nnn sem supervisor, contas internas...). Falha na adm = segue so com a do gerente.
   const adm = await arvoreAdmin(env);
   let soAdm = 0;
