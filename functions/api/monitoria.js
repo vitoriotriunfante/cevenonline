@@ -28,7 +28,9 @@ export async function onRequestPost({ request, env }) {
   try {
     const evoOk = await chaveEvoValida(request, env);
     const admOk = !evoOk && await chaveAdminOk(env, request);
-    if (!evoOk && !admOk) return resp({ erro: 'nao autorizado' }, 401);
+    // 28/11/2026: dentro da Central do JOTA vale a mesma senha da Gestao de Equipe (X-Equipe-Senha) — sem pedir outra chave
+    let senhaOk = false; if (!evoOk && !admOk && request.headers.get('X-Equipe-Senha')) { const { exigeSenhaEquipe } = await import('../_lib/senha_equipe.js'); senhaOk = !(await exigeSenhaEquipe(request, env, { 'Content-Type': 'application/json' })); }
+    if (!evoOk && !admOk && !senhaOk) return resp({ erro: 'nao autorizado' }, 401);
     let body = {};
     try { body = await request.json(); } catch { return resp({ erro: 'json invalido' }, 400); }
     if (body.acao === 'config') return resp(await atualizarRegra(env.DB, body));

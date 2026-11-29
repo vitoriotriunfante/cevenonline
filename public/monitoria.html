@@ -53,7 +53,8 @@ if (window.top === window && !/embed=1/.test(location.search)) location.replace(
   <h1>🤖 MONITOR.IA <span id="badgeModo" class="pill warn">MODO SEGURO · SIMULACAO_VITORIO</span></h1>
   <div class="controls">
     <button class="primary" onclick="rodarAnalista()">🧠 Rodar Varredura Analista IA</button>
-    <button onclick="pedirChave()">🔑 Chave</button>
+    <button id="bt-chave" onclick="pedirChave()">🔑 Chave</button>
+    <script>try { if (sessionStorage.getItem("equipe_senha")) document.getElementById("bt-chave").style.display = "none"; } catch (e) {}</script>
   </div>
 </header>
 
@@ -120,12 +121,14 @@ function pedirChave() {
 }
 
 async function postMonitoria(body) {
+  // 28/11/2026: na Central usa a senha da Gestao de Equipe ja digitada (mesma sessao); a chave antiga so se nao houver senha
+  let senha = ''; try { senha = sessionStorage.getItem('equipe_senha') || ''; } catch (e) {}
   let k = chaveSalva();
-  if (!k) { pedirChave(); k = chaveSalva(); }
-  if (!k) { toast('Ação cancelada: chave necessária.'); return null; }
+  if (!senha && !k) { pedirChave(); k = chaveSalva(); }
+  if (!senha && !k) { toast('Ação cancelada: entre na Central com a senha.'); return null; }
   const r = await fetch('/api/monitoria', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-chave': k },
+    headers: Object.assign({ 'Content-Type': 'application/json' }, senha ? { 'X-Equipe-Senha': senha } : { 'x-chave': k }),
     body: JSON.stringify(body)
   });
   const d = await r.json().catch(() => ({}));
