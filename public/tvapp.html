@@ -182,6 +182,7 @@ footer .msg{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ov small{margin-top:2vh;color:var(--mut);font-size:16px}
 #ov small{margin-top:2vh;color:var(--mut);font-size:16px}
 /* CONTROLES DE FILTRO E CONGELAMENTO */
+.placar-conv{display:flex;align-items:center;gap:10px;background:#0d1527;border:1px solid var(--line);border-radius:10px;padding:4px 12px;font-weight:800;white-space:nowrap}.placar-conv .pc-n{font-size:26px;line-height:1}.placar-conv .pc-s{font-size:11px;color:#94a3b8;font-weight:600;line-height:1.25}.placar-conv .pc-bar{width:110px;height:7px;border-radius:99px;background:#1e293b;position:relative;overflow:hidden}.placar-conv .pc-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}.placar-conv .pc-bar b{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff}
 .filtros-header{display:flex;align-items:center;gap:8px;background:#0d1527;padding:3px 8px;border-radius:10px;border:1px solid var(--line)}
 .filtros-header select{background:#15223c;color:#fff;border:1px solid #253658;border-radius:6px;padding:4px 8px;font-size:12px;font-weight:600;outline:none;cursor:pointer;max-width:180px}
 .filtros-header select:hover{border-color:var(--acc)}
@@ -307,6 +308,7 @@ footer .msg { flex: 1 1 220px; min-width: 160px; }
     <a href="#" id="btnLinkRegulamento" target="_blank" rel="noopener" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a;font-weight:900;text-decoration:none;padding:4px 10px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap" title="Abrir Regulamento Oficial da Liga 2026">🏆 Regulamento</a>
   </div>
   <div class="sp"></div>
+  <div class="placar-conv" id="placarConv" title="Meta crucial: visita que vira pedido (Clube da Venda)"></div>
   <div class="upd" id="upd">carregando…</div>
   <div class="clock mono" id="clock"></div>
 </header>
@@ -564,6 +566,19 @@ async function carregaPatrocinadores() {
 }
 // link de gerente (TPH/MCD): ?grupo=VAGNER. Global: renderTotais usa (23/11/2026)
 const GRUPO_TV = (P.get('grupo') || '').toUpperCase();
+// PLACAR DA META CRUCIAL (Vitorio, 29/11/2026: conversao de visita de 35% para 50% ate 18/12 "vira o placar da TV"). Fonte: /api/conversao-dia (Clube).
+async function carregaPlacarConv() {
+  const el = document.getElementById('placarConv'); if (!el) return;
+  try {
+    const d = await (await fetch('/api/conversao-dia?filial=' + encodeURIComponent(FIL) + (GRUPO_TV ? '&grupo=' + encodeURIComponent(GRUPO_TV) : ''), { cache: 'no-store' })).json();
+    const m = (d.meta && d.meta.meta) || 0.5, c = d.hoje && d.hoje.conversao, br = d.brasil && d.brasil.conversao;
+    const cor = c == null ? '#64748b' : c >= m ? '#22c55e' : c >= m * 0.8 ? '#f59e0b' : '#ef4444', pc = (x) => x == null ? '—' : Math.round(x * 100) + '%';
+    const ate = d.meta && d.meta.ate ? d.meta.ate.slice(8, 10) + '/' + d.meta.ate.slice(5, 7) : '18/12';
+    el.innerHTML = '<span>🎯</span><span class="pc-n" style="color:' + cor + '">' + pc(c) + '</span><span class="pc-s">CONVERSÃO HOJE · META ' + pc(m) + ' até ' + ate + '<br>' + (d.hoje && d.hoje.visitas ? d.hoje.pedidos + ' pedidos em ' + d.hoje.visitas + ' visitas' : 'sem visita ainda') + (FIL ? ' · Brasil ' + pc(br) : '') + '</span>'
+      + '<span class="pc-bar"><i style="width:' + Math.min(100, (c || 0) * 100) + '%;background:' + cor + '"></i><b style="left:' + (m * 100) + '%"></b></span>';
+  } catch (e) { el.innerHTML = '<span class="pc-s">🎯 Conversão: sem dado agora</span>'; }
+}
+carregaPlacarConv(); setInterval(carregaPlacarConv, 180000);
 let METAS_GRUPO = null;
 async function carregaMetas() {
   const d = await j('/api/metas-mes' + (GRUPO_TV ? `?filial=${encodeURIComponent(FIL)}&grupo=${encodeURIComponent(GRUPO_TV)}` : ''), 15000);
