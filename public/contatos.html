@@ -632,6 +632,8 @@ header { padding: 10px 20px; background: var(--sidebar); backdrop-filter: none; 
 :root[data-tema="claro"] th { background: #f1f4f8; }
 :root[data-tema="claro"] .fig-preview-box, :root[data-tema="claro"] .fig-code-box { background: #f1f4f8; }
 :root[data-tema="claro"] .fig-num-badge { background: rgba(255, 255, 255, 0.9); color: var(--txt); }
+.tab-sep{width:1px;align-self:stretch;margin:8px 6px;background:rgba(148,163,184,.25)}.tab-grupo{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#94a3b8;align-self:center;margin-right:2px;white-space:nowrap}
+.sub-guia{display:flex;gap:6px;padding:10px 16px 0}.sub-guia button{font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid rgba(148,163,184,.3);background:transparent;color:inherit;cursor:pointer}.sub-guia button.on{background:#0ea5e9;border-color:#0ea5e9;color:#fff}
 </style>
 </head>
 <body>
@@ -653,39 +655,23 @@ header { padding: 10px 20px; background: var(--sidebar); backdrop-filter: none; 
 </header>
 
 <div class="tabs-nav" id="nav-abas">
-  <button class="tab-btn active" data-tab="conversas">
-    <span>Conversas</span>
-    <span class="tab-badge" id="b-total-conv">0</span>
-  </button>
-  <button class="tab-btn" data-tab="sugestoes">
-    <span>Sugestões</span>
-    <span class="tab-badge" id="b-total-sug">0</span>
-  </button>
-  <button class="tab-btn" data-tab="pedidos">
-    <span>Pedidos de acesso</span>
-    <span class="tab-badge" id="b-total-ped">0</span>
-  </button>
-  <button class="tab-btn" data-tab="supervisores-sem">
-    <span>Sem acesso</span>
-    <span class="tab-badge" id="b-total-sem">0</span>
-  </button>
-  <button class="tab-btn" data-tab="contatos-gestao">
-    <span>Contatos</span>
-    <span class="tab-badge" id="b-total-cad">0</span>
-  </button>
-  <button class="tab-btn" data-tab="disparos">
-    <span>Disparos</span>
-    <span class="tab-badge" id="b-total-disp-ped" style="display:none;">0</span>
-  </button>
-  <button class="tab-btn" data-tab="figurinhas">
-    <span>Figurinhas</span>
-    <span class="tab-badge" id="b-total-fig">26</span>
-  </button>
-  <!-- 28/11/2026 (Vitorio: "dois links?"): tudo do Jota num lugar so — painel e liberacoes viram abas da Central -->
-  <button class="tab-btn" data-tab="painel"><span>📊 Painel</span></button>
-  <button class="tab-btn" data-tab="liberacoes"><span>🔐 Liberações</span></button>
+  <!-- 29/11/2026 (Vitorio: "Painel deveria ser o primeiro... pedidos de acesso, sem acesso, contatos, liberacoes nao tinha que ta junto? figurinhas numa aba so pra elas?"):
+       ordem por uso: Painel -> Conversa -> Pessoas -> Acao -> Guia. Figurinhas dentro do Guia. -->
+  <button class="tab-btn active" data-tab="painel"><span>📊 Painel</span></button>
+  <span class="tab-sep"></span>
+  <button class="tab-btn" data-tab="conversas"><span>💬 Conversas</span><span class="tab-badge" id="b-total-conv">0</span></button>
+  <button class="tab-btn" data-tab="sugestoes"><span>💡 Sugestões</span><span class="tab-badge" id="b-total-sug">0</span></button>
+  <span class="tab-sep"></span><span class="tab-grupo">👥 Pessoas</span>
+  <button class="tab-btn" data-tab="contatos-gestao"><span>Contatos</span><span class="tab-badge" id="b-total-cad">0</span></button>
+  <button class="tab-btn" data-tab="pedidos"><span>Pedidos de acesso</span><span class="tab-badge" id="b-total-ped">0</span></button>
+  <button class="tab-btn" data-tab="supervisores-sem"><span>Sem acesso</span><span class="tab-badge" id="b-total-sem">0</span></button>
+  <button class="tab-btn" data-tab="liberacoes"><span>Liberações</span></button>
+  <span class="tab-sep"></span>
   <button class="tab-btn" data-tab="monitoria"><span>🧠 MONITOR.IA</span></button>
-  <button class="tab-btn" data-tab="cardapio"><span>📖 Guia de comandos</span></button>
+  <button class="tab-btn" data-tab="disparos"><span>📣 Disparos</span><span class="tab-badge" id="b-total-disp-ped" style="display:none;">0</span></button>
+  <span class="tab-sep"></span>
+  <button class="tab-btn" data-tab="cardapio"><span>📖 Guia e figurinhas</span></button>
+  <button class="tab-btn" data-tab="figurinhas" style="display:none"><span>Figurinhas</span><span class="tab-badge" id="b-total-fig">26</span></button>
 </div>
 
 <div id="msg-global" class="msg-alert" style="margin: 12px 20px 0;"></div>
@@ -1141,8 +1127,8 @@ header { padding: 10px 20px; background: var(--sidebar); backdrop-filter: none; 
   <div id="tab-painel" class="view-pane" style="padding:0"><iframe data-src="/jota-painel?embed=1" title="Painel do Jota" style="width:100%;height:calc(100vh - 150px);border:0;display:block"></iframe></div>
   <div id="tab-liberacoes" class="view-pane" style="padding:0"><iframe data-src="/liberacoes?embed=1" title="Liberações do Jota" style="width:100%;height:calc(100vh - 150px);border:0;display:block"></iframe></div>
   <div id="tab-monitoria" class="view-pane" style="padding:0"><iframe data-src="/monitoria?embed=1" title="MONITOR.IA" style="width:100%;height:calc(100vh - 150px);border:0;display:block"></iframe></div>
-  <div id="tab-cardapio" class="view-pane" style="padding:0"><iframe data-src="/cardapio?embed=1" title="Guia de comandos do Jota" style="width:100%;height:calc(100vh - 150px);border:0;display:block"></iframe></div>
-  <div id="tab-figurinhas" class="view-pane">
+  <div id="tab-cardapio" class="view-pane" style="padding:0"><div class="sub-guia"><button class="on" onclick="this.classList.add('on');this.nextElementSibling.classList.remove('on');document.querySelector('#nav-abas .tab-btn[data-tab=cardapio]').click()">📖 Comandos</button><button onclick="document.querySelector('#nav-abas .tab-btn[data-tab=figurinhas]').click()">🎨 Figurinhas</button></div><iframe data-src="/cardapio?embed=1" title="Guia de comandos do Jota" style="width:100%;height:calc(100vh - 150px);border:0;display:block"></iframe></div>
+  <div id="tab-figurinhas" class="view-pane"><div class="sub-guia" style="padding:0 0 12px"><button onclick="document.querySelector('#nav-abas .tab-btn[data-tab=cardapio]').click()">📖 Comandos</button><button class="on">🎨 Figurinhas</button></div>
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
       <div>
         <h2 style="margin:0 0 4px; font-size:18px;">🎨 Catálogo de Figurinhas Oficiais do JOTA (26 Figurinhas WebP)</h2>
@@ -1273,7 +1259,7 @@ function telaLogin(erro) {
 function initAbas() {
   const btns = document.querySelectorAll('#nav-abas .tab-btn');
   // 28/11/2026: /contatos#painel ou #liberacoes abre direto na aba
-  setTimeout(() => { const h = location.hash.replace('#', ''); if (h) { const b = document.querySelector(`#nav-abas .tab-btn[data-tab="${h}"]`); if (b) b.click(); } }, 0);
+  setTimeout(() => { const h = location.hash.replace('#', '') || 'painel'; if (h) { const b = document.querySelector(`#nav-abas .tab-btn[data-tab="${h}"]`); if (b) b.click(); } }, 0);
   btns.forEach((b) => {
     b.onclick = () => {
       btns.forEach((x) => x.classList.remove('active'));
