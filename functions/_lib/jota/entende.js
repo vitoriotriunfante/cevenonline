@@ -138,7 +138,8 @@ export async function respostaPronta(B, c, texto0, anteriores) {
     if (c && c.celular && B.ctxGravar) await B.ctxGravar(c.celular, novo);
   } catch (e) { /* sem estado */ }
   const prefixo = outra && !/Você vê só|alçada|Olá/i.test(r || '') ? outra : '';
-  return r && (r.fraca ? fraca(prefixo + r, r.fraca, r.termo) : prefixo + r);
+  const pre0 = (B && B._prefixo) || ''; if (B) B._prefixo = '';
+  return r && (r.fraca ? fraca(pre0 + prefixo + r, r.fraca, r.termo) : pre0 + prefixo + r);
 }
 
 // AVALIAÇÃO DE ALÇADA (Vitório, 29/10/2026):
