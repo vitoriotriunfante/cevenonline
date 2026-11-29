@@ -40,6 +40,9 @@ export async function onRequest({ request, env }) {
   });
   // COMECOU O JOGO (29/11/2026): ?jogo=1 = ensaio (mostra as mensagens, nao envia); no ciclo normal roda junto (dia util, 07h-12h), envia so com jogo_vendedor=on
   if (u.searchParams.get('jogo') === '1') { const { rodarJogo } = await import('../_lib/monitoria/jogo.js'); return J(await rodarJogo(env, { origin: u.origin, ensaio: true, dia: u.searchParams.get('dia') || undefined, max: 8 })); }
+  // COBRANCA DO PLANO DE ACAO (29/11/2026): ?planos=1 = ensaio; ciclo normal: dia util, 08h30-09h59 (1 por supervisor por dia; envia so com planos_cobranca=on)
+  if (u.searchParams.get('planos') === '1') { const { cobrarPlanos } = await import('../_lib/monitoria/planos.js'); return J(await cobrarPlanos(env, { ensaio: true, forcar: true, dia: u.searchParams.get('dia') || undefined, max: 4 })); }
+  let planos = null; if (!soSaude && u.searchParams.get('teste') !== '1' && util && ((h === 8 && Number(String(rel.hm).slice(3, 5)) >= 30) || h === 9)) { try { const { cobrarPlanos } = await import('../_lib/monitoria/planos.js'); planos = await cobrarPlanos(env); planos = { enviados: planos.enviados, nao_fizeram: (planos.nao_fizeram || []).length }; } catch (e) { planos = { erro: String(e.message || e).slice(0, 120) }; } }
   let jogo = null; if (!soSaude && u.searchParams.get('teste') !== '1' && util && h >= 7 && h < 12) { try { const { rodarJogo } = await import('../_lib/monitoria/jogo.js'); jogo = await rodarJogo(env, { origin: u.origin }); } catch (e) { jogo = { erro: String(e.message || e).slice(0, 120) }; } }
   if (u.searchParams.get('teste') === '1' || soSaude) return J({ dia, hora: rel.hm, quadro });
   const avisos = [], marcar = [];
@@ -65,5 +68,5 @@ export async function onRequest({ request, env }) {
   let envio = null;
   if (avisos.length) { try { const { enviar } = await import('../_lib/jota/base.js'); envio = await enviar(env, VITORIO, `🛰️ *Vigia das fontes* · ${rel.hm}\n\n` + avisos.join('\n\n'), { alertaOperacional: true }); } catch (e) { envio = { ok: false, erro: String(e.message || e).slice(0, 80) }; } }
   if (envio && envio.ok) for (const [ch, val] of marcar) await db.prepare('INSERT INTO config_flags (chave, valor) VALUES (?, ?) ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor').bind(ch, val).run();
-  return J({ dia, hora: rel.hm, avisos: avisos.length, envio, jogo, quadro });
+  return J({ dia, hora: rel.hm, avisos: avisos.length, envio, jogo, planos, quadro });
 }
