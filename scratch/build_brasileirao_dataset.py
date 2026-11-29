@@ -259,6 +259,7 @@ for rca, meta in rca_map.items():
     forma = []
     super_pedidos = inativos_resgatados = 0
     streak_atual = max_streak = 0
+    bonus_acoes = 0   # 29/11/2026 (Vitorio): ponto extra de acao especial/acelerador vai DIRETO na classificacao, nao no placar do dia
 
     for d in DIAS_RODADA:
         lances = dias_map.get(d, [])
@@ -273,6 +274,9 @@ for rca, meta in rca_map.items():
             # (pen|..., vis10, ven10): 1.157 penaltis (-6), 400 vermelhos de rota (-10) e 87 amarelos (-3) valiam 0 no ranking (achado 05/10/2026).
             _pts_api = l.get('pontos')
             v = _pts_api if isinstance(_pts_api, (int, float)) else valor_lance(ch, l.get('nivel'))
+            if 'gol_acao' in ch:
+                bonus_acoes += v   # acelerador: soma na tabela (abaixo), fica como lance so de prova
+                continue
             score_dia += v
             if v > 0:
                 gp_total += v
@@ -317,6 +321,7 @@ for rca, meta in rca_map.items():
             semanas_invictas += 1
     bonus_semana_invicta = semanas_invictas * 3
     pts_tabela += bonus_semana_invicta
+    pts_tabela += bonus_acoes
 
     jogos = len(DIAS_RODADA) - forma.count('J')
     pts_possiveis = jogos * 3
@@ -328,7 +333,7 @@ for rca, meta in rca_map.items():
         'pts_tabela': pts_tabela, 'aprov': aprov, 'gp': gp_total, 'gc': gc_total, 'sg': gp_total - gc_total,
         'super_pedidos': super_pedidos, 'inativos_resgatados': inativos_resgatados,
         'forma': forma, 'streak': max_streak, 'bonus_constancia': bonus_constancia,
-        'semanas_invictas': semanas_invictas, 'bonus_semana_invicta': bonus_semana_invicta
+        'semanas_invictas': semanas_invictas, 'bonus_semana_invicta': bonus_semana_invicta, 'bonus_acoes': bonus_acoes
     })
 
 # TRAVA FINAL (13/10/2026): representante e promotor NUNCA podem estar na Liga. Se algum entrar (regra nova, campo novo, bug), o gerador ABORTA sem publicar,
