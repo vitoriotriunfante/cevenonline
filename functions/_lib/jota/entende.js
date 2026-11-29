@@ -71,6 +71,9 @@ export async function respostaPronta(B, c, texto0, anteriores) {
   // SINONIMOS APROVADOS PELO VITORIO (Curador, "APROVAR n"; 28/11/2026): termo do campo -> o que o Jota entende
   if (B && B.env && B.env.DB) texto0 = await (await import('./comando_admin.js')).aplicaSinonimos(B.env.DB, texto0);
   if (c && c.papel === 'industria') return (await import('./respostas/industria_exec.js')).respIndustria(B, c, texto0);
+  // FRASES CURTAS QUE FICAVAM SEM RESPOSTA (sugestoes 591, 592, 582, 571; 29/11/2026): a frase SOZINHA vira a pergunta que a pessoa quis fazer
+  { const ts = sem(String(texto0 || '')).replace(/[^A-Z0-9 ]/g, ' ').replace(/s+/g, ' ').trim(), MAPA = [[/^(MINHA VENDA|MINHAS VENDAS|MEU RESULTADO|MEUS NUMEROS)$/, 'como estou'], [/^(ATUALIZACAO|ATUALIZAR|ATUALIZA)( DA| DE)?( FILIAL| EQUIPE| TIME)?$/, 'como estamos hoje'], [/^(DIARIA|DIARIO|RESUMO DIARIO|RESUMO DO DIA)$/, 'como estamos hoje'], [/^(QUEM PEDIU POR VENDEDOR)$/, 'quem pediu hoje por vendedor']];
+    for (const [re, nova] of MAPA) if (re.test(ts)) { texto0 = nova; break; } }
   // PERMISSOES POR ASSUNTO (28/11/2026): margem so diretoria/gerencia + bloqueios/liberacoes por pessoa do painel /liberacoes
   { const { permissao, msgNaoLiberado } = await import('./permissoes.js'); const p = permissao(c, texto0); if (!p.ok) return msgNaoLiberado(p.assunto); }
   // ANALISE DE EQUIPE DE SUPERVISOR (29/11/2026, Vitorio: "Analise da positivação da Priscila supervisora de tph" vinha so a lista de numeros): gerente/diretoria/admin
@@ -515,7 +518,7 @@ export async function respostaInterna(B, c, texto, anteriores) {
           }
         }
         else if (chave === '__prospect__') { const Ev = await carregaEscopo(B, esc), v = Ev.vend[0]; const { respProspectsPorCnae } = await import('./respostas/segmentos_pastas.js'); r = v ? await respProspectsPorCnae(B, v, null) : 'Não achei os seus dados na base agora.'; }
-        else if (chave === '__liga__') { const Ev = await carregaEscopo(B, esc), v = Ev.vend[0]; r = v ? await respLiga(B, Ev, v) : 'Não achei os seus dados na base agora.'; }
+        else if (chave === '__liga__') { const Ev = await carregaEscopo(B, esc), v = Ev.vend[0]; r = v ? await respLiga(B, Ev, v, t) : 'Não achei os seus dados na base agora.'; }
         else if (chave === '__regras__') { const { respRegrasLiga } = await import('./respostas/liga_mix.js'); r = await respRegrasLiga(B); }
         else if (chave === '__produto__') r = (await interno('metas das industrias')) + '\n\n👉 Para um produto, mande *tem <produto>* (ex.: *tem Toblerone*).';
         else if (chave === '__ficha__') r = 'Mande o *código*, *CNPJ* ou *nome do cliente* (ex.: *cliente #12345* ou *cliente Mercado Costa*) que eu abro a ficha com o histórico e o que oferecer.';

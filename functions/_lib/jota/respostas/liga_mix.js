@@ -58,6 +58,12 @@ export async function respLiga(B, E, alvo, t = '') {
       return `🏆 *${titulo(lvAs.nome)}* (${lvAs.filial} · AS): ${lvAs.pos_brasil}º no Brasil AS (${mv > 0 ? '▲' + mv : mv < 0 ? '▼' + -mv : '='}) · ${lvAs.pos_filial}º na filial · *${lvAs.pts_tabela} pts* (${lvAs.vitorias}V ${lvAs.empates}E ${lvAs.derrotas}D) · placar acum. ${lvAs.pontos > 0 ? '+' : ''}${lvAs.pontos} · meta ${lvAs.pct_hoje != null ? String(lvAs.pct_hoje).replace('.', ',') + '%' : '—'} · forma ${(lvAs.forma || []).slice(-6).join('')}\n\n${rodLiga}`;
     }
     const lv = (lg.vendedores || []).find((x) => String(x.rca) === String(alvo.rca) && x.filial === alvo.filial);
+    // 29/11/2026 (sugestao 590, Ewerson TBL: 'quero a lista dos 15 melhores colocados e suas pontuacoes'; 566: 'quanto falta para o lider'): ranking do Brasil + a posicao dele
+    if (/MELHORES|\bTOP\b|RANKING|CLASSIFICA|COLOCAD|LIDER|PRIMEIROS/.test(t)) {
+      const n = Math.min(30, Math.max(5, Number((t.match(/\b(\d{1,2})\b/) || [])[1]) || 15)), L = (lg.vendedores || []).filter((v) => v.canal !== 'AS').sort((a, b) => a.pos_brasil - b.pos_brasil), lid = L[0];
+      const eu = lv ? `📍 *Você:* ${lv.pos_brasil}º · ${lv.pts_tabela} pts${lid && lid.pts_tabela > lv.pts_tabela ? ` · faltam *${lid.pts_tabela - lv.pts_tabela} pts* para o líder` : ''}` : null;
+      return [`🏆 *Champions — Top ${n} vendedores do Brasil (varejo)*`, ...L.slice(0, n).map((v) => `${v.pos_brasil}º ${vn(v)} ${v.filial} — *${v.pts_tabela} pts*`), '', ...(eu ? [eu, ''] : []), rodLiga].join('\n');
+    }
     if (lv) { const mv = (lv.pos_brasil_ant || lv.pos_brasil) - lv.pos_brasil; return `🏆 *${titulo(lv.nome)}* (${lv.filial}): ${lv.pos_brasil}º no Brasil (${mv > 0 ? '▲' + mv : mv < 0 ? '▼' + -mv : '='} desde o último jogo) · ${lv.pos_filial}º na filial · ${lv.pts_tabela} pts · ${lv.vitorias}V ${lv.empates}E ${lv.derrotas}D · forma ${(lv.forma || []).slice(-5).join('')}${(lv.forma || []).slice(-5).includes('J') ? ' _(V vitória · E empate · D derrota · J = jogo de hoje em andamento)_' : ''}\n\n${rodLiga}`; }
   }
   if (E.nacional) {
