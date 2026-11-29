@@ -262,7 +262,7 @@ async function coletarPedidosFilial(page, sig, tmpDir) {
   }
 }
 
-async function coletarAcompFilial(page, sig, tmpDir) {
+async function coletarAcompFilial(page, sig, tmpDir, espera = 1200) {
   await page.goto(BASE + 'relatorioAcompanhamentoDiarioVenda.xhtml', { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForTimeout(2000);
   if (/login\.xhtml/i.test(page.url())) {
@@ -273,7 +273,7 @@ async function coletarAcompFilial(page, sig, tmpDir) {
   await preencherDatas(page);
   const okFil = await selecionarFilialSelect(page, sig);
   if (!okFil) throw new Error('sem select filial');
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(espera);
 
   const btnCsv = page.locator('button, a, input[type=submit]').filter({ hasText: /^\s*Exportar para CSV\s*$/i }).first();
   if (!(await btnCsv.count())) throw new Error('sem botao CSV');
@@ -761,7 +761,13 @@ try {
         log(sig, 'pedidos .xls FALHOU:', String(e.message || e).slice(0, 80));
       }
       try {
-        const acs = await coletarAcompFilial(pg, sig, tmpDir);
+        // 29/11/2026: a TSJ gravava a copia da MCD (53 linhas iguais, supervisores da MCD). Trava: o CSV tem que ter os vendedores DESTA filial
+        // (lista de vendedores do Clube). Errado = tenta 1 vez com mais espera; continua errado = descarta (nunca grava dado de outra filial).
+        const daFil = new Set(vendedores.filter((v) => v.filial === sig).map((v) => String(v.rca).replace(/\D/g, '')));
+        const confere = (L) => !daFil.size || !L.length || L.filter((x) => daFil.has(String(x.rca))).length / L.length >= 0.5;
+        let acs = await coletarAcompFilial(pg, sig, tmpDir);
+        if (!confere(acs)) { log(sig, 'acomp .csv de OUTRA filial; tentando de novo'); await pg.waitForTimeout(4000); acs = await coletarAcompFilial(pg, sig, tmpDir, 5000); }
+        if (!confere(acs)) { falhas.push(`${sig}:acomp_csv(filial errada)`); log(sig, 'acomp .csv DESCARTADO: vendedores nao batem com a filial'); acs = []; }
         for (const a of acs) acompMap.set(`${a.filial}|${a.rca}`, a);
         log(sig, 'acomp .csv:', acs.length);
       } catch (e) {
