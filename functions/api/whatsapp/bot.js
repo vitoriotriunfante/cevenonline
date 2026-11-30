@@ -201,7 +201,19 @@ async function trataMensagem({ request, env }) {
     if (!seco) {
       const pend = await env.DB.prepare(`SELECT * FROM bot_contatos WHERE situacao = 'pendente' AND celular IN (${vs.map(() => '?').join(',')}) LIMIT 1`).bind(...vs).first().catch(() => null);
       await env.DB.prepare('INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?,?,?,?,?)').bind(pend ? pend.celular : cel, pend ? pend.nome : (d.pushName || null), 'in', String(texto || '').slice(0, 2000), pend ? 'pendente' : 'sem_cadastro').run().catch(() => {});
-      if (!pend) return new Response('ok (sem pedido pelo link: nao responde)');
+      // SUPERVISOR SE APRESENTANDO (30/11/2026, Vitorio: Eduardo Cabral TPA 545 mandou "nome / 545 / TPA" e nao apareceu para liberar):
+      //   codigo de supervisor da arvore do CEVEN + nome batendo (2 palavras) = vira PEDIDO DE ACESSO na Central (situacao 'pendente'). Continua sem resposta automatica.
+      if (!pend) {
+        try {
+          const T = String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(), cods = [...new Set((T.match(/\b\d{1,4}\b/g) || []))];
+          if (cods.length) {
+            const { results: S } = await env.DB.prepare(`SELECT filial, sup_id, MAX(sup_nome) nome FROM arvore_supervisores WHERE sup_id IN (${cods.map(() => '?').join(',')}) GROUP BY 1, 2`).bind(...cods).all();
+            const ok = (S || []).find((x) => { const w = String(x.nome || '').toUpperCase().split(/\s+/).filter((p) => p.length > 2 && !/^(CLT|DOS|DAS|DE|DA|DO)$/.test(p)); return w.length && w.filter((p) => T.includes(p)).length >= Math.min(2, w.length); });
+            if (ok) await env.DB.prepare("INSERT OR IGNORE INTO bot_contatos (celular, nome, papel, filial, supervisor, situacao, ativo, rca, atualizado_em) VALUES (?, ?, 'supervisor', ?, ?, 'pendente', 0, ?, datetime('now'))").bind(cel, titulo(String(ok.nome).toLowerCase()), ok.filial, ok.nome, String(ok.sup_id)).run();
+          }
+        } catch (e) { /* segue sem pedido */ }
+        return new Response('ok (sem pedido pelo link: nao responde)');
+      }
       const ja = await env.DB.prepare("SELECT 1 FROM bot_msgs WHERE celular = ? AND tipo = 'pendente_aviso' AND quando > datetime('now','-20 hours') LIMIT 1").bind(pend.celular).first().catch(() => null);
       if (!ja) {
         // NAO APROVADO (Vitorio, 11/11/2026: 'se nao [aprovado] manda aquela msg do procure seu supervisor para cadastro'): a mensagem guardada na fila para ele
