@@ -300,11 +300,8 @@ fs.mkdirSync('saida_auditoria', { recursive: true });
 const arq = `saida_auditoria/GABARITO_${HOJE}_${String(agoraBRT.getHours()).padStart(2, '0')}${String(agoraBRT.getMinutes()).padStart(2, '0')}.json`;
 fs.writeFileSync(arq, JSON.stringify({ hoje: HOJE, posicao_gerot: POSICAO, clube_hoje: SEM_LEITURA_HOJE ? null : LEIT_CLUBE.l, domingo_feriado: SEM_DIA_UTIL, geral, porPapel, passou, falhas, todos: res.map((x) => ({ id: x.caso.id, pergunta: x.caso.pergunta, r: x.r, esperados: x.esperados, ms: x.ms, resposta: x.resp })) }, null, 1));
 console.log('relatório: ' + arq);
-if (CI_PUB) { try {
-  const q = (x) => "'" + String(x).replace(/'/g, "''") + "'";
-  const sqlF = path.join(process.cwd(), 'saida_auditoria', '_gab.sql');
-  fs.writeFileSync(sqlF, `CREATE TABLE IF NOT EXISTS jota_gabarito (id INTEGER PRIMARY KEY AUTOINCREMENT, quando TEXT DEFAULT CURRENT_TIMESTAMP, hoje TEXT, passou INTEGER, casos INTEGER, aprovados INTEGER, geral TEXT, por_papel TEXT, falhas TEXT);\nINSERT INTO jota_gabarito (hoje, passou, casos, aprovados, geral, por_papel, falhas) VALUES (${q(HOJE)}, ${passou ? 1 : 0}, ${res.length}, ${res.filter((x) => CRIT.every((k) => x.r[k])).length}, ${q(JSON.stringify(geral))}, ${q(JSON.stringify(porPapel))}, ${q(JSON.stringify(falhas.slice(0, 80)))});\n`);
-  const w = spawnSync(process.execPath, [WR, 'd1', 'execute', 'ceven_noc_d1', '--remote', '--file', sqlF], { encoding: 'utf8', env: CF_ENV });
-  console.log('gravado no D1 (jota_gabarito): ' + (w.status === 0 ? 'ok' : 'FALHOU'));
-} catch (e) { console.log('gravar no D1 falhou'); } }
+if (CI_PUB) {   // a chave do GitHub so le o D1: grava pelo site (/api/jota-gabarito, X-Evo-Key)
+  const g = await fetch(SITE + '/api/jota-gabarito', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(CHAVE ? { 'x-chave': CHAVE } : { 'X-Evo-Key': EVO }) }, body: JSON.stringify({ hoje: HOJE, passou, casos: res.length, aprovados: res.filter((x) => CRIT.every((k) => x.r[k])).length, geral, por_papel: porPapel, falhas }) }).then((x) => x.json()).catch(() => null);
+  console.log('gravado no D1 (jota_gabarito): ' + (g && g.ok ? 'ok' : 'FALHOU'));
+}
 process.exit(passou ? 0 : 1);
