@@ -45,7 +45,9 @@ export async function respLiga(B, E, alvo, t = '') {
   const gDt = lg.gerado_em ? new Date(lg.gerado_em) : null;
   const dStr = gDt && !isNaN(gDt) ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(gDt).replace(',', '') : '';
   const fStr = lg.pos_anterior_de ? `${lg.pos_anterior_de.slice(8, 10)}/${lg.pos_anterior_de.slice(5, 7)}` : '';
-  const rodLiga = `_Liga: lances com prova${fStr ? ' · fechado até ' + fStr : ''}${dStr ? ' · atualizado ' + dStr : ''}_`;
+  // 30/11/2026 (Tamara TCV: 'fechado ate 26/11' com o dia 27 ja na tabela): o rodape mostra o ULTIMO JOGO da tabela; 26/11 era so a base da seta de posicao
+  const ult = (lg.dias_rodada || []).slice(-1)[0], uStr = ult ? `${ult.slice(8, 10)}/${ult.slice(5, 7)}` : fStr;
+  const rodLiga = `_Liga: lances com prova${uStr ? ' · jogos até ' + uStr : ''}${fStr && fStr !== uStr ? ' · seta = desde ' + fStr : ''}${dStr ? ' · atualizado ' + dStr : ''}_`;
   const asData = lg.as || {};
   const asVends = Array.isArray(asData.vendedores) ? asData.vendedores : [];
   const asSups = Array.isArray(asData.supervisores) ? asData.supervisores : [];
