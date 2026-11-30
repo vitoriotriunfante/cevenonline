@@ -438,6 +438,9 @@ async function trataMensagem({ request, env }) {
   }
   const { results: hist } = await env.DB.prepare("SELECT direcao, texto FROM bot_msgs WHERE celular = ? AND direcao IN ('in','out') AND quando >= datetime('now','-6 hours') ORDER BY id DESC LIMIT 7").bind(cel).all();
   const anteriores = (hist || []).filter((h) => h.direcao === 'in').map((h) => h.texto).filter((x) => x !== texto).slice(0, 4);
+  // JOTA IA DIRETO (30/11/2026, Vitorio: 'as respostas direto comigo, o JOTA ativo na IA... qual comando?'): admin que comeca com 'IA' fala com a IA
+  //   (respondeIA: dossie do escopo + validacao de numeros), sem passar pelas respostas prontas.
+  if (!resp && /^\s*(JOTA\s+)?IA\b[\s:,.-]/i.test(texto)) { try { const CA2 = await import('../../_lib/jota/comando_admin.js'); if (await CA2.ehAdmin(env.DB, cel)) { const q = texto.replace(/^\s*(JOTA\s+)?IA\b[\s:,.-]*/i, '').trim(); const historicoIA = (hist || []).slice(1).reverse().map((h) => ({ role: h.direcao === 'in' ? 'user' : 'assistant', content: h.texto })); resp = (q && await respondeIA(env, B, c, q, historicoIA)) || '🤖 A IA não respondeu agora. Tente de novo em 1 minuto.'; tipo = 'ia'; } } catch (e) { resp = '🤖 IA indisponível: ' + String(e && e.message || e).slice(0, 120); tipo = 'ia'; } }
   B.ultOut = ultOut && ultOut.texto ? ultOut.texto : null;
   // CONSULTA OFICIAL GEROT / INDÚSTRIAS / MARCAS / MP
   // DESLIGADA em 09/11/2026: casava a industria errada ("Condor de API" -> AEROFLEX, todos os meses como "Agosto") e passava por cima
