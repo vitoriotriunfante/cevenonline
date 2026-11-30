@@ -73,7 +73,7 @@ export async function rodarJogo(env, opts = {}) {
   await db.prepare('CREATE TABLE IF NOT EXISTS jogo_envios (dia TEXT NOT NULL, celular TEXT NOT NULL, filial TEXT, rca TEXT, status TEXT, texto TEXT, em TEXT, PRIMARY KEY (dia, celular))').run().catch(() => {});
   const piloto = String((await flag(db, 'jogo_piloto')) || 'ativos'), lista = piloto === 'ativos' ? null : new Set(piloto.split(',').map((s) => s.trim().toUpperCase()));
   // vendedor que usa: 3+ perguntas em 30 dias
-  const V = await todos(db, `SELECT c.celular, c.nome, c.filial, c.rca, (SELECT COUNT(*) FROM bot_msgs m WHERE m.celular = c.celular AND m.direcao = 'in' AND m.quando >= datetime('now', '-30 days')) msgs FROM bot_contatos c WHERE c.papel = 'vendedor' AND COALESCE(c.situacao, CASE WHEN c.ativo = 1 THEN 'ativo' END) = 'ativo' AND c.rca IS NOT NULL
+  const V = await todos(db, `SELECT c.celular, c.nome, c.filial, c.rca, (SELECT COUNT(*) FROM bot_msgs m WHERE m.celular = c.celular AND m.direcao = 'in' AND m.quando >= datetime('now', '-30 days')) msgs FROM bot_contatos c WHERE c.papel = 'vendedor' AND COALESCE(c.situacao, CASE WHEN c.ativo = 1 THEN 'ativo' END) = 'ativo' AND c.rca IS NOT NULL AND NOT EXISTS (SELECT 1 FROM vendedor_pj p WHERE p.ativo = 1 AND p.filial = c.filial AND p.rca = CAST(c.rca AS INTEGER)) /* 30/11/2026 PJ: sem rota definida (advogado) */
     AND (SELECT COUNT(*) FROM bot_msgs m WHERE m.celular = c.celular AND m.direcao = 'in' AND m.quando >= datetime('now', '-30 days')) >= 3 ORDER BY msgs DESC`);
   const ramp = opts.ensaio ? null : await rampaDoDia(db, hoje), quota = ramp ? ramp.hoje : Infinity;
   const elegiveis = new Set(V.slice(0, quota).map((v) => v.celular));

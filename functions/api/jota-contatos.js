@@ -60,10 +60,13 @@ export async function onRequestGet({ request, env }) {
   // LINHA CORPORATIVA (Vitorio, 01/11/2026): lista da operadora no D1 (linha_corporativa, pelos 8 ultimos digitos). Sinaliza na hora de liberar: ATIVO, SUSPENSO ou null = nao corporativa.
   const { results: lc } = await env.DB.prepare('SELECT fim8, status FROM linha_corporativa').all().catch(() => ({ results: [] }));
   const { results: pil } = await env.DB.prepare('SELECT celular FROM jota_piloto').all().catch(() => ({ results: [] }));
+  // VENDEDOR PJ (Vitorio, 30/11/2026): lista em vendedor_pj (filial + codigo). PJ usa linha propria: na liberacao aparece como PJ, nao como 'nao corporativa'
+  const { results: pjs } = await env.DB.prepare('SELECT filial, rca FROM vendedor_pj WHERE ativo = 1').all().catch(() => ({ results: [] }));
+  const PJ = new Set((pjs || []).map((x) => x.filial + '|' + Number(x.rca))), ehPJ = (c) => c.papel === 'vendedor' && !!c.rca && PJ.has(String(c.filial || '') + '|' + Number(c.rca));
   const PIL = new Set((pil || []).map((x) => x.celular));   // estrelinha: vendedores do piloto da proatividade (jota_piloto)
   const LC = new Map((lc || []).map((x) => [x.fim8, x.status])), linhaDe = (cel) => LC.get(String(cel || '').replace(/\D/g, '').slice(-8)) || null;
   let INC = {}, canalDe = () => ''; try { const mo = await (await fetch(new URL('/api/tv-mostra', request.url), { signal: AbortSignal.timeout(10000) })).json(); canalDe = mapaCanais(mo); INC = confereContatos((results || []).map((c) => ({ ...c, situacao: situacao(c) })), mo, arv || []); } catch (e) { INC = null; }
-  return j({ assuntos: ASSUNTOS.map((a) => ({ id: a.id, nome: a.nome, padrao: a.padrao })), permissoes: Object.fromEntries((results || []).map((c) => [c.celular, estadoPermissoes(c)])), sem_acesso_excluidos: exc || [], conferencia_ok: !!INC, contatos: (results || []).map((c) => ({ ...c, inconsistencias: INC ? (INC[c.celular] || []) : null, situacao: situacao(c), canal: canalDe(c), linha_corporativa: linhaDe(c.celular), piloto: PIL.has(c.celular), perguntas: (U.get(c.celular) || {}).n || 0, ultima: (U.get(c.celular) || {}).ult || null })), supervisores_arvore: arv || [], papeis: PAPEIS, filiais: FILIAIS });
+  return j({ assuntos: ASSUNTOS.map((a) => ({ id: a.id, nome: a.nome, padrao: a.padrao })), permissoes: Object.fromEntries((results || []).map((c) => [c.celular, estadoPermissoes(c)])), sem_acesso_excluidos: exc || [], conferencia_ok: !!INC, contatos: (results || []).map((c) => ({ ...c, pj: ehPJ(c), inconsistencias: INC ? (INC[c.celular] || []) : null, situacao: situacao(c), canal: canalDe(c), linha_corporativa: linhaDe(c.celular), piloto: PIL.has(c.celular), perguntas: (U.get(c.celular) || {}).n || 0, ultima: (U.get(c.celular) || {}).ult || null })), supervisores_arvore: arv || [], papeis: PAPEIS, filiais: FILIAIS });
 }
 
 async function enviar(env, numero, texto) {

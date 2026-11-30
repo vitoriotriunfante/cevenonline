@@ -66,11 +66,25 @@ async function rvComMetas(B, c) {
   m = m && typeof m === 'object' && m.toString ? String(m) : m;
   return m ? ceven + '\n\n🎯 *Suas metas como estão agora* (é o que conta para a RV):\n\n' + m : ceven + '\n\nPeça *"como estou"* para ver as suas metas.';
 }
+// VENDEDOR PJ (30/11/2026, advogado): filtro final de TODA resposta para PJ: sai qualquer trecho de rota, visita, check-in, prospeccao ou remuneracao
+const PJ_TRECHO = /\s*·\s*(visitas?|com venda|sem visita|na rota|fora da rota|check-?in)[^·\n]*/gi;
+const PJ_LINHA = /\b(ROTA|ROTEIRO|VISITA|CHECK.?IN|CHECK.?OUT|PROSPEC|COMISS|REMUNERA|PREMIA[CÇ]|\bRV\b|EFIC[AÁ]CIA|JUSTIFICATIV)/i;
+export function filtraPJ(r) {
+  if (typeof r !== 'string') return r;
+  return String(r).split('\n').map((l) => l.replace(PJ_TRECHO, '').replace(/📍\s*na rota hoje\s*·\s*/gi, '').replace(/\s*·\s*📍[^·\n]*/g, '')).filter((l) => !PJ_LINHA.test(l)).join('\n').replace(/\n{3,}/g, '\n\n');
+}
 export async function respostaPronta(B, c, texto0, anteriores) {
+  const r = await respostaPronta0(B, c, texto0, anteriores);
+  return c && c.pj ? filtraPJ(r) : r;
+}
+async function respostaPronta0(B, c, texto0, anteriores) {
   // JOTA INDUSTRIA (28/11/2026): executivo de uma industria so ve a propria industria (functions/_lib/jota/respostas/industria_exec.js)
   // SINONIMOS APROVADOS PELO VITORIO (Curador, "APROVAR n"; 28/11/2026): termo do campo -> o que o Jota entende
   if (B && B.env && B.env.DB) texto0 = await (await import('./comando_admin.js')).aplicaSinonimos(B.env.DB, texto0);
   if (c && c.papel === 'industria') return (await import('./respostas/industria_exec.js')).respIndustria(B, c, texto0);
+  // VENDEDOR PJ (30/11/2026, advogado): marca o contato e barra os assuntos proibidos ANTES de qualquer resposta (perguntas internas do proprio Jota passam)
+  if (c && c.papel === 'vendedor' && c.pj === undefined) { c.pj = false; try { if (B && B.env && B.env.DB && c.rca) c.pj = !!(await B.env.DB.prepare('SELECT 1 FROM vendedor_pj WHERE ativo = 1 AND filial = ? AND rca = ?').bind(String(c.filial || ''), Number(String(c.rca).replace(/\D/g, ''))).first()); } catch (e) { c.pj = false; } }
+  if (c && c.pj && !(B && B.semIndice)) { const { PJ_TEXTO_BLOQ, PJ_MSG, PJ_BLOQ_ITENS } = await import('./respostas/liga_mix.js'); const tp = sem(String(texto0 || '')); const nP = tp.match(/^\W*(\d{1,2})(?:[.,]\d{1,2})?\W*$/); if (PJ_TEXTO_BLOQ.test(tp) || (nP && PJ_BLOQ_ITENS.has(Number(nP[1])) && !/\(#\d+\)/.test(String(B.ultOut || '')))) return PJ_MSG; }
   // FRASES CURTAS QUE FICAVAM SEM RESPOSTA (sugestoes 591, 592, 582, 571; 29/11/2026): a frase SOZINHA vira a pergunta que a pessoa quis fazer
   { const ts = sem(String(texto0 || '')).replace(/[^A-Z0-9 ]/g, ' ').replace(/s+/g, ' ').trim(), MAPA = [[/^(MINHA VENDA|MINHAS VENDAS|MEU RESULTADO|MEUS NUMEROS)$/, 'como estou'], [/^(ATUALIZACAO|ATUALIZAR|ATUALIZA)( DA| DE)?( FILIAL| EQUIPE| TIME)?$/, 'como estamos hoje'], [/^(DIARIA|DIARIO|RESUMO DIARIO|RESUMO DO DIA)$/, 'como estamos hoje'], [/^(QUEM PEDIU POR VENDEDOR)$/, 'quem pediu hoje por vendedor']];
     for (const [re, nova] of MAPA) if (re.test(ts)) { texto0 = nova; break; } }
@@ -1946,6 +1960,8 @@ export function escopoDoContato(c, fm) {
 }
 export async function respondeIA(env, B, c, texto, historico) {
   if (!env.AI && !env.GEMINI_API_KEY && !env.GOOGLE_AI_KEY) return null;
+  // VENDEDOR PJ (30/11/2026): a IA tambem nao fala de remuneracao, rota, visita ou prospeccao com ele
+  if (c && c.papel === 'vendedor') { try { const pj = c.pj !== undefined ? c.pj : !!(c.rca && await env.DB.prepare('SELECT 1 FROM vendedor_pj WHERE ativo = 1 AND filial = ? AND rca = ?').bind(String(c.filial || ''), Number(String(c.rca).replace(/\D/g, ''))).first()); if (pj) { const { PJ_TEXTO_BLOQ, PJ_MSG } = await import('./respostas/liga_mix.js'); if (PJ_TEXTO_BLOQ.test(sem(String(texto || '')))) return PJ_MSG; } } catch (e) { /* segue */ } }
   const t = sem(texto); const fm = t.match(FRX);
   const ec = escopoDoContato(c, fm);
   const escIA = ec.rcaV ? { nome: nome2(c.nome) + ' (RCA ' + ec.rcaV + ')', filiais: [ec.fil], grupo: null, supervisor: null, rca: ec.rcaV, nacional: false }

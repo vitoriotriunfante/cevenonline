@@ -1955,15 +1955,15 @@ function gerarCardsPedidosHtml(pendentes) {
     ${verdes.length ? `<button class="ok btn-aprovar-verdes" data-cels="${esc(verdes.map((p) => p.celular).join(','))}" style="width:100%; justify-content:center; margin-bottom:12px; padding:12px; font-size:14px;">✅ Aprovar todos os verdes (${verdes.length})</button>` : ''}
     <div class="grid-cards">
       ${pendentes.map((p) => `
-        <div class="card-item" style="border-left:4px solid ${p.linha_corporativa === 'ATIVO' ? '#22c55e' : p.linha_corporativa === 'SUSPENSO' ? '#f59e0b' : '#ef4444'};">
+        <div class="card-item" style="border-left:4px solid ${p.linha_corporativa === 'ATIVO' ? '#22c55e' : p.pj ? '#7c3aed' : p.linha_corporativa === 'SUSPENSO' ? '#f59e0b' : '#ef4444'};">
           <div class="card-header">
             <div>
-              <div class="card-title">${esc(tit(p.nome))}</div>
+              <div class="card-title">${esc(tit(p.nome))}${p.pj ? ' <span style="background:#7c3aed;color:#fff;border-radius:4px;padding:1px 6px;font-size:11px">PJ</span>' : ''}</div>
               <div class="card-sub">${esc(p.papel)} · Filial ${esc(p.filial || '—')}${p.rca ? ' · Setor/RCA ' + esc(p.rca) : ''}${p.supervisor ? ' · Sup. ' + esc(tit(p.supervisor)) : ''}</div>
             </div>
             <span class="tag-badge ia">Aguardando OK</span>
           </div>
-          <div style="margin:6px 0; padding:5px 8px; border-radius:6px; font-size:12.5px; font-weight:700; color:#fff; background:${p.linha_corporativa === 'ATIVO' ? '#15803d' : p.linha_corporativa === 'SUSPENSO' ? '#b45309' : '#b91c1c'};">${p.linha_corporativa === 'ATIVO' ? '🟢 Linha corporativa ativa' : p.linha_corporativa === 'SUSPENSO' ? '🟠 Linha corporativa SUSPENSA' : /^55\d{10,11}$/.test(String(p.celular)) ? '🔴 NÃO é linha corporativa' : '🔴 Sem telefone válido: recuse este pedido'}</div>
+          <div style="margin:6px 0; padding:5px 8px; border-radius:6px; font-size:12.5px; font-weight:700; color:#fff; background:${p.linha_corporativa === 'ATIVO' ? '#15803d' : p.pj ? '#7c3aed' : p.linha_corporativa === 'SUSPENSO' ? '#b45309' : '#b91c1c'};">${p.linha_corporativa === 'ATIVO' ? '🟢 Linha corporativa ativa' : p.pj ? '🟣 Vendedor PJ · linha própria (ok)' : p.linha_corporativa === 'SUSPENSO' ? '🟠 Linha corporativa SUSPENSA' : /^55\d{10,11}$/.test(String(p.celular)) ? '🔴 NÃO é linha corporativa' : '🔴 Sem telefone válido: recuse este pedido'}</div>
           ${p.confere_gestao ? `<div title="Conferência do passaporte com a Gestão de Equipe (filial + RCA + nome)" style="margin:6px 0; padding:5px 8px; border-radius:6px; font-size:12.5px; font-weight:700; color:#fff; background:${p.confere_gestao === 'ok' ? '#15803d' : /^corrigido/.test(p.confere_gestao) ? '#b45309' : '#b91c1c'};">${p.confere_gestao === 'ok' ? '✅ Confere com a Gestão de Equipe' : /^corrigido/.test(p.confere_gestao) ? '🛠️ ' + esc(p.confere_gestao) : '⛔ ' + esc(p.confere_gestao)}</div>` : ''}
           <div style="font-size:12.5px; color:var(--txt-mut); line-height:1.5;">
             <div><b>Celular:</b> +${esc(p.celular)}${p.cpf ? ' · <b>CPF:</b> ' + esc(p.cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4')) : ''}</div>
