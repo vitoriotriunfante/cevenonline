@@ -307,8 +307,10 @@ export async function onRequestPost({ request, env }) {
       // 17/11/2026 (Vitorio: "nesses casos nao tem que mandar o menu e explicar o que ele tem de acesso? se nao o cara vai ficar perguntando um monte de besteira"):
       // a aprovacao leva o MENU do papel dele + uma linha do que ele enxerga. Continua na fila antiban (uma mensagem so).
       let menuPapel = '';
+      // VENDEDOR PJ (30/11/2026, Valdir TCV recebeu o menu completo na liberacao): PJ recebe o menu basico; o pedido de sigilo vem na 1a mensagem dele
+      try { if (antes.papel === 'vendedor' && antes.rca) antes.pj = !!(await env.DB.prepare('SELECT 1 FROM vendedor_pj WHERE ativo = 1 AND filial = ? AND rca = ?').bind(String(antes.filial || ''), Number(String(antes.rca).replace(/\D/g, ''))).first()); } catch (e) { antes.pj = false; }
       try { const LM = await import('../_lib/jota/respostas/liga_mix.js'); if (antes.papel === 'vendedor') menuPapel = LM.respMenuVendedor(antes); else if (antes.papel === 'supervisor') menuPapel = LM.respMenuSupervisor(antes); } catch (e) { menuPapel = ''; }
-      const veTxt = antes.papel === 'vendedor' ? 'os *seus* números: mês (GEROT), dia (Clube da Venda), rota, clientes, pedidos e Liga' : antes.papel === 'supervisor' ? 'a *sua equipe*, vendedor por vendedor' : antes.papel === 'gerente' ? 'a *sua filial*' : 'os seus dados';
+      const veTxt = antes.pj ? 'os *seus resultados*: vendas e meta, clientes, mix, recorrência, devoluções, campanhas e a sua posição na Liga' : antes.papel === 'vendedor' ? 'os *seus* números: mês (GEROT), dia (Clube da Venda), rota, clientes, pedidos e Liga' : antes.papel === 'supervisor' ? 'a *sua equipe*, vendedor por vendedor' : antes.papel === 'gerente' ? 'a *sua filial*' : 'os seus dados';
       if (menuPapel) {
         const msgMenu = `✅ *${pNome}*, seu acesso ao *Jota* ⚽ foi liberado!\nVocê vê ${veTxt}.\n\n${menuPapel}`;
         try { await env.DB.prepare("DELETE FROM bot_envio_fila WHERE celular = ? AND tipo = 'boas_vindas_aprovacao'").bind(cel).run(); await env.DB.prepare("INSERT INTO bot_envio_fila (celular, numero, nome, texto, tipo) VALUES (?, ?, ?, ?, 'boas_vindas_aprovacao')").bind(cel, cel, antes.nome || '', msgMenu).run(); avisado = 'na_fila'; } catch (e) { /* segue o texto curto */ }

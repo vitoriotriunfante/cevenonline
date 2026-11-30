@@ -68,7 +68,7 @@ async function rvComMetas(B, c) {
 }
 // VENDEDOR PJ (30/11/2026, advogado): filtro final de TODA resposta para PJ: sai qualquer trecho de rota, visita, check-in, prospeccao ou remuneracao
 const PJ_TRECHO = /\s*·\s*(visitas?|com venda|sem visita|na rota|fora da rota|check-?in)[^·\n]*/gi;
-const PJ_LINHA = /\b(ROTA|ROTEIRO|VISITA|CHECK.?IN|CHECK.?OUT|PROSPEC|COMISS|REMUNERA|PREMIA[CÇ]|\bRV\b|EFIC[AÁ]CIA|JUSTIFICATIV)/i;
+const PJ_LINHA = /\b(LANCES|ROTA|ROTEIRO|VISITA|CHECK.?IN|CHECK.?OUT|PROSPEC|COMISS|REMUNERA|PREMIA[CÇ]|\bRV\b|EFIC[AÁ]CIA|JUSTIFICATIV)/i;
 export function filtraPJ(r) {
   if (typeof r !== 'string') return r;
   return String(r).split('\n').map((l) => l.replace(PJ_TRECHO, '').replace(/📍\s*na rota hoje\s*·\s*/gi, '').replace(/\s*·\s*📍[^·\n]*/g, '')).filter((l) => !PJ_LINHA.test(l)).join('\n').replace(/\n{3,}/g, '\n\n');
@@ -97,7 +97,7 @@ async function respostaPronta0(B, c, texto0, anteriores) {
           const { respMenuVendedor } = await import('./respostas/liga_mix.js');
           return '✅ Obrigado! Registrado.\n\n' + respMenuVendedor(c);
         }
-        return ['🔒 *Antes de começar* — ' + String(c.nome || '').split(' ')[0] + ', o *Jota* mostra informações *confidenciais* da Triunfante (vendas, clientes, metas, indústrias e a Liga).', '',
+        return ['🔒 *Antes de começar* — ' + String(c.nome || '').split(' ')[0].toLowerCase().replace(/^./, (x) => x.toUpperCase()) + ', o *Jota* mostra informações *confidenciais* da Triunfante (vendas, clientes, metas, indústrias e a Liga).', '',
           '• Os dados são *sigilosos* e de uso *exclusivo* para o seu trabalho com a Triunfante.', '• *Não* podem ser repassados, copiados, encaminhados ou usados para outra empresa ou finalidade.', '• O acesso é pessoal, por este número.', '',
           'Responda *OK* para concordar e ver o menu.'].join('\n');
       }
