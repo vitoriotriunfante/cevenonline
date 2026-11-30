@@ -529,7 +529,7 @@ export async function respostaInterna(B, c, texto, anteriores) {
           r = !v ? 'Não achei os seus dados na base agora.' : chave === '__carteira__' ? await respCarteiraVendedor(B, v) : chave === '__campanhas__' ? await respCampanhasVendedor(B, v) : chave === '__mixrota__' ? await respMixRotaHoje(B, v) : await respMinhaRota(B, v);
         } else r = await interno(chave.replace('VENDEDOR', eu));
         // META DE RECORRENCIA = GEROT (Vitorio, 10/11/2026: 'a meta de recorrencia tem no GEROT'): lista do dia 1 (recuperacao), meta 80%; a lista da TAG abaixo mostra quem falta
-        if (/recorrencia/i.test(chave) && B.env && B.env.DB) {
+        if (/recorrencia/i.test(chave) && B.env && B.env.DB && !String(r).includes('Meta de recorrência (GEROT)') && !/x^/.test(String(r))) {
           try {
             const g = await B.env.DB.prepare(/* 23/11/2026 (conflito 13): so a pasta atual */ "SELECT r.objetivo, r.meta, r.positivados, r.faturado, r.em, 1 pastas FROM gerot_recorrencia_pasta r WHERE r.mes = ? AND r.filial = ? AND r.nivel = 'vendedor' AND r.cod = ? ORDER BY (r.sup = (SELECT g.cod_sup FROM gerot_vendedor_mes g WHERE g.mes = r.mes AND g.filial = r.filial AND CAST(g.rca AS INTEGER) = CAST(r.cod AS INTEGER) ORDER BY coalesce(json_extract(g.dados, '$.\"Faturado líquido (R$)\"'), 0) DESC LIMIT 1)) DESC, r.em DESC LIMIT 1").bind(hojeSP().slice(0, 7), String(c.filial || ''), String(rcaV)).first();
             if (g && g.objetivo != null) r = [`🎯 *Meta de recorrência (GEROT)*: objetivo *${N(g.objetivo)}* clientes · meta 80% = *${N(g.meta || 0)}* · positivados *${N(g.positivados || 0)}*` + (g.meta ? ` (${(g.positivados / g.meta * 100).toFixed(1).replace('.', ',')}% da meta · faltam *${N(Math.max(0, g.meta - g.positivados))}*)` : '') + (g.faturado != null ? ` · ${R$(g.faturado)}` : ''),
@@ -730,7 +730,8 @@ export async function respostaInterna(B, c, texto, anteriores) {
         let chave = item[1];
         if (s != null) { const sub = (SUB_SUPERVISOR[k] || [])[s - 1]; if (!sub) return `A opção ${k}.${s} não existe.` + rodapeS(k); chave = sub[1]; }
         let r;
-        if (chave === '__ficha__') r = 'Mande o *código do cliente* assim: *cliente #12345* (ou o CNPJ) que eu abro a ficha com o histórico e o que oferecer.';
+        if (chave === '__regras__') { const { respRegrasLiga } = await import('./respostas/liga_mix.js'); r = await respRegrasLiga(B, c.papel); }
+        else if (chave === '__ficha__') r = 'Mande o *código do cliente* assim: *cliente #12345* (ou o CNPJ) que eu abro a ficha com o histórico e o que oferecer.';
         else if (chave === '__vendedor__') {
           const eq = await equipe();
           r = !eq.length ? 'Não achei os vendedores da sua equipe na base agora.' : [`👥 *Sua equipe* (${eq.length} vendedores)`, '', ...eq.map((v, i) => `${i + 1}. *${vn(v)}*`), '', '👉 *Digite o número do vendedor* para abrir o menu dele.'].join('\n');
@@ -744,7 +745,7 @@ export async function respostaInterna(B, c, texto, anteriores) {
         else if (chave === '__prospeq__') { const { respProspectsEquipe } = await import('./respostas/segmentos_pastas.js'); r = await respProspectsEquipe(B, await carregaEscopo(B, esc)); }
         else r = await internoS(chave);
         // META DE RECORRENCIA DO GEROT da equipe do supervisor (o vendedor ve a dele no 8)
-        if (/recorrencia/i.test(chave) && B.env && B.env.DB) {
+        if (/recorrencia/i.test(chave) && B.env && B.env.DB && !String(r).includes('Meta de recorrência (GEROT)') && !/x^/.test(String(r))) {
           try {
             const g = await B.env.DB.prepare("SELECT objetivo, meta, positivados FROM gerot_recorrencia_pasta WHERE mes = ? AND filial = ? AND nivel = 'supervisor' AND upper(nome) LIKE ? ORDER BY em DESC LIMIT 1").bind(hojeSP().slice(0, 7), String(fil || ''), '%' + sem(String(supervisor)).toUpperCase() + '%').first();
             if (g && g.objetivo != null) r = `🎯 *Meta de recorrência da equipe (GEROT)*: objetivo *${N(g.objetivo)}* · meta 80% = *${N(g.meta || 0)}* · positivados *${N(g.positivados || 0)}*` + (g.meta ? ` (${(g.positivados / g.meta * 100).toFixed(1).replace('.', ',')}% · faltam *${N(Math.max(0, g.meta - g.positivados))}*)` : '') + '\n\n' + String(r);
@@ -876,6 +877,8 @@ export async function respostaInterna(B, c, texto, anteriores) {
       if (/^\W*MEUS CORTES\W*$/.test(t)) return reenvia(`cortes do ${eu}`);
     }
     if (/BRASILEIRAO|\bLIGA\b/.test(t) && /CONTABIL/.test(t)) return respGlossario('LIGA') || null;
+    // 30/11/2026 (Alyfer MCD sup 35 escreveu 'Regras' depois da Liga): regras/regulamento da Liga = regulamento do papel de quem pergunta
+    if (/^\W*(AS )?(REGRAS?|REGULAMENTO)( D[AO] (LIGA|CHAMPIONS?|PONTUACAO))?\W*$|(REGRAS?|REGULAMENTO|PONTUACAO).*(LIGA|CHAMPION)|(LIGA|CHAMPION).*(REGRAS?|REGULAMENTO|PONTUA)/.test(t) && !/RECORR/.test(t)) { const { respRegrasLiga } = await import('./respostas/liga_mix.js'); return respRegrasLiga(B, c.papel); }
     if (/\bCHAMPIONS?\b|\bLIGA\b|BRASILEIRAO|DIFERENCA.*PONTOS?.*CONCORRENT|PONTOS.*CONCORRENT/.test(t) && !/CLIENTE|CONTABIL|REGRA|COMO FUNCIONA|O QUE E|\bAS\b|ATACADO/.test(t)) return respLiga(B, await carregaEscopo(B, esc), null, t);
     {
       const mPed = t.match(/\bPEDIDO\s*(?:N[UOº°.]?|NUMERO)?\s*#?\s*(\d{5,12})\b/);

@@ -441,7 +441,13 @@ export async function respTagCampanhas(B, E, v, t = '', c = null) {
   // TAGS DO ADMIN 'CLIENTES FOCO' (Vitorio, 16/11/2026: "as tags vc tem aqui .../admin... as tags devem ser consideradas"): cliente_focos (filial + CNPJ + campanha),
   // gravado de madrugada e 2x ao dia. O cliente tem a tag se o roteiro diz OU se o CNPJ dele esta na lista do admin para a filial.
   const tagSet = new Set();
-  try { const F = [...new Set((E.vend || []).map((x) => x.filial))]; if (F.length && B.env && B.env.DB) { const { results } = await B.env.DB.prepare(`SELECT filial, id_cliente, tag FROM cliente_focos WHERE filial IN (${F.map(() => '?').join(',')})`).bind(...F).all(); for (const r of results || []) if (tagRegex.test(sem(String(r.tag || '')))) tagSet.add(r.filial + '|' + String(r.id_cliente).replace(/\D/g, '')); } } catch (e) { /* sem tabela */ }
+  // 30/11/2026 (Vitorio: "as TAGS de recorrencia vc pega do CEVEN... se tiver so o CNPJ e filial mostra pra aquela filial; se tiver cod vendedor linka ao vendedor.
+  //   para de inventar regras"). TPH e API podem atender o mesmo CNPJ e a tag valer so para uma. Nada de GEROT/roteiro para dizer de quem e a tag.
+  const porVend = new Map(), porFil = new Map();   // 'FIL|rca' -> [cnpj] ; 'FIL' -> Set(cnpj)
+  try { if (B.env && B.env.DB) { const { results } = await B.env.DB.prepare("SELECT filial, rca, id_cliente, tag FROM cliente_focos WHERE origem = 'admin_clientes_foco'").all();
+    for (const r of results || []) { if (!tagRegex.test(sem(String(r.tag || '')))) continue; const c = String(r.id_cliente).replace(/\D/g, ''); tagSet.add(r.filial + '|' + c);
+      if (!porFil.has(r.filial)) porFil.set(r.filial, new Set()); porFil.get(r.filial).add(c);
+      const rc = String(r.rca || '').replace(/\D/g, ''); if (rc) { const k = r.filial + '|' + Number(rc); if (!porVend.has(k)) porVend.set(k, new Set()); porVend.get(k).add(c); } } } } catch (e) { /* sem tabela */ }
   const temTagV = (x) => (cli) => temTag(cli) || tagSet.has(x.filial + '|' + String(cli.cnpj || '').replace(/\D/g, ''));
   // carteira do mes sem a leitura de hoje (CEVEN fora): o ultimo roteiro do mes gravado no D1, so para quem esta sendo perguntado
   const garanteMes = async (x) => { if (Array.isArray(x.roteiroMes) && x.roteiroMes.length) return; try { const rm = await B.env.DB.prepare("SELECT roteiro_mes_json j FROM varredura_central_rca WHERE rca_codigo = ? AND filial_sigla = ? AND roteiro_mes_json IS NOT NULL AND substr(data_ref, 1, 7) = ? ORDER BY data_ref DESC LIMIT 1").bind(String(x.rca), String(x.filial), mes).first(); const arr = rm && rm.j ? JSON.parse(rm.j) : null; const l = Array.isArray(arr) ? arr : (arr && Object.values(arr).find(Array.isArray)) || []; if (l.length) x.roteiroMes = l; } catch (e) { /* sem roteiro */ } };
@@ -452,7 +458,9 @@ export async function respTagCampanhas(B, E, v, t = '', c = null) {
     const temTag = temTagV(x);
     const hoje = []; const vh = new Set();
     for (const cli of (x.rotaHoje || []).filter(temTag)) { if (vh.has(String(cli.id_cliente))) continue; vh.add(String(cli.id_cliente)); hoje.push(cli); }
-    const mesC = new Map(); for (const cli of (x.roteiroMes || []).filter(temTag)) { const k = String(cli.id_cliente), u = String(cli.data_ultima_compra || '').slice(0, 10); const y = mesC.get(k) || { c: cli, u: '', comp: false }; if (u > y.u) y.u = u; if (/POSITIVADO|EFETIVADO/i.test(String(cli.status || ''))) y.comp = true; mesC.set(k, y); }
+    const mesC = new Map();
+    for (const c of porVend.get(x.filial + '|' + Number(x.rca)) || []) if (!mesC.has(c)) mesC.set(c, { c: { id_cliente: c, nome_cliente: 'CNPJ ' + c, cnpj: c }, u: '', comp: false });
+    if (!porVend.size) for (const cli of (x.roteiroMes || []).filter(temTag)) { const k = String(cli.id_cliente), u = String(cli.data_ultima_compra || '').slice(0, 10); const y = mesC.get(k) || { c: cli, u: '', comp: false }; if (u > y.u) y.u = u; if (/POSITIVADO|EFETIVADO/i.test(String(cli.status || ''))) y.comp = true; mesC.set(k, y); }
     for (const [k, y] of mesC) if (compraram.has(x.filial + '|' + k)) y.comp = true;
     for (const y of mesC.values()) if (y.comp) y.u = mes + '-01';
     const comprou = [...mesC.values()].filter((y) => y.comp).length, meta = Math.ceil(mesC.size * 0.8);
@@ -483,6 +491,8 @@ export async function respTagCampanhas(B, E, v, t = '', c = null) {
         });
       }
     }
+    // sem codigo de vendedor no admin: o total da filial e a lista do admin daquela filial (Vitorio 30/11/2026)
+    if (!porVend.size && porFil.size) { const Fs = [...new Set(E.vend.map((x) => x.filial))]; const adm = Fs.reduce((a, f2) => a + ((porFil.get(f2) || new Set()).size), 0); if (adm > tag) { tag = adm; try { const { results: Q } = await B.env.DB.prepare(`SELECT filial, cnpj FROM gerot_cliente_mes WHERE mes = ? AND filial IN (${Fs.map(() => '?').join(',')}) AND COALESCE(fat_liq, 0) > 0 AND cnpj IN (SELECT id_cliente FROM cliente_focos WHERE origem = 'admin_clientes_foco')`).bind(mes, ...Fs).all(); comp = (Q || []).filter((q) => tagSet.has(q.filial + '|' + q.cnpj)).length; } catch (e) { /* sem GEROT */ } } }
     const meta = Math.ceil(tag * 0.8);
     const numE = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
     const numL = (i) => numE[i] || `${i + 1}.`;
@@ -505,7 +515,12 @@ export async function respTagCampanhas(B, E, v, t = '', c = null) {
     const r = um(v);
     // 16/11/2026 (Renan TPH 128 e regua R08: 'nenhum cliente com a tag' junto de 'faltam 18' da meta do GEROT): sem a tag no roteiro nao quer dizer que
     // nao ha clientes de recorrencia — a lista oficial e a do GEROT (Recorrencia, 'Lista do dia 1º'), que ainda nao esta gravada cliente a cliente.
-    if (!r.hoje.length && !r.mesC.size) return `🔄 ${vn(v)}: a lista de clientes da recorrência deste mês ainda não chegou aqui cliente a cliente. Por enquanto, peça a *curva negativa* (clientes sem compra no mês) — os da recorrência estão dentro dela.`;
+    if (!r.hoje.length && !r.mesC.size) {
+      // 30/11/2026: sem a TAG no CEVEN admin para esta filial, a meta continua sendo a do GEROT (gerot_recorrencia_pasta, nivel vendedor)
+      let g = null; try { g = await B.env.DB.prepare("SELECT objetivo, meta, positivados FROM gerot_recorrencia_pasta WHERE mes = ? AND filial = ? AND nivel = 'vendedor' AND CAST(cod AS INTEGER) = ? ORDER BY em DESC LIMIT 1").bind(mes, String(v.filial), Number(v.rca)).first(); } catch (e) { g = null; }
+      const lg = g && g.objetivo != null ? `🎯 *Meta de recorrência (GEROT)*: objetivo *${g.objetivo}* clientes · meta 80% = *${g.meta || 0}* · positivados *${g.positivados || 0}*` + (g.meta ? ` · faltam *${Math.max(0, g.meta - g.positivados)}*` : '') : '';
+      return [`🔄 *Recorrência — ${vn(v)}*`, ...(lg ? [lg] : []), '', `_Hoje a lista da TAG Recorrência do CEVEN não tem clientes da ${v.filial} para você. Peça a *curva negativa* para ver os clientes sem compra no mês._`].join('\n');
+    }
     const hj = new Set(r.hoje.map((cli) => String(cli.id_cliente)));
     const naoMes = [...r.mesC.values()].filter((y) => !(y.u >= mes + '-01') && !hj.has(String(y.c.id_cliente)));
     const jaComp = [...r.mesC.values()].filter((y) => y.u >= mes + '-01');
