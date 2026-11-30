@@ -88,7 +88,7 @@ export async function positivacaoRegra4(db, filial, rcas, mes = hojeBRT().slice(
   try {
     const r = await db.prepare(`SELECT sum(CASE WHEN f > 0 THEN 1 ELSE 0 END) pos, sum(CASE WHEN f > 0 OR c > 0 THEN 1 ELSE 0 END) posc FROM (SELECT coalesce(cnpj, cliente) k, sum(coalesce(fat_liq, json_extract(dados, '$."Faturado líquido (R$)"'))) f, sum(coalesce(carteira, json_extract(dados, '$."Carteira pendente (R$)"'))) c FROM gerot_cliente_mes WHERE mes = ? AND filial = ?${filtro} GROUP BY k)`).bind(mes, filial).first();
     return { pos: Number(r && r.pos) || 0, posC: Number(r && r.posc) || 0 };
-  } catch { return { pos: null, posC: null }; }
+  } catch (e) { try { await db.prepare("INSERT INTO coleta_estado (chave, valor, motivo, atualizado_em) VALUES ('diag_pos_regra4', ?, ?, datetime('now')) ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor, motivo = excluded.motivo, atualizado_em = excluded.atualizado_em").bind(String((e && e.message) || e).slice(0, 400), filial + ' ' + JSON.stringify(lista || []).slice(0, 200)).run(); } catch (x) { /* diag */ } return { pos: null, posC: null }; }
 }
 
 // REGRA 4 PARA VÁRIOS GRUPOS DE UMA VEZ (linhas de uma resposta: supervisores, gerentes). grupos: Map(chave -> [rcas]). Devolve Map(chave -> { pos, posC }).
