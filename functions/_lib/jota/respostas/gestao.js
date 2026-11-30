@@ -276,12 +276,16 @@ export async function respMatinal(B, E) {
     return {
       filial: v.filial, rca: rcaS, cod_sup: v.cod_sup, sup: v.supervisor || '', nome,
       meta, vend, pct: meta > 0 ? (vend / meta) * 100 : 0, tend, tendPct,
-      precisaDia: meta > 0 && vend >= meta ? 0 : d['Necessidade dia captação (R$)'] != null ? Math.max(0, Number(d['Necessidade dia captação (R$)']) || 0) : Math.max(0, meta - vend) / falt,   // 21/11/2026: a mesma conta do GEROT em todas as visoes
+      precisaDia: meta > 0 && vend >= meta ? 0 : d['Necessidade dia captação (R$)'] != null && Number(d['Necessidade dia captação (R$)']) > 0 ?   /* 30/11: no ultimo dia o GEROT zera a necessidade; sem ela, (meta - vendido) / dias que faltam */ Math.max(0, Number(d['Necessidade dia captação (R$)']) || 0) : Math.max(0, meta - vend) / falt,   // 21/11/2026: a mesma conta do GEROT em todas as visoes
       pos, metaPos, rota: rotaMap.get(k) || 0, prospects: prospMap.get(k) || 0,
       bloqQtd: ped.qtd, bloqVlr: ped.vlr
     };
   }).filter((x) => x.meta > 0 || x.vend > 0);
   if (E.rca) rows = rows.filter((x) => String(x.rca) === String(E.rca));
+  else if (E.grupo && !E.supervisor && E.vend && E.vend.length) {   // 30/11/2026 (gabarito G154/G155: matinal do Cleverson com vendedores do Adriano): grupo do gerente = so a equipe dele
+    const doG = new Set(E.vend.concat(E.ocultos || []).map((v) => v.filial + '|' + String(Number(v.rca) || v.rca)));
+    rows = rows.filter((x) => doG.has(x.filial + '|' + String(Number(x.rca) || x.rca)));
+  }
   else if (E.supervisor) {
     const sAlvo = sem(typeof E.supervisor === 'object' ? (E.supervisor.nome || '') : E.supervisor);
     const toks = sAlvo.split(/\s+/).filter((w) => w.length > 2);
