@@ -190,6 +190,12 @@ export async function onRequestPost({ request, env }) {
     for (let i = 0; i < sai.length; i += 80) await env.DB.batch(sai.slice(i, i + 80).map((x) => env.DB.prepare('DELETE FROM gerot_vendas WHERE mes = ? AND filial = ? AND rca = ? AND fornecedor = ? AND cod_sup = ?').bind(mes, x.filial, x.rca, x.fornecedor, x.cod_sup == null ? '' : x.cod_sup)));
     return r({ ok: true, mes, apagadas: sai.length, vigentes: quer.size, filiais_limpas: [...limpa], filiais_intactas: [...exFil.keys()].filter((fl) => !limpa.has(fl)) });
   }
+  // METAS PNA DO GEROT (30/11/2026, Vitorio: 'tem meta de mix sim'): o bloco metasPna do cubo, guardado inteiro por mes (privado, so no D1) para mapear meta de mix e demais metas
+  if (b.metas_pna && MES.test(String(b.metas_pna.mes || ''))) {
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS gerot_metas_pna (mes TEXT PRIMARY KEY, json TEXT NOT NULL, em TEXT)').run();
+    const txt = JSON.stringify(b.metas_pna.dados ?? null);
+    await env.DB.prepare('INSERT INTO gerot_metas_pna (mes, json, em) VALUES (?, ?, ?) ON CONFLICT (mes) DO UPDATE SET json = excluded.json, em = excluded.em WHERE gerot_metas_pna.json <> excluded.json').bind(b.metas_pna.mes, txt.slice(0, 900000), new Date().toISOString()).run();
+  }
   if (b.horario && typeof b.horario === 'object') {
     const h = b.horario;
     await env.DB.prepare('INSERT INTO gerot_horario (lido_em, ok, ultima, carga, posicao, segundos, erro) VALUES (?,?,?,?,?,?,?)').bind(String(h.lido_em || agora), h.ok ? 1 : 0, h.ultima ? String(h.ultima).slice(0, 60) : null, h.carga ? String(h.carga).slice(0, 40) : null, h.posicao ? String(h.posicao).slice(0, 40) : null, Number(h.segundos) || null, h.erro ? String(h.erro).slice(0, 200) : null).run();

@@ -2061,6 +2061,8 @@ async function main() {
   }
   log('MESES:', meses.join(', '), '| TIERS:', [...tiers].join(','), '| POSICAO:', posicao);
   log('CUBO_KEYS:', Object.keys(cubo || {}).join(','));
+  // 30/11/2026 (Vitorio): metas PNA (meta de mix e outras) -> D1 gerot_metas_pna, inteiro e privado (nunca no log)
+  try { if (cubo && cubo.metasPna) await api('POST', '', { metas_pna: { mes: String(cubo.mes || '').slice(0, 7) || new Date().toISOString().slice(0, 7), dados: cubo.metasPna } }); } catch (e) { log('metas_pna: falhou', String(e.message || e).slice(0, 80)); }
   log('MOTOR_KEYS:', Object.keys(motor || {}).join(','));
   const sampleCad = cubo && cubo.clivenCad && cubo.clivenCad.c ? Object.values(cubo.clivenCad.c)[0] : null;
   log('STRUCT_OBS:', JSON.stringify({
