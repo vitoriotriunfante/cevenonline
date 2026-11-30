@@ -89,7 +89,6 @@ async function postPassaporte({ request, env }) {
   let filialG = filial, setorG = setor, supG = supervisor, confere = 'NAO CONFERE: vendedor nao encontrado na Gestao de Equipe';
   try {
     const semA = (x) => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
-    const pal = semA(nome).split(/[^A-Z]+/).filter((w) => w.length > 2 && !/^(DOS|DAS|DES)$/.test(w));
     // 30/11/2026 (Vitorio: Eduardo TPA 545 virou TCV 330; Aquineli API 238 virou TPH 238 — "quero todas as evidencias... inadmissivel"):
     //   O QUE A PESSOA DIGITOU (filial + codigo) MANDA. A conferencia nunca troca a filial; no maximo acha o codigo certo DENTRO da filial digitada
     //   quando o nome bate por inteiro. O GEROT tem linhas duplicadas (ex.: Aquineli em API e TPH), por isso nada de procurar em outra filial.
