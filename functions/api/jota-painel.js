@@ -155,12 +155,22 @@ export async function onRequestGet({ request, env }) {
     const porSem = semanas.map((w) => { const L = SW.filter((x) => x.sem === w), cnt = (p) => new Set(L.filter((x) => x.papel === p && (p !== 'vendedor' || univ.has(`${x.filial}|${String(Number(x.rca) || x.rca)}`))).map((x) => x.celular)).size;
       const fil = {}; for (const x of L) if (x.papel === 'vendedor' && univ.has(`${x.filial}|${String(Number(x.rca) || x.rca)}`)) { fil[x.filial] = fil[x.filial] || new Set(); fil[x.filial].add(x.celular); }
       return { semana: w, vendedor: cnt('vendedor'), supervisor: cnt('supervisor'), gerente: cnt('gerente'), por_filial: Object.fromEntries(Object.entries(fil).map(([k, st]) => [k, st.size])) }; });
-    const ult = porSem.at(-1) || null, ant = porSem.at(-2) || null;
+    // 30/11/2026: a semana que acabou de comecar nao e "a semana" dos KPIs (segunda cedo dava 28 ativos e -120). KPI e linha = ultima semana FECHADA.
+    const hojeL = new Date(Date.now() - 3 * 3600e3), segAtual = new Date(hojeL.getTime() - ((hojeL.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10);
+    for (const w of porSem) w.parcial = w.semana >= segAtual;
+    const fechadas = porSem.filter((w) => !w.parcial), ult = fechadas.at(-1) || null, ant = fechadas.at(-2) || null;
     const funil = [{ etapa: 'Vendedores com meta', n: V.length }, { etapa: 'Cadastrados no JOTA', n: V.filter((x) => x.liberado).length },
       { etapa: 'Já perguntaram alguma vez', n: V.filter((x) => x.liberado && contatos.some((c) => c.papel === 'vendedor' && c.filial === x.filial && String(Number(c.rca) || c.rca) === x.rca && c.primeiro)).length },
       { etapa: `Usam (3+ perguntas)`, n: V.filter((x) => x.usa).length }, { etapa: 'Ativos na última semana', n: ult ? ult.vendedor : 0 }];
     const univFil = {}; for (const v of V) univFil[v.filial] = (univFil[v.filial] || 0) + 1;
-    adocao = { semanas: porSem, papeis, funil, univ_filial: univFil, ultima: ult, anterior: ant,
+    // 30/11/2026 (Vitorio: "clicar nos 33% de ABC e ver quem usa e quem nao usa... ordenar as semanas... do lado um resumao das metas... TEM NO JOTA"):
+    // quem usou em cada semana (rca) + o GEROT da filial (indicadores que o Jota responde) + a posicao da filial na Liga
+    const ativosRca = {}; for (const x of SW) { const k = `${x.filial}|${String(Number(x.rca) || x.rca)}`; if (x.papel !== 'vendedor' || !univ.has(k)) continue; ((ativosRca[x.sem] = ativosRca[x.sem] || {})[x.filial] = ativosRca[x.sem][x.filial] || []).includes(k) || ativosRca[x.sem][x.filial].push(k); }
+    const vendLista = V.map((v) => ({ k: `${v.filial}|${v.rca}`, filial: v.filial, rca: v.rca, nome: v.nome, supervisor: v.supervisor, liberado: v.liberado, pct_meta: v.pct_meta }));
+    const GF = {}; for (const r of await todos(db, 'SELECT filial, dados FROM gerot_filial_mes WHERE mes = ?', mes)) { let d = {}; try { d = JSON.parse(r.dados); } catch (e) {}
+      GF[r.filial] = { fat: d['% Meta'], fat_cart: d['% Meta (Fat + Cart)'], tend: d['% Tendência Meta'], pos: d['% Meta positivação'], mix: d['SKU / Cliente (mix)'], corte: d['% Corte s/ bruto'], dev: d['% Devolução s/ bruto'] }; }
+    let ligaFil = {}; try { const lg = await (await (env.ASSETS ? env.ASSETS.fetch(new Request(new URL('/dados_brasileirao.json', request.url))) : fetch(new URL('/dados_brasileirao.json', request.url)))).json(); for (const x of lg.filiais || []) ligaFil[x.sigla] = { pos: x.pos, pts: x.pts_tabela }; } catch (e) {}
+    adocao = { semanas: porSem, papeis, funil, univ_filial: univFil, ultima: ult, anterior: ant, ativos_rca: ativosRca, vend_lista: vendLista, gerot_fil: GF, liga_fil: ligaFil,
       regra: 'usa = 3+ perguntas no periodo; universo = vendedores com meta no GEROT; equipe pela Gestao de Equipe',
       total: { vendedores: V.length, usam: V.filter((x) => x.usa).length },
       por_filial: agrega((v) => v.filial), por_gerente: agrega((v) => `${v.filial} · ${v.gerente}`), por_supervisor: porSup,

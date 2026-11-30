@@ -34,6 +34,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 .ver{font-size:12px;color:var(--s1);cursor:pointer;background:none;border:0;padding:0;margin-top:6px}
 .aviso{border-left:4px solid var(--alerta);padding:8px 12px;background:var(--surface2);border-radius:8px;font-size:13px}
 #login{max-width:360px;margin:14vh auto}
+.tem-jota{display:inline-block;background:var(--s1);color:#fff;font-weight:800;border-radius:99px;padding:2px 12px;font-size:11px;letter-spacing:.05em}
+table.uso-gerot td,table.uso-gerot th{text-align:right;white-space:nowrap}table.uso-gerot td:first-child,table.uso-gerot th:first-child{text-align:left}table.uso-gerot .sep{width:14px;border:0;background:transparent}table.uso-gerot td.uso:hover{outline:2px solid var(--s1)}
 html.embed .so-fora{display:none}
 .subnav{grid-column:span 12;display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:62px;z-index:4;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--borda)}
 .subnav .sb{font-weight:600}.subnav .sb.on{background:var(--s1);color:#fff;border-color:var(--s1)}.subnav .esp{flex:1}
@@ -150,6 +152,7 @@ function mostraAba() { $('main').querySelectorAll('[data-grupo]').forEach((el) =
 const sem0 = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function aplicaFiltros() { $('main').querySelectorAll('table').forEach((tb) => tb._filtra && tb._filtra()); }
 function dataGrid(tb) {
+  if (tb.classList.contains("uso-gerot")) return;   /* tem ordenacao propria (cabecalho em 2 linhas) */
   const ths = [...tb.querySelectorAll('thead th')], corpo = tb.tBodies[0]; if (!corpo || !ths.length) return;
   const linhas = [...corpo.rows]; let ord = null, dir = 1, todas = false, busca = '';
   const val = (tr, i) => { const td = tr.cells[i]; if (!td) return ''; if (td.dataset.v !== undefined && td.dataset.v !== '') return Number(td.dataset.v); const t = td.textContent.trim(); const n = t.replace(/[R$\s%pts▲▼+]/g, '').replace(/\./g, '').replace(',', '.').replace('−', '-'); return /^-?\d+(\.\d+)?$/.test(n) ? Number(n) : sem0(t); };
@@ -170,6 +173,32 @@ function dataGrid(tb) {
     bar.querySelector('.sub').textContent = n === linhas.length ? `${n} linhas` : `${n} de ${linhas.length} linhas`;
     mais.style.display = n > 20 ? '' : 'none'; mais.textContent = todas ? 'Mostrar só 20' : `Ver todas (${n})`; };
 }
+// ===== USO DO JOTA x GEROT (30/11/2026, Vitorio) =====
+function tabUsoGerot(A, S) {
+  const fils = Object.keys(A.univ_filial || {}).sort(), G = A.gerot_fil || {}, LF = A.liga_fil || {}, dm = (w) => w.slice(8, 10) + '/' + w.slice(5, 7);
+  const pc = (n, d) => d ? n / d * 100 : null, p = (x) => x == null ? '—' : N(x * 100, 1) + '%';
+  const corUso = (t) => t == null ? '' : `background:rgba(37,125,224,${(0.08 + Math.min(1, t / 60) * 0.72).toFixed(2)});${t >= 35 ? 'color:#fff;' : ''}`;
+  const corMeta = (x) => x == null ? '' : x >= 1 ? 'background:rgba(10,140,50,.28)' : x >= 0.9 ? 'background:rgba(120,170,40,.25)' : x >= 0.75 ? 'background:rgba(240,170,0,.25)' : 'background:rgba(220,40,40,.25)';
+  const corInv = (x, a, b) => x == null ? '' : x <= a ? 'background:rgba(10,140,50,.28)' : x <= b ? 'background:rgba(240,170,0,.25)' : 'background:rgba(220,40,40,.25)';
+  const cab = '<tr><th rowspan="2">Filial</th>' + `<th colspan="${S.length}" style="text-align:center">USO DO JOTA (semana)</th>` + '<th class="sep" rowspan="2"></th><th colspan="8" style="text-align:center"><span class="tem-jota">TEM NO JOTA ↓</span></th></tr><tr>'
+    + S.map((w, i) => `<th class="ord" data-col="${i + 1}"${w.parcial ? ' title="semana em curso"' : ''}>${dm(w.semana)}${w.parcial ? '<br><small>em curso</small>' : ''}</th>`).join('') + ['Faturado', 'Fat.+Cart.', 'Tendência', 'Positiv.', 'Mix (SKU/cli)', 'Cortes', 'Devolução', 'Liga'].map((t, i) => `<th class="ord" data-col="${S.length + 2 + i}">${t}</th>`).join('') + '</tr>';
+  const lin = fils.map((fl) => { const g = G[fl] || {}, u = A.univ_filial[fl], l = LF[fl];
+    return `<tr><td><b>${fl}</b></td>` + S.map((w) => { const n = (w.por_filial || {})[fl] || 0, t = pc(n, u); return `<td class="n uso" data-v="${t == null ? '' : t.toFixed(2)}" data-fil="${fl}" data-sem="${w.semana}" style="cursor:pointer;${corUso(t)}" title="${n} de ${u} vendedores · clique para ver quem">${t == null ? '—' : N(t, 0) + '%'}</td>`; }).join('')
+      + '<td class="sep"></td>'
+      + `<td class="n" data-v="${g.fat ?? ''}" style="${corMeta(g.fat)}">${p(g.fat)}</td><td class="n" data-v="${g.fat_cart ?? ''}" style="${corMeta(g.fat_cart)}">${p(g.fat_cart)}</td><td class="n" data-v="${g.tend ?? ''}" style="${corMeta(g.tend)}">${p(g.tend)}</td><td class="n" data-v="${g.pos ?? ''}" style="${corMeta(g.pos)}">${p(g.pos)}</td>`
+      + `<td class="n" data-v="${g.mix ?? ''}">${g.mix == null ? '—' : N(g.mix, 1)}</td><td class="n" data-v="${g.corte ?? ''}" style="${corInv(g.corte, 0.04, 0.07)}">${p(g.corte)}</td><td class="n" data-v="${g.dev ?? ''}" style="${corInv(g.dev, 0.03, 0.06)}">${p(g.dev)}</td>`
+      + `<td class="n" data-v="${l ? l.pos : ''}">${l ? l.pos + 'º · ' + l.pts + ' pts' : '—'}</td></tr>`; }).join('');
+  return `<div class="tabwrap"><table class="uso-gerot"><thead>${cab}</thead><tbody>${lin}</tbody></table></div>`;
+}
+function abreDrill(fil, sem) {
+  const A = D.adocao, at = new Set(((A.ativos_rca || {})[sem] || {})[fil] || []), L = (A.vend_lista || []).filter((v) => v.filial === fil);
+  const usa = L.filter((v) => at.has(v.k)), nao = L.filter((v) => !at.has(v.k)), dm = sem.slice(8, 10) + '/' + sem.slice(5, 7);
+  const porSup = (X) => { const M = new Map(); for (const v of X) { const k = v.supervisor || 'Sem supervisor'; if (!M.has(k)) M.set(k, []); M.get(k).push(v); } return [...M].sort((a, b) => b[1].length - a[1].length); };
+  const bloco = (titulo, X, cor) => `<div class="card c6" style="border-left:4px solid ${cor}"><h2>${titulo} (${X.length})</h2>` + porSup(X).map(([sp, V]) => `<div style="margin:8px 0 2px"><b>${esc(sp)}</b> <span class="sub">· ${V.length}</span></div>` + V.map((v) => `<div class="sub" style="color:var(--txt)">${esc(v.rca)} - ${esc(v.nome || '')}${v.liberado ? '' : ' <span class="neg">(sem cadastro)</span>'} <span class="sub">· meta ${P(v.pct_meta, 0)}</span></div>`).join('')).join('') + '</div>';
+  const el = $('drill'); el.innerHTML = `<div style="display:grid;grid-template-columns:repeat(12,1fr);gap:14px;margin-top:14px"><div class="c12" style="grid-column:span 12;display:flex;align-items:center;gap:10px"><h2 style="margin:0">${fil} · semana de ${dm}</h2><span class="sub">${usa.length} de ${L.length} usaram o Jota</span><span style="flex:1"></span><button onclick="document.getElementById('drill').innerHTML=''">Fechar</button></div>${bloco('✅ Usaram', usa, 'var(--bom)')}${bloco('❌ Não usaram', nao, 'var(--ruim)')}</div>`;
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+document.addEventListener('click', (e) => { const th = e.target.closest && e.target.closest('table.uso-gerot th[data-col]'); if (th) { const tb = th.closest('table'), col = Number(th.dataset.col), asc = th.classList.contains('desc'), menorMelhor = /Cortes|Devolu|Liga/.test(th.textContent); tb.querySelectorAll('th').forEach((x) => x.classList.remove('asc', 'desc')); th.classList.add(asc ? 'asc' : 'desc'); const R = [...tb.tBodies[0].rows], v = (r) => { const x = r.cells[col] && r.cells[col].dataset.v; return x === '' || x == null ? null : Number(x); }; R.sort((a, b) => { const x = v(a), y = v(b); if (x == null) return 1; if (y == null) return -1; const d = (y - x) * (menorMelhor ? -1 : 1); return asc ? -d : d; }); R.forEach((r) => tb.tBodies[0].appendChild(r)); return; } const td = e.target.closest && e.target.closest('td.uso'); if (td) abreDrill(td.dataset.fil, td.dataset.sem); });
 function desenha() {
   if (!D) return; const r = D.resumo, I = D.impacto, dd = I.diferenca_mesma_filial;
   $('geradoem').textContent = `Últimos ${D.dias} dias · atualizado ${new Date(D.gerado_em).toLocaleString('pt-BR')}`;
@@ -201,13 +230,14 @@ function desenha() {
     const pc = (a, b) => b ? a / b * 100 : null, dm = (w) => w.slice(8, 10) + '/' + w.slice(5, 7);
     const F = A.funil || [], fmax = F.length ? F[0].n : 1;
     const funilSvg = barrasH(F.map((x, i) => ({ r: x.etapa, v: x.n, extra: i ? `${P(pc(x.n, F[i - 1].n), 0)} da etapa anterior · ${P(pc(x.n, fmax), 0)} do total` : 'base' })), { fmt: (v) => `${N(v)} (${P(pc(v, fmax), 0)})`, rotW: 300, largura: 820 });
-    const linhaSvg = linhas([{ nome: 'Vendedores', cor: 'var(--s1)', v: S.map((w) => pc(w.vendedor, P0.vendedor) || 0) }, { nome: 'Supervisores', cor: 'var(--s2)', v: S.map((w) => pc(w.supervisor, P0.supervisor) || 0) }, { nome: 'Gerentes', cor: 'var(--s3)', v: S.map((w) => pc(w.gerente, P0.gerente) || 0) }], S.map((w) => dm(w.semana)), { fmt: (v) => P(v, 0) });
+    const SF = S.filter((w) => !w.parcial);
+    const linhaSvg = linhas([{ nome: 'Vendedores', cor: 'var(--s1)', v: SF.map((w) => pc(w.vendedor, P0.vendedor) || 0) }, { nome: 'Supervisores', cor: 'var(--s2)', v: SF.map((w) => pc(w.supervisor, P0.supervisor) || 0) }, { nome: 'Gerentes', cor: 'var(--s3)', v: SF.map((w) => pc(w.gerente, P0.gerente) || 0) }], SF.map((w) => dm(w.semana)), { fmt: (v) => P(v, 0) });
     const fils = Object.keys(A.univ_filial || {}).sort(), cw = 64, chh = 26, Wc = 70 + S.length * cw;
     let hm = S.map((w, j) => `<text class="ax" x="${70 + j * cw + cw / 2}" y="12" text-anchor="middle">${dm(w.semana)}</text>`).join('');
     fils.forEach((fl, i) => { hm += `<text class="ax" x="62" y="${22 + i * chh + 17}" text-anchor="end" style="fill:var(--txt)">${fl}</text>`;
       S.forEach((w, j) => { const n = (w.por_filial || {})[fl] || 0, t = pc(n, A.univ_filial[fl]) || 0;
         hm += `<rect x="${70 + j * cw + 1}" y="${22 + i * chh + 1}" width="${cw - 2}" height="${chh - 2}" rx="4" fill="var(--seq5)" fill-opacity="${n ? 0.1 + Math.min(1, t / 70) * 0.9 : 0.04}" data-dica="${esc(`<b>${fl} · semana de ${dm(w.semana)}</b><br>${N(n)} de ${N(A.univ_filial[fl])} vendedores ativos (${P(t, 0)})`)}"/><text x="${70 + j * cw + cw / 2}" y="${22 + i * chh + 17}" text-anchor="middle" style="font-size:11px;fill:${t >= 35 ? '#fff' : 'var(--txt)'};pointer-events:none">${P(t, 0)}</text>`; }); });
-    const topo = `<div class="secao">Adoção do Jota — semana de ${u ? dm(u.semana) : '—'}</div>
+    const topo = `<div class="secao">Adoção do Jota — última semana fechada (${u ? dm(u.semana) : '—'})</div>
     ${tile('Vendedores ativos na semana', u ? `${N(u.vendedor)} <span class="sub" style="font-size:14px">de ${N(P0.vendedor)} · ${P(pc(u.vendedor, P0.vendedor), 0)}</span>` : '—', sd(dl('vendedor')))}
     ${tile('Supervisores ativos na semana', u ? `${N(u.supervisor)} <span class="sub" style="font-size:14px">de ${N(P0.supervisor)}</span>` : '—', sd(dl('supervisor')))}
     ${tile('Gerentes ativos na semana', u ? `${N(u.gerente)} <span class="sub" style="font-size:14px">de ${N(P0.gerente)}</span>` : '—', sd(dl('gerente')))}
@@ -215,7 +245,7 @@ function desenha() {
     <div class="card c6"><h2>Funil do vendedor</h2><div class="sub">Onde a adoção trava. Passe o mouse para ver a conversão de cada etapa.</div>${funilSvg}</div>
     <div class="card c6"><h2>% ativos por semana</h2><div class="sub">Ativo = mandou ao menos 1 mensagem ao Jota na semana (seg–dom).</div>
       <div class="leg"><span><i style="background:var(--s1)"></i>Vendedores</span><span><i style="background:var(--s2)"></i>Supervisores</span><span><i style="background:var(--s3)"></i>Gerentes</span></div>${linhaSvg}</div>
-    <div class="card c12"><h2>Vendedores ativos por filial e semana</h2><div class="sub">% dos vendedores com meta da filial que usaram o Jota na semana. Cor mais forte = mais uso.</div><svg viewBox="0 0 ${Wc} ${22 + fils.length * chh}" role="img" style="max-width:${Wc * 1.3}px">${hm}</svg></div>`;
+    <div class="card c12"><h2>Uso do Jota por filial × resultado no GEROT</h2><div class="sub">Esquerda: % dos vendedores com meta que usaram o Jota na semana (clique na semana para ordenar, clique na célula para ver quem usa e quem não usa). Direita: o mês no GEROT — indicadores que o Jota responde.</div>${tabUsoGerot(A, S)}<div id="drill"></div></div>`;
     return topo + `<div class="secao">Quem não está usando o Jota — ${N(A.total.vendedores - A.total.usam)} de ${N(A.total.vendedores)} vendedores</div>
     <div class="card c12"><div class="sub">${esc(A.regra)}. Menor % de uso primeiro. "Liberados sem uso" = tem o JOTA e não pergunta; "sem cadastro" = nem foi liberado.</div>
       <h2>Por filial</h2>${tabela(cab('Filial'), lin(A.por_filial))}
