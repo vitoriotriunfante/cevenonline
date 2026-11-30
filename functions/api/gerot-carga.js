@@ -191,7 +191,7 @@ export async function onRequestPost({ request, env }) {
     return r({ ok: true, mes, apagadas: sai.length, vigentes: quer.size, filiais_limpas: [...limpa], filiais_intactas: [...exFil.keys()].filter((fl) => !limpa.has(fl)) });
   }
   // METAS PNA DO GEROT (30/11/2026, Vitorio: 'tem meta de mix sim'): o bloco metasPna do cubo, guardado inteiro por mes (privado, so no D1) para mapear meta de mix e demais metas
-  if (b.metas_pna && MES.test(String(b.metas_pna.mes || ''))) {
+  if (b.metas_pna && (MES.test(String(b.metas_pna.mes || '')) || b.metas_pna.mes === 'AMOSTRA_META')) {
     await env.DB.prepare('CREATE TABLE IF NOT EXISTS gerot_metas_pna (mes TEXT PRIMARY KEY, json TEXT NOT NULL, em TEXT)').run();
     const txt = JSON.stringify(b.metas_pna.dados ?? null);
     await env.DB.prepare('INSERT INTO gerot_metas_pna (mes, json, em) VALUES (?, ?, ?) ON CONFLICT (mes) DO UPDATE SET json = excluded.json, em = excluded.em WHERE gerot_metas_pna.json <> excluded.json').bind(b.metas_pna.mes, txt.slice(0, 900000), new Date().toISOString()).run();
