@@ -106,10 +106,12 @@ export async function calculaLances(env, origin, dia, conferir = false) {
   const mixDobrado = (atual, media, canal) => (atual == null || media == null ? false : canal === 'AS' ? atual >= media + 2 : media <= 5 ? atual >= 10 : atual >= 2 * media);
   // 17/11/2026: PEDIDO DO CLUBE (Relatorio de Pedido): vendedor + cliente + dia, na hora — a prova mais direta de 'comprou na visita'
   // 23/11/2026: guarda tambem a hora mais cedo do pedido no dia (BRT: data_emissao || data_inicial) para livrar amarelo/vermelho de abandono (<10h/<11h)
-  const pedCl = new Map(), primPed = new Map();
+  const pedCl = new Map(), primPed = new Map(), posDia = new Map();
   try {
-    const { results } = await db.prepare('SELECT filial, rca, cliente, pedido, pedido_winthor, data_emissao, data_inicial FROM clube_pedido WHERE dia = ?').bind(dia).all();
+    const { results } = await db.prepare('SELECT filial, rca, cliente, razao, pedido, pedido_winthor, data_emissao, data_inicial, operacao, excluido FROM clube_pedido WHERE dia = ?').bind(dia).all();
     for (const r of results || []) {
+      // 30/11/2026 (Vitorio: 'premiamos PEDIDOS... foda-se se foi fora de rota' -> 'POSITIVADO'): todo cliente com pedido de VENDA no dia (sem bonificacao/troca, sem excluido)
+      if (/^VENDA$/i.test(String(r.operacao || 'VENDA').trim()) && !/^S/i.test(String(r.excluido || ''))) { const kv = r.filial + '|' + r.rca, nP = r.pedido_winthor && Number(r.pedido_winthor) > 0 ? r.pedido_winthor : r.pedido; if (!posDia.has(kv)) posDia.set(kv, new Map()); const m = posDia.get(kv), o = m.get(String(r.cliente)) || { pedidos: [], nome: r.razao || '', min: null }; if (!o.pedidos.includes(nP)) o.pedidos.push(nP); const hp0 = hmDe(r.data_emissao || r.data_inicial); if (hp0 && (o.min == null || hp0.min < o.min)) o.min = hp0.min; m.set(String(r.cliente), o); }
       const k = r.filial + '|' + r.rca + '|' + r.cliente, n = r.pedido_winthor && Number(r.pedido_winthor) > 0 ? r.pedido_winthor : r.pedido;
       if (!pedCl.has(k)) pedCl.set(k, []); pedCl.get(k).push(n);
       const hp = hmDe(r.data_emissao || r.data_inicial);
@@ -138,6 +140,9 @@ export async function calculaLances(env, origin, dia, conferir = false) {
   const jus = new Map(); for (const j of JU || []) { const k = `${j.filial}|${j.rca}`; if (!jus.has(k)) jus.set(k, new Map()); jus.get(k).set(String(j.cliente), j); }
   // ULTIMA COMPRA ANTES DO DIA (resgate de inativo): ficha do cliente (historico ate 11/11) + pedidos do GEROT antes do dia
   const vendidos = []; for (const [k, M] of vis) for (const x of M.values()) if (pedCl.has(`${k}|${x.id}`) || ped.has(`${k}|${x.id}`) || (x.cnpj && pedC.has(`${k}|${x.cnpj}`))) vendidos.push({ fil: k.slice(0, 3), id: x.id });
+  // 30/11/2026: positivados fora da visita tambem entram (ultima compra para o resgate de inativo) + CNPJ do GEROT para a tag de recorrencia
+  for (const [kv, m] of posDia) for (const cid of m.keys()) vendidos.push({ fil: kv.slice(0, 3), id: cid });
+  const cnpjCli = new Map();
   // DOBRADINHA DAS QUINZENAS (G04): cliente com pedido hoje (2a quinzena) e pedido na 1a quinzena do mesmo mes (data do GEROT: faturamento ou entrada na carteira;
   // faturado depois do dia 15 nao conta = na duvida, sem gol)
   const q1 = new Map();
@@ -151,6 +156,7 @@ export async function calculaLances(env, origin, dia, conferir = false) {
     for (const r of await lote(db, "SELECT id_cliente, json_extract(json, '$.ult') u FROM ficha_cliente WHERE filial = ? AND id_cliente IN (?)", ids, [fil]).catch(() => [])) { const u = String(r.u || '').slice(0, 10); if (/^\d{4}-\d\d-\d\d$/.test(u) && u < dia) ult.set(fil + '|' + r.id_cliente, u); }
     for (const r of await lote(db, 'SELECT cliente, MAX(data) u FROM gerot_pedido WHERE filial = ? AND data < ? AND cliente IN (?) GROUP BY cliente', ids, [fil, dia]).catch(() => [])) { const k = fil + '|' + r.cliente; if (r.u && (!ult.has(k) || r.u > ult.get(k))) ult.set(k, r.u); }
   }
+  for (const fil of [...new Set([...posDia.keys()].map((x) => x.slice(0, 3)))]) { const ids = [...new Set([...posDia].filter(([kv]) => kv.startsWith(fil + '|')).flatMap(([, m]) => [...m.keys()]))]; for (const r of await lote(db, 'SELECT cliente, MAX(cnpj) c FROM gerot_pedido WHERE filial = ? AND cliente IN (?) GROUP BY cliente', ids, [fil]).catch(() => [])) if (r.c) cnpjCli.set(fil + '|' + r.cliente, String(r.c).replace(/D/g, '')); }
   // TAGS (Clientes Foco): recorrencia por CNPJ; vendedor sem nenhuma tag gravada = tags desconhecidas (nao cria resgate, igual ao coletor antigo)
   const tags = new Map(), comTag = new Set();
   try { const { results } = await db.prepare('SELECT filial, rca, id_cliente, tag FROM cliente_focos').all(); for (const t of results || []) { comTag.add(`${t.filial}|${t.rca}`); if (/RECORR/i.test(t.tag || '')) tags.set(`${t.filial}|${String(t.id_cliente).replace(/\D/g, '')}`, true); } } catch (e) { /* sem tags */ }
@@ -211,6 +217,18 @@ export async function calculaLances(env, origin, dia, conferir = false) {
       if (rec) add({ chave: `def|${e.rca}|${x.id}`, nivel: 'defesa', cliente_id: x.id, cliente: x.nome, ultima_compra: u, obs: prova, hora_sp: h });
       if (pn && dias != null && dias > (as ? 90 : 30) && !rec && conhecidas) add({ chave: `gol_inativo|${e.rca}|${x.id}`, nivel: 'gol', cliente_id: x.id, cliente: x.nome, ultima_compra: u, dias_sem_compra: dias, obs: prova, hora_sp: h });
     }
+    // POSITIVADO FORA DA VISITA (30/11/2026): cliente com pedido de venda no dia que nao virou lance acima (fora da rota, ou sem check-in no relatorio
+    //   do Clube: 40 vendedores/dia somem do relatorio de check-in, ex. Joseanne TCA 408). Mesmo lance e mesmos pontos do 'pedido na rota'. Prova = o pedido.
+    { const jaV = new Set(V.filter(venda).map((x) => String(x.id)));
+      for (const [cid, o] of posDia.get(k) || new Map()) {
+        if (jaV.has(cid)) continue;
+        const u = ult.get(`${d.filial}|${cid}`) || null, dias = u ? diasEntre(u, dia) : null, cn = cnpjCli.get(`${d.filial}|${cid}`) || null;
+        const h = hhmmss(o.min != null ? Math.max(o.min, 6 * 60) : 12 * 60), prova = `PEDIDO DE HOJE: ${o.pedidos.join(', ')} · Clube (pedido de venda; sem check-in no relatório do Clube ou fora da rota)${fonte}`;
+        add({ chave: `pedido_rota|${e.rca}|${cid}`, nivel: 'pedido_rota', cliente_id: cid, cliente: o.nome || `Cliente #${cid}`, ultima_compra: u, obs: prova, hora_sp: h });
+        const rec = !!(cn && tags.get(`${d.filial}|${cn}`)), conhecidas = comTag.has(k);
+        if (rec) add({ chave: `def|${e.rca}|${cid}`, nivel: 'defesa', cliente_id: cid, cliente: o.nome, ultima_compra: u, obs: prova, hora_sp: h });
+        if (dias != null && dias > (as ? 90 : 30) && !rec && conhecidas) add({ chave: `gol_inativo|${e.rca}|${cid}`, nivel: 'gol', cliente_id: cid, cliente: o.nome, ultima_compra: u, dias_sem_compra: dias, obs: prova, hora_sp: h });
+      } }
     // hat-trick: 3 visitas seguidas com venda (1 por dia)
     if (!hatJa.has(k)) for (let i = 0; i + 2 < V.length; i++) if (venda(V[i]) && venda(V[i + 1]) && venda(V[i + 2])) { add({ chave: `gol_hattrick|${e.rca}|${V[i + 2].ini.hms}`, nivel: 'hattrick', obs: `3 vendas seguidas (3 check-ins em ${V[i + 2].ini.min - V[i].ini.min} min): ${V[i].ini.hms}, ${V[i + 1].ini.hms}, ${V[i + 2].ini.hms}${fonte}`, hora_sp: hhmmss(V[i + 2].ini.min) }); break; }
     if (feitas >= 8 && comVenda / feitas >= 0.5) add({ chave: `gol_conversao|${e.rca}`, nivel: 'gol', obs: `${comVenda} com venda em ${feitas} visitas = ${Math.round(comVenda / feitas * 100)}%${fonte}`, hora_sp: hhmmss(Math.max(V[V.length - 1].ini.min, 6 * 60)) });
@@ -264,7 +282,8 @@ export async function calculaLances(env, origin, dia, conferir = false) {
     const rot = Number(d.roteiros) || 0, prim = V.length ? V[0].ini.min : null, pPed = primPed.get(k) ?? null;
     const primAtiv = prim != null && pPed != null ? Math.min(prim, pPed) : (prim ?? pPed);
     const limA = (fuso ? 11 : 10) * 60, limV = (fuso ? 12 : 11) * 60;
-    if (rot > 0 && (primAtiv == null || primAtiv >= limA)) add({ chave: `ven10|${e.rca}`, nivel: 'amarelo', obs: `nenhuma visita (check-in) nem pedido de varejo (${rot} clientes na rota) as ${limA / 60}h (limite ${limA / 60}h)${fonte}`, hora_sp: hhmmss(limA) });
+    // 30/11/2026 (Vitorio): um cartao por motivo — se chega ao vermelho de rota, o amarelo do mesmo motivo nao entra
+    if (rot > 0 && (primAtiv == null || primAtiv >= limA) && !(primAtiv == null || primAtiv >= limV)) add({ chave: `ven10|${e.rca}`, nivel: 'amarelo', obs: `nenhuma visita (check-in) nem pedido de varejo (${rot} clientes na rota) as ${limA / 60}h (limite ${limA / 60}h)${fonte}`, hora_sp: hhmmss(limA) });
     if (rot > 0 && (primAtiv == null || primAtiv >= limV)) add({ chave: `vis11|${e.rca}`, nivel: 'vermelho', obs: `${rot} clientes na rota, 0 visitas e 0 pedidos as ${limV / 60}h (limite ${limV / 60}h)${fonte}`, hora_sp: hhmmss(limV) });
   }
   return { L, vendedores: VD.length, pedidos_gerot: (PD || []).length };
