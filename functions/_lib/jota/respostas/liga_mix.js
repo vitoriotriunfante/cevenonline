@@ -52,6 +52,12 @@ export async function respLiga(B, E, alvo, t = '') {
   const asVends = Array.isArray(asData.vendedores) ? asData.vendedores : [];
   const asSups = Array.isArray(asData.supervisores) ? asData.supervisores : [];
   const querAS = /\bAS\b|AUTOSSERVIC/.test(t);
+  // VENDEDOR PJ (Vitorio, 30/11/2026): Liga = SO a posicao dele na filial e no Brasil (nada de ranking, lances ou pontos de outros)
+  if (B && B.pjAtivo) {
+    const a = alvo || (E && E.vend && E.vend[0]);
+    const p = a && ((lg.vendedores || []).find((x) => String(x.rca) === String(a.rca) && x.filial === a.filial) || asVends.find((x) => String(x.rca) === String(a.rca) && x.filial === a.filial));
+    return p ? `🏆 *Champions* — ${titulo(p.nome)} (${p.filial}): *${p.pos_filial}º na filial* · *${p.pos_brasil}º no Brasil*${p.canal === 'AS' ? ' (AS)' : ''}\n\n${rodLiga}` : 'Não achei a sua posição na Liga agora.';
+  }
   if (alvo) {
     const ehAlvoAS = /^(AS|PET AS)$/i.test(String(alvo.canal || '')) || querAS;
     const lvAs = asVends.find((x) => String(x.rca) === String(alvo.rca) && x.filial === alvo.filial);

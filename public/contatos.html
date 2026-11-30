@@ -921,6 +921,7 @@ header { padding: 10px 20px; background: var(--sidebar); backdrop-filter: none; 
       <select id="cad-filtro-situacao"><option value="">Qualquer situação</option><option value="ativo">Ativo</option><option value="inativo">Inativo</option><option value="suspenso">Suspenso (aguarda SIM)</option><option value="pendente">Pendente</option><option value="recusado">Recusado</option></select>
       <select id="cad-filtro-linha" title="Status da linha na base da operadora (linha_corporativa)"><option value="">Linha: todas</option><option value="ATIVO">🟢 Linha corporativa ativa</option><option value="SUSPENSO">🟠 Linha suspensa</option><option value="NENHUMA">🔴 Não é linha corporativa</option></select>
       <select id="cad-filtro-canal" title="Canal pela Gestão de Equipe: vendedor = o dele; supervisor = o da equipe"><option value="">Canal: todos</option><option value="Varejo">🛒 Varejo</option><option value="AS">🏬 AS</option><option value="NENHUM">— Sem canal (gerente, diretoria)</option></select>
+      <select id="cad-filtro-pj" title="Vendedor PJ (lista vendedor_pj, 30/11/2026)" onchange="renderizarGestaoContatos()"><option value="">PJ/CLT: todos</option><option value="PJ">🟣 Só PJ</option><option value="CLT">Só CLT (tira PJ)</option></select>
       <select id="cad-filtro-gestao" title="Conferência com a Gestão de Equipe e a árvore de supervisores do CEVEN (gerente, supervisor e vendedor)"><option value="">Gestão: todos</option><option value="inc">⚠️ Com inconsistência</option><option value="ok">✅ Confere</option></select>
       <select id="cad-filtro-link" title="Cadastro feito pelo link do Passaporte (CPF + indicadores preenchidos)"><option value="">Link: todos</option><option value="sim">🔗 Entrou pelo link</option><option value="nao">⛔ Sem link</option></select>
       <select id="cad-filtro-salvou" title="Respondeu SIM confirmando que salvou o contato do Jota (lido das conversas)"><option value="">Salvou o Jota? (todos)</option><option value="sim">✅ Confirmou SIM</option><option value="nao">❌ Não confirmou</option><option value="nao_pedido">❌ Recebeu o pedido e não respondeu</option></select>
@@ -2191,7 +2192,8 @@ function renderizarGestaoContatos() {
     if (fSalvou === 'sim' && !c.salvou_jota) return false;
     if (fSalvou === 'nao' && c.salvou_jota) return false;
     if (fSalvou === 'nao_pedido' && (c.salvou_jota || !c.pedido_salvar)) return false;
-    if (fCanal && (fCanal === 'NENHUM' ? !!c.canal : !String(c.canal || '').includes(fCanal))) return false;
+    { const fPJ = ($('cad-filtro-pj') || {}).value || ''; if (fPJ === 'PJ' && !c.pj) return false; if (fPJ === 'CLT' && c.pj) return false; }
+  if (fCanal && (fCanal === 'NENHUM' ? !!c.canal : !String(c.canal || '').includes(fCanal))) return false;
     if (fLinha && (fLinha === 'NENHUMA' ? !!c.linha_corporativa : c.linha_corporativa !== fLinha)) return false;
     if (fGest === 'inc' && !(c.inconsistencias && c.inconsistencias.length)) return false;
     if (fGest === 'ok' && (!c.inconsistencias || c.inconsistencias.length || !['vendedor', 'supervisor', 'gerente'].includes(c.papel))) return false;
@@ -2207,14 +2209,14 @@ function renderizarGestaoContatos() {
   tbody.innerHTML = filtrados.map((c) => `
     <tr${c.linha_corporativa === 'SUSPENSO' && c.situacao === 'ativo' ? ' style="background:rgba(245,158,11,0.16); box-shadow: inset 4px 0 0 #f59e0b;" title="Linha corporativa SUSPENSA (lista da operadora de 21/11/2026)"' : ''}>
       <td>${c.papel === 'vendedor' && c.situacao === 'ativo' ? `<input type="checkbox" class="cad-sel" data-cel="${esc(c.celular)}" ${(window.__cadSel || new Set()).has(c.celular) ? 'checked' : ''}>` : ''}</td>
-      <td><b>${c.piloto ? '⭐ ' : ''}${esc(tit(c.nome))}</b> ${c.salvou_jota ? `<span title="Confirmou SIM em ${esc(c.salvou_jota)}">✅ salvou</span>` : c.pedido_salvar ? '<span title="Recebeu o pedido para salvar o contato e não respondeu SIM" style="color:var(--bad,#e55)">❌ não confirmou</span>' : ''}</td>
+      <td><b>${c.piloto ? '⭐ ' : ''}${esc(tit(c.nome))}</b>${c.pj ? ' <span style="background:#7c3aed;color:#fff;border-radius:4px;padding:1px 6px;font-size:11px">PJ</span>' : ''} ${c.salvou_jota ? `<span title="Confirmou SIM em ${esc(c.salvou_jota)}">✅ salvou</span>` : c.pedido_salvar ? '<span title="Recebeu o pedido para salvar o contato e não respondeu SIM" style="color:var(--bad,#e55)">❌ não confirmou</span>' : ''}</td>
       <td>${esc(c.papel === 'grupo' ? '🚂 Grupo' : c.papel)}</td>
       <td>${esc(c.filial || 'Todas')}${c.grupo ? ' · ' + esc(tit(c.grupo)) : ''}</td>
       <td style="white-space:nowrap;font-size:12px;">${c.canal ? (c.canal.includes('AS') && !c.canal.includes('Varejo') ? '🏬 ' : '🛒 ') + esc(c.canal) : '—'}</td>
       <td style="color:var(--txt-mut); font-size:12px;">${c.papel === 'vendedor' ? (c.supervisor ? esc(tit(c.supervisor)) : '—') : c.papel === 'supervisor' ? 'Equipe própria' : c.papel === 'grupo' ? 'Grupo WhatsApp' : '—'}</td>
       <td style="font-size:12px; font-weight:700;">${c.papel === 'vendedor' ? esc(c.rca || '?') : '—'}</td>
       <td>${String(c.celular || '').endsWith('@g.us') ? esc(c.celular) : '+' + esc(c.celular)}</td>
-      <td style="white-space:nowrap;font-size:12px;">${String(c.celular || '').endsWith('@g.us') ? '—' : c.linha_corporativa === 'ATIVO' ? '🟢 ativa' : c.linha_corporativa === 'SUSPENSO' ? '<b style="color:#f59e0b">🟠 SUSPENSA</b>' : '🔴 não corporativa'}</td>
+      <td style="white-space:nowrap;font-size:12px;">${String(c.celular || '').endsWith('@g.us') ? '—' : c.linha_corporativa === 'ATIVO' ? '🟢 ativa' : c.linha_corporativa === 'SUSPENSO' ? '<b style="color:#f59e0b">🟠 SUSPENSA</b>' : c.pj ? '<b style="color:#a78bfa">🟣 PJ · linha própria</b>' : '🔴 não corporativa'}</td>
       <td style="font-size:12px; max-width:260px;">${!['vendedor', 'supervisor', 'gerente'].includes(c.papel) ? '—' : c.inconsistencias == null ? '<span title="Gestão indisponível agora">…</span>' : c.inconsistencias.length ? `<span style="color:var(--bad,#e55);font-weight:700;">⚠️ ${esc(c.inconsistencias.join(' · '))}</span>` : '✅'}</td>
       <td style="font-size:12px;">${c.papel !== 'vendedor' ? '—' : c.via_link ? '🔗 link' : '⛔ sem link'}</td>
       <td style="font-size:12px;">${c.salvou_jota ? '✅' : c.pedido_salvar ? '❌' : '—'}</td>

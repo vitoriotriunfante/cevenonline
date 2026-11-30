@@ -61,6 +61,9 @@ execSync(`npx wrangler pages deploy public --project-name ceven-cftv-matrix --br
         // REGUA DEPOIS DE PUBLICAR (17/11/2026, plano do JOTA bloco A): auditoria por papel no JOTA ja publicado; se piorar em relacao a ultima, avisa em destaque
         // 21/11/2026: a regua nunca rodava (JOTA_CHAVE so existia no arquivo local da chave admin) -> le de la quando nao vier no ambiente
         if (!cfEnv.JOTA_CHAVE && !cfEnv.EVO_KEY) { try { const k = fs.readFileSync(path.join(require('os').tmpdir(), '.tk'), 'utf8').trim(); if (k) cfEnv.JOTA_CHAVE = k; } catch {} }
+        // 30/11/2026 (Jota parou de responder 17h28-17h35 durante o gabarito: 424 perguntas sobrecarregam o D1): de dia NAO roda; gabarito so de madrugada (Vitorio: 'rode a noite... aos poucos')
+        const hBR = (new Date().getUTCHours() + 21) % 24;
+        if (hBR >= 6 && hBR < 22 && !process.env.GABARITO_AGORA) { console.log('Gabarito fica para a madrugada (de dia sobrecarrega o D1 e o Jota deixa de responder). Forcar: GABARITO_AGORA=1'); return; }
         if ((cfEnv.JOTA_CHAVE || cfEnv.EVO_KEY) && fs.existsSync(path.join(__dirname, 'testes', 'gabarito.mjs'))) {
           try { execSync('node testes/gabarito.mjs', { stdio: 'inherit', cwd: __dirname, env: { ...cfEnv, CI: '1' } }); }
           catch (e) { console.log('\n!!!!! GABARITO DO JOTA FALHOU DEPOIS DESTA PUBLICACAO — corrigir ou voltar a versao anterior !!!!!\n'); process.exitCode = 2; }

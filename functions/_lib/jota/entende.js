@@ -84,6 +84,25 @@ async function respostaPronta0(B, c, texto0, anteriores) {
   if (c && c.papel === 'industria') return (await import('./respostas/industria_exec.js')).respIndustria(B, c, texto0);
   // VENDEDOR PJ (30/11/2026, advogado): marca o contato e barra os assuntos proibidos ANTES de qualquer resposta (perguntas internas do proprio Jota passam)
   if (c && c.papel === 'vendedor' && c.pj === undefined) { c.pj = false; try { if (B && B.env && B.env.DB && c.rca) c.pj = !!(await B.env.DB.prepare('SELECT 1 FROM vendedor_pj WHERE ativo = 1 AND filial = ? AND rca = ?').bind(String(c.filial || ''), Number(String(c.rca).replace(/\D/g, ''))).first()); } catch (e) { c.pj = false; } }
+  if (c && c.pj && B) B.pjAtivo = true;
+  // VENDEDOR PJ (Vitorio, 30/11/2026): antes da 1a resposta, pede o OK de sigilo dos dados (uma vez; gravado em vendedor_pj.aceite_em). So quando ELE escreve.
+  if (c && c.pj && B && !B.semIndice && B.env && B.env.DB) {
+    try {
+      const rk = Number(String(c.rca).replace(/\D/g, '')), fk = String(c.filial || '');
+      const ac = await B.env.DB.prepare('SELECT aceite_em FROM vendedor_pj WHERE filial = ? AND rca = ?').bind(fk, rk).first();
+      if (ac && !ac.aceite_em) {
+        const tq = sem(String(texto0 || '')).trim();
+        if (/^\W*(OK|OKAY|ACEITO|CONCORDO|DE ACORDO|SIM|LI E ACEITO|ESTOU DE ACORDO)\b/.test(tq)) {
+          await B.env.DB.prepare("UPDATE vendedor_pj SET aceite_em = datetime('now') WHERE filial = ? AND rca = ?").bind(fk, rk).run();
+          const { respMenuVendedor } = await import('./respostas/liga_mix.js');
+          return '✅ Obrigado! Registrado.\n\n' + respMenuVendedor(c);
+        }
+        return ['🔒 *Antes de começar* — ' + String(c.nome || '').split(' ')[0] + ', o *Jota* mostra informações *confidenciais* da Triunfante (vendas, clientes, metas, indústrias e a Liga).', '',
+          '• Os dados são *sigilosos* e de uso *exclusivo* para o seu trabalho com a Triunfante.', '• *Não* podem ser repassados, copiados, encaminhados ou usados para outra empresa ou finalidade.', '• O acesso é pessoal, por este número.', '',
+          'Responda *OK* para concordar e ver o menu.'].join('\n');
+      }
+    } catch (e) { /* sem a coluna/tabela: segue */ }
+  }
   if (c && c.pj && !(B && B.semIndice)) { const { PJ_TEXTO_BLOQ, PJ_MSG, PJ_BLOQ_ITENS } = await import('./respostas/liga_mix.js'); const tp = sem(String(texto0 || '')); const nP = tp.match(/^\W*(\d{1,2})(?:[.,]\d{1,2})?\W*$/); if (PJ_TEXTO_BLOQ.test(tp) || (nP && PJ_BLOQ_ITENS.has(Number(nP[1])) && !/\(#\d+\)/.test(String(B.ultOut || '')))) return PJ_MSG; }
   // FRASES CURTAS QUE FICAVAM SEM RESPOSTA (sugestoes 591, 592, 582, 571; 29/11/2026): a frase SOZINHA vira a pergunta que a pessoa quis fazer
   { const ts = sem(String(texto0 || '')).replace(/[^A-Z0-9 ]/g, ' ').replace(/s+/g, ' ').trim(), MAPA = [[/^(MINHA VENDA|MINHAS VENDAS|MEU RESULTADO|MEUS NUMEROS)$/, 'como estou'], [/^(ATUALIZACAO|ATUALIZAR|ATUALIZA)( DA| DE)?( FILIAL| EQUIPE| TIME)?$/, 'como estamos hoje'], [/^(DIARIA|DIARIO|RESUMO DIARIO|RESUMO DO DIA)$/, 'como estamos hoje'], [/^(QUEM PEDIU POR VENDEDOR)$/, 'quem pediu hoje por vendedor']];
