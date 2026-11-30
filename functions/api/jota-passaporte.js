@@ -94,8 +94,11 @@ async function postPassaporte({ request, env }) {
     //   quando o nome bate por inteiro. O GEROT tem linhas duplicadas (ex.: Aquineli em API e TPH), por isso nada de procurar em outra filial.
     const pal = semA(nome).split(/[^A-Z]+/).filter((w) => w.length > 2 && !/^(DOS|DAS|DES)$/.test(w));
     const iguais = (v) => semA(v.nome).split(/[^A-Z]+/).filter((w) => pal.includes(w)).length;
-    const mo = await (await fetch(new URL('/api/tv-mostra', request.url), { signal: AbortSignal.timeout(10000) })).json();
-    const T = []; for (const [k, L] of Object.entries(mo.filiais || {})) for (const v of L) T.push({ ...v, fil: k.split('_')[0] });
+    // 30/11/2026 (Vitorio: "o que me intriga e NOSSA arvore estar buscando errado... CLUBE e CEVEN, voce tem toda a arvore nos dois"): a conferencia usa a
+    //   ARVORE DO CEVEN (arvore_supervisores, relida toda noite pelos gerentes) + o CLUBE (clube_representante). Antes: a lista da TV (Gestao + GEROT, com duplicados).
+    const T = [];
+    { const { results: A } = await env.DB.prepare('SELECT filial fil, rca, nome, sup_nome supervisor FROM arvore_supervisores').all(); for (const v of A || []) T.push(v); }
+    { const ja = new Set(T.map((v) => v.fil + '|' + String(Number(v.rca)))); const { results: C } = await env.DB.prepare('SELECT filial fil, rca, nome, supervisor FROM clube_representante').all().catch(() => ({ results: [] })); for (const v of C || []) if (!ja.has(v.fil + '|' + String(Number(v.rca)))) T.push(v); }
     const exato = T.find((v) => v.fil === filial && String(Number(v.rca)) === String(Number(setor)));
     if (exato) { supG = String(exato.supervisor || supervisor).toUpperCase(); confere = iguais(exato) >= Math.min(2, pal.length) ? 'ok' : `CONFERIR: o codigo ${setor} da ${filial} esta como ${exato.nome} na Gestao`; }
     else {
