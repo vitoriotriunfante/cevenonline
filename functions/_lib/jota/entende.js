@@ -71,7 +71,7 @@ const PJ_TRECHO = /\s*·\s*(visitas?|com venda|sem visita|na rota|fora da rota|c
 const PJ_LINHA = /\b(LANCES|ROTA|ROTEIRO|VISITA|CHECK.?IN|CHECK.?OUT|PROSPEC|COMISS|REMUNERA|PREMIA[CÇ]|\bRV\b|EFIC[AÁ]CIA|JUSTIFICATIV)/i;
 export function filtraPJ(r) {
   if (typeof r !== 'string') return r;
-  return String(r).split('\n').map((l) => l.replace(PJ_TRECHO, '').replace(/📍\s*na rota hoje\s*·\s*/gi, '').replace(/\s*·\s*📍[^·\n]*/g, '')).filter((l) => !PJ_LINHA.test(l)).join('\n').replace(/\n{3,}/g, '\n\n');
+  return String(r).split('\n').map((l) => l.replace(/(do seu|no seu|seu) roteiro do m[eê]s/gi, 'da sua lista do mês').replace(PJ_TRECHO, '').replace(/📍\s*na rota hoje\s*·\s*/gi, '').replace(/\s*·\s*📍[^·\n]*/g, '')).filter((l) => !PJ_LINHA.test(l)).join('\n').replace(/\n{3,}/g, '\n\n');
 }
 export async function respostaPronta(B, c, texto0, anteriores) {
   const r = await respostaPronta0(B, c, texto0, anteriores);
@@ -99,11 +99,11 @@ async function respostaPronta0(B, c, texto0, anteriores) {
         }
         return ['🔒 *Antes de começar* — ' + String(c.nome || '').split(' ')[0].toLowerCase().replace(/^./, (x) => x.toUpperCase()) + ', o *Jota* mostra informações *confidenciais* da Triunfante (vendas, clientes, metas, indústrias e a Liga).', '',
           '• Os dados são *sigilosos* e de uso *exclusivo* para o seu trabalho com a Triunfante.', '• *Não* podem ser repassados, copiados, encaminhados ou usados para outra empresa ou finalidade.', '• O acesso é pessoal, por este número.', '',
-          'Responda *OK* para concordar e ver o menu.'].join('\n');
+          'Responda *ACEITO* para concordar e ver o menu.'].join('\n');
       }
     } catch (e) { /* sem a coluna/tabela: segue */ }
   }
-  if (c && c.pj && !(B && B.semIndice)) { const { PJ_TEXTO_BLOQ, PJ_MSG, PJ_BLOQ_ITENS } = await import('./respostas/liga_mix.js'); const tp = sem(String(texto0 || '')); const nP = tp.match(/^\W*(\d{1,2})(?:[.,]\d{1,2})?\W*$/); if (PJ_TEXTO_BLOQ.test(tp) || (nP && PJ_BLOQ_ITENS.has(Number(nP[1])) && !/\(#\d+\)/.test(String(B.ultOut || '')))) return PJ_MSG; }
+  if (c && c.pj && !(B && B.semIndice)) { const { PJ_TEXTO_BLOQ, PJ_MSG, PJ_BLOQ_ITENS } = await import('./respostas/liga_mix.js'); const tp = sem(String(texto0 || '')); const nP = tp.match(/^\W*(\d{1,2})(?:[.,]\d{1,2})?\W*$/); if (PJ_TEXTO_BLOQ.test(tp) || (nP && PJ_BLOQ_ITENS.has(Number(nP[1])) && !/\(#\d+\)|Quer detalhar|〔/.test(String(B.ultOut || '')))) return PJ_MSG; }
   // FRASES CURTAS QUE FICAVAM SEM RESPOSTA (sugestoes 591, 592, 582, 571; 29/11/2026): a frase SOZINHA vira a pergunta que a pessoa quis fazer
   { const ts = sem(String(texto0 || '')).replace(/[^A-Z0-9 ]/g, ' ').replace(/s+/g, ' ').trim(), MAPA = [[/^(MINHA VENDA|MINHAS VENDAS|MEU RESULTADO|MEUS NUMEROS)$/, 'como estou'], [/^(ATUALIZACAO|ATUALIZAR|ATUALIZA)( DA| DE)?( FILIAL| EQUIPE| TIME)?$/, 'como estamos hoje'], [/^(DIARIA|DIARIO|RESUMO DIARIO|RESUMO DO DIA)$/, 'como estamos hoje'], [/^(QUEM PEDIU POR VENDEDOR)$/, 'quem pediu hoje por vendedor']];
     for (const [re, nova] of MAPA) if (re.test(ts)) { texto0 = nova; break; } }
