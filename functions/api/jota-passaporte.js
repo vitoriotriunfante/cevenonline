@@ -20,7 +20,18 @@ export async function onRequestOptions() {
   return new Response(null, { status: 204, headers: CORS });
 }
 
-export async function onRequestPost({ request, env }) {
+// 30/11/2026 (Vitorio: "eu cobrando acesso do povo e vc dando Failed to fetch"): o INSERT principal nao tinha protecao; com o D1 sobrecarregado a
+//   funcao quebrava, a resposta saia sem CORS e o celular mostrava "Failed to fetch" (cadastro da Aquineli API 238 perdido). Agora: 3 tentativas no INSERT,
+//   erro sempre com CORS e mensagem clara, e o envio bruto guardado em passaporte_falhas para nao perder ninguem.
+export async function onRequestPost(ctx) {
+  let bruto = ''; try { bruto = await ctx.request.clone().text(); } catch (e) {}
+  try { return await postPassaporte(ctx); }
+  catch (e) {
+    try { await ctx.env.DB.prepare('CREATE TABLE IF NOT EXISTS passaporte_falhas (id INTEGER PRIMARY KEY AUTOINCREMENT, quando TEXT DEFAULT CURRENT_TIMESTAMP, dados TEXT, erro TEXT, reprocessado TEXT)').run(); await ctx.env.DB.prepare('INSERT INTO passaporte_falhas (dados, erro) VALUES (?, ?)').bind(bruto.slice(0, 4000), String(e && e.message || e).slice(0, 300)).run(); } catch (e2) {}
+    return new Response(JSON.stringify({ ok: false, erro: 'Recebemos seus dados, mas o sistema está ocupado agora. Tente enviar de novo em 1 minuto.' }), { status: 503, headers: CORS });
+  }
+}
+async function postPassaporte({ request, env }) {
   if (!env.DB) {
     return new Response(JSON.stringify({ ok: false, erro: 'Banco de dados indisponível.' }), { status: 503, headers: CORS });
   }
@@ -101,7 +112,7 @@ export async function onRequestPost({ request, env }) {
   const manterAtivo = jaExiste && jaExiste.ativo === 1;
   const novaSituacao = manterAtivo ? 'ativo' : 'pendente';
 
-  await env.DB.prepare(`
+  const insPrincipal = env.DB.prepare(`
     INSERT INTO bot_contatos (celular, nome, papel, filial, supervisor, rca, cpf, indicadores_desejados, ativo, situacao, atualizado_em)
     VALUES (?, ?, 'vendedor', ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
     ON CONFLICT(celular) DO UPDATE SET
@@ -112,7 +123,8 @@ export async function onRequestPost({ request, env }) {
       cpf = excluded.cpf,
       indicadores_desejados = excluded.indicadores_desejados,
       atualizado_em = CURRENT_TIMESTAMP
-  `).bind(celChave, nome, filialG, supG, setorG, cpfLimpo, indicadores.slice(0, 1000), manterAtivo ? 1 : 0, novaSituacao).run();
+  `).bind(celChave, nome, filialG, supG, setorG, cpfLimpo, indicadores.slice(0, 1000), manterAtivo ? 1 : 0, novaSituacao);
+  { let ultErro = null; for (let t = 0; t < 3; t++) { try { await insPrincipal.run(); ultErro = null; break; } catch (e) { ultErro = e; await new Promise((r) => setTimeout(r, 700 * (t + 1))); } } if (ultErro) throw ultErro; }
   try { await env.DB.prepare('UPDATE bot_contatos SET confere_gestao = ? WHERE celular = ?').bind(confere, celChave).run(); } catch (e) {}
 
   // REGISTRO DE CADA ENVIO DO LINK (Vitorio, 09/11/2026: 'tem que ficar registrado TODOS os dados que eles preencheram'). Nunca sobrescreve.
