@@ -175,20 +175,33 @@ function dataGrid(tb) {
 }
 // ===== USO DO JOTA x GEROT (30/11/2026, Vitorio) =====
 function tabUsoGerot(A, S) {
+  // 30/11/2026 (Vitorio): semanas + MES; ordem Fat.+Cart. / Faturado / Tendencia / Positivacao / Mix / Devolucao / Cortes / Liga (G4-Meio-Z4) / +MIX no Jota / Media ponderada.
+  // Cores: UMA escala de % meta para todos (igual ao GEROT), invertida em perdas; uso do Jota em azul (outra coisa, nao e resultado).
   const fils = Object.keys(A.univ_filial || {}).sort(), G = A.gerot_fil || {}, LF = A.liga_fil || {}, dm = (w) => w.slice(8, 10) + '/' + w.slice(5, 7);
   const pc = (n, d) => d ? n / d * 100 : null, p = (x) => x == null ? '—' : N(x * 100, 1) + '%';
   const corUso = (t) => t == null ? '' : `background:rgba(37,125,224,${(0.08 + Math.min(1, t / 60) * 0.72).toFixed(2)});${t >= 35 ? 'color:#fff;' : ''}`;
-  const corMeta = (x) => x == null ? '' : x >= 1 ? 'background:rgba(10,140,50,.28)' : x >= 0.9 ? 'background:rgba(120,170,40,.25)' : x >= 0.75 ? 'background:rgba(240,170,0,.25)' : 'background:rgba(220,40,40,.25)';
-  const corInv = (x, a, b) => x == null ? '' : x <= a ? 'background:rgba(10,140,50,.28)' : x <= b ? 'background:rgba(240,170,0,.25)' : 'background:rgba(220,40,40,.25)';
-  const cab = '<tr><th rowspan="2">Filial</th>' + `<th colspan="${S.length}" style="text-align:center">USO DO JOTA (semana)</th>` + '<th class="sep" rowspan="2"></th><th colspan="8" style="text-align:center"><span class="tem-jota">TEM NO JOTA ↓</span></th></tr><tr>'
-    + S.map((w, i) => `<th class="ord" data-col="${i + 1}"${w.parcial ? ' title="semana em curso"' : ''}>${dm(w.semana)}${w.parcial ? '<br><small>em curso</small>' : ''}</th>`).join('') + ['Faturado', 'Fat.+Cart.', 'Tendência', 'Positiv.', 'Mix (SKU/cli)', 'Cortes', 'Devolução', 'Liga'].map((t, i) => `<th class="ord" data-col="${S.length + 2 + i}">${t}</th>`).join('') + '</tr>';
-  const lin = fils.map((fl) => { const g = G[fl] || {}, u = A.univ_filial[fl], l = LF[fl];
+  const ESC = ['rgba(220,40,40,.30)', 'rgba(245,120,60,.28)', 'rgba(240,180,0,.28)', 'rgba(190,200,40,.28)', 'rgba(110,190,70,.30)', 'rgba(20,150,60,.38)'];
+  const corMeta = (x) => x == null ? '' : 'background:' + ESC[x >= 1 ? 5 : x >= 0.95 ? 4 : x >= 0.9 ? 3 : x >= 0.8 ? 2 : x >= 0.7 ? 1 : 0];
+  const corPerda = (x, faixas) => { if (x == null) return ''; const k = faixas.findIndex((lim) => x <= lim); return 'background:' + ESC[k < 0 ? 0 : 5 - k]; };   // menor = melhor
+  const PESOS = { fat_cart: 22, tend: 8, fat: 5, pos: 18 };   // media ponderada parcial: so os indicadores que tem % de meta no painel (proposta ao Evandro)
+  const media = (g) => { let s0 = 0, w0 = 0; for (const [k, w] of Object.entries(PESOS)) if (g[k] != null) { s0 += Math.min(1.2, g[k]) * w; w0 += w; } return w0 ? s0 / w0 : null; };
+  const liga = (l) => { if (!l) return '—'; const z = l.pos <= 4 ? ['G4', '#16a34a'] : l.pos >= 8 ? ['Z4', '#dc2626'] : ['Meio', '#ca8a04']; return `<span style="font-weight:800">${l.pos}º</span> <span class="badge" style="background:${z[1]}22;color:${z[1]};border:1px solid ${z[1]}55">${z[0]}</span> <span class="sub">${l.pts} pts</span>`; };
+  const ini = (A.mes_ref || '') + '-01';
+  const IND = [['fat_cart', 'Fat.+Cart.'], ['fat', 'Faturado'], ['tend', 'Tendência'], ['pos', 'Positiv.'], ['mix', 'Mix (SKU/cli)'], ['dev', 'Devolução'], ['corte', 'Cortes'], ['liga', 'Liga'], ['mixjota', '+MIX no Jota'], ['media', 'Média pond.']];
+  const nS = S.length;
+  const cab = '<tr><th rowspan="2">Filial</th>' + `<th colspan="${nS + 1}" style="text-align:center">USO DO JOTA</th>` + `<th class="sep" rowspan="2"></th><th colspan="${IND.length}" style="text-align:center"><span class="tem-jota">TEM NO JOTA ↓</span></th></tr><tr>`
+    + S.map((w, k) => `<th class="ord" data-col="${k + 1}"${w.parcial ? ' title="semana em curso"' : ''}>${dm(w.semana)}${w.parcial ? '<br><small>em curso</small>' : ''}</th>`).join('')
+    + `<th class="ord" data-col="${nS + 1}" style="border-left:2px solid var(--borda)">Mês</th>`
+    + IND.map(([, t], k) => `<th class="ord" data-col="${nS + 3 + k}">${t}</th>`).join('') + '</tr>';
+  const lin = fils.map((fl) => { const g = G[fl] || {}, u = A.univ_filial[fl], l = LF[fl], tm = pc((A.mes_uso || {})[fl] || 0, u), mj = pc((A.mix_uso || {})[fl] || 0, u), md = media(g);
+    const td = (v, txt, st = '') => `<td class="n" data-v="${v == null ? '' : v}" style="${st}">${txt}</td>`;
     return `<tr><td><b>${fl}</b></td>` + S.map((w) => { const n = (w.por_filial || {})[fl] || 0, t = pc(n, u); return `<td class="n uso" data-v="${t == null ? '' : t.toFixed(2)}" data-fil="${fl}" data-sem="${w.semana}" style="cursor:pointer;${corUso(t)}" title="${n} de ${u} vendedores · clique para ver quem">${t == null ? '—' : N(t, 0) + '%'}</td>`; }).join('')
+      + `<td class="n" data-v="${tm == null ? '' : tm.toFixed(2)}" style="border-left:2px solid var(--borda);font-weight:700;${corUso(tm)}" title="vendedores que usaram o Jota em algum dia do mês">${tm == null ? '—' : N(tm, 0) + '%'}</td>`
       + '<td class="sep"></td>'
-      + `<td class="n" data-v="${g.fat ?? ''}" style="${corMeta(g.fat)}">${p(g.fat)}</td><td class="n" data-v="${g.fat_cart ?? ''}" style="${corMeta(g.fat_cart)}">${p(g.fat_cart)}</td><td class="n" data-v="${g.tend ?? ''}" style="${corMeta(g.tend)}">${p(g.tend)}</td><td class="n" data-v="${g.pos ?? ''}" style="${corMeta(g.pos)}">${p(g.pos)}</td>`
-      + `<td class="n" data-v="${g.mix ?? ''}">${g.mix == null ? '—' : N(g.mix, 1)}</td><td class="n" data-v="${g.corte ?? ''}" style="${corInv(g.corte, 0.04, 0.07)}">${p(g.corte)}</td><td class="n" data-v="${g.dev ?? ''}" style="${corInv(g.dev, 0.03, 0.06)}">${p(g.dev)}</td>`
-      + `<td class="n" data-v="${l ? l.pos : ''}">${l ? l.pos + 'º · ' + l.pts + ' pts' : '—'}</td></tr>`; }).join('');
-  return `<div class="tabwrap"><table class="uso-gerot"><thead>${cab}</thead><tbody>${lin}</tbody></table></div>`;
+      + td(g.fat_cart, p(g.fat_cart), corMeta(g.fat_cart)) + td(g.fat, p(g.fat), corMeta(g.fat)) + td(g.tend, p(g.tend), corMeta(g.tend)) + td(g.pos, p(g.pos), corMeta(g.pos))
+      + td(g.mix, g.mix == null ? '—' : N(g.mix, 1), '') + td(g.dev, p(g.dev), corPerda(g.dev, [0.02, 0.03, 0.05, 0.07, 0.1])) + td(g.corte, p(g.corte), corPerda(g.corte, [0.02, 0.04, 0.06, 0.08, 0.1]))
+      + td(l ? l.pos : null, liga(l)) + td(mj == null ? null : mj.toFixed(2), mj == null ? '—' : N(mj, 0) + '%', corUso(mj)) + td(md, md == null ? '—' : `<b>${p(md)}</b>`, corMeta(md)) + '</tr>'; }).join('');
+  return `<div class="tabwrap"><table class="uso-gerot"><thead>${cab}</thead><tbody>${lin}</tbody></table></div><div class="sub" style="margin-top:6px">Mês = vendedores que usaram o Jota em algum dia de ${(A.mes_ref || '').slice(5)}/${(A.mes_ref || '').slice(0, 4)}. +MIX no Jota = vendedores que pediram "+mix" ou "oferecer" no mês. Média pond. (parcial) = Fat.+Cart. 22, Positivação 18, Tendência 8, Faturado 5, teto 120% — o mix entra quando a meta de mix do GEROT chegar. Liga: G4 = 1º a 4º, Meio = 5º a 7º, Z4 = 8º a 11º.</div>`;
 }
 function abreDrill(fil, sem) {
   const A = D.adocao, at = new Set(((A.ativos_rca || {})[sem] || {})[fil] || []), L = (A.vend_lista || []).filter((v) => v.filial === fil);

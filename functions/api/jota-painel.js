@@ -170,7 +170,11 @@ export async function onRequestGet({ request, env }) {
     const GF = {}; for (const r of await todos(db, 'SELECT filial, dados FROM gerot_filial_mes WHERE mes = ?', mes)) { let d = {}; try { d = JSON.parse(r.dados); } catch (e) {}
       GF[r.filial] = { fat: d['% Meta'], fat_cart: d['% Meta (Fat + Cart)'], tend: d['% Tendência Meta'], pos: d['% Meta positivação'], mix: d['SKU / Cliente (mix)'], corte: d['% Corte s/ bruto'], dev: d['% Devolução s/ bruto'] }; }
     let ligaFil = {}; try { const lg = await (await (env.ASSETS ? env.ASSETS.fetch(new Request(new URL('/dados_brasileirao.json', request.url))) : fetch(new URL('/dados_brasileirao.json', request.url)))).json(); for (const x of lg.filiais || []) ligaFil[x.sigla] = { pos: x.pos, pts: x.pts_tabela }; } catch (e) {}
-    adocao = { semanas: porSem, papeis, funil, univ_filial: univFil, ultima: ult, anterior: ant, ativos_rca: ativosRca, vend_lista: vendLista, gerot_fil: GF, liga_fil: ligaFil,
+    // USO NO MES e +MIX NO JOTA (30/11/2026): vendedores do universo que usaram o Jota no mes / que pediram +MIX ou "oferecer" no mes
+    const ini = mes + '-01', UM = await todos(db, `SELECT c.filial, CAST(c.rca AS TEXT) rca, MAX(CASE WHEN UPPER(m.texto) LIKE '%OFERECER%' OR UPPER(m.texto) LIKE '%MIX%' THEN 1 ELSE 0 END) mx
+      FROM bot_msgs m JOIN bot_contatos c ON c.celular = m.celular WHERE m.direcao = 'in' AND c.papel = 'vendedor' AND m.quando >= ? GROUP BY 1, 2`, ini);
+    const mesUso = {}, mixUso = {}; for (const x of UM) { const k = `${x.filial}|${String(Number(x.rca) || x.rca)}`; if (!univ.has(k)) continue; mesUso[x.filial] = (mesUso[x.filial] || 0) + 1; if (Number(x.mx)) mixUso[x.filial] = (mixUso[x.filial] || 0) + 1; }
+    adocao = { semanas: porSem, papeis, funil, univ_filial: univFil, ultima: ult, anterior: ant, ativos_rca: ativosRca, mes_uso: mesUso, mix_uso: mixUso, mes_ref: mes, vend_lista: vendLista, gerot_fil: GF, liga_fil: ligaFil,
       regra: 'usa = 3+ perguntas no periodo; universo = vendedores com meta no GEROT; equipe pela Gestao de Equipe',
       total: { vendedores: V.length, usam: V.filter((x) => x.usa).length },
       por_filial: agrega((v) => v.filial), por_gerente: agrega((v) => `${v.filial} · ${v.gerente}`), por_supervisor: porSup,
