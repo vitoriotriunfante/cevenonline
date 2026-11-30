@@ -59,7 +59,15 @@ export async function atualizarRegra(db, body) {
   return { ok: true, id };
 }
 
+// VENDEDOR PJ (Vitorio, 30/11/2026: "foque nos CLTs"): MONITOR.IA nao gera aviso sobre vendedor PJ (sem rota definida). Lista em vendedor_pj, cache de 5 min.
+let PJ_CACHE = { em: 0, set: new Set() };
+async function ehPJ(db, filial, rca) {
+  if (!filial || rca == null || rca === '') return false;
+  if (Date.now() - PJ_CACHE.em > 300000) { try { const { results } = await db.prepare('SELECT filial, rca FROM vendedor_pj WHERE ativo = 1').all(); PJ_CACHE = { em: Date.now(), set: new Set((results || []).map((x) => x.filial + '|' + Number(x.rca))) }; } catch (e) { PJ_CACHE = { em: Date.now(), set: new Set() }; } }
+  return PJ_CACHE.set.has(String(filial) + '|' + Number(String(rca).replace(/\D/g, '')));
+}
 export async function emitirEvento(db, ev) {
+  if (await ehPJ(db, ev.filial, ev.rca)) return;
   const occurred = ev.occurred_at || new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 19).replace('T', ' ');
   await db.prepare('INSERT OR IGNORE INTO domain_events (event_type, entity_key, filial, rca, payload_json, source, occurred_at) VALUES (?,?,?,?,?,?,?)')
     .bind(String(ev.event_type), String(ev.entity_key), ev.filial || null, ev.rca || null, ev.payload ? JSON.stringify(ev.payload) : null, ev.source || 'monitoria', occurred).run();

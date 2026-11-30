@@ -683,7 +683,7 @@ async function coletaPedidosWinthor(env, rcas, limite = 12, prazo = Infinity) {
 // NENHUMA MENSAGEM SEM RESPOSTA (11/11/2026: Rodrigo/API 'Boa tarde' 12h56, Rudinei 12h13 e 1 vendedor ficaram sem resposta e sem erro: a Cloudflare cortou o
 // processamento do webhook). Mensagem de contato LIBERADO com mais de 90 s e menos de 12 min, sem resposta/erro depois e sem mensagem mais nova da pessoa
 // (a mais nova responde tudo junto) = chama o bot de novo (?reproc=<id>), no maximo 2 vezes por mensagem. So resposta: nada proativo.
-async function respondeQuemFicouSemResposta(env, origem, waitUntil) {
+export async function respondeQuemFicouSemResposta(env, origem, waitUntil) {
   if (!env.BOT_WEBHOOK_KEY || !origem) return { pulado: 'sem chave' };
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS bot_reproc (id INTEGER PRIMARY KEY, n INTEGER, em TEXT)').run();
   const { results: R } = await env.DB.prepare(`SELECT m.id, m.celular, m.nome, m.texto, m.msg_id FROM bot_msgs m JOIN bot_contatos c ON c.celular = m.celular AND c.ativo = 1 AND coalesce(c.situacao, '') <> 'pendente'

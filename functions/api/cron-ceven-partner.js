@@ -688,7 +688,7 @@ async function gravarSnapshotOuFechamento(env, dia, modo = 'snapshot') {
   return { modo, dia, hora_brt: horaBrt, colocado_canonico: totCanon, registros: stmts.length };
 }
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet({ request, env, waitUntil }) {
   if (!env.DB) return resp({ erro: 'D1 nao configurado' }, 503);
   if (!(await autorizado(request, env))) return resp({ erro: 'nao autorizado' }, 401);
 
@@ -755,6 +755,13 @@ export async function onRequestGet({ request, env }) {
     pedidoStatus = await sincronizaPedidoStatus(env, dia).catch((e) => ({ erro: String(e && e.message || e).slice(0, 140) }));
   }
 
+  // 30/11/2026: QUEM FICOU SEM RESPOSTA (Milena 17h47, Cleverson 17h54, Rudinei 18h10): o reprocesso morava na varredura central, desligada em 16/11 junto com
+  // a busca no CEVEN, e ficou parado desde entao. Agora roda aqui, no tier hot (a cada 5 min). So RESPOSTA a quem escreveu; no maximo 2 vezes por mensagem.
+  let semResposta = null;
+  if (tier === 'hot' && !blocoUnico) {
+    try { const { respondeQuemFicouSemResposta } = await import('./cron-varredura-central.js'); semResposta = await respondeQuemFicouSemResposta(env, u.origin, waitUntil); } catch (e) { semResposta = { erro: String((e && e.message) || e).slice(0, 120) }; }
+  }
+
   let serie = null;
   if (tier === 'snapshot' || tier === 'fechamento') {
     serie = await gravarSnapshotOuFechamento(env, dia, tier);
@@ -768,6 +775,7 @@ export async function onRequestGet({ request, env }) {
     resultados,
     erros,
     pedido_status: pedidoStatus,
+    sem_resposta: semResposta,
     serie,
   }, erros.length && !resultados.length && !serie ? 500 : 200);
 }

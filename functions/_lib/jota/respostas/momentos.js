@@ -292,6 +292,8 @@ const RODAPE = '_Quer ver mais? Escreva *mais*._';
 
 export async function respMomento(B, c, Ev, momentoForcado = null) {
   const v = Ev && Ev.vend && Ev.vend[0]; if (!v) return null;
+  // VENDEDOR PJ (30/11/2026, Marcus PJ recebeu o momento do meio do dia com rota e visitas): PJ nao recebe momento; segue a resposta normal (filtrada)
+  try { if (c && c.rca && B && B.env && B.env.DB && await B.env.DB.prepare('SELECT 1 FROM vendedor_pj WHERE ativo = 1 AND filial = ? AND rca = ?').bind(String(c.filial || ''), Number(String(c.rca).replace(/\D/g, ''))).first()) return null; } catch (e) { /* segue */ }
   const momento = momentoForcado || qualMomento(v), n = nome1(v) || 'time', ix = versao(v, momento);
   const { rota, sem, pedidoHoje } = await semCompraNaRota(B, v).catch(() => ({ rota: [], sem: [], pedidoHoje: new Map() }));
   const foco = await focoDoDia(B, v, sem);

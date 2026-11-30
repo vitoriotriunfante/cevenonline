@@ -37,6 +37,8 @@ export async function cobrarPlanos(env, opts = {}) {
   const SM = new Map(); for (const [fil, L] of Object.entries(GE)) for (const v of L || []) { const sp = String(v.supervisor || '').trim(); if (!sp) continue; const k = fil + '|' + chave2(sp); if (!SM.has(k)) SM.set(k, { filial: fil, sup: sp, vend: [] }); SM.get(k).vend.push(v); }
   for (const k of P.keys()) if (!SM.has(k)) { const L = P.get(k); SM.set(k, { filial: k.split('|')[0], sup: L[0].supervisor_name, vend: [] }); }   // so no CEVEN: cobra os vencidos
   const S = [...SM.values()];
+  // VENDEDOR PJ (Vitorio, 30/11/2026: 'foque nos CLTs'): PJ nao tem rota definida; fica fora dos 2 de menor conversao
+  const PJ = new Set((await todos(db, 'SELECT filial, rca FROM vendedor_pj WHERE ativo = 1').catch(() => [])).map((x) => x.filial + '|' + Number(x.rca)));
   const C = await todos(db, "SELECT celular, nome, filial FROM bot_contatos WHERE papel = 'supervisor' AND COALESCE(situacao, CASE WHEN ativo = 1 THEN 'ativo' END) = 'ativo'");
   const contato = new Map(C.map((c) => [c.filial + '|' + chave2(c.nome), c]));
   const ja = new Set((await todos(db, 'SELECT celular FROM planos_cobranca WHERE dia = ?', hoje)).map((x) => x.celular));
@@ -44,7 +46,7 @@ export async function cobrarPlanos(env, opts = {}) {
   for (const s of S) {
     if (/GERENTE|VAGO|INATIV|VENDA/.test(sem(s.sup))) continue;
     const kS = s.filial + '|' + chave2(s.sup), L = P.get(kS) || [];
-    const piores = s.vend.filter((v) => R.ehVarejo(String(v.canal || '').toUpperCase())).map((v) => VC.get(s.filial + '|' + Number(v.rca))).filter((x) => x && Number(x.v) >= 5 && chave2(x.nome) !== chave2(s.sup)).map((x) => ({ ...x, conv: Number(x.p) / Number(x.v) })).sort((a, b) => a.conv - b.conv).slice(0, 2);
+    const piores = s.vend.filter((v) => R.ehVarejo(String(v.canal || '').toUpperCase()) && !PJ.has(s.filial + '|' + Number(v.rca))).map((v) => VC.get(s.filial + '|' + Number(v.rca))).filter((x) => x && Number(x.v) >= 5 && chave2(x.nome) !== chave2(s.sup)).map((x) => ({ ...x, conv: Number(x.p) / Number(x.v) })).sort((a, b) => a.conv - b.conv).slice(0, 2);
     const vencidos0 = L.filter((x) => x.status !== 'completed' && x.overdue);
     if (!piores.length && !vencidos0.length) continue;
     out.supervisores++;
