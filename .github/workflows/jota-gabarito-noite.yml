@@ -1,0 +1,42 @@
+# FICHA DO ARQUIVO
+# O QUE E: GABARITO DO JOTA de madrugada (Vitorio, 30/11/2026: "rode a noite... de madrugada... aos poucos").
+#   De dia o gabarito (424 perguntas) sobrecarregava o D1 e o Jota deixava de responder (30/11 17h28-17h35).
+#   Aqui: uma pergunta por vez, 4 s entre elas. So roda entre 22h e 06h BRT (o schedule do GitHub atrasa; se cair de dia, nao roda).
+#   Repositorio publico: o log mostra so percentuais; o relatorio (falhas) vai para o D1, tabela jota_gabarito.
+name: JOTA — gabarito de madrugada
+
+on:
+  schedule:
+    - cron: '0 4 * * *'     # 01h00 BRT
+  workflow_dispatch:
+    inputs:
+      caso:
+        description: "so um caso (teste de dia, ex.: V001)"
+        required: false
+        default: ""
+
+jobs:
+  gabarito:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: So de madrugada (22h-06h BRT)
+        id: hora
+        run: |
+          H=$(TZ=America/Sao_Paulo date +%H)
+          if [ "$H" -ge 6 ] && [ "$H" -lt 22 ] && [ "${{ github.event_name }}" != "workflow_dispatch" ]; then echo "roda=nao" >> $GITHUB_OUTPUT; echo "Fora da madrugada ($H h BRT): nao roda."; else echo "roda=sim" >> $GITHUB_OUTPUT; fi
+      - uses: actions/checkout@v4
+        if: steps.hora.outputs.roda == 'sim'
+      - uses: actions/setup-node@v4
+        if: steps.hora.outputs.roda == 'sim'
+        with:
+          node-version: '20'
+      - name: Wrangler (leitura do D1)
+        if: steps.hora.outputs.roda == 'sim'
+        run: npm install --no-save wrangler@4
+      - name: Gabarito (1 por vez)
+        if: steps.hora.outputs.roda == 'sim'
+        env:
+          EVO_KEY: ${{ secrets.EVO_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: node testes/gabarito.mjs --conc=1 --pausa=4000 ${{ github.event.inputs.caso && format('--caso={0}', github.event.inputs.caso) || '' }} || true

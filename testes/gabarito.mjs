@@ -8,14 +8,15 @@ import { ehFeriado } from '../functions/_lib/feriados.js';
 
 const SITE = 'https://ceven-cftv-matrix.pages.dev';
 const CHAVE = (process.env.JOTA_CHAVE || (() => { try { return fs.readFileSync(path.join(process.env.TEMP || '', '.tk'), 'utf8'); } catch { return ''; } })()).trim();
-if (!CHAVE) { console.error('sem chave: defina JOTA_CHAVE ou grave %TEMP%\\.tk'); process.exit(2); }
+const EVO = (process.env.EVO_KEY || '').trim(), CI_PUB = !!process.env.GITHUB_ACTIONS;   // 30/11/2026: gabarito online de madrugada (GitHub Actions, repositorio publico: log so com %)
+if (!CHAVE && !EVO) { console.error('sem chave: defina JOTA_CHAVE (ou EVO_KEY no GitHub) ou grave %TEMP%\\.tk'); process.exit(2); }
 const ARG = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));
 const CASOS = JSON.parse(fs.readFileSync(new URL('./gabarito_perguntas.json', import.meta.url), 'utf8')).casos
   .filter((c) => (!ARG.so || c.contato.papel === ARG.so) && (!ARG.caso || c.id === ARG.caso));
 
 // ---------- D1 ----------
 const npxDir = path.join(process.env.LOCALAPPDATA || '', 'npm-cache', '_npx');
-const WR = fs.readdirSync(npxDir).map((d) => path.join(npxDir, d, 'node_modules/wrangler/bin/wrangler.js')).find((x) => fs.existsSync(x));
+const WR = (() => { try { const l = path.join(process.cwd(), 'node_modules/wrangler/bin/wrangler.js'); if (fs.existsSync(l)) return l; } catch {} return null; })() || (fs.existsSync(npxDir) ? fs.readdirSync(npxDir) : []).map((d) => path.join(npxDir, d, 'node_modules/wrangler/bin/wrangler.js')).find((x) => fs.existsSync(x));
 const CF_ENV = { ...process.env };
 try {
   for (const linha of fs.readFileSync(new URL('../.env', import.meta.url), 'utf8').split(/\r?\n/)) {
@@ -234,7 +235,7 @@ async function perguntar(caso, i) {
   if (contato.papel === 'diretoria') contato.filiais = [];
   for (let t = 0; t < 3; t++) {
     try {
-      const r = await fetch(`${SITE}/api/jota-seco`, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8', 'x-chave': CHAVE }, body: JSON.stringify({ contato, perguntas: [caso.pergunta] }), signal: AbortSignal.timeout(240000) });
+      const r = await fetch(`${SITE}/api/jota-seco`, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8', ...(CHAVE ? { 'x-chave': CHAVE } : { 'X-Evo-Key': EVO }) }, body: JSON.stringify({ contato, perguntas: [caso.pergunta] }), signal: AbortSignal.timeout(240000) });
       const j = await r.json(); if (Array.isArray(j)) return String(j[0]?.resposta ?? '');
       if (t === 2) return 'ERRO: ' + JSON.stringify(j).slice(0, 200);
     } catch (e) { if (t === 2) return 'ERRO: ' + e.message; }
@@ -273,8 +274,9 @@ function avaliar(caso, resp) {
 // ---------- rodar ----------
 console.log(`hoje ${HOJE} · GEROT "${POSICAO}" · Clube hoje: ${SEM_LEITURA_HOJE ? 'sem leitura' : LEIT_CLUBE.l}${SEM_DIA_UTIL ? ' · DOMINGO/FERIADO' : ''} · ${CASOS.length} casos`);
 const res = []; let prox = 0;
-async function trab() { while (prox < CASOS.length) { const i = prox++, caso = CASOS[i]; const t0 = Date.now(); for (const ch of caso.checagens || []) if (ch.id === 'clube_dia' && !SEM_DIA_UTIL && !SEM_LEITURA_HOJE) { try { const w = { ...(ch.p || {}) }; const r = V.clube_dia(w)[0]; ch.p = { ...(ch.p || {}), _antes: r.alternativas.slice(0, 2) }; } catch (e) { /* sem D1 */ } } const resp = await perguntar(caso, i); const av = avaliar(caso, resp); res[i] = { caso, resp, ms: Date.now() - t0, ...av }; process.stdout.write(`\r${res.filter(Boolean).length}/${CASOS.length}`); } }
-await Promise.all(Array.from({ length: 3 }, trab));
+async function trab() { while (prox < CASOS.length) { const i = prox++, caso = CASOS[i]; const t0 = Date.now(); for (const ch of caso.checagens || []) if (ch.id === 'clube_dia' && !SEM_DIA_UTIL && !SEM_LEITURA_HOJE) { try { const w = { ...(ch.p || {}) }; const r = V.clube_dia(w)[0]; ch.p = { ...(ch.p || {}), _antes: r.alternativas.slice(0, 2) }; } catch (e) { /* sem D1 */ } } const resp = await perguntar(caso, i); const av = avaliar(caso, resp); res[i] = { caso, resp, ms: Date.now() - t0, ...av }; if (PAUSA) await new Promise((ok) => setTimeout(ok, PAUSA)); process.stdout.write(`\r${res.filter(Boolean).length}/${CASOS.length}`); } }
+const CONC = Math.max(1, Number(ARG.conc) || 3), PAUSA = Math.max(0, Number(ARG.pausa) || 0);   // de madrugada: --conc=1 --pausa=4000 (nao sobrecarrega o D1)
+await Promise.all(Array.from({ length: CONC }, trab));
 console.log();
 
 const CRIT = ['a', 'b', 'c', 'd', 'e'], NOME = { a: 'assunto', b: 'números', c: 'total=linhas', d: 'rodapé', e: 'escopo' };
@@ -291,11 +293,18 @@ const passou = geral.b === 100 && geral.c === 100 && geral.e === 100 && geral.a 
 console.log('\n=== GABARITO ' + HOJE + ' ===');
 console.log('GERAL  ' + CRIT.map((k) => `${NOME[k]} ${geral[k]}%`).join(' · ') + ` · casos aprovados ${res.filter((x) => CRIT.every((k) => x.r[k])).length}/${res.length}`);
 for (const [p, v] of Object.entries(porPapel)) console.log(`${p.padEnd(14)} ${v.aprovados}/${v.casos} · ` + CRIT.map((k) => `${k} ${v[k]}%`).join(' · '));
-console.log('\n15 falhas mais graves:');
-for (const f of falhas.slice(0, 15)) console.log(`- [${f.id}] ${f.papel} ${f.quem} · "${f.pergunta}"\n    ${f.motivos.join('\n    ')}\n    resp: ${f.resposta.replace(/\n+/g, ' ⏎ ').slice(0, 220)}`);
+if (!CI_PUB) console.log('\n15 falhas mais graves:');
+if (!CI_PUB) for (const f of falhas.slice(0, 15)) console.log(`- [${f.id}] ${f.papel} ${f.quem} · "${f.pergunta}"\n    ${f.motivos.join('\n    ')}\n    resp: ${f.resposta.replace(/\n+/g, ' ⏎ ').slice(0, 220)}`);
 console.log(passou ? '\nPASSOU: pode publicar' : '\nNÃO PASSOU: (b),(c),(e) precisam 100% e (a),(d) 95%');
 fs.mkdirSync('saida_auditoria', { recursive: true });
 const arq = `saida_auditoria/GABARITO_${HOJE}_${String(agoraBRT.getHours()).padStart(2, '0')}${String(agoraBRT.getMinutes()).padStart(2, '0')}.json`;
 fs.writeFileSync(arq, JSON.stringify({ hoje: HOJE, posicao_gerot: POSICAO, clube_hoje: SEM_LEITURA_HOJE ? null : LEIT_CLUBE.l, domingo_feriado: SEM_DIA_UTIL, geral, porPapel, passou, falhas, todos: res.map((x) => ({ id: x.caso.id, pergunta: x.caso.pergunta, r: x.r, esperados: x.esperados, ms: x.ms, resposta: x.resp })) }, null, 1));
 console.log('relatório: ' + arq);
+if (CI_PUB) { try {
+  const q = (x) => "'" + String(x).replace(/'/g, "''") + "'";
+  const sqlF = path.join(process.cwd(), 'saida_auditoria', '_gab.sql');
+  fs.writeFileSync(sqlF, `CREATE TABLE IF NOT EXISTS jota_gabarito (id INTEGER PRIMARY KEY AUTOINCREMENT, quando TEXT DEFAULT CURRENT_TIMESTAMP, hoje TEXT, passou INTEGER, casos INTEGER, aprovados INTEGER, geral TEXT, por_papel TEXT, falhas TEXT);\nINSERT INTO jota_gabarito (hoje, passou, casos, aprovados, geral, por_papel, falhas) VALUES (${q(HOJE)}, ${passou ? 1 : 0}, ${res.length}, ${res.filter((x) => CRIT.every((k) => x.r[k])).length}, ${q(JSON.stringify(geral))}, ${q(JSON.stringify(porPapel))}, ${q(JSON.stringify(falhas.slice(0, 80)))});\n`);
+  const w = spawnSync(process.execPath, [WR, 'd1', 'execute', 'ceven_noc_d1', '--remote', '--file', sqlF], { encoding: 'utf8', env: CF_ENV });
+  console.log('gravado no D1 (jota_gabarito): ' + (w.status === 0 ? 'ok' : 'FALHOU'));
+} catch (e) { console.log('gravar no D1 falhou'); } }
 process.exit(passou ? 0 : 1);
