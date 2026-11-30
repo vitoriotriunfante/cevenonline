@@ -25,6 +25,9 @@ export async function onRequestGet({ env, request }) {
   if (hit && Date.now() < hit.exp && !u.searchParams.has('fresco')) {
     return new Response(hit.json, { headers: cors });
   }
+  // 30/11/2026 (D1 "overloaded": 12.596 montagens/dia, ~7 mil linhas cada): cache COMPARTILHADO de 90 s (Cache API da Cloudflare) alem da memoria do isolate
+  const cacheKey = new Request(`https://cache.interno/central-snapshot/${filial}/${dia}`);
+  if (!u.searchParams.has('fresco')) { try { const c0 = await caches.default.match(cacheKey); if (c0) { const tj = await c0.text(); memSnap.set(chaveMem, { exp: Date.now() + 90000, json: tj }); return new Response(tj, { headers: cors }); } } catch (e) { /* sem cache: monta */ } }
 
   try {
     const [
@@ -214,7 +217,7 @@ export async function onRequestGet({ env, request }) {
       filial, dia, gerado_em: new Date().toISOString(),
       total: Object.keys(rcas).length, rcas, macro_fora: null, clube_lido_em, clube_falhou,
     });
-    if (Object.keys(rcas).length > 0 && !clube_falhou) memSnap.set(chaveMem, { exp: Date.now() + 20000, json: outJson });
+    if (Object.keys(rcas).length > 0 && !clube_falhou) { memSnap.set(chaveMem, { exp: Date.now() + 90000, json: outJson }); try { await caches.default.put(cacheKey, new Response(outJson, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=90' } })); } catch (e) {} }
     return new Response(outJson, { headers: cors });
   } catch (e) {
     return new Response(JSON.stringify({ erro: String(e.message || e).slice(0, 300) }), { status: 500, headers: cors });
