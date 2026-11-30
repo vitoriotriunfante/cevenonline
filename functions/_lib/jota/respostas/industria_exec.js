@@ -64,7 +64,7 @@ async function geral(db, E, mes) {
     `📊 *${tit(E.nome)} — ${E.filiais.join(', ')}* · mês ${mes.slice(5)}/${mes.slice(2, 4)}`,
     `💰 Faturado *${R$(fat)}* + carteira ${R$(cart)} = *${R$(fat + cart)}* → *${pct(fat + cart, meta)}* da meta de ${R$(meta)} ${farol(fat + cart, meta)}`,
     ideal != null ? `📈 Ideal para hoje (${du.decorridos} de ${du.total} dias úteis): ${R$(ideal)} → ritmo *${pct(fat + cart, ideal)}*` : null,
-    falta > 0 && porDia != null ? `🎯 Falta *${R$(falta)}* · precisa *${R$(porDia)}* por dia útil (${du.restantes} restantes)` : '✅ Meta do mês coberta (faturado + carteira).',
+    falta > 0 ? (porDia != null ? `🎯 Falta *${R$(falta)}* · precisa *${R$(porDia)}* por dia útil (${du.restantes} restantes)` : `🎯 Falta *${R$(falta)}* (último dia útil do mês)`) : '✅ Meta do mês coberta (faturado + carteira).',   // 30/11: com 95,1% dizia 'coberta' no ultimo dia
     `👥 Clientes positivados na ${tit(E.nome)}: *${N(cli && cli.n)}*${m1 && m1.n ? ` (mês passado: ${N(m1.n)})` : ''}`,
     `🧑‍💼 ${V.filter((x) => Number(x.meta) > 0).length} vendedores com meta`,
     '', rod(E, await carga(db)),
@@ -93,6 +93,23 @@ async function porVendedor(db, E, mes, filtroSup = null) {
     '', rod(E, await carga(db))].join('\n');
 }
 
+async function positivacaoTotal(db, E, mes) {
+  const V = await vendasPorVendedor(db, E, mes), meta = V.reduce((a, x) => a + (Number(x.meta_pos) || 0), 0);
+  const [cli] = await todos(db, `SELECT COUNT(DISTINCT filial || '|' || cliente) n FROM gerot_cliente_forn_mes WHERE mes = ? AND filial IN (${qs(E.filiais)}) AND forn_cod = ? AND COALESCE(json_extract(dados, '$."Faturado líquido (R$)"'), 0) > 0`, mes, ...E.filiais, E.cod);
+  const real = cli ? Number(cli.n) : null;
+  return [`👥 *Positivação ${tit(E.nome)} — meta × realizado* · ${mes.slice(5)}/${mes.slice(0, 4)}`, '',
+    `🎯 Meta: *${N(meta)} clientes*`, `✅ Realizado: *${N(real)} clientes* → *${pct(real, meta)}* da meta`, meta > (real || 0) ? `⏳ Faltam *${N(meta - (real || 0))} clientes*` : '🏁 Meta batida',
+    '', '_Realizado = clientes distintos com faturado da indústria no mês. Meta = soma das metas de positivação dos vendedores._', '_Peça "positivação por supervisor" ou "por vendedor" para abrir._', rod(E, await carga(db))].join('\n');
+}
+async function positivacaoSup(db, E, mes) {
+  const V = await vendasPorVendedor(db, E, mes), m = new Map();
+  for (const x of V) { const k = x.filial + '|' + x.cod_sup; const o = m.get(k) || { f: x.filial, cod: x.cod_sup, nome: x.supervisor, pos: 0, mp: 0 }; o.pos += Number(x.pos) || 0; o.mp += Number(x.meta_pos) || 0; m.set(k, o); }
+  const L = [...m.values()].filter((o) => o.mp > 0 || o.pos > 0).sort((a, b) => b.pos / (b.mp || 1) - a.pos / (a.mp || 1));
+  if (!L.length) return `Sem positivação por supervisor da *${tit(E.nome)}*.`;
+  return [`👥 *Positivação ${tit(E.nome)} por supervisor* (realizado × meta, clientes)`, '',
+    ...L.map((o) => `${farol(o.pos, o.mp)} *${o.cod} - ${tit(o.nome)}*${E.filiais.length > 1 ? ' (' + o.f + ')' : ''}: ${N(o.pos)} de ${N(o.mp)} → *${pct(o.pos, o.mp)}*`),
+    '', '_Soma por vendedor (o mesmo cliente pode contar em dois vendedores)._', rod(E, await carga(db))].join('\n');
+}
 async function positivacao(db, E, mes) {
   const V = (await vendasPorVendedor(db, E, mes)).filter((x) => Number(x.meta_pos) > 0 || Number(x.pos) > 0).sort((a, b) => (Number(b.pos) / (Number(b.meta_pos) || 1)) - (Number(a.pos) / (Number(a.meta_pos) || 1)));
   if (!V.length) return `Sem positivação da *${tit(E.nome)}* no GEROT.`;
@@ -230,7 +247,11 @@ export async function respIndustria(B, c, texto) {
   t = t.replace(/^\W*(OI|OLA|OPA|E AI|EAI)\b\W*/, '').replace(/^JOTA\b\W*/, '').trim();
   if (!t || /^(MENU|AJUDA|0)\b/.test(t) && !chave) return menu(E, c.nome);
   // "venda e positivacao" / "meta e positivacao" = visao geral (ela traz faturado, meta e positivacao)
-  if (!chave && /VENDA|FATUR|META/.test(t) && /POSITIV/.test(t) && !/VENDEDOR|SUPERVISOR|RANKING/.test(t)) return geral(db, E, mes);
+  // 30/11/2026 (Paula: "Perguntei apenas da meta de POSITIVACAO... quero meta VS realizado" e recebeu o faturamento): geral so com VENDA/FATURADO **e** positivacao
+  if (!chave && /VENDA|FATUR/.test(t) && /POSITIV/.test(t) && !/VENDEDOR|SUPERVISOR|RANKING/.test(t)) return geral(db, E, mes);
+  // assunto da conversa (30/11/2026, Paula: "Meta por supervisor" logo apos positivacao recebeu faturamento): sem o assunto na frase, vale o da ultima resposta
+  let ctxPos = false; try { const u = await db.prepare("SELECT texto FROM bot_msgs WHERE celular = ? AND direcao = 'out' ORDER BY id DESC LIMIT 1").bind(c.celular || '').first(); ctxPos = !!(u && /Positiva[çc][ãa]o/.test(String(u.texto || '').split('\n')[0]) && !/FATUR|VENDA|R\$/.test(t)); } catch (e) {}
+  if (/POSITIV/.test(t) || ctxPos) { if (/SUPERVISOR/.test(t)) return positivacaoSup(db, E, mes); if (!/VENDEDOR|RANKING/.test(t)) return positivacaoTotal(db, E, mes); }
   // pessoa / cliente / produto citados
   const mCli = t.match(/CLIENTE\W*#?\s*(\d{3,})|#(\d{3,})/); if (mCli) return fichaCliente(db, E, mCli[1] || mCli[2]);
   const V = await vendasPorVendedor(db, E, mes);
