@@ -90,16 +90,19 @@ async function postPassaporte({ request, env }) {
   try {
     const semA = (x) => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
     const pal = semA(nome).split(/[^A-Z]+/).filter((w) => w.length > 2 && !/^(DOS|DAS|DES)$/.test(w));
-    const bate = (v) => semA(v.nome).split(/[^A-Z]+/).filter((w) => pal.includes(w)).length >= Math.min(2, pal.length);
+    // 30/11/2026 (Vitorio: Eduardo TPA 545 virou TCV 330; Aquineli API 238 virou TPH 238 — "quero todas as evidencias... inadmissivel"):
+    //   O QUE A PESSOA DIGITOU (filial + codigo) MANDA. A conferencia nunca troca a filial; no maximo acha o codigo certo DENTRO da filial digitada
+    //   quando o nome bate por inteiro. O GEROT tem linhas duplicadas (ex.: Aquineli em API e TPH), por isso nada de procurar em outra filial.
+    const pal = semA(nome).split(/[^A-Z]+/).filter((w) => w.length > 2 && !/^(DOS|DAS|DES)$/.test(w));
+    const iguais = (v) => semA(v.nome).split(/[^A-Z]+/).filter((w) => pal.includes(w)).length;
     const mo = await (await fetch(new URL('/api/tv-mostra', request.url), { signal: AbortSignal.timeout(10000) })).json();
     const T = []; for (const [k, L] of Object.entries(mo.filiais || {})) for (const v of L) T.push({ ...v, fil: k.split('_')[0] });
     const exato = T.find((v) => v.fil === filial && String(Number(v.rca)) === String(Number(setor)));
-    if (exato && bate(exato)) { confere = 'ok'; supG = String(exato.supervisor || supervisor).toUpperCase(); setorG = String(exato.rca); }
+    if (exato) { supG = String(exato.supervisor || supervisor).toUpperCase(); confere = iguais(exato) >= Math.min(2, pal.length) ? 'ok' : `CONFERIR: o codigo ${setor} da ${filial} esta como ${exato.nome} na Gestao`; }
     else {
-      const cand = T.filter((v) => bate(v) && (String(Number(v.rca)) === String(Number(setor)) || v.fil === filial));
-      const unico = cand.length === 1 ? cand[0] : (T.filter(bate).length === 1 ? T.filter(bate)[0] : null);
-      if (unico) { filialG = unico.fil; setorG = String(unico.rca); supG = String(unico.supervisor || supervisor).toUpperCase(); confere = `corrigido pela Gestao: digitou ${filial} ${setor}, na Gestao ${unico.fil} ${unico.rca} (${unico.nome})`; }
-      else if (exato) confere = `NAO CONFERE: o RCA ${setor} da ${filial} e de ${exato.nome} na Gestao`;
+      const mesmaFil = T.filter((v) => v.fil === filial && iguais(v) >= pal.length);
+      if (mesmaFil.length === 1) { setorG = String(mesmaFil[0].rca); supG = String(mesmaFil[0].supervisor || supervisor).toUpperCase(); confere = `codigo ajustado na mesma filial: digitou ${setor}, na Gestao ${mesmaFil[0].rca} (${mesmaFil[0].nome})`; }
+      else confere = `NAO CONFERE: ${filial} ${setor} nao existe na Gestao de Equipe`;
     }
   } catch (e) { confere = 'NAO CONFERIDO: Gestao de Equipe indisponivel'; }
   try { await env.DB.prepare('ALTER TABLE bot_contatos ADD COLUMN confere_gestao TEXT').run(); } catch (e) {}
@@ -116,10 +119,10 @@ async function postPassaporte({ request, env }) {
     INSERT INTO bot_contatos (celular, nome, papel, filial, supervisor, rca, cpf, indicadores_desejados, ativo, situacao, atualizado_em)
     VALUES (?, ?, 'vendedor', ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
     ON CONFLICT(celular) DO UPDATE SET
-      nome = excluded.nome,
-      filial = excluded.filial,
-      supervisor = excluded.supervisor,
-      rca = excluded.rca,
+      nome = CASE WHEN bot_contatos.papel IN ('supervisor','gerente','diretoria','ceo') THEN bot_contatos.nome ELSE excluded.nome END,
+      filial = CASE WHEN bot_contatos.papel IN ('supervisor','gerente','diretoria','ceo') THEN bot_contatos.filial ELSE excluded.filial END,
+      supervisor = CASE WHEN bot_contatos.papel IN ('supervisor','gerente','diretoria','ceo') THEN bot_contatos.supervisor ELSE excluded.supervisor END,
+      rca = CASE WHEN bot_contatos.papel IN ('supervisor','gerente','diretoria','ceo') THEN bot_contatos.rca ELSE excluded.rca END,
       cpf = excluded.cpf,
       indicadores_desejados = excluded.indicadores_desejados,
       atualizado_em = CURRENT_TIMESTAMP

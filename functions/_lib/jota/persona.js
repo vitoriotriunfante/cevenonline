@@ -223,7 +223,7 @@ export async function cadastraPorCodigo(env, cel, texto, pushName) {
     }
 
     // Se não achou pelos códigos ou para reforçar: busca supervisores da árvore cujo nome bate com o texto enviado
-    if (!results.length) {
+    if (!results.length && !numsBusca.size) {   // 30/11/2026: mandou codigo = so vale o codigo (nunca so o nome)
       const q = await env.DB.prepare(`SELECT DISTINCT filial, sup_id, sup_nome FROM arvore_supervisores WHERE sup_nome IS NOT NULL AND sup_nome != ''`).all().catch(() => ({ results: [] }));
       const todosSups = q.results || [];
       results = todosSups.filter((r) => {
