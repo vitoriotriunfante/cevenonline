@@ -59,6 +59,11 @@ export async function rotearIntencao(B, c, t, info) {
   const papel = c.papel || '', acima = papel === 'diretoria' || papel === 'ceo' || papel === 'gerente' || papel === 'supervisor';
   const filCit = (t.match(FIL_RX) || [])[1] || null;
   const MO = () => import('./respostas/momentos.js');
+  // 01/12/2026 (Jorge Boni, Alex, Alessandro: 'fechamento por vendedor de novembro', 'fechamento do mes passado', 'meta de novembro' respondiam DEZEMBRO):
+  //   resultado de um MES QUE JA FECHOU vai direto para o fechamento do mes (entende.js), sem passar pelas rotas do mes atual
+  { const NMx = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'], hjx = hojeSP(), ix = NMx.findIndex((n) => new RegExp('\\b' + n + '\\b').test(t));
+    const passadoX = /MES (PASSADO|ANTERIOR)/.test(t) || (ix >= 0 && ((ix + 1 > Number(hjx.slice(5, 7)) ? String(Number(hjx.slice(0, 4)) - 1) : hjx.slice(0, 4)) + '-' + String(ix + 1).padStart(2, '0')) < hjx.slice(0, 7));
+    if (passadoX && /FECH|RESULTADO|\bMETAS?\b|FATUR|VEND[AIE]|PERFORMANCE|DESEMPENHO/.test(t) && !/INDUSTRI|FORNECED|CURVA|JUSTIFIC|POSITIV|RECORR|CORTE|DEVOLU|\bMIX\b|COMISS|\bRV\b|PREMIA|CLIENTE|MOTIVO|VISITA|LIGA|CHAMPI/.test(t)) return null; }
 
   // A · PARE
   if (/^\W*(PARE|PARA|CHEGA|STOP|CANCELA|CANCELAR|PARE DE MANDAR)\W*$/.test(t)) return 'Ok, parei. Quando quiser, é só perguntar.';

@@ -305,7 +305,7 @@ export function temaDoTexto(t) { const x = TEMAS_VENDEDOR.find(([, re]) => re.te
 //   Fora: 3 pedidos, 5 +MIX da rota, 6 fechamento, 8 rota, 9 prospeccao; e nada de remuneracao/RV/comissao, rota, visita, check-in, prospeccao no texto livre.
 //   Os numeros continuam os mesmos do menu normal (o resto do Jota depende deles); os bloqueados nem aparecem.
 export const PJ_BLOQ_ITENS = new Set([3, 5, 6, 8, 9]);
-export const PJ_TEXTO_BLOQ = /COMISS|REMUNERA|\bRV\b|PREMIA|SALARI|GANH(O|A|AR|EI)\b|BONUS|ROTA|ROTEIRO|VISITA|CHECK.?IN|CHECK.?OUT|PROSPEC|AGENDA|JUSTIFICATIV|EFICACIA|EFICIENCIA|\bGPS\b|\bKM\b|PEDIDO|FECHAMENTO|JORNADA|HORARIO|PONTO DE|COBRANCA|PLANO DE ACAO|ATRASAD/;
+export const PJ_TEXTO_BLOQ = /COMISS|REMUNERA|\bRV\b|PREMIA|SALARI|GANH(O|A|AR|EI)\b|BONUS|ROTA|ROTEIRO|VISITA|CHECK.?IN|CHECK.?OUT|PROSPEC|AGENDA|JUSTIFICATIV|EFICACIA|EFICIENCIA|\bGPS\b|\bKM\b|PEDIDO|JORNADA|HORARIO|PONTO DE|COBRANCA|PLANO DE ACAO|ATRASAD/;
 export const PJ_MSG = 'Para você, o *Jota* mostra os *seus resultados*: vendas e meta, clientes, mix, recorrência, devoluções, campanhas e a Liga. Esse assunto não está disponível aqui.\n\n👉 Digite *menu* para ver as opções.';
 export function respMenuVendedor(c) {
   const n = titulo(String(c.nome || '').split(' ')[0]);

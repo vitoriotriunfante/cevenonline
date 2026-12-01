@@ -416,6 +416,29 @@ export async function respostaInterna(B, c, texto, anteriores) {
   const ehAnaliticaExec = Boolean(c && /^(diretoria|ceo|gerente|admin)$/i.test(String(c.papel || '')) && /INDUSTRI|FORNECEDOR/.test(t) && (/SEM VEND|NAO VEND|ZERAD/.test(t) || (/\b(QUANTAS|QUAIS|POR QUE|PORQUE|QUAL O MOTIVO|ANALISE|DIAGNOSTIC|ESTRATEG)\b/.test(t) && /HOJE|META/.test(t))));
   // ROTEADOR POR INTENCAO (17/11/2026, plano bloco 1): reconhece a intencao e chama UMA resposta; o que nao reconhece segue o roteamento antigo
   if (!ehAnaliticaExec) { const { rotearIntencao } = await import('./intencao.js'); const ri = await rotearIntencao(B, c, (B._t0 && t.startsWith(B._t0) ? B._t0 : t).replace(/\bHJ\b/g, 'HOJE'), { esc, rcaV, fil, anteriores, interno: (q) => { B._t0 = null; return respostaInterna(B, c, q, anteriores); } }).catch(() => null); if (ri) return ri; }
+  // 01/12/2026 (Jorge Boni, Alex, Alessandro: 'fechamento por vendedor de novembro', 'fechamento do mes passado', 'meta de novembro' respondiam DEZEMBRO):
+  //   supervisor/gerente com MES QUE JA FECHOU = fechamento da equipe naquele mes, vendedor a vendedor (GEROT do mes fechado)
+  if (!rcaV && (c.papel === 'supervisor' || c.papel === 'gerente') && B.env && B.env.DB) {
+    const NMf = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'], hjf = hojeSP(), ifm = NMf.findIndex((n) => new RegExp('\\b' + n + '\\b').test(t));
+    const ymf = /MES (PASSADO|ANTERIOR)/.test(t) ? new Date(Date.parse(hjf.slice(0, 7) + '-15T12:00:00Z') - 30 * 864e5).toISOString().slice(0, 7) : ifm >= 0 ? (ifm + 1 > Number(hjf.slice(5, 7)) ? String(Number(hjf.slice(0, 4)) - 1) : hjf.slice(0, 4)) + '-' + String(ifm + 1).padStart(2, '0') : null;
+    if (ymf && ymf < hjf.slice(0, 7) && ymf >= '2026-08' && /FECH|RESULTADO|\bMETAS?\b|FATUR|VEND[AIE]|PERFORMANCE|DESEMPENHO/.test(t) && !/INDUSTRI|FORNECED|CURVA|JUSTIFIC|POSITIVA|RECORR|CORTE|DEVOLU|\bMIX\b|COMISS|\bRV\b|PREMIA|CLIENTE|MOTIVO|VISITA|LIGA|CHAMPI/.test(t)) {
+      try {
+        const Ef = await carregaEscopo(B, esc), V = (Ef.vend || []).concat(Ef.ocultos || []), rc = [...new Set(V.map((v) => Number(v.rca)).filter((x) => x > 0))], ff = Ef.filiais[0];
+        if (rc.length) {
+          const { results: RF } = await B.env.DB.prepare('SELECT rca, MAX(vendedor) nome, SUM(COALESCE(fat_liq, 0)) f, SUM(COALESCE(meta, 0)) m, SUM(COALESCE(carteira, 0)) ca, SUM(COALESCE(pos, 0)) p, MAX(COALESCE(meta_pos, 0)) mp FROM gerot_vendedor_mes WHERE mes = ? AND filial = ? AND CAST(COALESCE(rca_int, rca) AS INTEGER) IN (' + rc.map(() => '?').join(',') + ') GROUP BY CAST(COALESCE(rca_int, rca) AS INTEGER)').bind(ymf, ff, ...rc).all();
+          const Lf = (RF || []).filter((x) => Number(x.f) || Number(x.m)).sort((a1, b1) => (Number(b1.m) ? b1.f / b1.m : 0) - (Number(a1.m) ? a1.f / a1.m : 0));
+          if (Lf.length) {
+            const nomeMf = titulo(NMf[Number(ymf.slice(5)) - 1].toLowerCase()).replace('Marco', 'Março'), pc1 = (a1, b1) => b1 ? (Math.round(a1 / b1 * 1000) / 10).toString().replace('.', ',') + '%' : '—';
+            const Tf = Lf.reduce((a1, x) => ({ f: a1.f + Number(x.f), m: a1.m + Number(x.m) }), { f: 0, m: 0 }), bat = Lf.filter((x) => Number(x.m) && Number(x.f) >= Number(x.m)).length;
+            const st = await B.env.DB.prepare('SELECT posicao FROM gerot_coleta_status WHERE mes = ? ORDER BY id DESC LIMIT 1').bind(ymf).first().catch(() => null);
+            return [`🏁 *Fechamento de ${nomeMf} — ${Ef.nome}* (mês fechado)`, `💰 Faturado líquido: *${R$(Tf.f)}* de ${R$(Tf.m)} → *${pc1(Tf.f, Tf.m)}*`, `🏆 Bateram a meta: *${bat} de ${Lf.length}* vendedores`, '', '*Por vendedor (maior % primeiro):*',
+              ...Lf.map((x, i) => `${i + 1}. *${x.rca} - ${titulo(String(x.nome || '').toLowerCase()).split(' ').slice(0, 2).join(' ')}*: ${R$(Number(x.f))} de ${R$(Number(x.m))} (*${pc1(Number(x.f), Number(x.m))}*)${Number(x.m) && Number(x.f) >= Number(x.m) ? ' ✅' : ''} · positivação ${N(Number(x.p))}${Number(x.mp) ? ' de ' + N(Number(x.mp)) : ''}`),
+              '', `_GEROT${st && st.posicao ? ' · ' + st.posicao : ''} · mês fechado ${ymf.slice(5)}/${ymf.slice(0, 4)}_`].join('\n');
+          }
+        }
+      } catch (e) { /* segue o roteamento normal */ }
+    }
+  }
   // 17/11/2026: antes de o dia comecar (antes das 7h, ou sem visita nem venda), pergunta do DIA da equipe = rota planejada + ultimo dia util
   if (!rcaV && (c.papel === 'supervisor' || c.papel === 'gerente') && /\b(HOJE|ZERAD\w*|ROTA|VISITAS?|SEM PEDIDO|FECHAMENTO DO DIA)\b/.test(t) && !/\bMES\b|CURVA|LIGA|CHAMPI|DEVOLU|RECORR|INDUSTRIA|PEDIDO\D{0,6}\d/.test(t)) {
     try { const E0 = await carregaEscopo(B, esc), ps = achaPessoa(E0, t); if (!(ps && ps.tipo === 'vend')) { const pd = await respPreDia(B, E0); if (pd) return pd; } } catch (e) { /* segue */ }
@@ -990,7 +1013,7 @@ export async function respostaInterna(B, c, texto, anteriores) {
       const pedePassado = /MES (ANTERIOR|PASSADO)/.test(t) || (!mesPedido && Number(hj.slice(8)) <= 5 && (/COMO FECH(AMOS|EI|OU (O MES|O TIME|A EQUIPE|MEU TIME|MINHA EQUIPE))/.test(t) || (/\bFECHAMENTO\b/.test(t) && !/COMO ESTAMOS|ACUMULAD|\bHOJE\b/.test(t))));
       const ym = pedePassado ? passado : mesPedido;
       if (ym && ym < '2026-08' && /FECH|META/.test(t)) return `Só tenho o fechamento do GEROT a partir de agosto/2026. De ${titulo(NM[Number(ym.slice(5)) - 1])} não tenho a foto do mês, então não vou passar número.`;
-      const porVend = /\bVENDEDORES\b|\bRANKING\b/.test(t) && !/LIGA|CHAMPI/.test(t);
+      const porVend = /\bVENDEDORES\b|\bRANKING\b|POR VENDEDOR|CADA VENDEDOR/.test(t) && !/LIGA|CHAMPI/.test(t);   // 01/12: 'fechamento por vendedor de novembro' (Jorge Boni, Alex) dava dezembro
       const semMes = t.replace(/\b(DE |DO |EM |NO )?(MES (ANTERIOR|PASSADO)|JANEIRO|FEVEREIRO|MARCO|ABRIL|MAIO|JUNHO|JULHO|AGOSTO|SETEMBRO|OUTUBRO|NOVEMBRO|DEZEMBRO)\b/g, ' ');
       // vendas/rendimento de um mes fechado = o fechamento oficial, um numero so (Laura e Alex, cadastro 02/11/2026)
       const pedeMes = /VEND[AI]|RENDIMENTO|DESEMPENHO/.test(t) && !/COMPARA|\bX\b|RELACAO|ESTE MES|ESSE MES/.test(t) && !/\b(DE|DA|DO) [A-Z]{4,}/.test(semMes) && (rcaV || !/VENDEDOR/.test(t));
