@@ -43,6 +43,16 @@ export async function onRequest({ request, env }) {
   // VARREDURA NOTURNA (Vitorio, 29/11/2026: "amanhecia com tudo populado, ajustado, auditado, inclusive as arvores... comecar a 01h, filial por filial, pelos acessos dos gerentes";
   //   "faz sentido... ter redundancia, uma segunda comparacao"). So com so=noite (worker 01h e 03h BRT). Arvore (quem e de quem), cascata do gerente e rota do dia de cada supervisor.
   //   Grava so o que mudou (upsert); nada le daqui sem conferencia contra Clube/GEROT.
+  // 01/12/2026: CAMADA 1 DO MONITOR.IA (fato_visita): na noite grava ontem e hoje; ?so=fato&dia=AAAA-MM-DD (ou &de=&ate=) para preencher o historico
+  if (so === 'fato' || so === 'noite') {
+    const FV = await import('../_lib/fatos/fato_visita.js'), dias = [];
+    const de = u.searchParams.get('de'), ate = u.searchParams.get('ate'), d1 = u.searchParams.get('dia');
+    if (de && ate) { for (let d = new Date(de + 'T12:00:00Z'); d.toISOString().slice(0, 10) <= ate && dias.length < 40; d = new Date(d.getTime() + 864e5)) dias.push(d.toISOString().slice(0, 10)); }
+    else if (d1) dias.push(d1);
+    else { dias.push(new Date(Date.parse(rel.dia + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10), rel.dia); }
+    out.fato_visita = [];
+    for (const d of dias) { try { out.fato_visita.push(await FV.gravaFatoVisita(env, d)); } catch (e) { out.fato_visita.push({ dia: d, erro: String(e.message || e).slice(0, 160) }); } }
+  }
   if (so === 'prospects') { const AR = await import('../_lib/arvore_ceven.js'); out.prospects = await AR.coletaProspectsGerente(env, 200000); }   // 29/11: prospects pelo gerente (tambem na noite)
   if (so === 'planos') { const AR = await import('../_lib/arvore_ceven.js'); out.planos = await AR.coletaPlanosAcao(env, rel.dia, 90000); }   // 29/11: plano de acao (19h30 + noite)
   if (so === 'noite') {
