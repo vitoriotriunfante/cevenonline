@@ -41,7 +41,7 @@ export async function onRequestGet({ env, request }) {
         if (KG) grupo = { filial: gf, grupo: gg, vendedores: rcas.length, meta_fat: KG.meta, fat_liq: KG.fat, carteira: KG.cart, positivados: KG.pos, meta_pos: KG.metaPos, ...(KG.metaPosRotulo ? { meta_pos_rotulo: KG.metaPosRotulo } : {}), fonte: 'GEROT por vendedor do grupo (Gestão de Equipe); positivados = clientes distintos' };
       } catch (e) { grupo = null; }
     }
-    return resp({ mes, fonte: 'GEROT (meta da filial)', posicao: K.posicao || null, atualizado_em: new Date().toISOString(), filiais, total: { ...total, meta_pos: Math.round(total.meta_pos) }, ...(grupo ? { grupo } : {}) });
+    return resp({ mes, fonte: K && K.fonte === 'CEVEN' ? 'CEVEN admin (faturado e a faturar) + GEROT (meta)' : 'GEROT (meta da filial)', posicao: K.posicao || null, atualizado_em: new Date().toISOString(), filiais, total: { ...total, meta_pos: Math.round(total.meta_pos) }, ...(grupo ? { grupo } : {}) });
   } catch (e) {
     return resp({ erro: 'falha ao ler metas: ' + e.message }, 500);
   }

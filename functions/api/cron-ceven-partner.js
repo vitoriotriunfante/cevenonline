@@ -760,6 +760,21 @@ export async function onRequestGet({ request, env, waitUntil }) {
   let semResposta = null;
   if (tier === 'hot' && !blocoUnico) {
     try { const { respondeQuemFicouSemResposta } = await import('./cron-varredura-central.js'); semResposta = await respondeQuemFicouSemResposta(env, u.origin, waitUntil); } catch (e) { semResposta = { erro: String((e && e.message) || e).slice(0, 120) }; }
+    // 01/12/2026 (Jota surdo de 13h25 a 16h30 sem ninguem saber): dia util 08h-19h BRT, nenhuma mensagem recebida ha 30 min = avisa o Vitorio (1x por hora)
+    try {
+      const rl = R.relogioSP(), dw = new Date(rl.dia + 'T12:00:00Z').getUTCDay();
+      if (dw >= 1 && dw <= 5 && rl.h >= 8 && rl.h < 19 && env.EVO_URL && env.EVO_KEY) {
+        const ui = await env.DB.prepare("SELECT MAX(quando) q FROM bot_msgs WHERE direcao = 'in'").first();
+        const minSem = ui && ui.q ? (Date.now() - Date.parse(String(ui.q).replace(' ', 'T') + 'Z')) / 60000 : 999;
+        if (minSem >= 30) {
+          const av = await env.DB.prepare("SELECT valor FROM config_flags WHERE chave = 'aviso_jota_surdo_em'").first().catch(() => null);
+          if (!av || Date.now() - Number(av.valor) > 3600000) {
+            await R.enviarTexto(R.evoCfg(env), '554187525605', `🚨 *Jota sem receber mensagens há ${Math.round(minSem)} min* (última às ${String(ui && ui.q || '').slice(11, 16)} UTC). O WhatsApp pode ter parado de entregar ao Jota: no Evolution, desconectar e conectar a instância ceven-noc.`);
+            await env.DB.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('aviso_jota_surdo_em', ?)").bind(String(Date.now())).run();
+          }
+        }
+      }
+    } catch (e) { /* aviso e so aviso */ }
   }
 
   let serie = null;
