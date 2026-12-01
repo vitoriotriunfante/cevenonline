@@ -760,6 +760,8 @@ export async function onRequestGet({ request, env, waitUntil }) {
   let semResposta = null;
   if (tier === 'hot' && !blocoUnico) {
     try { const { respondeQuemFicouSemResposta } = await import('./cron-varredura-central.js'); semResposta = await respondeQuemFicouSemResposta(env, u.origin, waitUntil); } catch (e) { semResposta = { erro: String((e && e.message) || e).slice(0, 120) }; }
+    // 01/12/2026: mensagem da manha para vendedores do grupo tratamento, dentro da cota (functions/_lib/monitoria/vendedores_foco.js)
+    try { const VF = await import('../_lib/monitoria/vendedores_foco.js'); semResposta = { ...(semResposta || {}), foco_vendedores: await VF.executarFocoVendedores(env, u.origin) }; } catch (e) { /* segue */ }
     // 01/12/2026 (Jota surdo de 13h25 a 16h30 sem ninguem saber): dia util 08h-19h BRT, nenhuma mensagem recebida ha 30 min = avisa o Vitorio (1x por hora)
     try {
       const rl = R.relogioSP(), dw = new Date(rl.dia + 'T12:00:00Z').getUTCDay();
