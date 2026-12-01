@@ -713,7 +713,7 @@ export async function respostaInterna(B, c, texto, anteriores) {
           const { entendeGerot } = await import('./respostas/gerot_industria.js'), { nomeForn } = await import('./respostas/metas_industria.js');
           const nomesNF = await (await import('./fornecedores_cache.js')).nomesFornecedores(B.env.DB, hojeSP().slice(0, 4) + '-01');   // 28/11/2026: em memoria 10 min (D1 insights)
           // so o nome da industria ('condor', 'mars choco') = a industria no painel (11/11/2026)
-          const q = entendeGerot(texto, nomesNF) || (t.split(/\s+/).filter(Boolean).length <= 3 ? entendeGerot('venda ' + texto, nomesNF) : null);
+          const q = (/\bTOTA(L|IS)\b/.test(t) && /BRASIL|FILIA|GERAL|EMPRESA/.test(t) && !/INDUSTRI/.test(t)) ? null : entendeGerot(texto, nomesNF) || (t.split(/\s+/).filter(Boolean).length <= 3 ? entendeGerot('venda ' + texto, nomesNF) : null);
           // 11/11/2026 (Rudinei): qualquer jeito de pedir industria ('me fale da venda por industria de TCV', varias industrias de uma vez) vai para o painel
           if (q && (q.industrias.length || q.porIndustria)) { const inds = [...new Set(q.industrias.map((x) => nomeForn(x)))]; const r = await PI.respPainelIndustrias(B.env, B, { mes: q.mes, fil: q.filiais.length === 1 ? q.filiais[0] : null, ind: inds.length === 1 ? inds[0] : null, inds: inds.length > 1 ? inds : null }); if (r) return r; }
         } catch (e) { /* segue a cadeia normal */ }
@@ -1353,9 +1353,17 @@ export async function respostaInterna(B, c, texto, anteriores) {
   // POSITIVACAO/VENDA DE HOJE (Diego/TBE, 31/10/2026: "positivacao e venda TBE hoje" respondeu o mes): "hoje" manda; o mes vai numa linha so
   if (/POSITIV/.test(t) && /\b(HOJE|HJ)\b/.test(t) && !/\bMES\b|QUEM|QUAIS|FALTA|ROTA|SEM COMPRA/.test(t) && !achaPessoa(E, t)) {
     let posHoje = 0, tem = false;
-    for (const f of E.filiais) { const s = await B.snap(f).catch(() => null); for (const v of E.vend.filter((x) => x.filial === f)) { const d = s && s.rcas && s.rcas[v.rca] && s.rcas[v.rca].produtividade && s.rcas[v.rca].produtividade.dia; if (d && d.positivacao != null) { posHoje += Number(d.positivacao) || 0; tem = true; } } }
+    // 01/12/2026 (Servat: 'positivacao hoje' = 'sem dado agora'): a leitura antiga do CEVEN por vendedor esta desligada; hoje = clientes distintos com pedido no Clube da Venda
+    try {
+      const Fh = E.filiais, rc = E.nacional ? null : [...new Set(E.vend.map((v) => String(v.rca)))];
+      // CEVEN primeiro (Vitorio, 01/12: 'mudar tudo para o CEVEN se estiver funcionando'): pedidos da Partner API (lidos a cada 5 min); Clube so se o CEVEN nao tiver o dia
+      const fl = ' AND filial IN (' + Fh.map(() => '?').join(',') + ')';
+      const r = await B.env.DB.prepare('SELECT COUNT(DISTINCT filial || \'|\' || codigo_cliente) n FROM ceven_api_pedidos WHERE dia = ? AND status <> \'CANCELADO\'' + fl + (rc && rc.length ? ' AND CAST(vendedor_id AS TEXT) IN (' + rc.map(() => '?').join(',') + ')' : '')).bind(hojeSP(), ...Fh, ...(rc || [])).first();
+      if (r && Number(r.n) > 0) { posHoje = Number(r.n); tem = true; B._fontePosHoje = 'CEVEN'; }
+      else { const r2 = await B.env.DB.prepare('SELECT COUNT(DISTINCT filial || \'|\' || cliente) n FROM clube_pedido WHERE dia = ?' + fl + (rc && rc.length ? ' AND rca IN (' + rc.map(() => '?').join(',') + ')' : '')).bind(hojeSP(), ...Fh, ...(rc || [])).first(); if (r2) { posHoje = Number(r2.n) || 0; tem = true; B._fontePosHoje = 'Clube da Venda'; } }
+    } catch (e) { tem = false; }
     const mes = E.vend.reduce((a, v) => ({ p: a.p + (v.pos || 0), m: a.m + (v.metaPos || 0) }), { p: 0, m: 0 });
-    return [`👥 *Positivação hoje — ${E.nome}:* ${tem ? `*${N(posHoje)}* clientes` : 'sem dado agora'}`, `_No mês: ${N(mes.p)} de ${N(Math.round(mes.m))}._`, '', await respHoje(B, E, 'HOJE')].join('\n');
+    return [`👥 *Positivação hoje — ${E.nome}:* ${tem ? `*${N(posHoje)}* clientes com pedido hoje _(${B._fontePosHoje || 'CEVEN'})_` : 'sem dado agora'}`, `_No mês: ${N(mes.p)} de ${N(Math.round(mes.m))}._`, '', await respHoje(B, E, 'HOJE')].join('\n');
   }
   // "MEUS ULTIMOS PEDIDOS" do vendedor: pedido_status (indice por filial) so com o codigo dele
   if (E.rca && E.vend[0] && /\bMEUS?\b.{0,20}PEDIDOS?|^(ULTIMOS? )?PEDIDOS\W*$/.test(t) && !/PENDENT|BLOQUEAD|LIBERAD|HOJE|CORT/.test(t) && B.env && B.env.DB) {

@@ -60,7 +60,7 @@ export function linhasVendas(G, x) {
   if (x.fat != null) L.push(`💰 Faturado *${mi(x.fat)}* + carteira ${mi(x.cart || 0)} = *${mi(x.fc || 0)}*` + (x.meta ? ` → *${pct(x.fc || 0, x.meta)}* da meta de ${mi(x.meta)}` : ''));
   if (x.cap != null && x.ideal) L.push(`📈 Captação do mês *${mi(x.cap)}* = *${pct(x.cap, x.ideal)}* do ideal para hoje (${mi(x.ideal)}) → no ritmo de hoje fecha em *${pct(x.cap, x.ideal)}* da meta`);
   if (x.nec != null && x.nec > 0) L.push(`🎯 Precisa captar *${mi(x.nec)}* por dia útil até o fim do mês`);
-  if (x.capM1) L.push(`📅 Mês passado até o mesmo dia: captação ${mi(x.capM1)} → hoje *${delta(x.cap || 0, x.capM1)}*`);
+  if (x.capM1 > 50000) L.push(`📅 Mês passado até o mesmo dia: captação ${mi(x.capM1)} → hoje *${delta(x.cap || 0, x.capM1)}*`);
   const h = x.hist || {}, hs = [];
   if (h.m1 != null) hs.push(`${rotMes(G.meses[0])} ${mi(h.m1)}`);
   if (h.tres != null) hs.push(`média 3M ${mi(h.tres)}`);

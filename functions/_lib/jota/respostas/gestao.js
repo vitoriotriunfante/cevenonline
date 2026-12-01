@@ -157,7 +157,7 @@ export async function respTendencia(B, E) {
     `💰 Faturado *${R$(K.fat)}* + carteira ${R$(K.cart)} = *${R$(fc)}* = *${P(fc, K.meta)}* da meta (${R$(K.meta)})`,
     T.pct != null ? `📈 Captação do mês *${R$(K.cap)}* = *${pc1(T.pct)}* do ideal para hoje (${R$(K.ideal)}) → no ritmo de hoje fecha em *${pc1(T.pct)}* da meta` : '📈 Ritmo: sem captação do GEROT para este recorte (sem ritmo, não estimo).',
     du.restantes > 0 ? (T.nec != null ? `🎯 Precisa captar *${R$(T.nec)}* por dia útil nos ${du.restantes} dias úteis que faltam (necessidade do GEROT)` : '') : '🏁 Último dia útil do mês.',
-    ...(K.capM1 ? [`📅 Mês passado até o mesmo dia: captação ${R$(K.capM1)} → hoje *${(K.cap / K.capM1 - 1) * 100 >= 0 ? '▲ +' : '▼ '}${((K.cap / K.capM1 - 1) * 100).toFixed(1).replace('.', ',')}%*`] : [])].filter(Boolean);
+    ...(K.capM1 > 50000 ? [`📅 Mês passado até o mesmo dia: captação ${R$(K.capM1)} → hoje *${(K.cap / K.capM1 - 1) * 100 >= 0 ? '▲ +' : '▼ '}${((K.cap / K.capM1 - 1) * 100).toFixed(1).replace('.', ',')}%*`] : [])].filter(Boolean);
   if (L.length > 1) {
     out.push('', `*Por ${nivel} (pior ritmo primeiro):*`);
     for (const x of L.slice(0, 15)) out.push(x.fora ? `• _fora das equipes_: ${R$(x.fat)} faturado · carteira ${R$(x.cart)} _(${x.negativo ? 'devolução lançada em RCA sem equipe: venda indústrias, histórico' : 'sem equipe na Gestão, histórico, vaga'})_` : `• ${x.k}: ${R$(x.fat)} faturado · ritmo ${x.r.pct == null ? 'sem captação' : pc1(x.r.pct) + ' do ideal'}${x.r.nec ? ' · precisa ' + R$(x.r.nec) + '/dia' : ''}`);

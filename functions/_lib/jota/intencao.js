@@ -466,6 +466,25 @@ export async function rotearIntencao(B, c, t, info) {
     const { respTendencia } = await import('./respostas/gestao.js');
     const E = await carregaEscopo(B, { nome: 'Brasil', filiais: FILIAIS, grupo: null, nacional: true }); const r = await respTendencia(B, E); if (r) return r;
   }
+  // C3b · VENDEDORES COM POSITIVACAO ABAIXO DE N (01/12/2026, Servat: 'vendedores com menos de 50 positivacoes, abrir por vendedor'): GEROT, mes citado ou,
+  //   nos 5 primeiros dias, o mes que acabou de fechar (o atual ainda esta zerado). Positivacao = clientes com faturado (regra do GEROT).
+  { const mN = t.match(/\b(?:MENOS DE|ABAIXO DE|INFERIOR A|MENOR QUE|ABAIXO)\s*(\d{1,4})\b/);
+    if (mN && /POSITIV/.test(t) && /VENDEDOR/.test(t) && (papel === 'diretoria' || papel === 'ceo' || papel === 'gerente') && B.env && B.env.DB) {
+      try {
+        const lim = Number(mN[1]), hjv = hojeSP(), NMv = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'], iv = NMv.findIndex((n) => new RegExp('\b' + n + '\b').test(t));
+        const mesV = iv >= 0 ? (iv + 1 > Number(hjv.slice(5, 7)) ? String(Number(hjv.slice(0, 4)) - 1) : hjv.slice(0, 4)) + '-' + String(iv + 1).padStart(2, '0') : Number(hjv.slice(8, 10)) <= 5 ? new Date(Date.parse(hjv.slice(0, 7) + '-15T12:00:00Z') - 30 * 864e5).toISOString().slice(0, 7) : hjv.slice(0, 7);
+        const Fv = filCit ? [filCit] : papel === 'gerente' ? [c.filial] : FILIAIS;
+        const { results: RV } = await B.env.DB.prepare('SELECT filial, rca, MAX(vendedor) vendedor, MAX(supervisor) sup, SUM(COALESCE(pos, json_extract(dados, \'$."Positivação (filial + CNPJ)"\'), 0)) p, MAX(COALESCE(meta_pos, json_extract(dados, \'$."Meta positivação"\'), 0)) m FROM gerot_vendedor_mes WHERE mes = ? AND rca NOT LIKE \'%|%\' AND filial IN (' + Fv.map(() => '?').join(',') + ') GROUP BY filial, rca HAVING p < ? ORDER BY p').bind(mesV, ...Fv, lim).all();
+        const L0 = (RV || []).filter((x) => Number(x.p) > 0 || Number(x.m) > 0);
+        const nomeMv = NMv[Number(mesV.slice(5)) - 1].toLowerCase().replace('marco', 'março');
+        if (!L0.length) return '👥 Nenhum vendedor com menos de *' + lim + '* positivações em ' + nomeMv + (filCit ? ' na ' + filCit : '') + '.';
+        const pf = new Map(); for (const x of L0) pf.set(x.filial, (pf.get(x.filial) || 0) + 1);
+        return ['👥 *Vendedores com menos de ' + lim + ' positivações — ' + (Fv.length === 1 ? Fv[0] : 'Brasil') + '* · ' + nomeMv + (mesV < hjv.slice(0, 7) ? ' (mês fechado)' : ''), '*' + N(L0.length) + '* vendedores' + (Fv.length > 1 ? ' · ' + [...pf].sort((a1, b1) => b1[1] - a1[1]).map(([f0, n0]) => f0 + ' ' + n0).join(' · ') : ''), '',
+          ...L0.slice(0, 60).map((x) => '• *' + x.rca + ' - ' + titulo(String(x.vendedor || '').toLowerCase()).split(' ').slice(0, 2).join(' ') + '*' + (Fv.length > 1 ? ' (' + x.filial + ')' : '') + ': ' + N(x.p) + (Number(x.m) ? ' de ' + N(x.m) : '')),
+          ...(L0.length > 60 ? ['_… e mais ' + (L0.length - 60) + '. Peça por filial (ex.: "vendedores com menos de ' + lim + ' positivações TPH")._'] : []), '', '_GEROT · positivação = clientes com faturado no mês (inclui AS, PJ e quem saiu no meio do mês)._'].join('\n');
+      } catch (e) { /* segue */ }
+    }
+  }
   // C4a · POSITIVACAO DE UM MES QUE JA FECHOU (01/12/2026, Vitorio: 'fechamento de positivacao de novembro do Brasil' respondia dezembro): GEROT daquele mes, por filial
   if (/POSITIVA/.test(t) && (papel === 'diretoria' || papel === 'ceo' || papel === 'gerente') && !/\bVENDEDOR(ES|A|AS)?\b|\bSUPERVISOR(ES|A|AS)?\b|INDUSTRI|FORNECED/.test(t) && B.env && B.env.DB) {
     const NMp = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'], hjp = hojeSP(), iM = NMp.findIndex((n) => new RegExp('\\b' + n + '\\b').test(t));
@@ -541,6 +560,8 @@ async function respPositivacaoComparada(B, filial) {
 
 // 21/11/2026: industria(s) citada(s) por marca (planilha de marcas) ou palavra do nome do fornecedor no GEROT -> ['NOME #cod', ...] (mesma regra de respUmaIndustria)
 async function industriasCitadas(B, t) {
+  // 01/12/2026 (Servat: 'venda total Brasil por filial' virou a industria Total Quimica): TOTAL com Brasil/filial/geral e o total, nao a marca
+  if (/\bTOTA(L|IS)\b/.test(t) && /BRASIL|FILIA|GERAL|EMPRESA|TRIUNFANTE/.test(t)) t = t.replace(/\bTOTA(L|IS)\b/g, ' ');
   const mes = hojeSP().slice(0, 7);
   let F = []; try { F = (await B.env.DB.prepare('SELECT DISTINCT fornecedor FROM gerot_vendas WHERE mes = ?').bind(mes).all()).results || []; } catch (e) { return []; }
   const STOP = /^(LTDA|LTD|S\/?A|SA|DO|DA|DE|DOS|BRASIL|INDUSTRIA|IND|COMERCIO|COM|DIST|DISTRIBUIDORA|ALIMENTOS|ALIM|PRODUTOS|E|EIRELI|ME|GRUPO)$/;
@@ -556,6 +577,8 @@ async function industriasCitadas(B, t) {
 
 // UMA INDUSTRIA: acha o fornecedor no GEROT por palavra do nome (tolerante: "Gonçalves" = "GONCALV"); soma no escopo (Brasil, filial, equipe ou vendedor)
 async function respUmaIndustria(B, c, t, filCit, esc) {
+  // 01/12/2026 (Servat: 'venda total Brasil por filial' virou a industria Total Quimica): TOTAL com Brasil/filial/geral e o total, nao a marca
+  if (/\bTOTA(L|IS)\b/.test(t) && /BRASIL|FILIA|GERAL|EMPRESA|TRIUNFANTE/.test(t)) t = t.replace(/\bTOTA(L|IS)\b/g, ' ');
   if (!B.env || !B.env.DB) return null;
   const mes = hojeSP().slice(0, 7);
   let F = []; try { F = (await B.env.DB.prepare('SELECT DISTINCT fornecedor FROM gerot_vendas WHERE mes = ?').bind(mes).all()).results || []; } catch (e) { return null; }
