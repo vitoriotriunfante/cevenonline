@@ -186,7 +186,7 @@ function tabUsoGerot(A, S) {
   const PESOS = { fat_cart: 22, tend: 8, fat: 5, pos: 18 };   // media ponderada parcial: so os indicadores que tem % de meta no painel (proposta ao Evandro)
   const media = (g) => { let s0 = 0, w0 = 0; for (const [k, w] of Object.entries(PESOS)) if (g[k] != null) { s0 += Math.min(1.2, g[k]) * w; w0 += w; } return w0 ? s0 / w0 : null; };
   const liga = (l) => { if (!l) return '—'; const z = l.pos <= 4 ? ['G4', '#16a34a'] : l.pos >= 8 ? ['Z4', '#dc2626'] : ['Meio', '#ca8a04']; return `<span style="font-weight:800">${l.pos}º</span> <span class="badge" style="background:${z[1]}22;color:${z[1]};border:1px solid ${z[1]}55">${z[0]}</span> <span class="sub">${l.pts} pts</span>`; };
-  const ini = (A.mes_ref || '') + '-01';
+  const ini = (A.mes_uso_ref || A.mes_ref || '') + '-01';
   const IND = [['fat_cart', 'Fat.+Cart.'], ['fat', 'Faturado'], ['tend', 'Tendência'], ['pos', 'Positiv.'], ['mix', 'Mix (SKU/cli)'], ['dev', 'Devolução'], ['corte', 'Cortes'], ['liga', 'Liga'], ['mixjota', '+MIX no Jota'], ['media', 'Média pond.']];
   const nS = S.length;
   const cab = '<tr><th rowspan="2">Filial</th>' + `<th colspan="${nS + 1}" style="text-align:center">USO DO JOTA</th>` + `<th class="sep" rowspan="2"></th><th colspan="${IND.length}" style="text-align:center"><span class="tem-jota">TEM NO JOTA ↓</span></th></tr><tr>`
@@ -258,7 +258,7 @@ function desenha() {
     <div class="card c6"><h2>Funil do vendedor</h2><div class="sub">Onde a adoção trava. Passe o mouse para ver a conversão de cada etapa.</div>${funilSvg}</div>
     <div class="card c6"><h2>% ativos por semana</h2><div class="sub">Ativo = mandou ao menos 1 mensagem ao Jota na semana (seg–dom).</div>
       <div class="leg"><span><i style="background:var(--s1)"></i>Vendedores</span><span><i style="background:var(--s2)"></i>Supervisores</span><span><i style="background:var(--s3)"></i>Gerentes</span></div>${linhaSvg}</div>
-    <div class="card c12"><h2>Uso do Jota por filial × resultado no GEROT</h2><div class="sub">Esquerda: % dos vendedores com meta que usaram o Jota na semana (clique na semana para ordenar, clique na célula para ver quem usa e quem não usa). Direita: o mês no GEROT — indicadores que o Jota responde.</div>${tabUsoGerot(A, S)}<div id="drill"></div></div>`;
+    <div class="card c12"><h2>Uso do Jota por filial × resultado no GEROT</h2><div class="sub">Esquerda: % dos vendedores com meta que usaram o Jota na semana (clique na semana para ordenar, clique na célula para ver quem usa e quem não usa). Direita: o mês no GEROT — indicadores que o Jota responde.${A && A.mes_fechado ? " <b>Primeira semana do mês: à direita está " + (A.mes_ref || "").slice(5) + "/" + (A.mes_ref || "").slice(0, 4) + " fechado</b> (o mês novo começa zerado e distorce)." : ""}</div>${tabUsoGerot(A, S)}<div id="drill"></div></div>`;
     return topo + `<div class="secao">Quem não está usando o Jota — ${N(A.total.vendedores - A.total.usam)} de ${N(A.total.vendedores)} vendedores</div>
     <div class="card c12"><div class="sub">${esc(A.regra)}. Menor % de uso primeiro. "Liberados sem uso" = tem o JOTA e não pergunta; "sem cadastro" = nem foi liberado.</div>
       <h2>Por filial</h2>${tabela(cab('Filial'), lin(A.por_filial))}

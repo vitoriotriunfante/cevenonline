@@ -59,7 +59,10 @@ export async function onRequestGet({ request, env }) {
   const raras = [...freq].filter(([, n]) => n === 1).slice(0, 10).map(([p]) => p);
 
   // IMPACTO: vendedores (Gestao/bot_contatos com rca) usuarios x nao usuarios, MESMA FILIAL
-  const mes = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 7);
+  // 01/12/2026 (Vitorio: 'se zerar a meta do mes... primeira semana vamos ter uma distorcao'): nos 7 primeiros dias o RESULTADO (GEROT) e o do mes que acabou de fechar;
+  //   o USO do Jota continua o do mes atual (mesAtualP)
+  const hojeP = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), mesAtualP = hojeP.slice(0, 7);
+  const mesFechado = Number(hojeP.slice(8, 10)) <= 7, mes = mesFechado ? new Date(Date.parse(mesAtualP + '-15T12:00:00Z') - 30 * 864e5).toISOString().slice(0, 7) : mesAtualP;
   const [gv, cv] = await Promise.all([
     todos(db, 'SELECT filial, rca, SUM(fat_liq) fat, SUM(carteira) cart, SUM(meta) meta, MAX(pos) pos, MAX(meta_pos) meta_pos FROM gerot_vendedor_mes WHERE mes = ? GROUP BY filial, rca', mes),
     todos(db, `SELECT UPPER(filial) filial, rca, dia, eficiencia, eficacia, roteiros, visitas_rota, ped_rota FROM clube_venda_dia WHERE dia >= date('now', '-3 hours', ?) AND roteiros > 0`, desde),
@@ -171,10 +174,10 @@ export async function onRequestGet({ request, env }) {
       GF[r.filial] = { fat: d['% Meta'], fat_cart: d['% Meta (Fat + Cart)'], tend: d['% Tendência Meta'], pos: d['% Meta positivação'], mix: d['SKU / Cliente (mix)'], corte: d['% Corte s/ bruto'], dev: d['% Devolução s/ bruto'] }; }
     let ligaFil = {}; try { const lg = await (await (env.ASSETS ? env.ASSETS.fetch(new Request(new URL('/dados_brasileirao.json', request.url))) : fetch(new URL('/dados_brasileirao.json', request.url)))).json(); for (const x of lg.filiais || []) ligaFil[x.sigla] = { pos: x.pos, pts: x.pts_tabela }; } catch (e) {}
     // USO NO MES e +MIX NO JOTA (30/11/2026): vendedores do universo que usaram o Jota no mes / que pediram +MIX ou "oferecer" no mes
-    const ini = mes + '-01', UM = await todos(db, `SELECT c.filial, CAST(c.rca AS TEXT) rca, MAX(CASE WHEN UPPER(m.texto) LIKE '%OFERECER%' OR UPPER(m.texto) LIKE '%MIX%' THEN 1 ELSE 0 END) mx
+    const ini = mesAtualP + '-01', UM = await todos(db, `SELECT c.filial, CAST(c.rca AS TEXT) rca, MAX(CASE WHEN UPPER(m.texto) LIKE '%OFERECER%' OR UPPER(m.texto) LIKE '%MIX%' THEN 1 ELSE 0 END) mx
       FROM bot_msgs m JOIN bot_contatos c ON c.celular = m.celular WHERE m.direcao = 'in' AND c.papel = 'vendedor' AND m.quando >= ? GROUP BY 1, 2`, ini);
     const mesUso = {}, mixUso = {}; for (const x of UM) { const k = `${x.filial}|${String(Number(x.rca) || x.rca)}`; if (!univ.has(k)) continue; mesUso[x.filial] = (mesUso[x.filial] || 0) + 1; if (Number(x.mx)) mixUso[x.filial] = (mixUso[x.filial] || 0) + 1; }
-    adocao = { semanas: porSem, papeis, funil, univ_filial: univFil, ultima: ult, anterior: ant, ativos_rca: ativosRca, mes_uso: mesUso, mix_uso: mixUso, mes_ref: mes, vend_lista: vendLista, gerot_fil: GF, liga_fil: ligaFil,
+    adocao = { semanas: porSem, papeis, funil, univ_filial: univFil, ultima: ult, anterior: ant, ativos_rca: ativosRca, mes_uso: mesUso, mix_uso: mixUso, mes_ref: mes, mes_fechado: mesFechado, mes_uso_ref: mesAtualP, vend_lista: vendLista, gerot_fil: GF, liga_fil: ligaFil,
       regra: 'usa = 3+ perguntas no periodo; universo = vendedores com meta no GEROT; equipe pela Gestao de Equipe',
       total: { vendedores: V.length, usam: V.filter((x) => x.usa).length },
       por_filial: agrega((v) => v.filial), por_gerente: agrega((v) => `${v.filial} · ${v.gerente}`), por_supervisor: porSup,
