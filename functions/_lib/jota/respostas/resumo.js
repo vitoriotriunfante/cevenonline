@@ -18,6 +18,9 @@ async function ritmoGerot(B, E) {
 const txtRitmo = (r) => `📈 Ritmo (GEROT): *${r.toFixed(1).replace('.', ',')}%* do ideal`;
 
 // ---------------- RESPOSTAS ----------------
+// 01/12/2026 (virada do mes: 'R$ 0 de R$ 0 -> sem dado'): sem meta do mes no GEROT, diz isso em vez de 'de R$ 0'
+const MESES_N = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const semMetaTxt = () => `_meta de ${MESES_N[new Date(Date.now() - 3 * 3600000).getUTCMonth()]} ainda não lançada no GEROT_`;
 export async function posGerotFiliais(B) {
   const m = new Map();
   if (!B || !B.env || !B.env.DB) return m;
@@ -135,7 +138,7 @@ export async function respResumo(B, E) {
   const { tot: duTotF } = diasUteisMes(), duFaltF = Math.max(1, diasUteisRestantes()), duDecF = Math.max(1, duTotF - duFaltF + 1);
   const tendF = meta ? (((fat + pend) / duDecF) * duTotF / meta) * 100 : 0;
   const ritF = await ritmoGerot(B, E);
-  const L = [`📊 *${E.nome} agora* (${hora})`, `💰 Faturado: *${R$(fat)}* + pendente ${R$(pend)} de ${R$(meta)} → *${P((fat || 0) + (pend || 0), meta)}* da meta`, `⏳ Pendente: ${R$(pend)} · ` + (K && K.ritmo != null ? txtRitmo(K.ritmo) + (K.nec != null && K.nec > 0 ? ` · precisa captar *${R$(K.nec)}*/dia útil` : '') : '📈 Ritmo: sem captação do GEROT')];   /* 23/11/2026: ritmo = captacao / meta ideal do GEROT em TODOS os niveis (3.7) */
+  const L = [`📊 *${E.nome} agora* (${hora})`, (meta ? `💰 Faturado: *${R$(fat)}* + pendente ${R$(pend)} de ${R$(meta)} → *${P((fat || 0) + (pend || 0), meta)}* da meta` : `💰 Faturado: *${R$(fat)}* + pendente ${R$(pend)} · ${semMetaTxt()}`), `⏳ Pendente: ${R$(pend)} · ` + (K && K.ritmo != null ? txtRitmo(K.ritmo) + (K.nec != null && K.nec > 0 ? ` · precisa captar *${R$(K.nec)}*/dia útil` : '') : '📈 Ritmo: sem captação do GEROT')];   /* 23/11/2026: ritmo = captacao / meta ideal do GEROT em TODOS os niveis (3.7) */
   L.push(metaPosVal ? `👥 Positivação: ${N(posVal)} de ${N(metaPosVal)} (${P(posVal, metaPosVal)})` + (K && K.metaPosRotulo && !/do GEROT$/.test(K.metaPosRotulo) ? ` _(${K.metaPosRotulo})_` : '')
     : `👥 Positivação: *${N(posVal)}* clientes com faturado no mês` + (E.grupo || E.supervisor ? ' (clientes distintos do grupo, sem repetir) · meta de positivação do grupo ainda não definida' : ''));
   L.push(`📝 Digitado hoje: *${R$((E.grupo || E.supervisor || E.rca) ? G.dig : f ? f.digitado_hoje : E.macro.dig)}* em *${N((E.grupo || E.supervisor || E.rca) ? G.ped : E.macro.pedidos)}* pedidos`,
@@ -266,7 +269,7 @@ export async function respVendedor(B, E, v, opt = {}) {   /* opt.tudo = "ver mai
   if (DC) { const t = DC.t; v = { ...v, dig: Number(t.total_pedido) || 0, ped: Number(t.ped_total) || 0, visP: Number(t.roteiros) || 0, visF: Number(t.visitas_rota) || 0, comVenda: Number(t.ped_rota) || 0 }; }
   const dn = diasUteisGerot().restantes; const falta = Math.max(0, v.meta - v.fat - (v.pend || 0)), metaPosR = v.metaPos != null ? Math.round(v.metaPos) : null, faltaPos = metaPosR != null && v.pos != null ? Math.max(0, metaPosR - Math.round(v.pos)) : null;
   const L = [`🧑‍💼 *${v.rca} - ${titulo(v.nome)}* — ${v.filial} · sup. ${sn(v.supervisor, v.supCod)} · ${v.canal || 'sem canal'}`,
-    `💰 Faturado: *${R$(v.fat)}* + pendente ${R$(v.pend)} de ${R$(v.meta)} → *${pctTxt(v.meta ? (v.fat + (v.pend || 0)) / v.meta * 100 : null)}* da meta`, `🎯 Falta: ${R$(falta)}` + (v.necDia != null && v.necDia > 0 ? ` · precisa captar ${R$(v.necDia)} por dia útil (GEROT, ${dn} dias)` : ''),
+    (v.meta ? `💰 Faturado: *${R$(v.fat)}* + pendente ${R$(v.pend)} de ${R$(v.meta)} → *${pctTxt((v.fat + (v.pend || 0)) / v.meta * 100)}* da meta` : `💰 Faturado: *${R$(v.fat)}* + pendente ${R$(v.pend)} · ${semMetaTxt()}`), (v.meta ? `🎯 Falta: ${R$(falta)}` : '') + (v.necDia != null && v.necDia > 0 ? ` · precisa captar ${R$(v.necDia)} por dia útil (GEROT, ${dn} dias)` : ''),
     (v.pos == null && metaPosR == null ? '👥 Positivação: sem dado agora' : `👥 Positivação: ${v.pos != null ? N(Math.round(v.pos)) : '—'} de ${metaPosR != null ? N(metaPosR) : '—'}${v.pos != null && metaPosR ? ` (${P(v.pos, metaPosR)})` : ''}`) + (faltaPos ? ` · faltam ${N(faltaPos)} ${faltaPos === 1 ? 'cliente' : 'clientes'}` : ''),
     /* 17/11/2026 (regua R03 as 06h: 'Hoje: R$ 0' antes da 1a leitura do Clube): sem leitura do dia, nunca zero */
     !DC ? `📝 Hoje: aguardando a 1ª leitura do Clube (a partir das 7h)` : `📝 Hoje: ${R$(v.dig)} em ${v.ped} ${v.ped === 1 ? 'pedido' : 'pedidos'}` + ` · ticket ${v.ped ? R$(v.dig / v.ped) : 'sem pedido hoje'}` + (v.visP ? ` · visitas ${v.visF} de ${v.visP} · com venda ${v.comVenda}` : ''), `↩️ Devolução no mês: ${R$(v.dev)}`];
