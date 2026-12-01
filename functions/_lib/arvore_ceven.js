@@ -645,6 +645,23 @@ export async function gravaHierarquiaAdmin(env) {
   const H = new Map((ex || []).map((x) => [x.nivel + '|' + x.filial + '|' + x.cod, x.hash]));
   const em = new Date().toISOString(), mud = L.filter((x) => H.get(x.nivel + '|' + x.filial + '|' + x.cod) !== JSON.stringify([x.nome, x.sup, x.fat, x.af, x.meta, x.pos, x.mpos]));
   for (let i = 0; i < mud.length; i += 80) await env.DB.batch(mud.slice(i, i + 80).map((x) => env.DB.prepare('INSERT OR REPLACE INTO ceven_admin_fat (mes, nivel, filial, cod, nome, sup_id, faturado, a_faturar, meta_fin, positivado, meta_pos, hash, em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(mes, x.nivel, x.filial, x.cod, x.nome, x.sup, x.fat, x.af, x.meta, x.pos, x.mpos, JSON.stringify([x.nome, x.sup, x.fat, x.af, x.meta, x.pos, x.mpos]), em)));
+  // 01/12/2026 (Vitorio: 'a arvore... deve ser checada diariamente... vendedores mudam de equipe, sao demitidos'): a arvore (arvore_supervisores, usada pelo Jota,
+  //   Liga, MONITOR.IA e notificacoes) acompanha o admin a cada 15 min: vendedor que mudou de supervisor ou entrou e gravado; quem saiu do admin sai da arvore.
+  let arv = { mudou: 0, saiu: 0 };
+  try {
+    const supNome = new Map(L.filter((x) => x.nivel === 'supervisor').map((x) => [x.filial + '|' + x.cod, x.nome]));
+    const V = L.filter((x) => x.nivel === 'vendedor');
+    const { results: A } = await env.DB.prepare('SELECT filial, rca, sup_id, sup_nome FROM arvore_supervisores').all();
+    const atual = new Map((A || []).map((a) => [a.filial + '|' + Number(a.rca), a]));
+    const muda = V.filter((x) => { const a = atual.get(x.filial + '|' + Number(x.cod)); return !a || String(a.sup_id || '') !== String(x.sup || ''); });
+    const quer = new Set(V.map((x) => x.filial + '|' + Number(x.cod))), sai = (A || []).filter((a) => !quer.has(a.filial + '|' + Number(a.rca)));
+    const st = [
+      ...muda.map((x) => env.DB.prepare('INSERT INTO arvore_supervisores (filial, rca, sup_id, sup_nome, atualizado_em, nome) VALUES (?,?,?,?,?,?) ON CONFLICT (filial, rca) DO UPDATE SET sup_id = excluded.sup_id, sup_nome = excluded.sup_nome, atualizado_em = excluded.atualizado_em, nome = COALESCE(excluded.nome, arvore_supervisores.nome)').bind(x.filial, String(x.cod), String(x.sup || ''), supNome.get(x.filial + '|' + x.sup) || '', em, x.nome)),
+      ...(nv >= 300 ? sai.map((a) => env.DB.prepare('DELETE FROM arvore_supervisores WHERE filial = ? AND rca = ?').bind(a.filial, a.rca)) : [])
+    ];
+    for (let i = 0; i < st.length; i += 80) await env.DB.batch(st.slice(i, i + 80));
+    arv = { mudou: muda.length, saiu: nv >= 300 ? sai.length : 0 };
+  } catch (e) { arv = { erro: String(e.message || e).slice(0, 80) }; }
   try { await env.DB.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('ceven_admin_fat_ultima', ?)").bind(JSON.stringify({ em, mes, linhas: L.length, gravadas: mud.length, vendedores: nv, ms: Date.now() - t0 })).run(); } catch (e) {}
-  return { mes, linhas: L.length, gravadas: mud.length, vendedores: nv, ms: Date.now() - t0 };
+  return { mes, linhas: L.length, gravadas: mud.length, vendedores: nv, arvore: arv, ms: Date.now() - t0 };
 }

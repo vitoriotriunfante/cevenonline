@@ -112,6 +112,16 @@ export async function vendedoresDaFilial(B, filial, grupo, supervisor, soRca) {
       }
     }
   }
+  // 01/12/2026 (Vitorio: 'a arvore que usamos para msg no Jota, liga, MONITOR.IA... e a do CEVEN admin'; Adriano Ignez 1054 e da Cristiane no admin e aparecia
+  //   para o Leonardo pela Gestao): EQUIPE DO SUPERVISOR = arvore do CEVEN admin (arvore_supervisores, relida toda noite e igual a tela Filiais do admin).
+  //   Quem nao esta no admin sai da equipe (fica sem supervisor), mas continua somando nos numeros da filial/Brasil. O grupo do gerente continua o da Gestao.
+  if (SG && SG.arvSup && SG.arvSup.size >= 5) {
+    for (const [rca, v] of eq) {
+      const a = SG.arvSup.get(rcaN(rca));
+      if (a && a.supervisor) { if (sem(a.supervisor) !== sem(v.supervisor || '') || String(a.sup_id || '') !== String(v.sup_cod || '')) eq.set(rca, { ...v, supervisor: a.supervisor, sup_cod: String(a.sup_id || v.sup_cod || ''), supervisor_arvore: a.supervisor, supGestao: v.supervisor }); }
+      else eq.set(rca, { ...v, supervisor: 'sem supervisor', sup_cod: '', foraArvoreAdmin: true, supGestao: v.supervisor });
+    }
+  }
   const vend = [], ocultos = [], outros = []; const macro = { pedidos: 0, dig: 0, devHoje: 0 };
   // DIGITADO DO DIA = PEDIDOS GRAVADOS (Vitorio, 11/11/2026, plano aprovado): a produtividade do CEVEN sai pela cota de 3-4 chamadas/min e atrasava horas
   // (08h45: pedidos gravados R$ 386 mil x produtividade R$ 68 mil). Cada pedido tem numero e valor (pedido_status: Winthor + historico do cliente).
@@ -167,8 +177,9 @@ export async function vendedoresDaFilial(B, filial, grupo, supervisor, soRca) {
     if (!e) {
       if (!(gerotVend.has(String(Number(rca))) || r.dashboard || r.dashboard_reserva || r.produtividade)) continue;
       const rN = rcaN(rca), gs = SG && SG.gerotSup && SG.gerotSup.get(rN), arv = SG && SG.arvSup && SG.arvSup.get(rN);
-      const sVivo = (SG && SG.supEfetivo && SG.supEfetivo.get(rN)) || (gs && gs.supervisor) || (arv && arv.supervisor) || '';
-      const codVivo = (gs && gs.cod_sup) || (sVivo && SG && SG.cod && SG.cod.get(sem(sVivo))) || (SG && SG.codPorRca && SG.codPorRca.get(rN)) || (arv && arv.sup_id) || '';
+      const admOk = !!(SG && SG.arvSup && SG.arvSup.size >= 5);   // 01/12/2026: arvore do CEVEN admin manda; fora dela = sem supervisor (so soma)
+      const sVivo = admOk ? (arv && arv.supervisor ? arv.supervisor : 'sem supervisor') : ((SG && SG.supEfetivo && SG.supEfetivo.get(rN)) || (gs && gs.supervisor) || (arv && arv.supervisor) || '');
+      const codVivo = admOk ? (arv && arv.sup_id ? String(arv.sup_id) : '') : (gs && gs.cod_sup) || (sVivo && SG && SG.cod && SG.cod.get(sem(sVivo))) || (SG && SG.codPorRca && SG.codPorRca.get(rN)) || (arv && arv.sup_id) || '';
       const gVivo = (SG && SG.grpEfetivo && SG.grpEfetivo.get(rN)) || (sVivo && SG && SG.supGrupo && SG.supGrupo.get(sem(sVivo))) || '';
       e = { nome: d.nome || (gs && gs.nome) || (arv && arv.nome) || '', supervisor: sVivo, sup_cod: codVivo, canal: '', grupo: gVivo, mostra: true, foraGestao: true };
     }

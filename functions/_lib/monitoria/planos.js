@@ -34,6 +34,11 @@ export async function cobrarPlanos(env, opts = {}) {
   // 29/11/2026: equipes pela GESTAO DE EQUIPE (o acompanhamento do Clube gravava a TSJ com a copia da MCD); conversao de ontem do Clube por RCA
   const VC = new Map((await todos(db, 'SELECT filial, CAST(rca AS INTEGER) r, MAX(nome) nome, SUM(visitas_rota) v, SUM(ped_rota) p FROM clube_venda_dia WHERE dia = ? GROUP BY 1, 2', ontem)).map((x) => [x.filial + '|' + x.r, x]));
   let GE = {}; try { GE = JSON.parse((await db.prepare('SELECT conteudo_json FROM config_equipe_soberana WHERE id = 1').first()).conteudo_json).filiais || {}; } catch (e) {}
+  // 01/12/2026 (Vitorio: a arvore e a do CEVEN admin): equipe = arvore_supervisores (igual a tela Filiais do admin); canal continua o da Gestao
+  try {
+    const AR = await todos(db, 'SELECT filial, rca, sup_nome FROM arvore_supervisores');
+    if (AR.length > 100) { const canal = new Map(); for (const [fil, L] of Object.entries(GE)) for (const v of L || []) canal.set(fil.slice(0, 3) + '|' + Number(v.rca), v.canal); const G2 = {}; for (const a of AR) { if (!a.sup_nome) continue; (G2[a.filial] = G2[a.filial] || []).push({ rca: a.rca, supervisor: a.sup_nome, canal: canal.get(a.filial + '|' + Number(a.rca)) || '' }); } GE = G2; }
+  } catch (e) { /* fica a Gestao */ }
   const SM = new Map(); for (const [fil, L] of Object.entries(GE)) for (const v of L || []) { const sp = String(v.supervisor || '').trim(); if (!sp) continue; const k = fil + '|' + chave2(sp); if (!SM.has(k)) SM.set(k, { filial: fil, sup: sp, vend: [] }); SM.get(k).vend.push(v); }
   for (const k of P.keys()) if (!SM.has(k)) { const L = P.get(k); SM.set(k, { filial: k.split('|')[0], sup: L[0].supervisor_name, vend: [] }); }   // so no CEVEN: cobra os vencidos
   const S = [...SM.values()];
