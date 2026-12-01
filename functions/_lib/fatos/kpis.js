@@ -60,6 +60,25 @@ function somaLinhas(L) {
   for (const k of SOMA) { const vs = L.map((d) => num(d[CAMPO[k]])).filter((x) => x != null); o[k] = vs.length ? vs.reduce((a, b) => a + b, 0) : null; }
   return o;
 }
+// CEVEN PRIMEIRO (Vitorio, 01/12/2026: 'precisamos pegar o CEVEN novamente como referencia de tudo que e faturamento'): faturado e a faturar do mes vem da tela
+// "Filiais" do CEVEN admin (ceven_admin_fat, gravada a cada 15 min) quando a leitura tem ate 60 min. GEROT fica como conferencia e para o que o CEVEN nao tem
+// (captacao, ritmo, devolucao, positivacao regra 4). Meta: a do GEROT; a do CEVEN so se o GEROT nao tiver (o CEVEN repetiu a meta de novembro em dezembro).
+async function cevenSobre(db, o, mes, filiais, rcas) {
+  try {
+    const fl = await db.prepare("SELECT valor FROM config_flags WHERE chave = 'ceven_admin_fat_ultima'").first();
+    const u = fl && JSON.parse(fl.valor || '{}'); if (!u || u.mes !== mes || !(Date.now() - Date.parse(u.em) < 60 * 60000)) return o;
+    const F = filiais && filiais.length ? filiais : null;
+    let r;
+    if (rcas && rcas.length) r = await db.prepare('SELECT SUM(faturado) f, SUM(a_faturar) a, SUM(meta_fin) m, COUNT(*) n FROM ceven_admin_fat WHERE mes = ? AND nivel = \'vendedor\' AND filial = ? AND CAST(cod AS INTEGER) IN (' + rcas.map(() => '?').join(',') + ')').bind(mes, F[0], ...rcas.map((x) => Number(x))).first();
+    else r = await db.prepare('SELECT SUM(faturado) f, SUM(a_faturar) a, SUM(meta_fin) m, COUNT(*) n FROM ceven_admin_fat WHERE mes = ? AND nivel = \'filial\'' + (F ? ' AND filial IN (' + F.map(() => '?').join(',') + ')' : '')).bind(mes, ...(F || [])).first();
+    if (!r || !Number(r.n)) return o;
+    o.fatGerot = o.fat; o.cartGerot = o.cart;
+    o.fat = Number(r.f) || 0; o.cart = Number(r.a) || 0; if (!o.meta && Number(r.m)) o.meta = Number(r.m);
+    o.fonteFat = 'CEVEN'; o.cevenEm = u.em;
+    if (o.porFilial && !(rcas && rcas.length)) { const { results: PF } = await db.prepare('SELECT filial, faturado f, a_faturar a FROM ceven_admin_fat WHERE mes = ? AND nivel = \'filial\'').bind(mes).all(); for (const x of PF || []) { const p = o.porFilial[x.filial]; if (p) { p.fat = Number(x.f) || 0; p.cart = Number(x.a) || 0; p.fc = p.fat + p.cart; p.pctFat = p.meta ? p.fat / p.meta * 100 : null; p.pctFc = p.meta ? p.fc / p.meta * 100 : null; } } }
+  } catch (e) { /* sem CEVEN: fica o GEROT */ }
+  return o;
+}
 // completa fat+cart, ritmo e necessidade. `nivelPronto` = o nível tem linha própria no GEROT (usa o campo do nível)
 function completa(o, d, nivelPronto, du) {
   o.fc = o.fat != null ? o.fat + (o.cart || 0) : null;
@@ -184,7 +203,8 @@ export async function kpisMes(db, { nivel, filiais = [], rcas = null, supCod = n
     const s = (k) => { const vs = D.map((d) => num(d[CAMPO[k]])).filter((x) => x != null); return vs.length ? vs.reduce((a, b) => a + b, 0) : null; };
     o.pos = s('pos'); o.posC = s('posC'); o.metaPos = s('metaPos'); o.posM1 = s('posM1'); o.metaPosRotulo = 'meta de positivação do GEROT';
     o.porFilial = Object.fromEntries(R.map((r, i) => { const x = completa({ ...somaLinhas([D[i]]), pos: num(D[i][CAMPO.pos]), posC: num(D[i][CAMPO.posC]), metaPos: num(D[i][CAMPO.metaPos]) }, D[i], true, du); return [r.filial, x]; }));
-    return { fonte: 'GEROT', posicao, nivel, ...completa(o, D.length === 1 ? D[0] : null, D.length === 1, du) };
+    await cevenSobre(db, o, mes, filiais && filiais.length ? filiais : null, null);
+    return { fonte: o.fonteFat === 'CEVEN' ? 'CEVEN' : 'GEROT', posicao, nivel, ...completa(o, D.length === 1 ? D[0] : null, D.length === 1, du) };
   }
   // vendedor, equipe, grupo: uma filial, lista de RCAs
   const filial = filiais[0]; if (!filial) return null;
@@ -216,7 +236,8 @@ export async function kpisMes(db, { nivel, filiais = [], rcas = null, supCod = n
       }
     }
   }
-  return { fonte: 'GEROT', posicao, nivel, filial, n: L.length, ...completa(o, umaLinha ? L[0].d : null, umaLinha, du) };
+  await cevenSobre(db, o, mes, [filial], [...alvo]);
+  return { fonte: o.fonteFat === 'CEVEN' ? 'CEVEN' : 'GEROT', posicao, nivel, filial, n: L.length, ...completa(o, umaLinha ? L[0].d : null, umaLinha, du) };
 }
 
 // CARTEIRA (pedido a pedido) só de gerot_carteira. escopo: { filiais, rcas }. Devolve por situação { v, n } + bloqueados e faturável.

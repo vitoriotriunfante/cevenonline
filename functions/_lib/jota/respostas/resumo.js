@@ -192,7 +192,7 @@ export async function respHoje(B, E, t) {
   const ofiTend = ofi && ofi.meta && duTot ? ((ofiVend / Math.max(1, duTot - (duFalt - 1))) * duTot / ofi.meta) * 100 : 0;
   const ritO = await ritmoGerot(B, E);
   // 23/11/2026 (Vitorio: 'onde ta 42 milhoes precisa colocar que e Faturado X + Carteira Y = Z'): o faturado (garantido) vem separado da carteira (pode ser cortada/excluida)
-  const linhaGerot = ofi && ofi.meta ? `📊 Mês (GEROT): faturado *${R$(ofi.fat)}* (${P(ofi.fat, ofi.meta)}) + carteira ${R$(ofi.pend)} = *${R$(ofiVend)}* de ${R$(ofi.meta)} (*${P(ofiVend, ofi.meta)}*) · ` + (ofi.ritmo != null ? txtRitmo(ofi.ritmo) : '📈 Ritmo: sem captação do GEROT') : '';
+  const linhaGerot = ofi && ofi.meta ? `📊 Mês (${ofi.fonte === "CEVEN" ? "CEVEN" : "GEROT"}): faturado *${R$(ofi.fat)}* (${P(ofi.fat, ofi.meta)}) + carteira ${R$(ofi.pend)} = *${R$(ofiVend)}* de ${R$(ofi.meta)} (*${P(ofiVend, ofi.meta)}*) · ` + (ofi.ritmo != null ? txtRitmo(ofi.ritmo) : '📈 Ritmo: sem captação do GEROT') : '';
   if (E.nacional) {
     const G = [...agrupa(V, (v) => v.filial)].sort((a, b) => b[1].dig - a[1].dig);
     const tot = { ...(agrupa(V, () => 'x').get('x') || { dig: 0, ped: 0, visF: 0, visP: 0, comVenda: 0, zerados: 0 }) };
@@ -340,7 +340,7 @@ export async function totaisOficiais(B, E) {
   const x = { ...(agrupa(Vtotais, () => 'x').get('x') || { fat: 0, pend: 0, meta: 0, pos: 0, metaPos: 0 }) };
   // 23/11/2026 (dicionario, camada functions/_lib/fatos): todos os niveis pela mesma conta. Supervisor = soma da equipe da Gestao; grupo/equipe = positivacao regra 4.
   const K = await kpisDoEscopo(B, E);
-  if (K) { x.fat = K.fat; x.pend = K.cart; x.meta = K.meta; x.dev = K.dev; x.pos = K.pos; x.metaPos = K.metaPos; x.metaPosRotulo = K.metaPosRotulo; x.cap = K.cap; x.ideal = K.ideal; x.ritmo = K.ritmo; x.nec = K.nec; x.dias = K.dias; x.posicao = K.posicao; x.pct = x.meta ? (x.fat + (x.pend || 0)) / x.meta * 100 : null; x.gerot = true; return x; }
+  if (K) { x.fonte = K.fonte; x.fat = K.fat; x.pend = K.cart; x.meta = K.meta; x.dev = K.dev; x.pos = K.pos; x.metaPos = K.metaPos; x.metaPosRotulo = K.metaPosRotulo; x.cap = K.cap; x.ideal = K.ideal; x.ritmo = K.ritmo; x.nec = K.nec; x.dias = K.dias; x.posicao = K.posicao; x.pct = x.meta ? (x.fat + (x.pend || 0)) / x.meta * 100 : null; x.gerot = true; return x; }
   if (E.grupo || E.rca || E.supervisor) return x;
   const gFil = await posGerotFiliais(B);
   const gf = E.filiais.map((sig) => gFil.get(sig)).filter((g) => g && g.meta > 0);
