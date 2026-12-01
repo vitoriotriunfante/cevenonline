@@ -356,5 +356,10 @@ export async function onRequestGet({ request, env }) {
     }
     saida.fechamento = await fechaDia(env, u.origin, dia, { forcar: true });
   }
+  // 01/12/2026 (Vitorio: 'parou o envio das notificacoes para os supervisores direto no CEVEN... ultima 11/11'): quem disparava era o cron-lances, fora do agendador
+  //   desde 16/11. Agora vai junto da gravacao dos lances (a cada 15 min, dias uteis); o endpoint so envia 1x por hora cheia, 09h-20h, e so o que ainda nao foi avisado.
+  if (u.searchParams.get('grava') === '1' && dia === hoje && agora.h >= 9 && agora.h <= 20) {
+    try { const rn = await fetch(`${u.origin}/api/cron-notificacoes-supervisores?rodar=1`, { signal: AbortSignal.timeout(60000) }); const jn = await rn.json().catch(() => ({})); saida.notif_supervisores = jn.status || ('HTTP ' + rn.status); } catch (e) { saida.notif_supervisores = 'erro: ' + String(e.message || e).slice(0, 60); }
+  }
   return resp(saida);
 }

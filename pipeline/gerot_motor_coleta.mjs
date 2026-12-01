@@ -1663,8 +1663,7 @@ async function processarMes(mes, { cubo, motor, meta }, tiers, posicao, loteId) 
   log(`${mes} PORTAO CONTABIL:`, JSON.stringify(portao));
   if (portao && portao.bloqueado && !FORCAR) {
     // 01/12/2026: antes derrubava a coleta inteira (sem plano B). O nucleo ja foi gravado acima; o portao so impede os derivados deste mes.
-    log(`AVISO ${mes}: portao contabil bloqueou os derivados (${(portao.motivos || []).join(' | ')}); nucleo gravado, segue para o proximo mes.`);
-    return;
+    log(`AVISO ${mes}: conferencia com divergencia (${(portao.motivos || []).join(' | ')}); segue tudo (nunca trava).`);
   }
 
   // 13b) Desvio Mes (3/43) e Batalha Naval / Carrinho Ideal (1/43)

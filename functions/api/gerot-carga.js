@@ -427,7 +427,9 @@ export async function onRequestPost({ request, env }) {
       motivos.push(`linhas ${linhasN} < 90% anterior ${rPrev.linhas}`);
     }
     const aprovado = motivos.length === 0;
-    if (aprovado || pc.forcar) {
+    // 01/12/2026 (Vitorio: 'tem que resolver e nao travar!'): a conferencia NUNCA trava a carga. Divergencia vira AVISO registrado (gerot_carga_controle.detalhe);
+    //   a posicao do GEROT e a versao ativa sempre avancam. A copia do mes anterior e barrada na propria coleta (plano B em pipeline/gerot_motor_coleta.mjs).
+    if (true) {
       if (mes === diaSP.slice(0, 7)) {
         await env.DB.prepare(
           `INSERT OR REPLACE INTO liga_as_foto_dia (dia, filial, rca, meta, faturado, pendente, em)
@@ -446,8 +448,8 @@ export async function onRequestPost({ request, env }) {
       await env.DB.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('gerot_versao_ativa', ?)")
         .bind(JSON.stringify({ carga_id: loteId, mes, posicao: String(pc.posicao || ''), gerado_em: agora })).run();
       await env.DB.prepare('INSERT OR REPLACE INTO gerot_carga_controle (lote_id, mes, etapa, status, filiais, linhas, gravadas, removidas, posicao, detalhe, iniciado_em, atualizado_em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-        .bind(loteId, mes, 'portao_contabil', aprovado ? 'OK' : 'FORCADO', fils.length, linhasN, Number(pc.enviadas) || 0, 0, String(pc.posicao || '').slice(0, 120), motivos.join(' | ').slice(0, 200), String(pc.iniciado_em || agora).slice(0, 40), agora).run();
-      return r({ ok: true, aprovado, forcou: !aprovado && !!pc.forcar, carga_id: loteId, filiais: fils.length, motivos });
+        .bind(loteId, mes, 'portao_contabil', aprovado ? 'OK' : 'OK_COM_AVISO', fils.length, linhasN, Number(pc.enviadas) || 0, 0, String(pc.posicao || '').slice(0, 120), motivos.join(' | ').slice(0, 200), String(pc.iniciado_em || agora).slice(0, 40), agora).run();
+      return r({ ok: true, aprovado, aviso: !aprovado, carga_id: loteId, filiais: fils.length, motivos });
     }
     await env.DB.prepare('INSERT OR REPLACE INTO gerot_carga_controle (lote_id, mes, etapa, status, filiais, linhas, gravadas, removidas, posicao, detalhe, iniciado_em, atualizado_em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
       .bind(loteId, mes, 'portao_contabil', 'BLOQUEADO_PORTAO', fils.length, linhasN, 0, 0, String(pc.posicao || '').slice(0, 120), motivos.join(' | ').slice(0, 200), String(pc.iniciado_em || agora).slice(0, 40), agora).run();
