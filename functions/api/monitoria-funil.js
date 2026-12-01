@@ -10,7 +10,10 @@ const H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 
 const j = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
 
 export async function onRequestGet({ request, env }) {
-  if (!(await chaveAdminOk(env, request))) return j({ erro: 'nao autorizado' }, 401);
+  // chave admin ou, dentro da Central, a senha da Gestao de Equipe (X-Equipe-Senha), como o /api/monitoria
+  let ok = await chaveAdminOk(env, request);
+  if (!ok && request.headers.get('X-Equipe-Senha')) { const { exigeSenhaEquipe } = await import('../_lib/senha_equipe.js'); ok = !(await exigeSenhaEquipe(request, env, H)); }
+  if (!ok) return j({ erro: 'nao autorizado' }, 401);
   const u = new URL(request.url), dias = Math.min(60, Math.max(1, Number(u.searchParams.get('dias')) || 30));
   const db = env.DB, de = new Date(Date.now() - (dias + 0) * 864e5 - 3 * 3600e3).toISOString().slice(0, 10);
   try {
