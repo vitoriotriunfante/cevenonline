@@ -15,6 +15,10 @@ on:
         required: false
         default: ""
 
+concurrency:
+  group: jota-gabarito-noite
+  cancel-in-progress: false
+
 jobs:
   gabarito:
     runs-on: ubuntu-latest
