@@ -213,7 +213,8 @@ export async function executarEventos(origin, env, opts0 = {}) {
     if (!L.length) { await db.prepare('INSERT INTO monitoria_envios (regra_id, data, celular, destino_real, papel, filial, rca, modo, texto_preview, bonequinho, status, enviado_em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)').bind('EVENTO', hoje, c ? c.celular : '', c ? c.nome : sn, 'supervisor', fil, '', 'EVENTO', '', L0.map((e) => e.tipo).join(','), 'SO_REGISTRO', new Date().toISOString()).run().catch(() => {}); continue; }
     const braco = await EXP.bracoDe(db, fil, sn);
     let status = !c ? 'SEM_CONTATO' : braco === 'C' ? 'CONTROLE' : lib ? 'ENVIANDO' : 'SOMBRA';
-    if (c && lib && status === 'ENVIANDO' && (await EXP.enviadosHoje(db, hoje, c.celular)) >= EXP.TETO_DIA_SUP) status = 'TETO_3_DIA';   // sem supervisor (Clube vazio ou 'Gerente'): nao envia, entra no resumo do gerente
+    // rodizio (sem teto fixo): com a cota apertando (menos de 15 pessoas de folga), quem recebeu ontem fica para depois
+    if (c && lib && status === 'ENVIANDO') { let folga = 99; try { const q = await db.prepare('SELECT COUNT(DISTINCT celular) n FROM wa_cota WHERE dia = ?').bind(hoje).first(); folga = 40 - Number(q && q.n || 0); } catch (e) {} if (folga < 15) { const ontem = new Date(Date.parse(hoje + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10); if ((await EXP.enviadosHoje(db, ontem, c.celular)) > 0) status = 'ADIADO_RODIZIO'; } }   // sem supervisor (Clube vazio ou 'Gerente'): nao envia, entra no resumo do gerente
     if (c && lib && status === 'ENVIANDO') {
       const n = await db.prepare("SELECT COUNT(*) n FROM monitoria_envios WHERE regra_id = 'EVENTO' AND data = ? AND celular = ? AND status = 'ENVIADO'").bind(hoje, c.celular).first().catch(() => ({ n: 0 }));
       if (Number(n && n.n) >= MAX_MSG_DIA) status = 'TETO_DIA';

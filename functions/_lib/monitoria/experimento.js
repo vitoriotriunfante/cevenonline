@@ -6,7 +6,9 @@
 //   - tipos que viraram so registro (sem envio): justifica_tudo e just_zero (468 e 142 eventos, ~0 resolvidos; vao para relatorio do gerente).
 // O sorteio e fixo no periodo (tabela monitoria_experimento); refazer = ?so=sorteio&refaz=1.
 // =========================================================================
-export const TETO_DIA_SUP = 3;
+// 01/12/2026 (Vitorio: 'nao necessariamente preciso limitar a 3 por usuario... hoje 1 para um, 2 para outro, para o 3 nenhuma'): SEM teto fixo por pessoa.
+//   A cota do dia (teto antiban) vai para os alertas de maior prioridade; quem recebeu ontem perde prioridade hoje (rodizio).
+export const PENALIDADE_ONTEM = 25;
 export const SO_REGISTRO = new Set(['justifica_tudo', 'just_zero']);
 const sem = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
 const DDL = 'CREATE TABLE IF NOT EXISTS monitoria_experimento (periodo TEXT NOT NULL, filial TEXT NOT NULL, sup_chave TEXT NOT NULL, sup_nome TEXT, braco TEXT NOT NULL, criado_em TEXT, PRIMARY KEY (periodo, filial, sup_chave))';
@@ -18,7 +20,11 @@ export async function sorteia(db, refaz = false) {
   const ja = await db.prepare('SELECT COUNT(*) n FROM monitoria_experimento WHERE periodo = ?').bind(PERIODO).first();
   if (Number(ja && ja.n) && !refaz) return { periodo: PERIODO, ja_sorteado: Number(ja.n) };
   if (refaz) await db.prepare('DELETE FROM monitoria_experimento WHERE periodo = ?').bind(PERIODO).run();
-  const { results } = await db.prepare("SELECT filial, sup_nome, COUNT(*) n FROM arvore_supervisores WHERE sup_nome IS NOT NULL AND sup_nome <> '' AND upper(sup_nome) NOT LIKE 'GERENTE%' GROUP BY 1, 2").all();
+  // 01/12/2026 (Vitorio: 'foco no varejo... AS e apenas reativo'): so entra supervisor com a MAIORIA da equipe no varejo (canal da Gestao de Equipe)
+  const { results: A } = await db.prepare("SELECT filial, rca, sup_nome FROM arvore_supervisores WHERE sup_nome IS NOT NULL AND sup_nome <> '' AND upper(sup_nome) NOT LIKE 'GERENTE%'").all();
+  const canal = new Map(); try { const g = JSON.parse(((await db.prepare('SELECT conteudo_json FROM config_equipe_soberana WHERE id = 1').first()) || {}).conteudo_json || '{}'); for (const [fl, L] of Object.entries(g.filiais || {})) for (const v of L || []) canal.set(fl.slice(0, 3).toUpperCase() + '|' + Number(v.rca), String(v.canal || '').toUpperCase().trim()); } catch (e) {}
+  const cont = new Map(); for (const a of A || []) { const k = a.filial + '|' + a.sup_nome, o = cont.get(k) || { filial: a.filial, sup_nome: a.sup_nome, v: 0, as: 0 }; if (/^(AS|PET AS)$/.test(canal.get(a.filial + '|' + Number(a.rca)) || '')) o.as++; else o.v++; cont.set(k, o); }
+  const results = [...cont.values()].filter((o) => o.v > o.as);
   const h = (s) => { let x = 2166136261; for (const ch of s) { x ^= ch.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; } return x; };
   const porFil = new Map(); for (const r of results || []) { if (!porFil.has(r.filial)) porFil.set(r.filial, []); porFil.get(r.filial).push(r); }
   const st = [], resumo = {};
@@ -38,7 +44,7 @@ export async function bracoDe(db, filial, supNome) {
   return CACHE.m.get(String(filial || '') + '|' + sem(supNome)) || null;
 }
 
-// quantos alertas do MONITOR.IA esse celular ja recebeu hoje (todas as regras)
+// quantos alertas do MONITOR.IA esse celular recebeu no dia (todas as regras) - usado no rodizio (dia = ontem)
 export async function enviadosHoje(db, dia, celular) {
   try { const r = await db.prepare("SELECT COUNT(*) n FROM monitoria_envios WHERE data = ? AND substr(celular, -8) = substr(?, -8) AND status = 'ENVIADO'").bind(dia, String(celular)).first(); return Number(r && r.n) || 0; } catch (e) { return 0; }
 }

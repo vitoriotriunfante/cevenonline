@@ -335,8 +335,10 @@ export async function executarPiloto(origin, env, opts = {}) {
       const adia = modo === 'PILOTO' && folga < 15 && nota < 70;
       // 01/12/2026 (camada 2): grupo CONTROLE nao recebe (gravado); teto de 3 alertas do MONITOR.IA por supervisor por dia
       const EXP = await import('./experimento.js'), braco = await EXP.bracoDe(db, fil, s.nome);
-      const teto = modo === 'PILOTO' && (await EXP.enviadosHoje(db, hoje, s.celular)) >= EXP.TETO_DIA_SUP;
-      let status = braco === 'C' && modo === 'PILOTO' ? 'CONTROLE' : teto ? 'TETO_3_DIA' : adia ? 'ADIADO_PRIORIDADE' : modo === 'PILOTO' ? 'ENVIANDO' : modo;
+      // rodizio: quem recebeu alerta ontem perde prioridade; com a cota apertando, sai antes quem nao recebeu
+      const ontem = new Date(Date.parse(hoje + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10), recOntem = modo === 'PILOTO' ? await EXP.enviadosHoje(db, ontem, s.celular) : 0;
+      const notaR = nota - (recOntem > 0 ? EXP.PENALIDADE_ONTEM : 0), adiaR = modo === 'PILOTO' && folga < 15 && notaR < 70;
+      let status = braco === 'C' && modo === 'PILOTO' ? 'CONTROLE' : adiaR ? (adia ? 'ADIADO_PRIORIDADE' : 'ADIADO_RODIZIO') : modo === 'PILOTO' ? 'ENVIANDO' : modo;
       await db.prepare('INSERT OR IGNORE INTO monitoria_envios (regra_id, data, celular, destino_real, papel, filial, rca, modo, texto_preview, bonequinho, status, enviado_em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
         .bind(regra, hoje, s.celular, s.nome, 'supervisor', fil, '', modo, texto.slice(0, 1800), `${motor}|AB:${jan.grupo || '-'}|nota:${nota}`, status, new Date().toISOString()).run();
       if (modo === 'PILOTO' && status === 'ENVIANDO') {
