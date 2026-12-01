@@ -21,7 +21,7 @@ export async function onRequestGet({ request, env }) {
       const w2 = await g(`/webhook/find/${inst}`);
       return new Response(JSON.stringify({ antes_base64: w.j.webhookBase64, set: r.status, depois_base64: w2.j && w2.j.webhookBase64, eventos: w2.j && w2.j.events }), { headers: { 'Content-Type': 'application/json' } });
     }
-    return new Response(JSON.stringify({ enabled: w.j && w.j.enabled, base64: w.j && w.j.webhookBase64, eventos: w.j && w.j.events, url_do_jota: !!(w.j && /whatsapp\/bot/.test(w.j.url || '')) }), { headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify({ enabled: w.j && w.j.enabled, base64: w.j && w.j.webhookBase64, eventos: w.j && w.j.events, url_do_jota: !!(w.j && /whatsapp\/bot/.test(w.j.url || '')), destino: w.j && w.j.url ? String(w.j.url).replace(/([?&](k|key|chave)=)[^&]+/gi, '$1***') : null, por_evento: w.j && w.j.webhookByEvents, atualizado: w.j && w.j.updatedAt }), { headers: { 'Content-Type': 'application/json' } });
   }
   const [st, ins] = await Promise.all([g(`/settings/find/${inst}`), g(`/instance/fetchInstances?instanceName=${inst}`)]);
   const i0 = Array.isArray(ins.j) ? ins.j[0] : ins.j;

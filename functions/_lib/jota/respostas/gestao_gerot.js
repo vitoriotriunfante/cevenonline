@@ -269,7 +269,7 @@ export async function respJustificativas(B, esc, modo = 'motivo') {
   const lin = (rot0, c) => !c ? null : !c.vis ? `*${rot0}:* nenhuma visita com check-in no Clube${c.sv ? ` · 📵 ${N(c.sv)} justificativa(s) sem visita` : ''}` : `*${rot0}:* *${N(c.vis)}* visitas · ✅ ${N(c.vend)} com venda (${pc(c.vend, c.vis)}) · 📋 ${N(c.jv)} justificadas na visita (${pc(c.jv, c.vis)}) · ⚠️ ${N(Math.max(0, c.vis - c.vend - c.jv))} sem venda e sem justificativa (${pc(Math.max(0, c.vis - c.vend - c.jv), c.vis)})${c.sv ? `\n   📵 *${N(c.sv)}* justificativa(s) *sem visita* (cliente sem check-in no dia: feitas fora da rota ou a distância)` : ''}`;
   const nomeMesQ = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][Number(mesQ.slice(5)) - 1];
   const cH = passado ? null : await conv(hoje, hoje), cM = await conv(ini, passado ? fimM : hoje);
-  const L = [`📋 *Motivos de não venda — ${esc.nome}*${passado ? ` · ${nomeMesQ} (mês fechado)` : ''}`, ...[lin('Hoje', cH), lin(passado ? 'No mês' : 'No mês até hoje', cM)].filter(Boolean), ...(mesQ < '2026-11' || (mesQ === '2026-11') ? ['_Visitas com check-in no Clube gravadas desde 12/11._'] : [])];
+  const L = [`📋 *Motivos de não venda — ${esc.nome}*${passado ? ` · ${nomeMesQ} (mês fechado)` : ''}`, ...[lin('Hoje', cH), (!passado && ini === hoje) ? null : lin(passado ? 'No mês' : 'No mês até hoje', cM)].filter(Boolean), ...(mesQ < '2026-11' || (mesQ === '2026-11') ? ['_Visitas com check-in no Clube gravadas desde 12/11._'] : [])];
   if (modo === 'vendedor') {
     L.push('', '*Vendedor × justificativa* _(hoje · mês)_:');
     for (const o of [...vend.values()].sort((a, b) => b.n - a.n).slice(0, 15)) L.push(`• *${o.nome}*: ${hm(o)} — ${[...o.m].sort((a, b) => b[1].n - a[1].n).slice(0, 3).map(([m, y]) => `${m} ${y.n}${y.h ? ` (${y.h} hoje)` : ''}`).join(' · ')}`);
@@ -297,6 +297,13 @@ export async function respVisitasClube(B, esc, por) {
     M = (await db.prepare(`SELECT filial, rca, MAX(nome) nome, MAX(sup_cod) sup_cod, SUM(roteiros) r, SUM(visitas_rota) v, SUM(ped_rota) p FROM clube_venda_dia WHERE dia >= ? AND filial IN (${qs(F)})${fr} GROUP BY filial, rca`).bind(ini, ...F, ...(esc.rcas || [])).all()).results || [];
     d0 = await db.prepare('SELECT MIN(dia) a FROM clube_venda_dia WHERE dia >= ?').bind(ini).first();
   } catch (e) { return null; }
+  // 01/12/2026 (Vitorio: 'visitas... tem que ser foco nas visitas do time de varejo' e 'o calculo das vendas tem que ser em cima das visitas realizadas'):
+  //   so VAREJO (canal da Gestao de Equipe; AS fora) e conversao = pedidos na rota / visitas FEITAS
+  try {
+    const cg = JSON.parse(((await db.prepare('SELECT conteudo_json FROM config_equipe_soberana WHERE id = 1').first()) || {}).conteudo_json || '{}');
+    const AS = new Set(); for (const [fl, L0] of Object.entries(cg.filiais || {})) for (const v of L0 || []) if (/^(AS|PET AS)$/i.test(String(v.canal || '').trim())) AS.add(String(fl).slice(0, 3).toUpperCase() + '|' + Number(v.rca));
+    if (AS.size) { const ok = (x) => !AS.has(x.filial + '|' + Number(x.rca)); H = H.filter(ok); M = M.filter(ok); }
+  } catch (e) { /* sem Gestao: segue com todos */ }
   if (!M.length) return `🚶 *Visitas — ${esc.nome}*: sem leitura do Clube da Venda neste mês.`;
   const soma = (A) => A.reduce((a, x) => ({ r: a.r + (Number(x.r) || 0), v: a.v + (Number(x.v) || 0), p: a.p + (Number(x.p) || 0) }), { r: 0, v: 0, p: 0 });
   const th = soma(H), tm = soma(M), lido = H.map((x) => x.lido_em).filter(Boolean).sort().pop();
@@ -305,11 +312,11 @@ export async function respVisitasClube(B, esc, por) {
   for (const x of H) { const o = grp.get(chave(x)); if (o) o.h = soma([o.h, x]); }
   // nome do supervisor (Gestao de Equipe via escopo, se veio)
   if (por === 'supervisor' && esc.supNomes) for (const [k, o] of grp) { const nm = esc.supNomes.get(k); if (nm) o.nome = nm; }
-  const L = [`🚶 *Plano de visitas — ${esc.nome}*`, (th.r ? `*Hoje:* ${N(th.v)} de ${N(th.r)} visitas (${pc(th.v, th.r)}) · com pedido na rota ${N(th.p)} (eficácia ${pc(th.p, th.r)})` : `*Hoje:* sem rota planejada no Clube da Venda${[0, 6].includes(new Date(hojeSP() + 'T12:00:00Z').getUTCDay()) ? ' (fim de semana)' : ''}.`),
-    `*Mês${d0 && d0.a ? ' (desde ' + d0.a.slice(8, 10) + '/' + d0.a.slice(5, 7) + ')' : ''}:* ${N(tm.v)} de ${N(tm.r)} visitas (${pc(tm.v, tm.r)}) · com pedido ${N(tm.p)} (${pc(tm.p, tm.r)})`, '',
+  const L = [`🚶 *Plano de visitas — ${esc.nome}* (varejo)`, (th.r ? `*Hoje:* ${N(th.v)} visitas feitas de ${N(th.r)} planejadas (${pc(th.v, th.r)}) · ✅ com pedido na rota ${N(th.p)} → *conversão ${pc(th.p, th.v)}* das visitas feitas` : `*Hoje:* sem rota planejada no Clube da Venda${[0, 6].includes(new Date(hojeSP() + 'T12:00:00Z').getUTCDay()) ? ' (fim de semana)' : ''}.`),
+    `*Mês${d0 && d0.a ? ' (desde ' + d0.a.slice(8, 10) + '/' + d0.a.slice(5, 7) + ')' : ''}:* ${N(tm.v)} feitas de ${N(tm.r)} (${pc(tm.v, tm.r)}) · com pedido ${N(tm.p)} → conversão ${pc(tm.p, tm.v)}`, '',
     `*Por ${por} — menor aderência no mês primeiro (mês${th.r ? ' · hoje' : ''}):*`];
-  for (const o of [...grp.values()].filter((o) => o.m.r > 0).sort((a, b) => (a.m.v / a.m.r) - (b.m.v / b.m.r)).slice(0, 15)) L.push(`• ${o.nome}: ${pc(o.m.v, o.m.r)} (${N(o.m.v)}/${N(o.m.r)})${o.h.r ? ` · hoje ${N(o.h.v)}/${N(o.h.r)}` : ''}`);
-  L.push('', `_Clube da Venda${lido ? ' · ' + new Date(lido).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }) : ''} · aderência = visitas feitas ÷ planejadas na rota. Peça por filial, por supervisor ou por vendedor._`);
+  for (const o of [...grp.values()].filter((o) => o.m.r > 0).sort((a, b) => (a.m.v / a.m.r) - (b.m.v / b.m.r)).slice(0, 15)) L.push(`• ${o.nome}: ${pc(o.m.v, o.m.r)} (${N(o.m.v)}/${N(o.m.r)}) · conv. ${pc(o.m.p, o.m.v)}${o.h.r ? ` · hoje ${N(o.h.v)}/${N(o.h.r)}` : ''}`);
+  L.push('', `_Clube da Venda${lido ? ' · ' + new Date(lido).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }) : ''} · só varejo (AS fora) · aderência = visitas feitas ÷ planejadas · conversão = pedidos na rota ÷ visitas feitas. Peça por filial, por supervisor ou por vendedor._`);
   return L.join('\n');
 }
 
