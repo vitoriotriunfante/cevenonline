@@ -620,3 +620,31 @@ export async function coletaProspectsGerente(env, prazoMs = 150000) {
   return res;
 }
 
+
+// FATURAMENTO DO CEVEN ADMIN (Vitorio, 01/12/2026: "quero voltar a ter o CEVEN como fonte de tudo que podemos... ontem tava atualizando faturamento e no GEROT tudo ferrado").
+// Tela "Filiais" do admin (/api/admin/filiais/hierarquia): faturado, a faturar, meta financeira, positivado e meta de positivacao por filial, supervisor e vendedor.
+// Uma chamada traz tudo. Grava em ceven_admin_fat SO as linhas que mudaram (hash), mes = mes de Brasilia de hoje. Lista com < 100 vendedores = resposta suspeita, nao grava.
+export async function gravaHierarquiaAdmin(env) {
+  const tk = await tokenAdmin(env); if (!tk) return { erro: 'sem token admin' };
+  const t0 = Date.now();
+  const r = await fetch(`${CEVEN}/api/admin/filiais/hierarquia?refreshMetas=false`, { headers: { Authorization: 'Bearer ' + tk, 'User-Agent': 'Mozilla/5.0', 'X-App-Secret': CEVEN_APP_SECRET }, signal: AbortSignal.timeout(25000) });
+  if (!r.ok) return { erro: 'HTTP ' + r.status };
+  const lista = await r.json(); if (!Array.isArray(lista)) return { erro: 'resposta sem lista' };
+  const mes = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 7), n = (x) => (x == null || x === '' || isNaN(Number(x)) ? null : Number(x));
+  const L = [];
+  const linha = (nivel, filial, cod, nome, sup, o) => L.push({ nivel, filial, cod: String(cod), nome: String(nome || cod), sup: sup == null ? null : String(sup), fat: n(o.faturado), af: n(o.a_faturar), meta: n(o.meta_financeira), pos: n(o.positivado), mpos: n(o.meta_positivacao) });
+  let nv = 0;
+  for (const f of lista) {
+    const sig = String(f.sigla || f.filial || '').toUpperCase().slice(0, 3); if (!/^[A-Z]{3}$/.test(sig)) continue;
+    linha('filial', sig, sig, sig, null, f);
+    for (const s of f.supervisores || []) { linha('supervisor', sig, s.id, s.nome, null, s); for (const v of s.vendedores || []) { if (v && v.id != null) { linha('vendedor', sig, v.id, v.nome, s.id, v); nv++; } } }
+  }
+  if (nv < 100) return { erro: 'lista suspeita', vendedores: nv };
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS ceven_admin_fat (mes TEXT, nivel TEXT, filial TEXT, cod TEXT, nome TEXT, sup_id TEXT, faturado REAL, a_faturar REAL, meta_fin REAL, positivado REAL, meta_pos REAL, hash TEXT, em TEXT, PRIMARY KEY (mes, nivel, filial, cod))').run();
+  const { results: ex } = await env.DB.prepare('SELECT nivel, filial, cod, hash FROM ceven_admin_fat WHERE mes = ?').bind(mes).all();
+  const H = new Map((ex || []).map((x) => [x.nivel + '|' + x.filial + '|' + x.cod, x.hash]));
+  const em = new Date().toISOString(), mud = L.filter((x) => H.get(x.nivel + '|' + x.filial + '|' + x.cod) !== JSON.stringify([x.nome, x.sup, x.fat, x.af, x.meta, x.pos, x.mpos]));
+  for (let i = 0; i < mud.length; i += 80) await env.DB.batch(mud.slice(i, i + 80).map((x) => env.DB.prepare('INSERT OR REPLACE INTO ceven_admin_fat (mes, nivel, filial, cod, nome, sup_id, faturado, a_faturar, meta_fin, positivado, meta_pos, hash, em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(mes, x.nivel, x.filial, x.cod, x.nome, x.sup, x.fat, x.af, x.meta, x.pos, x.mpos, JSON.stringify([x.nome, x.sup, x.fat, x.af, x.meta, x.pos, x.mpos]), em)));
+  try { await env.DB.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('ceven_admin_fat_ultima', ?)").bind(JSON.stringify({ em, mes, linhas: L.length, gravadas: mud.length, vendedores: nv, ms: Date.now() - t0 })).run(); } catch (e) {}
+  return { mes, linhas: L.length, gravadas: mud.length, vendedores: nv, ms: Date.now() - t0 };
+}

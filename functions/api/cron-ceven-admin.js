@@ -22,6 +22,8 @@ export async function onRequest({ request, env }) {
   //   As TAGs (120 paginas, minutos) juntas das outras estouravam o tempo e cortavam compromisso/GPS/devolucao.
   const so = u.searchParams.get('so') || '', quer = (x) => !so || so === x;
   const rel = R.relogioSP(), marca = rel.dia + (rel.h >= 13 ? 'T' : 'M');
+  // 01/12/2026: FATURAMENTO DO CEVEN ADMIN (tela Filiais) junto do 'sup' (a cada 15 min, 06h-20h, sem mexer no agendador) ou ?so=fat
+  if (quer('sup') || so === 'fat') { try { out.fat = await (await import('../_lib/arvore_ceven.js')).gravaHierarquiaAdmin(env); } catch (e) { out.fat = { erro: String(e.message || e).slice(0, 80) }; } }
   if (quer('sup')) { try { out.supervisores = await coletaSupervisores(env, forcar, u.searchParams.get('dia')); } catch (e) { out.supervisores = { erro: String(e.message || e).slice(0, 80) }; } }
   if (quer('tags')) {
     let ult = null; try { ult = await env.DB.prepare("SELECT valor FROM config_flags WHERE chave = 'tags_admin_carga'").first(); } catch (e) {}
