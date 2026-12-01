@@ -205,10 +205,16 @@ export async function executarEventos(origin, env, opts0 = {}) {
   const lib = !opts.sombra && await liberado(db), porSup = new Map();
   for (const e of novos) { const v = E.vend.get(e.rca); const sn = e.sup_nome || (v && v.sup_nome) || ''; const k = sem(sn) || 'SEM SUPERVISOR'; if (!porSup.has(k)) porSup.set(k, { sn, L: [] }); porSup.get(k).L.push(e); }
   const out = [];
-  for (const { sn, L } of porSup.values()) {
+  const EXP = await import('./experimento.js');
+  for (const { sn, L: L0 } of porSup.values()) {
     const c = E.contatoDe(sn);
-    let status = !c ? 'SEM_CONTATO' : lib ? 'ENVIANDO' : 'SOMBRA';   // sem supervisor (Clube vazio ou 'Gerente'): nao envia, entra no resumo do gerente
-    if (c && lib) {
+    // 01/12/2026 (camada 2): justifica_tudo/just_zero so registro; supervisor do grupo CONTROLE nao recebe (fica gravado para comparar); teto de 3 alertas/dia
+    const L = L0.filter((e) => !EXP.SO_REGISTRO.has(e.tipo));
+    if (!L.length) { await db.prepare('INSERT INTO monitoria_envios (regra_id, data, celular, destino_real, papel, filial, rca, modo, texto_preview, bonequinho, status, enviado_em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)').bind('EVENTO', hoje, c ? c.celular : '', c ? c.nome : sn, 'supervisor', fil, '', 'EVENTO', '', L0.map((e) => e.tipo).join(','), 'SO_REGISTRO', new Date().toISOString()).run().catch(() => {}); continue; }
+    const braco = await EXP.bracoDe(db, fil, sn);
+    let status = !c ? 'SEM_CONTATO' : braco === 'C' ? 'CONTROLE' : lib ? 'ENVIANDO' : 'SOMBRA';
+    if (c && lib && status === 'ENVIANDO' && (await EXP.enviadosHoje(db, hoje, c.celular)) >= EXP.TETO_DIA_SUP) status = 'TETO_3_DIA';   // sem supervisor (Clube vazio ou 'Gerente'): nao envia, entra no resumo do gerente
+    if (c && lib && status === 'ENVIANDO') {
       const n = await db.prepare("SELECT COUNT(*) n FROM monitoria_envios WHERE regra_id = 'EVENTO' AND data = ? AND celular = ? AND status = 'ENVIADO'").bind(hoje, c.celular).first().catch(() => ({ n: 0 }));
       if (Number(n && n.n) >= MAX_MSG_DIA) status = 'TETO_DIA';
       else {

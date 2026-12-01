@@ -333,10 +333,13 @@ export async function executarPiloto(origin, env, opts = {}) {
       const nota = notaPrioridade(jan, fixo);
       let folga = 99; try { const q = await db.prepare('SELECT COUNT(DISTINCT celular) n FROM wa_cota WHERE dia = ?').bind(hoje).first(); folga = 40 - Number(q && q.n || 0); } catch (e) {}
       const adia = modo === 'PILOTO' && folga < 15 && nota < 70;
-      let status = adia ? 'ADIADO_PRIORIDADE' : modo === 'PILOTO' ? 'ENVIANDO' : modo;
+      // 01/12/2026 (camada 2): grupo CONTROLE nao recebe (gravado); teto de 3 alertas do MONITOR.IA por supervisor por dia
+      const EXP = await import('./experimento.js'), braco = await EXP.bracoDe(db, fil, s.nome);
+      const teto = modo === 'PILOTO' && (await EXP.enviadosHoje(db, hoje, s.celular)) >= EXP.TETO_DIA_SUP;
+      let status = braco === 'C' && modo === 'PILOTO' ? 'CONTROLE' : teto ? 'TETO_3_DIA' : adia ? 'ADIADO_PRIORIDADE' : modo === 'PILOTO' ? 'ENVIANDO' : modo;
       await db.prepare('INSERT OR IGNORE INTO monitoria_envios (regra_id, data, celular, destino_real, papel, filial, rca, modo, texto_preview, bonequinho, status, enviado_em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
         .bind(regra, hoje, s.celular, s.nome, 'supervisor', fil, '', modo, texto.slice(0, 1800), `${motor}|AB:${jan.grupo || '-'}|nota:${nota}`, status, new Date().toISOString()).run();
-      if (modo === 'PILOTO' && !adia) {
+      if (modo === 'PILOTO' && status === 'ENVIANDO') {
         await db.prepare('SELECT COUNT(*) n FROM wa_cota WHERE dia = ?').bind(hoje).first();
         const cota = await cotaEnvio(env, s.celular, { manual: true });
         if (!cota.ok) status = 'BLOQUEADO_COTA';
