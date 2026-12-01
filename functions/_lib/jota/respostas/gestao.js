@@ -23,14 +23,21 @@ function diasUteisAgora() {
   return { hoje, tot, pass, dec, falt };
 }
 export async function respCarteira(B, E) {
-  const x = await totaisOficiais(B, E); if (!x.meta) return 'Sem dado agora.';
-  const soma = x.fat + x.pend, falta = Math.max(0, x.meta - soma);
-  const out = [
+  const x = await totaisOficiais(B, E); if (!x || (!x.meta && !x.fat && !x.pend)) return 'Sem dado agora.';
+  // 01/12/2026 (virada do mes): sem meta do mes no GEROT mostra faturado + carteira, sem %, e avisa (antes: 'Sem dado agora' com R$ 1 mi de carteira)
+  const MS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][new Date(Date.now() - 3 * 3600000).getUTCMonth()];
+  const soma = (x.fat || 0) + (x.pend || 0), falta = Math.max(0, (x.meta || 0) - soma);
+  const out = x.meta ? [
     `💼 *Faturado + Pedidos Pendentes — ${E.nome}*`,
     `💰 Faturado oficial: *${R$(x.fat)}* de ${R$(x.meta)} (${P(x.fat, x.meta)})`,
     `⏳ Carteira liberada (pendente de faturamento): *${R$(x.pend)}*`,
     `📦 Projeção total na mão: *${R$(soma)}* (${P(soma, x.meta)} da meta)`,
     `🎯 Falta para a meta: *${R$(falta)}*`
+  ] : [
+    `💼 *Faturado + Pedidos Pendentes — ${E.nome}*`,
+    `💰 Faturado oficial: *${R$(x.fat)}*`,
+    `⏳ Carteira liberada (pendente de faturamento): *${R$(x.pend)}*`,
+    `📦 Total na mão: *${R$(soma)}* · _meta de ${MS} ainda não lançada no GEROT_`
   ];
   if (E.vend && E.vend.length > 1 && !E.nacional) {
     const porVend = E.vend.filter((v) => pessoaReal(v)).map((v) => ({
@@ -42,11 +49,12 @@ export async function respCarteira(B, E) {
       pct: v.meta ? ((v.fat || 0) + (v.pend || 0)) / v.meta * 100 : 0
     })).sort((a, b) => b.soma - a.soma);
     out.push('', `*Aberto por vendedor (Faturado + Carteira pendente):*`);
-    out.push(...porVend.map((item, i) => `${i + 1}. *${vn(item.v)}*: faturado ${R$(item.fat)} + pendente ${R$(item.pend)} = *${R$(item.soma)}* (${pctTxt(item.pct)})`));
+    out.push(...porVend.map((item, i) => `${i + 1}. *${vn(item.v)}*: faturado ${R$(item.fat)} + pendente ${R$(item.pend)} = *${R$(item.soma)}*` + (item.meta ? ` (${pctTxt(item.pct)})` : '')));
   } else {
     const G = [...agrupa(E.vend, (v) => (E.nacional ? v.filial : supChave(v, false)))].filter(([k]) => E.nacional || supReal(k)).map(([k, y]) => [k, y, y.meta ? (y.fat + y.pend) / y.meta * 100 : null]).sort((a, b) => (b[2] ?? -1) - (a[2] ?? -1));
-    out.push('', `*Ranking por (faturado + carteira) ÷ meta — ${E.nacional ? 'filiais' : 'supervisores'}:*`);
-    out.push(...G.map(([k, y, p], i) => `${i + 1}. ${E.nacional ? k : nome2(k)}: ${pctTxt(p)} · fat. ${R$(y.fat)} + cart. ${R$(y.pend)} · gap ${R$(Math.max(0, y.meta - y.fat - y.pend))}`));
+    out.push('', x.meta ? `*Ranking por (faturado + carteira) ÷ meta — ${E.nacional ? 'filiais' : 'supervisores'}:*` : `*Faturado + carteira — ${E.nacional ? 'filiais' : 'supervisores'}:*`);
+    if (!x.meta) G.sort((a, b) => (b[1].fat + b[1].pend) - (a[1].fat + a[1].pend));
+    out.push(...G.map(([k, y, p], i) => x.meta ? `${i + 1}. ${E.nacional ? k : nome2(k)}: ${pctTxt(p)} · fat. ${R$(y.fat)} + cart. ${R$(y.pend)} · gap ${R$(Math.max(0, y.meta - y.fat - y.pend))}` : `${i + 1}. ${E.nacional ? k : nome2(k)}: fat. ${R$(y.fat)} + cart. ${R$(y.pend)} = *${R$(y.fat + y.pend)}*`));
   }
   out.push('', '_"Faturado + carteira" são pedidos liberados; pedidos bloqueados/crédito aguardam liberação financeira._');
   return out.join('\n');

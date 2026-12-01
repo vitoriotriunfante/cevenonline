@@ -1351,6 +1351,12 @@ async function processarMes(mes, { cubo, motor, meta }, tiers, posicao, loteId) 
     };
     cliRows.push({ mes, filial, rca, cliente: cInfo.cliente, cnpj: cInfo.cnpj, nome: cInfo.nome, dados, hash: sha(dados) });
   }
+  // PLANO B (01/12/2026: as 03h o GEROT entregou os clientes de dezembro com o faturado de novembro, 26 mil linhas, R$ 5 mi so no TBE no dia 1):
+  // filial com faturado ~zero (< R$ 1.000) e clientes somando > R$ 10.000 esta inconsistente (a soma de clientes nao bate com a filial nem em meses normais, por isso a regra so pega o caso zero x milhoes): os clientes dela nao sao gravados neste mes.
+  { const fatFil = new Map(filRows.map((r) => [r.filial, Number(r.dados['Faturado líquido (R$)']) || 0])), somaCli = new Map();
+    for (const r of cliRows) somaCli.set(r.filial, (somaCli.get(r.filial) || 0) + (Number(r.dados['Faturado líquido (R$)']) || 0));
+    const ruins = [...somaCli].filter(([fl, v]) => !COPIA.has(fl) && (fatFil.get(fl) || 0) < 1000 && v > 10000).map(([fl]) => fl);
+    if (ruins.length) { log(`${mes} PLANO B clientes: filial com faturado zero e clientes com faturado, nao gravados: ${ruins.join(',')}`); for (let i = cliRows.length - 1; i >= 0; i--) if (ruins.includes(cliRows[i].filial)) cliRows.splice(i, 1); } }
   const { hashes: hc } = await api('GET', `?mes=${mes}&cliente=1`);
   const mudouCli = cliRows.filter((x) => hc[`${x.filial}|${x.rca}|${x.cliente}`] !== x.hash);
   await enviaEmLotes('clientes', mudouCli, 200);

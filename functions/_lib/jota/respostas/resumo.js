@@ -348,6 +348,7 @@ export async function totaisOficiais(B, E) {
     x.fat = gf.reduce((a, g) => a + (g.fat || 0), 0); x.pend = gf.reduce((a, g) => a + (g.pend || 0), 0); x.meta = gf.reduce((a, g) => a + (g.meta || 0), 0);
     x.pos = gf.reduce((a, g) => a + (g.pos || 0), 0); x.metaPos = gf.reduce((a, g) => a + (g.metaPos || 0), 0); x.pct = x.meta ? (x.fat + (x.pend || 0)) / x.meta * 100 : null; return x;
   }
+  if (K) return x;   // 01/12/2026: virada do mes sem meta no GEROT: fica o GEROT do mes (faturado + carteira), nao cai no fallback antigo
   const s = await B.saude(); const F = ((s && s.filiais) || []).filter((f) => E.filiais.includes(f.filial)); if (!F.length) return x;
   x.fat = F.reduce((a, f) => a + (f.faturado || 0), 0); x.pend = F.reduce((a, f) => a + (f.pendente || 0), 0); x.meta = F.reduce((a, f) => a + (f.meta_fat || 0), 0);
   x.pos = F.reduce((a, f) => a + (f.positivados || 0), 0); x.metaPos = F.reduce((a, f) => a + (f.meta_pos || 0), 0); x.pct = x.meta ? (x.fat + (x.pend || 0)) / x.meta * 100 : null; return x;
