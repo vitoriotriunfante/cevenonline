@@ -84,8 +84,22 @@ function tiersAtivos() {
   return new Set([1]);
 }
 
+// PLANO B DA VIRADA DO MES (01/12/2026: o GEROT entregou dezembro da MCD = copia exata de novembro, R$ 7,23 mi; a TV/Jota mostraram como dezembro):
+// filial do mes em coleta cujo faturado e IGUAL ao do mes anterior (> 0) e copia; nada dela e gravado nesse mes (fica "sem dado" ate o GEROT corrigir).
+let COPIA = new Set();
+function semCopia(body) {
+  if (!COPIA.size || !body || typeof body !== 'object') return body;
+  const out = {};
+  for (const [k, v] of Object.entries(body)) {
+    if (Array.isArray(v)) out[k] = v.filter((x) => !(x && typeof x === 'object' && COPIA.has(String(x.filial || ''))));
+    else if (v && typeof v === 'object' && Array.isArray(v.chaves)) out[k] = { ...v, chaves: v.chaves.filter((c) => !COPIA.has(String(c).split('|')[0])) };
+    else out[k] = v;
+  }
+  return out;
+}
 async function api(method, query = '', body = null) {
   if (ENSAIO) return { ok: true, ensaio: true, hashes: {} };
+  if (body && method === 'POST') body = semCopia(body);
   let lastErr = null;
   for (let t = 1; t <= 4; t++) {
     try {
@@ -1101,6 +1115,7 @@ function extrairM3Stats(motor, refs, campos, H) {
 }
 
 async function processarMes(mes, { cubo, motor, meta }, tiers, posicao, loteId) {
+  COPIA = new Set();
   const H = criarHelpersDim(cubo);
   const dim = H.dim;
   const refs = calcMesesRef(mes, cubo, meta.posicaoD0 || fimDoMes(mes));
@@ -1267,7 +1282,10 @@ async function processarMes(mes, { cubo, motor, meta }, tiers, posicao, loteId) 
     });
   }
 
-  preValidaFiliais(filRows, vendRows, vndRows);
+  // PLANO B (01/12/2026): filial copiada do mes anterior nao entra (ver semCopia)
+  for (const r of filRows) { const f0 = Number(r.dados['Faturado líquido (R$)']) || 0, m1 = Number(r.dados['Faturado M-1 (R$)']) || 0; if (f0 > 0 && Math.abs(f0 - m1) < 0.01) COPIA.add(r.filial); }
+  if (COPIA.size) log(`${mes} PLANO B: filial igual ao mes anterior (copia do GEROT), nao gravada: ${[...COPIA].join(',')}`);
+  preValidaFiliais(filRows.filter((r) => !COPIA.has(r.filial)), vendRows.filter((r) => !COPIA.has(r.filial)), vndRows.filter((r) => !COPIA.has(r.filial)));
 
   // 1) Filiais
   const { hashes: hf } = await api('GET', `?mes=${mes}&filial=1`);
@@ -1633,7 +1651,9 @@ async function processarMes(mes, { cubo, motor, meta }, tiers, posicao, loteId) 
   });
   log(`${mes} PORTAO CONTABIL:`, JSON.stringify(portao));
   if (portao && portao.bloqueado && !FORCAR) {
-    throw new Error(`Portao contabil bloqueou ${mes}: ${(portao.motivos || []).join(' | ')}`);
+    // 01/12/2026: antes derrubava a coleta inteira (sem plano B). O nucleo ja foi gravado acima; o portao so impede os derivados deste mes.
+    log(`AVISO ${mes}: portao contabil bloqueou os derivados (${(portao.motivos || []).join(' | ')}); nucleo gravado, segue para o proximo mes.`);
+    return;
   }
 
   // 13b) Desvio Mes (3/43) e Batalha Naval / Carrinho Ideal (1/43)
