@@ -492,7 +492,9 @@ export async function respMixGerot(B, esc, mes0, pediuMeta) {
 // cliente que comprou a industria no MES PASSADO e ainda nao comprou neste mes (sem faturado e sem carteira dela). Lista por vendedor. Nada estimado.
 export async function respCurvaIndustria(B, esc, industrias) {
   const db = B.env && B.env.DB; if (!db) return null;
-  const mes = mesAtual(), F = esc.filiais && esc.filiais.length ? esc.filiais : FILIAIS;
+  const mes = esc.mes || mesAtual(), F = esc.filiais && esc.filiais.length ? esc.filiais : FILIAIS;
+  const NMx = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'], mN = NMx[Number(mes.slice(5)) - 1], mA = NMx[(Number(mes.slice(5)) + 10) % 12];
+  const passadoTxt = esc.mes ? `em ${mA}` : 'no mês passado', esteTxt = esc.mes ? `em ${mN}` : 'neste';
   const cods = [...new Set(industrias.map((f) => (String(f).match(/#(\d+)/) || [])[1]).filter(Boolean))];
   const nomeInd = [...new Set(industrias.map((f) => titulo(String(f).replace(/^[A-Z]\s*-\s*/, '').replace(/#\d+/, '').replace(/\b(LTDA|S\.?A\.?|SA)\b\.?/gi, '').toLowerCase()).trim()))].join(' / ');
   if (!cods.length) return null;
@@ -508,12 +510,25 @@ export async function respCurvaIndustria(B, esc, industrias) {
       LEFT JOIN gerot_vendedor_mes v ON v.mes = f.mes AND v.filial = f.filial AND v.rca = f.rca
       WHERE ${w} GROUP BY f.filial, f.rca, f.cliente`).bind(...args).all()).results || [];
   } catch (e) { return null; }
-  const base = R.filter((x) => Number(x.m1) > 0), falta = base.filter((x) => !(Number(x.p) > 0) && !(Number(x.ca) > 0) && !(Number(x.fa) > 0));
-  const pos = await fontesG(db), rod = `_GEROT${pos ? ' (' + pos + ')' : ''} · comprou ${nomeInd} no mês passado e ainda não comprou neste (sem faturado e sem carteira dela)._`;
-  if (!base.length) return `📉 *Curva negativa — ${nomeInd}* (${esc.nome}): ninguém comprou ${nomeInd} no mês passado neste recorte.\n${rod}`;
-  if (!falta.length) return `📉 *Curva negativa — ${nomeInd}* (${esc.nome}): os *${N(base.length)}* clientes que compraram no mês passado já compraram ou têm pedido em carteira. ✅\n${rod}`;
+  // 01/12/2026 (virada do mes: o campo 'Positivacao M-1' veio quebrado do GEROT, 625 em 48 mil linhas, e a curva dava 100%):
+  // a base agora e o PROPRIO mes anterior gravado (comprou = positivou ou faturou a industria la); 'comprou neste' = cliente na filial com positivacao, faturado ou carteira da industria neste mes (qualquer vendedor)
+  const mesAnt = new Date(Date.parse(mes + '-15T12:00:00Z') - 30 * 864e5).toISOString().slice(0, 7);
+  let Bs = [];
+  try {
+    const wA = w.replace('f.mes = ?', 'f.mes = ?'), argsA = [mesAnt, ...args.slice(1)];
+    Bs = (await db.prepare(`SELECT f.filial, f.rca, f.cliente, MAX(c.nome) nome, MAX(v.vendedor) vend, SUM(COALESCE(json_extract(f.dados, '${P}'), 0)) p, SUM(COALESCE(json_extract(f.dados, '${FA}'), 0)) fa
+      FROM gerot_cliente_forn_mes f LEFT JOIN gerot_cliente_mes c ON c.mes = f.mes AND c.filial = f.filial AND c.rca = f.rca AND c.cliente = f.cliente
+      LEFT JOIN gerot_vendedor_mes v ON v.mes = f.mes AND v.filial = f.filial AND v.rca = f.rca
+      WHERE ${wA} GROUP BY f.filial, f.rca, f.cliente`).bind(...argsA).all()).results || [];
+  } catch (e) { return null; }
+  if (!Bs.length) return `📉 *Curva negativa — ${nomeInd}* (${esc.nome}): não tenho o cruzamento *cliente × indústria* de ${NMx[Number(mesAnt.slice(5)) - 1]} gravado, então não dá para dizer quem comprou lá e parou. _Nada estimado._`;
+  const agora = new Set(); { let Ra = []; try { Ra = (await db.prepare(`SELECT DISTINCT filial, cliente FROM gerot_cliente_forn_mes WHERE mes = ? AND forn_cod IN (${qs(cods)}) AND filial IN (${qs(F)}) AND (COALESCE(json_extract(dados, '${P}'), 0) > 0 OR COALESCE(json_extract(dados, '${FA}'), 0) > 0 OR COALESCE(json_extract(dados, '${CA}'), 0) > 0)`).bind(mes, ...cods, ...F).all()).results || []; } catch (e) { return null; } for (const x of Ra) agora.add(x.filial + '|' + x.cliente); }
+  const vistos = new Set(), base = Bs.filter((x) => (Number(x.p) > 0 || Number(x.fa) > 0) && !vistos.has(x.filial + '|' + x.cliente) && vistos.add(x.filial + '|' + x.cliente)), falta = base.filter((x) => !agora.has(x.filial + '|' + x.cliente));
+  const pos = await fontesG(db), rod = `_GEROT${pos ? ' (' + pos + ')' : ''} · comprou ${nomeInd} ${passadoTxt} e ${esc.mes ? 'não comprou' : 'ainda não comprou'} ${esteTxt} (sem faturado e sem carteira dela)._`;
+  if (!base.length) return `📉 *Curva negativa — ${nomeInd}* (${esc.nome}): ninguém comprou ${nomeInd} ${passadoTxt} neste recorte.\n${rod}`;
+  if (!falta.length) return `📉 *Curva negativa — ${nomeInd}* (${esc.nome}): os *${N(base.length)}* clientes que compraram ${passadoTxt} também compraram ${esteTxt} ou têm pedido em carteira. ✅\n${rod}`;
   const porV = new Map(); for (const x of falta) { const k = `${x.rca} - ${titulo(String(x.vend || '').toLowerCase()).split(' ').slice(0, 2).join(' ')}${esc.nacional || F.length > 1 ? ' (' + x.filial + ')' : ''}`; if (!porV.has(k)) porV.set(k, []); porV.get(k).push(x); }
-  const L = [`📉 *Curva negativa — ${nomeInd}* (${esc.nome})`, `*${N(falta.length)}* de ${N(base.length)} clientes que compraram no mês passado ainda não compraram (${pc(falta.length, base.length)}).`, ''];
+  const L = [`📉 *Curva negativa — ${nomeInd}* (${esc.nome})`, `*${N(falta.length)}* de ${N(base.length)} clientes que compraram ${passadoTxt} não compraram ${esteTxt} (${pc(falta.length, base.length)}).`, ''];
   const grupos = [...porV.entries()].sort((a, b) => b[1].length - a[1].length);
   if (esc.rca || grupos.length === 1) { const [k, xs] = grupos[0]; L.push(`*${k}:*`, ...xs.slice(0, 40).map((x) => `• ${titulo(String(x.nome || 'cliente ' + x.cliente).toLowerCase())} (#${x.cliente})`), ...(xs.length > 40 ? [`… e mais ${xs.length - 40}`] : [])); }
   else { L.push('*Por vendedor:*', ...grupos.slice(0, 30).map(([k, xs]) => `• ${k}: *${xs.length}*`), ...(grupos.length > 30 ? [`… e mais ${grupos.length - 30} vendedores`] : []), '', '_Peça "curva negativa de ' + nomeInd.split(' ')[0] + ' do setor 123" para a lista de clientes._'); }

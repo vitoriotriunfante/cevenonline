@@ -206,6 +206,10 @@ export async function rotearIntencao(B, c, t, info) {
         }
         else if (papel === 'diretoria' || papel === 'ceo') e = { filiais: filCit ? [filCit] : FILIAIS, nome: filCit || 'Brasil', nacional: !filCit };
         else { const Ev = await carregaEscopo(B, esc), V = (Ev && Ev.vend) || []; e = papel === 'gerente' && !c.grupo ? { filiais: [c.filial], nome: c.filial } : { filiais: [c.filial], nome: (Ev && Ev.nome) || 'Equipe', rcas: V.map((v) => String(v.rca)) }; }
+        // 01/12/2026 (Vitorio: 'compraram Mondelez em outubro e nao compraram em novembro'): mes citado manda; com dois meses, vale o mais recente (base = o anterior a ele)
+        { const NMc = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'], ano = hojeSP().slice(0, 4), mesH = hojeSP().slice(0, 7);
+          const ms = NMc.map((n, i) => new RegExp('\\b' + n + '\\b').test(t) ? (i + 1 > Number(mesH.slice(5)) ? String(Number(ano) - 1) : ano) + '-' + String(i + 1).padStart(2, '0') : null).filter(Boolean).sort();
+          if (ms.length) e = { ...e, mes: ms[ms.length - 1] }; }
         const r = await respCurvaIndustria(B, e, ind); if (r) return r;
       }
     } catch (err) { /* segue o roteamento normal */ }
@@ -456,6 +460,24 @@ export async function rotearIntencao(B, c, t, info) {
   if (acima && (papel === 'diretoria' || papel === 'ceo') && /TENDENCIA/.test(t) && /\b(FILIAIS|BRASIL|TODAS|REDE|GERAL)\b/.test(t) && !filCit) {
     const { respTendencia } = await import('./respostas/gestao.js');
     const E = await carregaEscopo(B, { nome: 'Brasil', filiais: FILIAIS, grupo: null, nacional: true }); const r = await respTendencia(B, E); if (r) return r;
+  }
+  // C4a · POSITIVACAO DE UM MES QUE JA FECHOU (01/12/2026, Vitorio: 'fechamento de positivacao de novembro do Brasil' respondia dezembro): GEROT daquele mes, por filial
+  if (/POSITIVA/.test(t) && (papel === 'diretoria' || papel === 'ceo' || papel === 'gerente') && !/\bVENDEDOR(ES|A|AS)?\b|\bSUPERVISOR(ES|A|AS)?\b|INDUSTRI|FORNECED/.test(t) && B.env && B.env.DB) {
+    const NMp = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'], hjp = hojeSP(), iM = NMp.findIndex((n) => new RegExp('\\b' + n + '\\b').test(t));
+    const ymP = iM >= 0 ? (iM + 1 > Number(hjp.slice(5, 7)) ? String(Number(hjp.slice(0, 4)) - 1) : hjp.slice(0, 4)) + '-' + String(iM + 1).padStart(2, '0') : (/MES (PASSADO|ANTERIOR)/.test(t) ? new Date(Date.parse(hjp.slice(0, 7) + '-15T12:00:00Z') - 30 * 864e5).toISOString().slice(0, 7) : null);
+    if (ymP && ymP < hjp.slice(0, 7)) {
+      try {
+        const Fp = filCit ? [filCit] : papel === 'gerente' ? [c.filial] : FILIAIS;
+        const { results: RP } = await B.env.DB.prepare(`SELECT filial, pos, meta_pos, dados FROM gerot_filial_mes WHERE mes = ? AND filial IN (${Fp.map(() => '?').join(',')})`).bind(ymP, ...Fp).all();
+        const L0 = (RP || []).map((x) => { let d = {}; try { d = JSON.parse(x.dados || '{}'); } catch (e) {} const p = Number(x.pos ?? d['Positivação (filial + CNPJ)']) || 0, m = Number(x.meta_pos ?? d['Meta positivação']) || 0; return { f: x.filial, p, m }; }).sort((a1, b1) => (b1.m ? b1.p / b1.m : 0) - (a1.m ? a1.p / a1.m : 0));
+        if (L0.length) {
+          const st = await B.env.DB.prepare('SELECT posicao FROM gerot_coleta_status WHERE mes = ? ORDER BY id DESC LIMIT 1').bind(ymP).first().catch(() => null);
+          const pc2 = (p, m) => m ? (Math.round(p / m * 1000) / 10).toString().replace('.', ',') + '%' : 'sem meta';
+          const Tp = L0.reduce((a1, x) => a1 + x.p, 0), Tm = L0.reduce((a1, x) => a1 + x.m, 0), nomeM = titulo(NMp[Number(ymP.slice(5)) - 1].toLowerCase()).replace('Marco', 'Março');
+          return [`👥 *Positivação de ${nomeM} — ${L0.length === 1 ? L0[0].f : 'Brasil'}* (mês fechado)`, `Positivação: *${N(Tp)}* de ${N(Tm)} (${pc2(Tp, Tm)})`, ...(L0.length > 1 ? ['', '*Por filial:*', ...L0.map((x) => `• *${x.f}*: ${N(x.p)} de ${N(x.m)} (${pc2(x.p, x.m)})`)] : []), '', `_GEROT${st && st.posicao ? ' · ' + st.posicao : ''} · mês fechado ${ymP.slice(5)}/${ymP.slice(0, 4)}_`].join('\n');
+        }
+      } catch (e) { /* segue */ }
+    }
   }
   // C4 · POSITIVACAO COMPARADA (Brasil/filial): faturado + carteira e o mes anterior, pelo GEROT (nunca a base de vendas parada)
   if (/POSITIVA/.test(t) && /(COMPARA|MES(ES)? ANTERIOR|MES PASSADO|MELHOR|PIOR|OUTUBRO|CARTEIRA|BRASIL|FILIAIS|COMO ESTA|COMO ESTAMOS|\bA-?1\b|BENCH|\b3M\b|\bM-?1\b)/.test(t) && !/\bVENDEDOR(ES|A|AS)?\b|\bSUPERVISOR(ES|A|AS)?\b/.test(t) && (papel === 'diretoria' || papel === 'ceo' || papel === 'gerente')) {

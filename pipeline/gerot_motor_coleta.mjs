@@ -1394,6 +1394,11 @@ async function processarMes(mes, { cubo, motor, meta }, tiers, posicao, loteId) 
     });
   }
   const { hashes: hcf } = await api('GET', `?mes=${mes}&clienteforn=1`);
+  // PLANO B (01/12/2026: cliente x industria de dezembro chegou com novembro inteiro, R$ 73 mi): mesma regra dos clientes
+  { const fatFil = new Map(filRows.map((r) => [r.filial, Number(r.dados['Faturado líquido (R$)']) || 0])), soma = new Map();
+    for (const r of cfRows) soma.set(r.filial, (soma.get(r.filial) || 0) + (Number(r.dados && r.dados['Faturado líquido (R$)']) || 0));
+    const ruins = [...soma].filter(([fl, v]) => (fatFil.get(fl) || 0) < 1000 && v > 10000).map(([fl]) => fl);
+    if (ruins.length) { log(`${mes} PLANO B cliente x industria: filial com faturado zero, nao gravados: ${ruins.join(',')}`); for (let i = cfRows.length - 1; i >= 0; i--) if (ruins.includes(cfRows[i].filial)) cfRows.splice(i, 1); } }
   await enviaEmLotes('clientes_forn', cfRows.filter((x) => hcf[`${x.filial}|${x.rca}|${x.cliente}|${x.forn_cod}`] !== x.hash), 200);
 
   // 8) Pedidos
