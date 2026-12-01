@@ -231,13 +231,15 @@ export async function respQuemPediu(B, esc) {
 export async function respJustificativas(B, esc, modo = 'motivo') {
   // 18/11/2026 (Vitorio: "justificativas de nao venda: dia, mes, acumulado / vendedor - supervisor - gerente - diretoria"): HOJE e NO MES lado a lado, em todas as visoes
   const db = B.env && B.env.DB; if (!db) return null;
-  const F = esc.filiais && esc.filiais.length ? esc.filiais : FILIAIS, ini = mesAtual() + '-01', hoje = hojeSP();
+  // 01/12/2026 (Vitorio: 'justificativas de nao venda em novembro, nao dezembro'): esc.mes = mes citado (mes fechado: sem a coluna 'hoje')
+  const mesQ = esc.mes || mesAtual(), passado = mesQ < mesAtual();
+  const F = esc.filiais && esc.filiais.length ? esc.filiais : FILIAIS, ini = mesQ + '-01', fimM = mesQ + '-31', hoje = passado ? fimM : hojeSP();
   const fr = esc.rcas && esc.rcas.length ? ` AND rca IN (${qs(esc.rcas)})` : '';
   let J0 = [], V0 = [], d0 = null, JH = [];
   try {
-    J0 = (await db.prepare(`SELECT filial, rca, MAX(nome) nome, motivo, COUNT(*) n, SUM(CASE WHEN dia = ? THEN 1 ELSE 0 END) h FROM clube_justificativa WHERE dia >= ? AND filial IN (${qs(F)})${fr} GROUP BY filial, rca, motivo`).bind(hoje, ini, ...F, ...(esc.rcas || [])).all()).results || [];
+    J0 = (await db.prepare(`SELECT filial, rca, MAX(nome) nome, motivo, COUNT(*) n, SUM(CASE WHEN dia = ? THEN 1 ELSE 0 END) h FROM clube_justificativa WHERE dia >= ? AND dia <= ? AND filial IN (${qs(F)})${fr} GROUP BY filial, rca, motivo`).bind(hoje, ini, fimM, ...F, ...(esc.rcas || [])).all()).results || [];
     V0 = (await db.prepare(`SELECT SUM(roteiros) rot, SUM(CASE WHEN dia = ? THEN roteiros ELSE 0 END) rh FROM clube_venda_dia WHERE dia >= ? AND filial IN (${qs(F)})${fr}`).bind(hoje, ini, ...F, ...(esc.rcas || [])).all()).results || [];
-    d0 = (await db.prepare('SELECT MIN(dia) a, MAX(dia) b, COUNT(DISTINCT dia) n FROM clube_justificativa WHERE dia >= ?').bind(ini).first()) || null;
+    d0 = (await db.prepare('SELECT MIN(dia) a, MAX(dia) b, COUNT(DISTINCT dia) n FROM clube_justificativa WHERE dia >= ? AND dia <= ?').bind(ini, fimM).first()) || null;
     if (esc.rcas && esc.rcas.length === 1) JH = (await db.prepare('SELECT cliente, fantasia, razao, motivo, data_hora, dias_sem_comprar FROM clube_justificativa WHERE dia = ? AND filial = ? AND rca = ? ORDER BY data_hora').bind(hoje, F[0], String(esc.rcas[0])).all()).results || [];
   } catch (e) { return null; }
   if (!J0.length) return `📋 *Motivos de não venda — ${esc.nome}*: nenhuma justificativa no Clube da Venda neste mês.`;
@@ -248,9 +250,26 @@ export async function respJustificativas(B, esc, modo = 'motivo') {
   const mot = new Map(); for (const x of J0) { const m = tit(x.motivo), o = mot.get(m) || { n: 0, h: 0 }; o.n += x.n; o.h += Number(x.h) || 0; mot.set(m, o); }
   const vend = new Map(); for (const x of J0) { const k = x.filial + '|' + x.rca; const o = vend.get(k) || { nome: `${x.rca} - ${nomeCurto(x.nome)}${F.length > 1 ? ' (' + x.filial + ')' : ''}`, n: 0, h: 0, m: new Map() }; o.n += x.n; o.h += Number(x.h) || 0; const m = tit(x.motivo), y = o.m.get(m) || { n: 0, h: 0 }; y.n += x.n; y.h += Number(x.h) || 0; o.m.set(m, y); vend.set(k, o); }
   const hm = (o) => `hoje *${N(o.h)}* · mês *${N(o.n)}*`;
-  const L = [`📋 *Motivos de não venda — ${esc.nome}*`,
-    `*Hoje:* ${N(toth)} justificativa(s)${roth ? ` de ${N(roth)} visitas planejadas (${pc(toth, roth)})` : ''}`,
-    `*No mês:* ${N(tot)}${rot ? ` de ${N(rot)} visitas planejadas (${pc(tot, rot)})` : ''}${per ? ` · _${per}_` : ''}`];
+  // 01/12/2026 (Vitorio: 'quero ver os visitados versus justificados em percentual... o Hild com 12 sendo que ele nem fez tudo isso de visita'):
+  //   base = VISITAS FEITAS (check-in no Clube), nao a rota planejada. Cada visita: vendeu (pedido no Clube no dia) · justificou na visita · sem venda e sem justificativa.
+  //   Justificativa de cliente SEM check-in naquele dia (ex.: 11 do Hild entre 23h08 e 23h16) aparece a parte: 'sem visita'.
+  const conv = async (a, b) => {
+    try {
+      const fv = esc.rcas && esc.rcas.length ? ` AND v.rca IN (${qs(esc.rcas)})` : '';
+      const q = `WITH v AS (SELECT DISTINCT dia, filial, rca, cliente FROM clube_checkin v WHERE tipo = 'CHECKIN' AND dia >= ? AND dia <= ? AND filial IN (${qs(F)})${fv}),
+        p AS (SELECT DISTINCT dia, filial, CAST(cliente AS TEXT) cliente FROM clube_pedido WHERE dia >= ? AND dia <= ? AND filial IN (${qs(F)})),
+        j AS (SELECT DISTINCT dia, filial, rca, CAST(cliente AS TEXT) cliente FROM clube_justificativa WHERE dia >= ? AND dia <= ? AND filial IN (${qs(F)}))
+        SELECT COUNT(*) vis, SUM(CASE WHEN p.cliente IS NOT NULL THEN 1 ELSE 0 END) vend, SUM(CASE WHEN p.cliente IS NULL AND j.cliente IS NOT NULL THEN 1 ELSE 0 END) jv
+        FROM v LEFT JOIN p ON p.dia = v.dia AND p.filial = v.filial AND p.cliente = CAST(v.cliente AS TEXT) LEFT JOIN j ON j.dia = v.dia AND j.filial = v.filial AND j.rca = v.rca AND j.cliente = CAST(v.cliente AS TEXT)`;
+      const r = await db.prepare(q).bind(a, b, ...F, ...(esc.rcas || []), a, b, ...F, a, b, ...F).first();
+      const js = await db.prepare(`SELECT COUNT(*) n FROM clube_justificativa j WHERE dia >= ? AND dia <= ? AND filial IN (${qs(F)})${fr} AND NOT EXISTS (SELECT 1 FROM clube_checkin c WHERE c.tipo = 'CHECKIN' AND c.dia = j.dia AND c.filial = j.filial AND c.rca = j.rca AND CAST(c.cliente AS TEXT) = CAST(j.cliente AS TEXT))`).bind(a, b, ...F, ...(esc.rcas || [])).first();
+      return { vis: Number(r && r.vis) || 0, vend: Number(r && r.vend) || 0, jv: Number(r && r.jv) || 0, sv: Number(js && js.n) || 0 };
+    } catch (e) { return null; }
+  };
+  const lin = (rot0, c) => !c ? null : !c.vis ? `*${rot0}:* nenhuma visita com check-in no Clube${c.sv ? ` · 📵 ${N(c.sv)} justificativa(s) sem visita` : ''}` : `*${rot0}:* *${N(c.vis)}* visitas · ✅ ${N(c.vend)} com venda (${pc(c.vend, c.vis)}) · 📋 ${N(c.jv)} justificadas na visita (${pc(c.jv, c.vis)}) · ⚠️ ${N(Math.max(0, c.vis - c.vend - c.jv))} sem venda e sem justificativa (${pc(Math.max(0, c.vis - c.vend - c.jv), c.vis)})${c.sv ? `\n   📵 *${N(c.sv)}* justificativa(s) *sem visita* (cliente sem check-in no dia: feitas fora da rota ou a distância)` : ''}`;
+  const nomeMesQ = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][Number(mesQ.slice(5)) - 1];
+  const cH = passado ? null : await conv(hoje, hoje), cM = await conv(ini, passado ? fimM : hoje);
+  const L = [`📋 *Motivos de não venda — ${esc.nome}*${passado ? ` · ${nomeMesQ} (mês fechado)` : ''}`, ...[lin('Hoje', cH), lin(passado ? 'No mês' : 'No mês até hoje', cM)].filter(Boolean), ...(mesQ < '2026-11' || (mesQ === '2026-11') ? ['_Visitas com check-in no Clube gravadas desde 12/11._'] : [])];
   if (modo === 'vendedor') {
     L.push('', '*Vendedor × justificativa* _(hoje · mês)_:');
     for (const o of [...vend.values()].sort((a, b) => b.n - a.n).slice(0, 15)) L.push(`• *${o.nome}*: ${hm(o)} — ${[...o.m].sort((a, b) => b[1].n - a[1].n).slice(0, 3).map(([m, y]) => `${m} ${y.n}${y.h ? ` (${y.h} hoje)` : ''}`).join(' · ')}`);

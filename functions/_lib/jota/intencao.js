@@ -408,7 +408,12 @@ export async function rotearIntencao(B, c, t, info) {
       const iV = t.search(/VENDEDOR/), iJ = t.search(/JUSTIFICATIVA|MOTIVO/), cruz = /\b(X|×|POR)\b/.test(t);
       const modo = /POR (MOTIVO|JUSTIFICATIVA)/.test(t) ? 'just' : /POR VENDEDOR/.test(t) ? 'vendedor' : cruz && iV >= 0 && iJ >= 0 ? (iJ < iV ? 'just' : 'vendedor') : iV >= 0 ? 'vendedor' : 'motivo';
       // leitura do Clube falhou (D1 ocupado): tenta de novo; se falhar outra vez avisa — nunca cai na resposta antiga do CEVEN ("ate 16/11"), que e outro numero
-      const e = await escG(); let r = await (await G()).respJustificativas(B, e, modo).catch(() => null);
+      const e = await escG();
+      // 01/12/2026: mes citado ('justificativas de nao venda em novembro') e vendedor citado ('vendedor 183 de TBL') mandam
+      { const NMj = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'], hjj = hojeSP(), iMj = NMj.findIndex((n) => new RegExp('\\b' + n + '\\b').test(t));
+        if (iMj >= 0) { const ym = (iMj + 1 > Number(hjj.slice(5, 7)) ? String(Number(hjj.slice(0, 4)) - 1) : hjj.slice(0, 4)) + '-' + String(iMj + 1).padStart(2, '0'); if (ym < hjj.slice(0, 7)) e.mes = ym; }
+        const mV = t.match(/\b(?:VENDEDORA?|RCA|SETOR|CODIGO|COD)\s*(\d{1,5})\b/); if (mV && e.filiais && e.filiais.length === 1) { e.rcas = [String(Number(mV[1]))]; e.nome = e.filiais[0] + ' · vendedor ' + mV[1]; } }
+      let r = await (await G()).respJustificativas(B, e, modo).catch(() => null);
       if (!r) r = await (await G()).respJustificativas(B, e, modo).catch(() => null);
       return r || '⏳ Não consegui ler as justificativas do Clube da Venda agora. Pergunte de novo em 1 minuto.';
     }
