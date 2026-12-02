@@ -276,12 +276,28 @@ export async function respVendedor(B, E, v, opt = {}) {   /* opt.tudo = "ver mai
   if (v.visPlanMes) L.push(`📅 Rota do mês: ${v.visRealMes} de ${v.visPlanMes} visitas (${P(v.visRealMes, v.visPlanMes)})`);
   const lg = await B.liga(); const lv = lg && (lg.vendedores || []).find((x) => String(x.rca) === v.rca && x.filial === v.filial);
   if (lv) L.push(`🏆 Liga: ${lv.pos_brasil}º no Brasil · ${lv.pos_filial}º na filial · ${lv.pts_tabela} pts (${lv.vitorias}V ${lv.empates}E ${lv.derrotas}D)`);
-  const mx = await B.mix(); const mv = mx && (mx.vendedores || []).find((x) => String(x.rca) === v.rca && x.filial === v.filial);
+  const mx = await B.mix(); let mv = mx && (mx.vendedores || []).find((x) => String(x.rca) === v.rca && x.filial === v.filial);
   // 10/11/2026 (Vitorio: 'essa informacao vem de onde?'): o mix do vendedor e o do CEVEN (Produtividade > Mix do mes), igual a tela dele
   const n1 = (x) => (Math.round(x * 10) / 10).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   if (v.mixMes && v.mixMes.clientes_distintos) L.push(`🧺 *Mix do mês:* *${n1(v.mixMes.soma_skus_por_cliente / v.mixMes.clientes_distintos)} produtos diferentes por cliente* · ${v.mixMes.skus_distintos} SKUs em ${v.mixMes.clientes_distintos} clientes`);
   // USO DO +MIX e PRODUTOS QUE MAIS INTRODUZIU (Vitorio, 10/11/2026): do estudo do +MIX (dados_mix.json, pedidos do mes x lista gravada antes da compra)
   if (mv && mv.clientes_com_lista) L.push(`📲 *Uso do +MIX:* ${mv.clientes_usou} de ${mv.clientes_com_lista} clientes compraram produto novo da lista do +MIX${mv.uso_pct != null ? ` (*${n1(mv.uso_pct)}%*)` : ''}`);
+  // 02/12/2026 (Ederson/TPH: 'a vendedora 1214... aparece itens e mix que nao e da nossa pasta'): so produtos das INDUSTRIAS DA PASTA do vendedor
+  //   (fornecedores com meta dele no GEROT do mes); produto -> fornecedor pelo historico de compras do CEVEN. Sem pasta definida: nao filtra.
+  if (mv && B.env && B.env.DB && ((mv.top_skus || []).length || (mv.top_introduzidos || []).length)) {
+    try {
+      const nf = (x) => String(x || '').toUpperCase().replace(/#\d+/g, '').replace(/^[A-Z]\s*-\s*/, '').replace(/\b(LTDA|S\.?A\.?|SA|EIRELI|ME|IND(USTRIA)?|COM(ERCIO)?|E|DE|DO|DA|BRASIL)\b/g, ' ').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+      const { results: PF } = await B.env.DB.prepare("SELECT DISTINCT fornecedor FROM gerot_vendas WHERE mes = ? AND filial = ? AND CAST(rca AS INTEGER) = ? AND COALESCE(json_extract(dados, '$.\"Meta (R$)\"'), 0) > 0").bind(hojeSP().slice(0, 7), v.filial, Number(v.rca)).all();
+      const pasta = (PF || []).map((x) => nf(x.fornecedor)).filter(Boolean);
+      if (pasta.length) {
+        const cods = [...new Set([...(mv.top_skus || []), ...(mv.top_introduzidos || [])].map((p) => String(p.c)))];
+        const { results: PM } = await B.env.DB.prepare('SELECT codigo_produto c, MAX(fornecedor) f FROM ceven_api_historico_compras WHERE codigo_produto IN (' + cods.map(() => '?').join(',') + ') GROUP BY 1').bind(...cods).all();
+        const forn = new Map((PM || []).map((x) => [String(x.c), nf(x.f)]));
+        const naPasta = (p) => { const fo = forn.get(String(p.c)); return !!fo && pasta.some((q) => q && (q.startsWith(fo.slice(0, 12)) || fo.startsWith(q.slice(0, 12)))); };
+        mv = { ...mv, top_skus: (mv.top_skus || []).filter(naPasta), top_introduzidos: (mv.top_introduzidos || []).filter(naPasta) };
+      }
+    } catch (e) { /* sem filtro */ }
+  }
   // OS 5 PRODUTOS QUE O VENDEDOR MAIS VENDE (Vitorio, 10/11/2026: 'colocar os 5 produtos que cada vendedor mais vende apos esse diagnostico'): mais clientes no mes
   if (mv && Array.isArray(mv.top_skus) && mv.top_skus.length) L.push(`⭐ *Mais vendidos no mês* (nº de clientes que compraram): ` + mv.top_skus.slice(0, 5).map((p, i) => `${i + 1}. ${titulo(p.n || p.c)} (${p.cli} cliente${p.cli > 1 ? 's' : ''})`).join(' · '));
   if (mv && Array.isArray(mv.top_introduzidos) && mv.top_introduzidos.length) L.push(`🆕 *Produtos novos nos clientes* (não compravam há mais de 60 dias): ` + mv.top_introduzidos.map((p, i) => `${i + 1}. ${titulo(p.n || p.c)} (${p.cli} cliente${p.cli > 1 ? 's' : ''}${p.via_mix ? ', ' + p.via_mix + ' pelo +MIX' : ''})`).join(' · '));
