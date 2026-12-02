@@ -25,5 +25,7 @@ export async function onRequestGet({ request, env }) {
   }
   const [st, ins] = await Promise.all([g(`/settings/find/${inst}`), g(`/instance/fetchInstances?instanceName=${inst}`)]);
   const i0 = Array.isArray(ins.j) ? ins.j[0] : ins.j;
-  return new Response(JSON.stringify({ instancia: i0 ? { nome: i0.name, conexao: i0.connectionStatus, guardados: i0._count } : null, opcoes: st.j }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+  // 02/12/2026: diagnostico do 'conectado mas surdo' — motivo e hora da ultima desconexao, versao, atualizacao (so leitura; sem token nem numero)
+  const diag = i0 ? Object.fromEntries(Object.entries(i0).filter(([k, v]) => /disconnect|updated|created|version|integration|status/i.test(k) && (typeof v !== 'object' || v === null))) : null;
+  return new Response(JSON.stringify({ instancia: i0 ? { nome: i0.name, conexao: i0.connectionStatus, guardados: i0._count } : null, diag, opcoes: st.j }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 }

@@ -53,6 +53,7 @@ export async function onRequest({ request, env }) {
     out.fato_visita = [];
     for (const d of dias) { try { out.fato_visita.push(await FV.gravaFatoVisita(env, d)); } catch (e) { out.fato_visita.push({ dia: d, erro: String(e.message || e).slice(0, 160) }); } }
   }
+  if (so === 'poll') { const WP = await import('../_lib/whatsapp_poll.js'); out.poll = await WP.pollWhatsApp({ ...env, __pollPage: u.searchParams.get('page') || 1 }, u.origin, null, { ensaio: u.searchParams.get('ensaio') === '1' }); }   // 02/12/2026: plano B do webhook
   if (so === 'sorteio') { const EX = await import('../_lib/monitoria/experimento.js'); out.sorteio = await EX.sorteia(env.DB, u.searchParams.get('refaz') === '1'); }   // 01/12/2026: grupo de controle do MONITOR.IA
   if (so === 'prospects') { const AR = await import('../_lib/arvore_ceven.js'); out.prospects = await AR.coletaProspectsGerente(env, 200000); }   // 29/11: prospects pelo gerente (tambem na noite)
   if (so === 'planos') { const AR = await import('../_lib/arvore_ceven.js'); out.planos = await AR.coletaPlanosAcao(env, rel.dia, 90000); }   // 29/11: plano de acao (19h30 + noite)
