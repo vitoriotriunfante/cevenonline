@@ -153,7 +153,8 @@ export async function vendedoresDaFilial(B, filial, grupo, supervisor, soRca) {
         gerotVend.set(x.rca, g);
       }
       const du = diasUteis();
-      for (const g of gerotVend.values()) if (g.n > 1) { g.nec = du.restantes > 0 ? Math.max(0, g.meta - g.cap) / du.restantes : null; g.ritmo = g.ideal ? g.cap / g.ideal * 100 : null; }
+      // 02/12/2026: necessidade e ritmo sempre pelo NOSSO calendario (dezembro termina dia 18), nao o do GEROT
+      for (const g of gerotVend.values()) { if (du.total) g.ideal = g.meta * du.decorridos / du.total; g.nec = du.restantes > 0 ? Math.max(0, g.meta - g.cap) / du.restantes : null; g.ritmo = g.ideal ? g.cap / g.ideal * 100 : null; }
     }
   }
   const rcasFonte = { ...((snap && snap.rcas) || {}) };

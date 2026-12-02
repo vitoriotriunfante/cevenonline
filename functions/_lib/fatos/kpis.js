@@ -89,6 +89,13 @@ function completa(o, d, nivelPronto, du) {
     o.ritmo = o.cap != null && o.ideal ? o.cap / o.ideal * 100 : null;
     o.nec = o.cap != null && o.meta != null && du.restantes > 0 ? Math.max(0, o.meta - o.cap) / du.restantes : null;
   }
+  // 02/12/2026 (Vitorio: 'esse mes vamos trabalhar apenas ate o dia 18'): o GEROT conta o mes civil inteiro; ideal, ritmo e necessidade por dia
+  //   passam a usar o NOSSO calendario (feriados.js + SEM_EXPEDIENTE), mesma formula do GEROT: ideal = meta x decorridos / total; nec = (meta - captacao) / restantes
+  if (o.meta != null && o.cap != null && du && du.total) {
+    o.ideal = o.meta * du.decorridos / du.total;
+    o.ritmo = o.ideal ? o.cap / o.ideal * 100 : null;
+    o.nec = du.restantes > 0 ? Math.max(0, o.meta - o.cap) / du.restantes : null;
+  }
   o.pctFat = o.meta ? o.fat / o.meta * 100 : null;
   o.pctFc = o.meta ? o.fc / o.meta * 100 : null;
   o.dias = du;
