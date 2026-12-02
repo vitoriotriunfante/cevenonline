@@ -40,7 +40,8 @@ export async function cobrarPlanos(env, opts = {}) {
     if (AR.length > 100) { const canal = new Map(); for (const [fil, L] of Object.entries(GE)) for (const v of L || []) canal.set(fil.slice(0, 3) + '|' + Number(v.rca), v.canal); const G2 = {}; for (const a of AR) { if (!a.sup_nome) continue; (G2[a.filial] = G2[a.filial] || []).push({ rca: a.rca, supervisor: a.sup_nome, canal: canal.get(a.filial + '|' + Number(a.rca)) || '' }); } GE = G2; }
   } catch (e) { /* fica a Gestao */ }
   const SM = new Map(); for (const [fil, L] of Object.entries(GE)) for (const v of L || []) { const sp = String(v.supervisor || '').trim(); if (!sp) continue; const k = fil + '|' + chave2(sp); if (!SM.has(k)) SM.set(k, { filial: fil, sup: sp, vend: [] }); SM.get(k).vend.push(v); }
-  for (const k of P.keys()) if (!SM.has(k)) { const L = P.get(k); SM.set(k, { filial: k.split('|')[0], sup: L[0].supervisor_name, vend: [] }); }   // so no CEVEN: cobra os vencidos
+  // 02/12/2026 (Vitorio: "nao respeitou a arvore do CEVEN"; Rosival Jesuino na TCV vinha so da lista de planos): so supervisor da arvore do admin
+  if (false) for (const k of P.keys()) if (!SM.has(k)) { const L = P.get(k); SM.set(k, { filial: k.split('|')[0], sup: L[0].supervisor_name, vend: [] }); }   // so no CEVEN: cobra os vencidos
   const S = [...SM.values()];
   // VENDEDOR PJ (Vitorio, 30/11/2026: 'foque nos CLTs'): PJ nao tem rota definida; fica fora dos 2 de menor conversao
   const PJ = new Set((await todos(db, 'SELECT filial, rca FROM vendedor_pj WHERE ativo = 1').catch(() => [])).map((x) => x.filial + '|' + Number(x.rca)));
