@@ -3,8 +3,9 @@
 # Manual (workflow_dispatch) também funciona, com o mesmo cuidado.
 name: JOTA — boas-vindas aos supervisores
 on:
-  schedule:
-    - cron: '30 10 26 10 *'
+  # schedule desarmado (evento unico de 26/10/2026; evita re-disparo em out/2027)
+  # schedule:
+  #   - cron: '30 10 26 10 *'
   workflow_dispatch:
 jobs:
   enviar:

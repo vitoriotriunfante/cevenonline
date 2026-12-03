@@ -7,9 +7,9 @@
 name: JOTA — Convite Vendedores aos Supervisores (11h)
 
 on:
-  schedule:
-    # 11:00 BRT = 14:00 UTC no dia 31/10/2026
-    - cron: '0 14 31 10 *'
+  # schedule desarmado (evento unico de 31/10/2026; evita re-disparo em out/2027)
+  # schedule:
+  #   - cron: '0 14 31 10 *'
   workflow_dispatch:
     inputs:
       destino:

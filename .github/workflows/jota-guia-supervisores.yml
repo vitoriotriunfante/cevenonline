@@ -9,9 +9,9 @@
 name: JOTA — Guia de Comandos aos Supervisores
 
 on:
-  schedule:
-    # 07:00 BRT = 10:00 UTC no dia 30/10/2026
-    - cron: '0 10 30 10 *'
+  # schedule desarmado (evento unico de 30/10/2026; evita re-disparo em out/2027)
+  # schedule:
+  #   - cron: '0 10 30 10 *'
   workflow_dispatch:
     inputs:
       destino:

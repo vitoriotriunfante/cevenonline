@@ -27,13 +27,15 @@ export async function onRequestGet({ env, request }) {
       for (const v of Array.isArray(lista) ? lista : []) if (v && v.rca != null && ['AS', 'PET AS'].includes(String(v.canal || '').toUpperCase()) && v.mostra !== false && participa(v, 'liga')) pessoas.push({ filial, rca: String(v.rca), nome: v.nome, supervisor: v.supervisor || '' });
     }
     const [{ results }, { results: gerotFotos }, { results: gerotLive }] = await Promise.all([
-      env.DB.prepare(
-        `SELECT data_ref AS dia, filial_sigla AS filial, CAST(rca_codigo AS TEXT) AS rca,
-                CAST(json_extract(dashboard_json, '$.financeiro.meta') AS REAL) AS meta,
-                CAST(json_extract(dashboard_json, '$.financeiro.faturado') AS REAL) AS faturado,
-                CAST(json_extract(dashboard_json, '$.financeiro.pendente') AS REAL) AS pendente
-           FROM varredura_central_rca WHERE data_ref >= ? AND data_ref <= ?${fFil ? ' AND filial_sigla = ?' : ''} AND dashboard_json IS NOT NULL AND json_valid(dashboard_json)`
-      ).bind(`${mes}-01`, `${mes}-31`, ...(fFil ? [fFil] : [])).all().catch(() => ({ results: [] })),
+      mes <= '2026-11'
+        ? env.DB.prepare(
+            `SELECT data_ref AS dia, filial_sigla AS filial, CAST(rca_codigo AS TEXT) AS rca,
+                    CAST(json_extract(dashboard_json, '$.financeiro.meta') AS REAL) AS meta,
+                    CAST(json_extract(dashboard_json, '$.financeiro.faturado') AS REAL) AS faturado,
+                    CAST(json_extract(dashboard_json, '$.financeiro.pendente') AS REAL) AS pendente
+               FROM varredura_central_rca WHERE data_ref >= ? AND data_ref <= ?${fFil ? ' AND filial_sigla = ?' : ''} AND dashboard_json IS NOT NULL AND json_valid(dashboard_json)`
+          ).bind(`${mes}-01`, `${mes}-31`, ...(fFil ? [fFil] : [])).all().catch(() => ({ results: [] }))
+        : Promise.resolve({ results: [] }),
       env.DB.prepare(
         `SELECT dia, filial, rca, meta, faturado, pendente
            FROM liga_as_foto_dia WHERE dia >= ? AND dia <= ?${fFil ? ' AND filial = ?' : ''}`

@@ -1,0 +1,16 @@
+-- =========================================================================
+-- PROPOSTA DE LIMPEZA FINOPS D1 (Sprint 4 — NAO EXECUTADA)
+-- ATENCAO: Este arquivo NAO deve ser executado sem backup previo e autorizacao
+-- explicita do Vitorio, pois envolve DROP TABLE irreversivel.
+-- Todas as instrucoes estao comentadas por seguranca.
+-- =========================================================================
+
+-- Candidatas apos congelamento do scraping legado do CEVEN (16/11/2026)
+-- e substituicao por GEROT + Clube + CEVEN Partner API + hist_fechamento_dia:
+-- DROP TABLE IF EXISTS piloto_pedidos_intraday;
+-- DROP TABLE IF EXISTS varredura_central_rca;
+-- DROP TABLE IF EXISTS cascata_dia;
+-- DROP TABLE IF EXISTS meta_hierarquia;
+-- DROP TABLE IF EXISTS mapa_executivo_live;
+-- DROP TABLE IF EXISTS resumo_executivo_live;
+-- DROP TABLE IF EXISTS varredura_descoberta;
