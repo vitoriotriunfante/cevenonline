@@ -126,33 +126,50 @@ function extrairMotorECubo(cacheFiles, log) {
   } else {
     start += marker.length;
   }
-  const end = full.indexOf(Buffer.from('</script>'), start);
+  const closeTok = Buffer.from('</script>');
+  const end = full.indexOf(closeTok, start);
   if (end < 0) throw new Error('fechamento </script> do cuboGerot nao encontrado');
   const jsonBytes = end - start;
   log(`decodificando cubo JSON (${(jsonBytes / 1048576).toFixed(1)} MB)...`);
-  const jsonStr = full.toString('utf8', start, end);
+  const cubo = JSON.parse(full.toString('utf8', start, end));
 
-  // Coleta metadados estruturais das tags <script> e codigo JS loader (zero PII)
-  const scriptsMeta = [];
-  let pos = 0;
-  const openTok = Buffer.from('<script');
-  const closeTok = Buffer.from('</script>');
-  while (pos < full.length && scriptsMeta.length < 30) {
-    const p = full.indexOf(openTok, pos);
-    if (p < 0) break;
-    const c = full.indexOf(closeTok, p);
-    const gt = full.indexOf(0x3e, p);
-    const head = full.subarray(p, Math.min(full.length, gt > p ? gt + 1 : p + 120)).toString('utf8').replace(/\s+/g, ' ');
-    scriptsMeta.push({ idx: scriptsMeta.length, offset: p, bytes: c > p ? c - p : -1, head: head.slice(0, 120) });
-    pos = (c > p ? c + closeTok.length : p + openTok.length);
+  // Monta blocos fatiados (<script class="cuboParte" data-k="..." data-modo="val|obj">)
+  const parteTok = Buffer.from('class="cuboParte"');
+  let pos = end + closeTok.length;
+  let partesMontadas = 0;
+  while (pos < full.length) {
+    const hit = full.indexOf(parteTok, pos);
+    if (hit < 0) break;
+    const tagStart = full.lastIndexOf(Buffer.from('<script'), hit);
+    const gt = full.indexOf(0x3e, hit);
+    const close = gt >= 0 ? full.indexOf(closeTok, gt + 1) : -1;
+    if (tagStart < 0 || gt < 0 || close < 0) break;
+    const tagHead = full.subarray(tagStart, gt + 1).toString('utf8');
+    const k = (tagHead.match(/data-k="([^"]+)"/) || [])[1];
+    const modo = (tagHead.match(/data-modo="([^"]+)"/) || [])[1] || 'val';
+    if (k) {
+      const partBytes = close - (gt + 1);
+      log(`decodificando cuboParte ${k} (${modo}, ${(partBytes / 1048576).toFixed(1)} MB)...`);
+      const val = JSON.parse(full.toString('utf8', gt + 1, close));
+      if (modo === 'obj' && val && typeof val === 'object' && !Array.isArray(val)) {
+        if (!cubo[k] || typeof cubo[k] !== 'object') cubo[k] = {};
+        for (const [sk, sv] of Object.entries(val)) {
+          if (sv && typeof sv === 'object' && !Array.isArray(sv) && cubo[k][sk] && typeof cubo[k][sk] === 'object' && !Array.isArray(cubo[k][sk])) {
+            Object.assign(cubo[k][sk], sv);
+          } else {
+            cubo[k][sk] = sv;
+          }
+        }
+      } else {
+        cubo[k] = val;
+      }
+      partesMontadas++;
+    }
+    pos = close + closeTok.length;
   }
-  const tailSlice = full.subarray(end + closeTok.length, Math.min(full.length, end + closeTok.length + 2 * 1024 * 1024)).toString('utf8');
-  const cmIdx = tailSlice.indexOf('criarMotor(');
-  const loaderTrecho = cmIdx >= 0
-    ? tailSlice.slice(Math.max(0, cmIdx - 1200), Math.min(tailSlice.length, cmIdx + 1200)).split('\n').slice(0, 40).map((l) => l.slice(0, 200))
-    : tailSlice.slice(0, 1200).split('\n').slice(0, 25).map((l) => l.slice(0, 200));
+  if (partesMontadas) log(`cuboPartes montadas: ${partesMontadas}`);
 
-  return { mjs, jsonStr, diagHtml: { totalBytes: full.length, scriptsMeta, loaderTrecho } };
+  return { mjs, cubo };
 }
 
 function limpaCacheAntigo(cacheDir, blocosAtuais, maxBytes = 900 * 1024 * 1024) {
@@ -230,38 +247,13 @@ export async function carregarCuboEMotor(cookie, opts = {}) {
 
   limpaCacheAntigo(cacheDir, blocos);
 
-  const { mjs, jsonStr, diagHtml } = extrairMotorECubo(files, log);
-  const cubo = JSON.parse(jsonStr);
-  let motor;
-  try {
-    const fnCriarMotor = new Function(mjs + '\nreturn criarMotor;');
-    const criarMotor = fnCriarMotor();
-    motor = criarMotor(cubo);
-  } catch (err) {
-    if (diagHtml) {
-      log('HTML_SCRIPTS', JSON.stringify({ totalBytes: diagHtml.totalBytes, scripts: diagHtml.scriptsMeta }));
-      log('HTML_LOADER', JSON.stringify(diagHtml.loaderTrecho));
-    }
-    const subkeys = {};
-    for (const [k, v] of Object.entries(cubo || {})) {
-      subkeys[k] = Array.isArray(v)
-        ? `arr:${v.length}`
-        : (v && typeof v === 'object' ? `obj:${Object.keys(v).slice(0, 14).join(',')}` : typeof v);
-    }
-    log('CUBO_DIAG', JSON.stringify({ mes: cubo && cubo.mes, meses: cubo && cubo.meses, keys: Object.keys(cubo || {}), subkeys }));
-    const stk = String((err && err.stack) || err).split('\n').slice(0, 8);
-    log('MJS_ERR_STACK', stk.join(' | '));
-    const mLn = stk.join('\n').match(/<anonymous>:(\d+):(\d+)/);
-    const mjsLines = String(mjs || '').split('\n');
-    if (mLn) {
-      const ln = Math.max(1, Number(mLn[1]) - 3); // offset do Function wrapper
-      const ini = Math.max(0, ln - 6), fim = Math.min(mjsLines.length, ln + 6);
-      log('MJS_TRECHO', JSON.stringify(mjsLines.slice(ini, fim).map((t, idx) => `${ini + idx + 1}: ${t.slice(0, 220)}`)));
-    }
-    const dotN = mjsLines.map((t, i) => ({ l: i + 1, t })).filter((x) => /\.n\b/.test(x.t)).slice(0, 15);
-    log('MJS_DOT_N', JSON.stringify(dotN.map((x) => `${x.l}: ${x.t.slice(0, 180)}`)));
-    throw err;
+  const { mjs, cubo } = extrairMotorECubo(files, log);
+  if (!cubo || !cubo.fat) {
+    throw new Error('cubo.fat ausente apos montar cuboGerot e cuboParte');
   }
+  const fnCriarMotor = new Function(mjs + '\nreturn criarMotor;');
+  const criarMotor = fnCriarMotor();
+  const motor = criarMotor(cubo);
 
   const meta = {
     v: manifesto.v || null,
