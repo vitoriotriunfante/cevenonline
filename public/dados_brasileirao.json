@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-12-03T22:18:35.292353Z",
+  "gerado_em": "2026-12-03T22:48:34.388406Z",
   "conceito": "Cada Dia é um Jogo — pontuação real por tipo de lance (config/pontuacao_brasileirao.json)",
   "config_pontuacao_versao": null,
   "dias_rodada": [
@@ -42,7 +42,7 @@
   ],
   "inicio_oficial": "2026-10-13",
   "pre_temporada": false,
-  "total_lances_auditados": 100015,
+  "total_lances_auditados": 100062,
   "filiais": [
     {
       "sigla": "TSJ",
@@ -52,9 +52,9 @@
       "vitorias": 17,
       "empates": 19,
       "derrotas": 0,
-      "gp": 26790,
+      "gp": 26791,
       "gc": 4876,
-      "sg": 21914,
+      "sg": 21915,
       "aprov": 64.8,
       "super_pedidos": 82,
       "inativos_resgatados": 428,
@@ -107,9 +107,9 @@
       "vitorias": 16,
       "empates": 20,
       "derrotas": 0,
-      "gp": 23893,
+      "gp": 23897,
       "gc": 7960,
-      "sg": 15933,
+      "sg": 15937,
       "aprov": 63.0,
       "super_pedidos": 106,
       "inativos_resgatados": 503,
@@ -155,6 +155,61 @@
       "pos_ant": 2
     },
     {
+      "sigla": "API",
+      "total_vendedores": 40,
+      "jogos": 36,
+      "pts_tabela": 58,
+      "vitorias": 11,
+      "empates": 25,
+      "derrotas": 0,
+      "gp": 23086,
+      "gc": 4062,
+      "sg": 19024,
+      "aprov": 53.7,
+      "super_pedidos": 49,
+      "inativos_resgatados": 656,
+      "forma": [
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "E",
+        "E",
+        "V"
+      ],
+      "pos": 3,
+      "pos_ant": 4
+    },
+    {
       "sigla": "ABC",
       "total_vendedores": 35,
       "jogos": 36,
@@ -162,9 +217,9 @@
       "vitorias": 11,
       "empates": 25,
       "derrotas": 0,
-      "gp": 22801,
+      "gp": 22810,
       "gc": 5080,
-      "sg": 17721,
+      "sg": 17730,
       "aprov": 53.7,
       "super_pedidos": 63,
       "inativos_resgatados": 526,
@@ -206,63 +261,8 @@
         "E",
         "E"
       ],
-      "pos": 3,
-      "pos_ant": 3
-    },
-    {
-      "sigla": "API",
-      "total_vendedores": 40,
-      "jogos": 36,
-      "pts_tabela": 56,
-      "vitorias": 10,
-      "empates": 26,
-      "derrotas": 0,
-      "gp": 23078,
-      "gc": 4062,
-      "sg": 19016,
-      "aprov": 51.9,
-      "super_pedidos": 49,
-      "inativos_resgatados": 656,
-      "forma": [
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "E",
-        "E",
-        "E"
-      ],
       "pos": 4,
-      "pos_ant": 4
+      "pos_ant": 3
     },
     {
       "sigla": "TCV",
@@ -272,9 +272,9 @@
       "vitorias": 8,
       "empates": 28,
       "derrotas": 0,
-      "gp": 24769,
+      "gp": 24777,
       "gc": 4098,
-      "sg": 20671,
+      "sg": 20679,
       "aprov": 48.1,
       "super_pedidos": 67,
       "inativos_resgatados": 417,
@@ -328,8 +328,8 @@
       "empates": 30,
       "derrotas": 0,
       "gp": 11731,
-      "gc": 5193,
-      "sg": 6538,
+      "gc": 5197,
+      "sg": 6534,
       "aprov": 44.4,
       "super_pedidos": 32,
       "inativos_resgatados": 194,
@@ -382,9 +382,9 @@
       "vitorias": 2,
       "empates": 34,
       "derrotas": 0,
-      "gp": 19200,
-      "gc": 5747,
-      "sg": 13453,
+      "gp": 19209,
+      "gc": 5752,
+      "sg": 13457,
       "aprov": 37.0,
       "super_pedidos": 109,
       "inativos_resgatados": 609,
@@ -437,9 +437,9 @@
       "vitorias": 0,
       "empates": 36,
       "derrotas": 0,
-      "gp": 26689,
-      "gc": 13461,
-      "sg": 13228,
+      "gp": 26708,
+      "gc": 13465,
+      "sg": 13243,
       "aprov": 33.3,
       "super_pedidos": 62,
       "inativos_resgatados": 527,
@@ -492,9 +492,9 @@
       "vitorias": 0,
       "empates": 36,
       "derrotas": 0,
-      "gp": 11104,
-      "gc": 8336,
-      "sg": 2768,
+      "gp": 11111,
+      "gc": 8345,
+      "sg": 2766,
       "aprov": 33.3,
       "super_pedidos": 107,
       "inativos_resgatados": 57,
@@ -662,9 +662,9 @@
       "vitorias": 17,
       "empates": 19,
       "derrotas": 0,
-      "gp": 26790,
+      "gp": 26791,
       "gc": 4876,
-      "sg": 21914,
+      "sg": 21915,
       "aprov": 64.8,
       "forma": [
         "E",
@@ -718,9 +718,9 @@
       "vitorias": 16,
       "empates": 20,
       "derrotas": 0,
-      "gp": 23893,
+      "gp": 23897,
       "gc": 7960,
-      "sg": 15933,
+      "sg": 15937,
       "aprov": 63.0,
       "forma": [
         "E",
@@ -764,6 +764,62 @@
       "pos_ant": 2
     },
     {
+      "nome": "Marcelo",
+      "filiais": [
+        "API"
+      ],
+      "total_vendedores": 40,
+      "jogos": 36,
+      "pts_tabela": 58,
+      "vitorias": 11,
+      "empates": 25,
+      "derrotas": 0,
+      "gp": 23086,
+      "gc": 4062,
+      "sg": 19024,
+      "aprov": 53.7,
+      "forma": [
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "E",
+        "E",
+        "V"
+      ],
+      "pos": 3,
+      "pos_ant": 4
+    },
+    {
       "nome": "Marcos",
       "filiais": [
         "ABC"
@@ -774,9 +830,9 @@
       "vitorias": 11,
       "empates": 25,
       "derrotas": 0,
-      "gp": 22801,
+      "gp": 22810,
       "gc": 5080,
-      "sg": 17721,
+      "sg": 17730,
       "aprov": 53.7,
       "forma": [
         "E",
@@ -816,64 +872,8 @@
         "E",
         "E"
       ],
-      "pos": 3,
-      "pos_ant": 3
-    },
-    {
-      "nome": "Marcelo",
-      "filiais": [
-        "API"
-      ],
-      "total_vendedores": 40,
-      "jogos": 36,
-      "pts_tabela": 56,
-      "vitorias": 10,
-      "empates": 26,
-      "derrotas": 0,
-      "gp": 23078,
-      "gc": 4062,
-      "sg": 19016,
-      "aprov": 51.9,
-      "forma": [
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "E",
-        "E",
-        "E"
-      ],
       "pos": 4,
-      "pos_ant": 4
+      "pos_ant": 3
     },
     {
       "nome": "Leonardo",
@@ -886,9 +886,9 @@
       "vitorias": 8,
       "empates": 28,
       "derrotas": 0,
-      "gp": 24769,
+      "gp": 24777,
       "gc": 4098,
-      "sg": 20671,
+      "sg": 20679,
       "aprov": 48.1,
       "forma": [
         "E",
@@ -943,8 +943,8 @@
       "empates": 30,
       "derrotas": 0,
       "gp": 11731,
-      "gc": 5193,
-      "sg": 6538,
+      "gc": 5197,
+      "sg": 6534,
       "aprov": 44.4,
       "forma": [
         "E",
@@ -998,9 +998,9 @@
       "vitorias": 4,
       "empates": 32,
       "derrotas": 0,
-      "gp": 18057,
-      "gc": 7951,
-      "sg": 10106,
+      "gp": 18071,
+      "gc": 7955,
+      "sg": 10116,
       "aprov": 40.7,
       "forma": [
         "E",
@@ -1054,9 +1054,9 @@
       "vitorias": 2,
       "empates": 34,
       "derrotas": 0,
-      "gp": 19200,
-      "gc": 5747,
-      "sg": 13453,
+      "gp": 19209,
+      "gc": 5752,
+      "sg": 13457,
       "aprov": 37.0,
       "forma": [
         "E",
@@ -1166,9 +1166,9 @@
       "vitorias": 0,
       "empates": 36,
       "derrotas": 0,
-      "gp": 6676,
-      "gc": 4576,
-      "sg": 2100,
+      "gp": 6678,
+      "gc": 4585,
+      "sg": 2093,
       "aprov": 33.3,
       "forma": [
         "E",
@@ -1222,9 +1222,9 @@
       "vitorias": 0,
       "empates": 35,
       "derrotas": 1,
-      "gp": 8632,
+      "gp": 8637,
       "gc": 5484,
-      "sg": 3148,
+      "sg": 3153,
       "aprov": 32.4,
       "forma": [
         "E",
@@ -1334,9 +1334,9 @@
       "vitorias": 0,
       "empates": 35,
       "derrotas": 1,
-      "gp": 4428,
+      "gp": 4433,
       "gc": 3760,
-      "sg": 668,
+      "sg": 673,
       "aprov": 32.4,
       "forma": [
         "E",
@@ -1448,9 +1448,9 @@
       "vitorias": 32,
       "empates": 4,
       "derrotas": 0,
-      "gp": 9000,
+      "gp": 9005,
       "gc": 892,
-      "sg": 8108,
+      "sg": 8113,
       "aprov": 92.6,
       "forma": [
         "V",
@@ -2678,9 +2678,9 @@
       "vitorias": 24,
       "empates": 11,
       "derrotas": 1,
-      "gp": 6271,
+      "gp": 6279,
       "gc": 1710,
-      "sg": 4561,
+      "sg": 4569,
       "aprov": 76.9,
       "forma": [
         "D",
@@ -3908,9 +3908,9 @@
       "vitorias": 19,
       "empates": 17,
       "derrotas": 0,
-      "gp": 6055,
+      "gp": 6058,
       "gc": 2279,
-      "sg": 3776,
+      "sg": 3779,
       "aprov": 68.5,
       "forma": [
         "E",
@@ -4308,6 +4308,211 @@
       "pos_ant": 15
     },
     {
+      "supervisor": "ALLISON ANTONIO FAGUNDES M PINHEIRO",
+      "filial": "TPH",
+      "canal": "AS",
+      "gerente": "Vagner",
+      "total_vendedores": 6,
+      "jogos": 36,
+      "pts_tabela": 67,
+      "vitorias": 16,
+      "empates": 19,
+      "derrotas": 1,
+      "gp": 3400,
+      "gc": 82,
+      "sg": 3318,
+      "aprov": 62.0,
+      "forma": [
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "V",
+        "V",
+        "E",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "E",
+        "E",
+        "D",
+        "E",
+        "V",
+        "E",
+        "E",
+        "V",
+        "E",
+        "E",
+        "E",
+        "V",
+        "V",
+        "V",
+        "E",
+        "V"
+      ],
+      "plus_lideranca": 285,
+      "plus_detalhe": {
+        "2026-10-13": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-14": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-15": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-16": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-19": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-20": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-21": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-22": {
+          "compromisso": 0,
+          "ret": 5
+        },
+        "2026-10-23": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-26": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-27": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-28": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-29": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-30": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-03": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-04": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-05": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-06": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-09": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-10": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-11": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-12": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-13": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-16": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-17": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-18": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-19": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-23": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-24": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-25": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-26": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-27": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-30": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-12-01": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-12-02": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-12-03": {
+          "compromisso": 0,
+          "ret": 0
+        }
+      },
+      "plus_pendente": false,
+      "bonus_acoes": 0,
+      "pos": 1,
+      "pos_ant": 1
+    },
+    {
       "supervisor": "RODRIGO FARIAS",
       "filial": "API",
       "canal": "VAREJO",
@@ -4523,9 +4728,9 @@
       "vitorias": 17,
       "empates": 15,
       "derrotas": 3,
-      "gp": 3258,
+      "gp": 3259,
       "gc": 714,
-      "sg": 2544,
+      "sg": 2545,
       "aprov": 62.9,
       "forma": [
         "E",
@@ -4729,8 +4934,8 @@
       "empates": 20,
       "derrotas": 2,
       "gp": 5208,
-      "gc": 2442,
-      "sg": 2766,
+      "gc": 2446,
+      "sg": 2762,
       "aprov": 57.4,
       "forma": [
         "E",
@@ -4923,211 +5128,6 @@
       "pos_ant": 16
     },
     {
-      "supervisor": "ALLISON ANTONIO FAGUNDES M PINHEIRO",
-      "filial": "TPH",
-      "canal": "AS",
-      "gerente": "Vagner",
-      "total_vendedores": 6,
-      "jogos": 36,
-      "pts_tabela": 65,
-      "vitorias": 15,
-      "empates": 20,
-      "derrotas": 1,
-      "gp": 3387,
-      "gc": 82,
-      "sg": 3305,
-      "aprov": 60.2,
-      "forma": [
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "V",
-        "V",
-        "E",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "E",
-        "E",
-        "D",
-        "E",
-        "V",
-        "E",
-        "E",
-        "V",
-        "E",
-        "E",
-        "E",
-        "V",
-        "V",
-        "V",
-        "E",
-        "E"
-      ],
-      "plus_lideranca": 285,
-      "plus_detalhe": {
-        "2026-10-13": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-14": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-15": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-16": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-19": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-20": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-21": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-22": {
-          "compromisso": 0,
-          "ret": 5
-        },
-        "2026-10-23": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-26": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-27": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-28": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-29": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-30": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-03": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-04": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-05": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-06": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-09": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-10": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-11": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-12": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-13": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-16": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-17": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-18": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-19": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-23": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-24": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-25": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-26": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-27": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-30": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-12-01": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-12-02": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-12-03": {
-          "compromisso": 0,
-          "ret": 0
-        }
-      },
-      "plus_pendente": false,
-      "bonus_acoes": 0,
-      "pos": 1,
-      "pos_ant": 1
-    },
-    {
       "supervisor": "IVAYR PRINCIPE FREITAS DE MIRANDA",
       "filial": "TCA",
       "canal": "VAREJO",
@@ -5138,9 +5138,9 @@
       "vitorias": 12,
       "empates": 23,
       "derrotas": 1,
-      "gp": 6681,
+      "gp": 6686,
       "gc": 1850,
-      "sg": 4831,
+      "sg": 4836,
       "aprov": 54.6,
       "forma": [
         "E",
@@ -6283,9 +6283,9 @@
       "vitorias": 5,
       "empates": 26,
       "derrotas": 5,
-      "gp": 2706,
+      "gp": 2709,
       "gc": 705,
-      "sg": 2001,
+      "sg": 2004,
       "aprov": 38.0,
       "forma": [
         "E",
@@ -6694,8 +6694,8 @@
       "empates": 31,
       "derrotas": 2,
       "gp": 4780,
-      "gc": 2491,
-      "sg": 2289,
+      "gc": 2496,
+      "sg": 2284,
       "aprov": 37.0,
       "forma": [
         "E",
@@ -7308,9 +7308,9 @@
       "vitorias": 3,
       "empates": 30,
       "derrotas": 3,
-      "gp": 3355,
-      "gc": 2040,
-      "sg": 1315,
+      "gp": 3356,
+      "gc": 2049,
+      "sg": 1307,
       "aprov": 36.1,
       "forma": [
         "E",
@@ -7513,9 +7513,9 @@
       "vitorias": 4,
       "empates": 24,
       "derrotas": 8,
-      "gp": 2486,
+      "gp": 2487,
       "gc": 1665,
-      "sg": 821,
+      "sg": 822,
       "aprov": 33.3,
       "forma": [
         "D",
@@ -8128,9 +8128,9 @@
       "vitorias": 4,
       "empates": 21,
       "derrotas": 11,
-      "gp": 2472,
+      "gp": 2473,
       "gc": 2122,
-      "sg": 350,
+      "sg": 351,
       "aprov": 30.6,
       "forma": [
         "D",
@@ -8333,9 +8333,9 @@
       "vitorias": 2,
       "empates": 29,
       "derrotas": 5,
-      "gp": 1854,
+      "gp": 1859,
       "gc": 1067,
-      "sg": 787,
+      "sg": 792,
       "aprov": 32.4,
       "forma": [
         "V",
@@ -8744,8 +8744,8 @@
       "empates": 25,
       "derrotas": 9,
       "gp": 2933,
-      "gc": 2649,
-      "sg": 284,
+      "gc": 2653,
+      "sg": 280,
       "aprov": 28.7,
       "forma": [
         "D",
@@ -9563,9 +9563,9 @@
       "vitorias": 1,
       "empates": 29,
       "derrotas": 5,
-      "gp": 1351,
+      "gp": 1352,
       "gc": 20,
-      "sg": 1331,
+      "sg": 1332,
       "aprov": 30.5,
       "forma": [
         "E",
@@ -10383,9 +10383,9 @@
       "vitorias": 0,
       "empates": 28,
       "derrotas": 8,
-      "gp": 2151,
+      "gp": 2152,
       "gc": 1961,
-      "sg": 190,
+      "sg": 191,
       "aprov": 25.9,
       "forma": [
         "D",
@@ -10588,9 +10588,9 @@
       "vitorias": 2,
       "empates": 20,
       "derrotas": 13,
-      "gp": 1205,
+      "gp": 1206,
       "gc": 114,
-      "sg": 1091,
+      "sg": 1092,
       "aprov": 24.8,
       "forma": [
         "E",
@@ -11203,9 +11203,9 @@
       "vitorias": 2,
       "empates": 18,
       "derrotas": 15,
-      "gp": 648,
+      "gp": 649,
       "gc": 56,
-      "sg": 592,
+      "sg": 593,
       "aprov": 22.9,
       "forma": [
         "E",
@@ -11408,9 +11408,9 @@
       "vitorias": 0,
       "empates": 24,
       "derrotas": 11,
-      "gp": 1035,
+      "gp": 1039,
       "gc": 180,
-      "sg": 855,
+      "sg": 859,
       "aprov": 22.9,
       "forma": [
         "E",
@@ -11808,6 +11808,211 @@
       "pos_ant": 10
     },
     {
+      "supervisor": "LUCAS RAMOS MONTAGNHANI",
+      "filial": "TPH",
+      "canal": "AS",
+      "gerente": "Vagner",
+      "total_vendedores": 6,
+      "jogos": 36,
+      "pts_tabela": 23,
+      "vitorias": 1,
+      "empates": 20,
+      "derrotas": 15,
+      "gp": 820,
+      "gc": 100,
+      "sg": 720,
+      "aprov": 21.3,
+      "forma": [
+        "D",
+        "D",
+        "D",
+        "D",
+        "E",
+        "D",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "D",
+        "V",
+        "E",
+        "D",
+        "D",
+        "E",
+        "D",
+        "E",
+        "E",
+        "D",
+        "D",
+        "D",
+        "D",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "D",
+        "E",
+        "E",
+        "E",
+        "D",
+        "E",
+        "E"
+      ],
+      "plus_lideranca": 225,
+      "plus_detalhe": {
+        "2026-10-13": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-10-14": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-15": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-16": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-19": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-20": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-21": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-22": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-23": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-26": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-27": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-28": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-29": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-30": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-03": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-04": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-05": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-06": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-09": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-10": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-11": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-12": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-13": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-16": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-17": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-18": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-19": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-23": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-24": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-25": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-26": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-27": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-30": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-12-01": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-12-02": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-12-03": {
+          "compromisso": 5,
+          "ret": 0
+        }
+      },
+      "plus_pendente": false,
+      "bonus_acoes": 0,
+      "pos": 13,
+      "pos_ant": 14
+    },
+    {
       "supervisor": "ALYFER PEREIRA MENDES",
       "filial": "MCD",
       "canal": "AS",
@@ -12009,213 +12214,8 @@
       },
       "plus_pendente": false,
       "bonus_acoes": 1,
-      "pos": 13,
-      "pos_ant": 13
-    },
-    {
-      "supervisor": "LUCAS RAMOS MONTAGNHANI",
-      "filial": "TPH",
-      "canal": "AS",
-      "gerente": "Vagner",
-      "total_vendedores": 6,
-      "jogos": 35,
-      "pts_tabela": 22,
-      "vitorias": 1,
-      "empates": 19,
-      "derrotas": 15,
-      "gp": 819,
-      "gc": 100,
-      "sg": 719,
-      "aprov": 21.0,
-      "forma": [
-        "D",
-        "D",
-        "D",
-        "D",
-        "E",
-        "D",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "D",
-        "V",
-        "E",
-        "D",
-        "D",
-        "E",
-        "D",
-        "E",
-        "E",
-        "D",
-        "D",
-        "D",
-        "D",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "D",
-        "E",
-        "E",
-        "E",
-        "D",
-        "E",
-        "J"
-      ],
-      "plus_lideranca": 225,
-      "plus_detalhe": {
-        "2026-10-13": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-14": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-15": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-16": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-19": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-20": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-21": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-22": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-23": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-26": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-27": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-28": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-29": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-30": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-03": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-04": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-05": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-06": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-09": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-10": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-11": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-12": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-13": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-16": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-17": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-18": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-19": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-23": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-24": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-25": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-26": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-27": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-30": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-12-01": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-12-02": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-12-03": {
-          "compromisso": 5,
-          "ret": 0
-        }
-      },
-      "plus_pendente": false,
-      "bonus_acoes": 0,
       "pos": 14,
-      "pos_ant": 14
+      "pos_ant": 13
     },
     {
       "supervisor": "ROBERTO OTFINOSKI",
@@ -12633,15 +12633,15 @@
       "canal": "AS",
       "gerente": "Marcelo",
       "total_vendedores": 4,
-      "jogos": 35,
-      "pts_tabela": 19,
+      "jogos": 36,
+      "pts_tabela": 20,
       "vitorias": 1,
-      "empates": 16,
+      "empates": 17,
       "derrotas": 18,
-      "gp": 690,
+      "gp": 698,
       "gc": 42,
-      "sg": 648,
-      "aprov": 18.1,
+      "sg": 656,
+      "aprov": 18.5,
       "forma": [
         "D",
         "D",
@@ -12678,7 +12678,7 @@
         "E",
         "E",
         "D",
-        "J"
+        "E"
       ],
       "plus_lideranca": 160,
       "plus_detalhe": {
@@ -13253,9 +13253,9 @@
       "vitorias": 0,
       "empates": 15,
       "derrotas": 20,
-      "gp": 599,
+      "gp": 601,
       "gc": 18,
-      "sg": 581,
+      "sg": 583,
       "aprov": 14.3,
       "forma": [
         "D",
@@ -16106,9 +16106,9 @@
       "derrotas": 2,
       "pts_tabela": 109,
       "aprov": 100.9,
-      "gp": 1045,
+      "gp": 1053,
       "gc": 40,
-      "sg": 1005,
+      "sg": 1013,
       "super_pedidos": 1,
       "inativos_resgatados": 16,
       "forma": [
@@ -19538,9 +19538,9 @@
       "derrotas": 5,
       "pts_tabela": 84,
       "aprov": 77.8,
-      "gp": 711,
+      "gp": 712,
       "gc": 91,
-      "sg": 620,
+      "sg": 621,
       "super_pedidos": 3,
       "inativos_resgatados": 18,
       "forma": [
@@ -19736,9 +19736,9 @@
       "derrotas": 5,
       "pts_tabela": 83,
       "aprov": 76.9,
-      "gp": 858,
+      "gp": 862,
       "gc": 91,
-      "sg": 767,
+      "sg": 771,
       "super_pedidos": 0,
       "inativos_resgatados": 12,
       "forma": [
@@ -19934,9 +19934,9 @@
       "derrotas": 8,
       "pts_tabela": 83,
       "aprov": 76.9,
-      "gp": 1350,
+      "gp": 1351,
       "gc": 677,
-      "sg": 673,
+      "sg": 674,
       "super_pedidos": 4,
       "inativos_resgatados": 30,
       "forma": [
@@ -20000,9 +20000,9 @@
       "derrotas": 6,
       "pts_tabela": 82,
       "aprov": 75.9,
-      "gp": 910,
+      "gp": 915,
       "gc": 97,
-      "sg": 813,
+      "sg": 818,
       "super_pedidos": 0,
       "inativos_resgatados": 7,
       "forma": [
@@ -20858,9 +20858,9 @@
       "derrotas": 8,
       "pts_tabela": 77,
       "aprov": 71.3,
-      "gp": 957,
+      "gp": 958,
       "gc": 84,
-      "sg": 873,
+      "sg": 874,
       "super_pedidos": 1,
       "inativos_resgatados": 46,
       "forma": [
@@ -24092,9 +24092,9 @@
       "derrotas": 12,
       "pts_tabela": 62,
       "aprov": 57.4,
-      "gp": 757,
+      "gp": 760,
       "gc": 171,
-      "sg": 586,
+      "sg": 589,
       "super_pedidos": 5,
       "inativos_resgatados": 36,
       "forma": [
@@ -24422,9 +24422,9 @@
       "derrotas": 9,
       "pts_tabela": 61,
       "aprov": 56.5,
-      "gp": 453,
+      "gp": 460,
       "gc": 4,
-      "sg": 449,
+      "sg": 456,
       "super_pedidos": 1,
       "inativos_resgatados": 0,
       "forma": [
@@ -24752,9 +24752,9 @@
       "derrotas": 15,
       "pts_tabela": 58,
       "aprov": 53.7,
-      "gp": 792,
+      "gp": 793,
       "gc": 520,
-      "sg": 272,
+      "sg": 273,
       "super_pedidos": 1,
       "inativos_resgatados": 40,
       "forma": [
@@ -25082,9 +25082,9 @@
       "derrotas": 10,
       "pts_tabela": 56,
       "aprov": 51.9,
-      "gp": 563,
+      "gp": 565,
       "gc": 184,
-      "sg": 379,
+      "sg": 381,
       "super_pedidos": 5,
       "inativos_resgatados": 14,
       "forma": [
@@ -25532,6 +25532,72 @@
       "pos_filial_ant": 6
     },
     {
+      "rca": "62",
+      "nome": "IRACEMA RAFAGNIN",
+      "filial": "TPH",
+      "supervisor": "ALLISON ANTONIO FAGUNDES M PINHEIRO",
+      "gerente": "Vagner",
+      "canal": "AS",
+      "jogos": 36,
+      "vitorias": 15,
+      "empates": 9,
+      "derrotas": 12,
+      "pts_tabela": 54,
+      "aprov": 50.0,
+      "gp": 374,
+      "gc": 34,
+      "sg": 340,
+      "super_pedidos": 1,
+      "inativos_resgatados": 0,
+      "forma": [
+        "E",
+        "E",
+        "D",
+        "V",
+        "V",
+        "V",
+        "V",
+        "D",
+        "D",
+        "V",
+        "V",
+        "E",
+        "V",
+        "V",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "E",
+        "V",
+        "E",
+        "E",
+        "V",
+        "V",
+        "E",
+        "E",
+        "E",
+        "V",
+        "V",
+        "V",
+        "V"
+      ],
+      "streak": 4,
+      "bonus_constancia": 0,
+      "semanas_invictas": 0,
+      "bonus_semana_invicta": 0,
+      "bonus_acoes": 0,
+      "pos_brasil": 15,
+      "pos_filial": 6,
+      "pos_brasil_ant": 16,
+      "pos_filial_ant": 6
+    },
+    {
       "rca": "65",
       "nome": "SIRLENE DE FATIMA BORGES",
       "filial": "TPH",
@@ -25922,7 +25988,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 15,
+      "pos_brasil": 16,
       "pos_filial": 3,
       "pos_brasil_ant": 15,
       "pos_filial_ant": 3
@@ -26388,72 +26454,6 @@
       "pos_filial": 22,
       "pos_brasil_ant": 146,
       "pos_filial_ant": 21
-    },
-    {
-      "rca": "62",
-      "nome": "IRACEMA RAFAGNIN",
-      "filial": "TPH",
-      "supervisor": "ALLISON ANTONIO FAGUNDES M PINHEIRO",
-      "gerente": "Vagner",
-      "canal": "AS",
-      "jogos": 36,
-      "vitorias": 14,
-      "empates": 10,
-      "derrotas": 12,
-      "pts_tabela": 52,
-      "aprov": 48.1,
-      "gp": 368,
-      "gc": 34,
-      "sg": 334,
-      "super_pedidos": 1,
-      "inativos_resgatados": 0,
-      "forma": [
-        "E",
-        "E",
-        "D",
-        "V",
-        "V",
-        "V",
-        "V",
-        "D",
-        "D",
-        "V",
-        "V",
-        "E",
-        "V",
-        "V",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "E",
-        "V",
-        "E",
-        "E",
-        "V",
-        "V",
-        "E",
-        "E",
-        "E",
-        "V",
-        "V",
-        "V",
-        "E"
-      ],
-      "streak": 4,
-      "bonus_constancia": 0,
-      "semanas_invictas": 0,
-      "bonus_semana_invicta": 0,
-      "bonus_acoes": 0,
-      "pos_brasil": 16,
-      "pos_filial": 6,
-      "pos_brasil_ant": 16,
-      "pos_filial_ant": 6
     },
     {
       "rca": "309",
@@ -27062,9 +27062,9 @@
       "derrotas": 10,
       "pts_tabela": 51,
       "aprov": 48.6,
-      "gp": 529,
+      "gp": 530,
       "gc": 194,
-      "sg": 335,
+      "sg": 336,
       "super_pedidos": 3,
       "inativos_resgatados": 3,
       "forma": [
@@ -27512,6 +27512,72 @@
       "pos_filial_ant": 3
     },
     {
+      "rca": "209",
+      "nome": "NEIL ALEXANDER ZOZ",
+      "filial": "ABC",
+      "supervisor": "GILBERTO GOMES DOMINGOS",
+      "gerente": "Marcos",
+      "canal": "AS",
+      "jogos": 36,
+      "vitorias": 12,
+      "empates": 14,
+      "derrotas": 10,
+      "pts_tabela": 50,
+      "aprov": 46.3,
+      "gp": 328,
+      "gc": 24,
+      "sg": 304,
+      "super_pedidos": 1,
+      "inativos_resgatados": 0,
+      "forma": [
+        "E",
+        "D",
+        "E",
+        "D",
+        "D",
+        "E",
+        "V",
+        "V",
+        "E",
+        "E",
+        "E",
+        "D",
+        "D",
+        "E",
+        "V",
+        "E",
+        "V",
+        "D",
+        "D",
+        "V",
+        "D",
+        "E",
+        "D",
+        "E",
+        "V",
+        "V",
+        "V",
+        "E",
+        "V",
+        "V",
+        "D",
+        "V",
+        "V",
+        "E",
+        "E",
+        "E"
+      ],
+      "streak": 3,
+      "bonus_constancia": 0,
+      "semanas_invictas": 0,
+      "bonus_semana_invicta": 0,
+      "bonus_acoes": 0,
+      "pos_brasil": 23,
+      "pos_filial": 4,
+      "pos_brasil_ant": 22,
+      "pos_filial_ant": 4
+    },
+    {
       "rca": "165",
       "nome": "JOEL MENDES DOS SANTOS",
       "filial": "TPA",
@@ -27842,72 +27908,6 @@
       "pos_filial_ant": 16
     },
     {
-      "rca": "209",
-      "nome": "NEIL ALEXANDER ZOZ",
-      "filial": "ABC",
-      "supervisor": "GILBERTO GOMES DOMINGOS",
-      "gerente": "Marcos",
-      "canal": "AS",
-      "jogos": 35,
-      "vitorias": 12,
-      "empates": 13,
-      "derrotas": 10,
-      "pts_tabela": 49,
-      "aprov": 46.7,
-      "gp": 327,
-      "gc": 24,
-      "sg": 303,
-      "super_pedidos": 1,
-      "inativos_resgatados": 0,
-      "forma": [
-        "E",
-        "D",
-        "E",
-        "D",
-        "D",
-        "E",
-        "V",
-        "V",
-        "E",
-        "E",
-        "E",
-        "D",
-        "D",
-        "E",
-        "V",
-        "E",
-        "V",
-        "D",
-        "D",
-        "V",
-        "D",
-        "E",
-        "D",
-        "E",
-        "V",
-        "V",
-        "V",
-        "E",
-        "V",
-        "V",
-        "D",
-        "V",
-        "V",
-        "E",
-        "E",
-        "J"
-      ],
-      "streak": 3,
-      "bonus_constancia": 0,
-      "semanas_invictas": 0,
-      "bonus_semana_invicta": 0,
-      "bonus_acoes": 0,
-      "pos_brasil": 23,
-      "pos_filial": 4,
-      "pos_brasil_ant": 22,
-      "pos_filial_ant": 4
-    },
-    {
       "rca": "1127",
       "nome": "ALINE MARIA RAMOS",
       "filial": "API",
@@ -28106,6 +28106,72 @@
       "pos_filial_ant": 20
     },
     {
+      "rca": "265",
+      "nome": "MARCOS JOSE WALESKO",
+      "filial": "API",
+      "supervisor": "ARILDO ZAGO",
+      "gerente": "Marcelo",
+      "canal": "AS",
+      "jogos": 36,
+      "vitorias": 12,
+      "empates": 12,
+      "derrotas": 12,
+      "pts_tabela": 48,
+      "aprov": 44.4,
+      "gp": 286,
+      "gc": 20,
+      "sg": 266,
+      "super_pedidos": 0,
+      "inativos_resgatados": 1,
+      "forma": [
+        "D",
+        "D",
+        "D",
+        "D",
+        "V",
+        "V",
+        "V",
+        "E",
+        "V",
+        "D",
+        "V",
+        "D",
+        "E",
+        "E",
+        "E",
+        "D",
+        "D",
+        "V",
+        "D",
+        "D",
+        "D",
+        "E",
+        "D",
+        "E",
+        "V",
+        "V",
+        "E",
+        "V",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "V",
+        "E",
+        "V"
+      ],
+      "streak": 3,
+      "bonus_constancia": 0,
+      "semanas_invictas": 0,
+      "bonus_semana_invicta": 0,
+      "bonus_acoes": 0,
+      "pos_brasil": 24,
+      "pos_filial": 5,
+      "pos_brasil_ant": 25,
+      "pos_filial_ant": 5
+    },
+    {
       "rca": "307",
       "nome": "GUILHERME KOWALSKI RAMOS",
       "filial": "TBE",
@@ -28298,7 +28364,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 24,
+      "pos_brasil": 25,
       "pos_filial": 7,
       "pos_brasil_ant": 23,
       "pos_filial_ant": 7
@@ -28370,6 +28436,72 @@
       "pos_filial_ant": 21
     },
     {
+      "rca": "48",
+      "nome": "RCA ALEX SANDRO REPRESENTACOES COM",
+      "filial": "TPH",
+      "supervisor": "LUCAS RAMOS MONTAGNHANI",
+      "gerente": "Vagner",
+      "canal": "AS",
+      "jogos": 36,
+      "vitorias": 12,
+      "empates": 11,
+      "derrotas": 13,
+      "pts_tabela": 47,
+      "aprov": 43.5,
+      "gp": 284,
+      "gc": 48,
+      "sg": 236,
+      "super_pedidos": 1,
+      "inativos_resgatados": 0,
+      "forma": [
+        "D",
+        "D",
+        "E",
+        "E",
+        "V",
+        "E",
+        "V",
+        "V",
+        "V",
+        "V",
+        "D",
+        "D",
+        "D",
+        "V",
+        "D",
+        "D",
+        "V",
+        "D",
+        "V",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "E",
+        "V",
+        "V",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "V"
+      ],
+      "streak": 4,
+      "bonus_constancia": 0,
+      "semanas_invictas": 0,
+      "bonus_semana_invicta": 0,
+      "bonus_acoes": 0,
+      "pos_brasil": 26,
+      "pos_filial": 8,
+      "pos_brasil_ant": 26,
+      "pos_filial_ant": 8
+    },
+    {
       "rca": "351",
       "nome": "SILVANO AUGUSTINHO DA SILVA JUNIOR",
       "filial": "TCV",
@@ -28430,7 +28562,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 25,
+      "pos_brasil": 27,
       "pos_filial": 2,
       "pos_brasil_ant": 27,
       "pos_filial_ant": 2
@@ -28496,7 +28628,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 26,
+      "pos_brasil": 28,
       "pos_filial": 3,
       "pos_brasil_ant": 28,
       "pos_filial_ant": 3
@@ -28581,8 +28713,8 @@
       "pts_tabela": 47,
       "aprov": 43.5,
       "gp": 397,
-      "gc": 132,
-      "sg": 265,
+      "gc": 136,
+      "sg": 261,
       "super_pedidos": 3,
       "inativos_resgatados": 7,
       "forma": [
@@ -28844,9 +28976,9 @@
       "derrotas": 16,
       "pts_tabela": 46,
       "aprov": 42.6,
-      "gp": 503,
-      "gc": 254,
-      "sg": 249,
+      "gp": 504,
+      "gc": 259,
+      "sg": 245,
       "super_pedidos": 1,
       "inativos_resgatados": 1,
       "forma": [
@@ -28896,72 +29028,6 @@
       "pos_filial": 10,
       "pos_brasil_ant": 174,
       "pos_filial_ant": 9
-    },
-    {
-      "rca": "265",
-      "nome": "MARCOS JOSE WALESKO",
-      "filial": "API",
-      "supervisor": "ARILDO ZAGO",
-      "gerente": "Marcelo",
-      "canal": "AS",
-      "jogos": 36,
-      "vitorias": 11,
-      "empates": 13,
-      "derrotas": 12,
-      "pts_tabela": 46,
-      "aprov": 42.6,
-      "gp": 278,
-      "gc": 20,
-      "sg": 258,
-      "super_pedidos": 0,
-      "inativos_resgatados": 1,
-      "forma": [
-        "D",
-        "D",
-        "D",
-        "D",
-        "V",
-        "V",
-        "V",
-        "E",
-        "V",
-        "D",
-        "V",
-        "D",
-        "E",
-        "E",
-        "E",
-        "D",
-        "D",
-        "V",
-        "D",
-        "D",
-        "D",
-        "E",
-        "D",
-        "E",
-        "V",
-        "V",
-        "E",
-        "V",
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "V",
-        "E",
-        "E"
-      ],
-      "streak": 3,
-      "bonus_constancia": 0,
-      "semanas_invictas": 0,
-      "bonus_semana_invicta": 0,
-      "bonus_acoes": 0,
-      "pos_brasil": 27,
-      "pos_filial": 5,
-      "pos_brasil_ant": 25,
-      "pos_filial_ant": 5
     },
     {
       "rca": "433",
@@ -29028,72 +29094,6 @@
       "pos_filial": 11,
       "pos_brasil_ant": 176,
       "pos_filial_ant": 10
-    },
-    {
-      "rca": "48",
-      "nome": "RCA ALEX SANDRO REPRESENTACOES COM",
-      "filial": "TPH",
-      "supervisor": "LUCAS RAMOS MONTAGNHANI",
-      "gerente": "Vagner",
-      "canal": "AS",
-      "jogos": 36,
-      "vitorias": 11,
-      "empates": 12,
-      "derrotas": 13,
-      "pts_tabela": 45,
-      "aprov": 41.7,
-      "gp": 283,
-      "gc": 48,
-      "sg": 235,
-      "super_pedidos": 1,
-      "inativos_resgatados": 0,
-      "forma": [
-        "D",
-        "D",
-        "E",
-        "E",
-        "V",
-        "E",
-        "V",
-        "V",
-        "V",
-        "V",
-        "D",
-        "D",
-        "D",
-        "V",
-        "D",
-        "D",
-        "V",
-        "D",
-        "V",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "E",
-        "V",
-        "V",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "E"
-      ],
-      "streak": 4,
-      "bonus_constancia": 0,
-      "semanas_invictas": 0,
-      "bonus_semana_invicta": 0,
-      "bonus_acoes": 0,
-      "pos_brasil": 28,
-      "pos_filial": 8,
-      "pos_brasil_ant": 26,
-      "pos_filial_ant": 8
     },
     {
       "rca": "285",
@@ -32144,9 +32144,9 @@
       "derrotas": 13,
       "pts_tabela": 35,
       "aprov": 32.4,
-      "gp": 210,
+      "gp": 212,
       "gc": 0,
-      "sg": 210,
+      "sg": 212,
       "super_pedidos": 0,
       "inativos_resgatados": 0,
       "forma": [
@@ -32396,6 +32396,72 @@
       "pos_filial_ant": 19
     },
     {
+      "rca": "429",
+      "nome": "GILBERTO LOPES PEREIRA",
+      "filial": "MCD",
+      "supervisor": "JONATAS DA SILVA DE OLIVEIRA",
+      "gerente": "Cleverson",
+      "canal": "VAREJO",
+      "jogos": 36,
+      "vitorias": 7,
+      "empates": 13,
+      "derrotas": 16,
+      "pts_tabela": 34,
+      "aprov": 31.5,
+      "gp": 242,
+      "gc": 130,
+      "sg": 112,
+      "super_pedidos": 2,
+      "inativos_resgatados": 2,
+      "forma": [
+        "V",
+        "V",
+        "E",
+        "E",
+        "D",
+        "D",
+        "V",
+        "D",
+        "D",
+        "V",
+        "E",
+        "D",
+        "D",
+        "E",
+        "D",
+        "E",
+        "E",
+        "E",
+        "D",
+        "D",
+        "D",
+        "V",
+        "E",
+        "D",
+        "D",
+        "D",
+        "D",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "D",
+        "D",
+        "V"
+      ],
+      "streak": 2,
+      "bonus_constancia": 0,
+      "semanas_invictas": 0,
+      "bonus_semana_invicta": 0,
+      "bonus_acoes": 0,
+      "pos_brasil": 213,
+      "pos_filial": 19,
+      "pos_brasil_ant": 222,
+      "pos_filial_ant": 21
+    },
+    {
       "rca": "442",
       "nome": "MARCELO ALVES MALESKI",
       "filial": "MCD",
@@ -32456,8 +32522,8 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 213,
-      "pos_filial": 19,
+      "pos_brasil": 214,
+      "pos_filial": 20,
       "pos_brasil_ant": 216,
       "pos_filial_ant": 20
     },
@@ -32522,7 +32588,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 214,
+      "pos_brasil": 215,
       "pos_filial": 13,
       "pos_brasil_ant": 223,
       "pos_filial_ant": 13
@@ -32588,7 +32654,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 215,
+      "pos_brasil": 216,
       "pos_filial": 22,
       "pos_brasil_ant": 224,
       "pos_filial_ant": 22
@@ -32654,7 +32720,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 216,
+      "pos_brasil": 217,
       "pos_filial": 7,
       "pos_brasil_ant": 225,
       "pos_filial_ant": 9
@@ -32786,7 +32852,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 217,
+      "pos_brasil": 218,
       "pos_filial": 8,
       "pos_brasil_ant": 213,
       "pos_filial_ant": 6
@@ -32852,8 +32918,8 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 218,
-      "pos_filial": 20,
+      "pos_brasil": 219,
+      "pos_filial": 21,
       "pos_brasil_ant": 214,
       "pos_filial_ant": 19
     },
@@ -32918,7 +32984,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 219,
+      "pos_brasil": 220,
       "pos_filial": 26,
       "pos_brasil_ant": 215,
       "pos_filial_ant": 26
@@ -32984,76 +33050,10 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 220,
+      "pos_brasil": 221,
       "pos_filial": 15,
       "pos_brasil_ant": 212,
       "pos_filial_ant": 15
-    },
-    {
-      "rca": "1040",
-      "nome": "RUI MATEUS ANSAK",
-      "filial": "TPH",
-      "supervisor": "JONATHAN FERNANDES",
-      "gerente": "Vagner",
-      "canal": "VAREJO",
-      "jogos": 36,
-      "vitorias": 6,
-      "empates": 12,
-      "derrotas": 18,
-      "pts_tabela": 33,
-      "aprov": 30.6,
-      "gp": 312,
-      "gc": 245,
-      "sg": 67,
-      "super_pedidos": 0,
-      "inativos_resgatados": 9,
-      "forma": [
-        "D",
-        "V",
-        "V",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "E",
-        "D",
-        "E",
-        "V",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "V",
-        "D",
-        "D",
-        "D",
-        "E",
-        "E",
-        "D",
-        "E",
-        "E",
-        "E",
-        "E",
-        "D",
-        "E",
-        "D",
-        "V",
-        "E",
-        "E",
-        "E",
-        "V"
-      ],
-      "streak": 2,
-      "bonus_constancia": 0,
-      "semanas_invictas": 0,
-      "bonus_semana_invicta": 0,
-      "bonus_acoes": 3,
-      "pos_brasil": 221,
-      "pos_filial": 30,
-      "pos_brasil_ant": 227,
-      "pos_filial_ant": 31
     },
     {
       "rca": "199",
@@ -33452,72 +33452,6 @@
       "pos_filial_ant": 8
     },
     {
-      "rca": "429",
-      "nome": "GILBERTO LOPES PEREIRA",
-      "filial": "MCD",
-      "supervisor": "JONATAS DA SILVA DE OLIVEIRA",
-      "gerente": "Cleverson",
-      "canal": "VAREJO",
-      "jogos": 36,
-      "vitorias": 6,
-      "empates": 14,
-      "derrotas": 16,
-      "pts_tabela": 32,
-      "aprov": 29.6,
-      "gp": 237,
-      "gc": 130,
-      "sg": 107,
-      "super_pedidos": 2,
-      "inativos_resgatados": 2,
-      "forma": [
-        "V",
-        "V",
-        "E",
-        "E",
-        "D",
-        "D",
-        "V",
-        "D",
-        "D",
-        "V",
-        "E",
-        "D",
-        "D",
-        "E",
-        "D",
-        "E",
-        "E",
-        "E",
-        "D",
-        "D",
-        "D",
-        "V",
-        "E",
-        "D",
-        "D",
-        "D",
-        "D",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "D",
-        "D",
-        "E"
-      ],
-      "streak": 2,
-      "bonus_constancia": 0,
-      "semanas_invictas": 0,
-      "bonus_semana_invicta": 0,
-      "bonus_acoes": 0,
-      "pos_brasil": 225,
-      "pos_filial": 21,
-      "pos_brasil_ant": 222,
-      "pos_filial_ant": 21
-    },
-    {
       "rca": "406",
       "nome": "PJ JANNES DE SOUZA MOURA",
       "filial": "TCA",
@@ -33578,7 +33512,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 226,
+      "pos_brasil": 225,
       "pos_filial": 21,
       "pos_brasil_ant": 217,
       "pos_filial_ant": 20
@@ -33644,8 +33578,8 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 227,
-      "pos_filial": 31,
+      "pos_brasil": 226,
+      "pos_filial": 30,
       "pos_brasil_ant": 219,
       "pos_filial_ant": 30
     },
@@ -33710,7 +33644,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 228,
+      "pos_brasil": 227,
       "pos_filial": 14,
       "pos_brasil_ant": 226,
       "pos_filial_ant": 14
@@ -33842,10 +33776,76 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 229,
+      "pos_brasil": 228,
       "pos_filial": 22,
       "pos_brasil_ant": 238,
       "pos_filial_ant": 22
+    },
+    {
+      "rca": "1040",
+      "nome": "RUI MATEUS ANSAK",
+      "filial": "TPH",
+      "supervisor": "JONATHAN FERNANDES",
+      "gerente": "Vagner",
+      "canal": "VAREJO",
+      "jogos": 36,
+      "vitorias": 5,
+      "empates": 13,
+      "derrotas": 18,
+      "pts_tabela": 31,
+      "aprov": 28.7,
+      "gp": 312,
+      "gc": 249,
+      "sg": 63,
+      "super_pedidos": 0,
+      "inativos_resgatados": 9,
+      "forma": [
+        "D",
+        "V",
+        "V",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "E",
+        "D",
+        "E",
+        "V",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "V",
+        "D",
+        "D",
+        "D",
+        "E",
+        "E",
+        "D",
+        "E",
+        "E",
+        "E",
+        "E",
+        "D",
+        "E",
+        "D",
+        "V",
+        "E",
+        "E",
+        "E",
+        "E"
+      ],
+      "streak": 2,
+      "bonus_constancia": 0,
+      "semanas_invictas": 0,
+      "bonus_semana_invicta": 0,
+      "bonus_acoes": 3,
+      "pos_brasil": 229,
+      "pos_filial": 31,
+      "pos_brasil_ant": 227,
+      "pos_filial_ant": 31
     },
     {
       "rca": "481",
@@ -33992,9 +33992,9 @@
       "derrotas": 20,
       "pts_tabela": 30,
       "aprov": 27.8,
-      "gp": 153,
+      "gp": 157,
       "gc": 0,
-      "sg": 153,
+      "sg": 157,
       "super_pedidos": 0,
       "inativos_resgatados": 0,
       "forma": [
@@ -34124,9 +34124,9 @@
       "derrotas": 18,
       "pts_tabela": 30,
       "aprov": 27.8,
-      "gp": 194,
+      "gp": 195,
       "gc": 10,
-      "sg": 184,
+      "sg": 185,
       "super_pedidos": 1,
       "inativos_resgatados": 0,
       "forma": [
@@ -34652,9 +34652,9 @@
       "derrotas": 21,
       "pts_tabela": 28,
       "aprov": 26.7,
-      "gp": 405,
+      "gp": 406,
       "gc": 520,
-      "sg": -115,
+      "sg": -114,
       "super_pedidos": 0,
       "inativos_resgatados": 10,
       "forma": [
@@ -36765,8 +36765,8 @@
       "pts_tabela": 23,
       "aprov": 21.3,
       "gp": 274,
-      "gc": 277,
-      "sg": -3,
+      "gc": 282,
+      "sg": -8,
       "super_pedidos": 1,
       "inativos_resgatados": 8,
       "forma": [
@@ -37887,8 +37887,8 @@
       "pts_tabela": 19,
       "aprov": 18.1,
       "gp": 617,
-      "gc": 1063,
-      "sg": -446,
+      "gc": 1067,
+      "sg": -450,
       "super_pedidos": 0,
       "inativos_resgatados": 21,
       "forma": [
@@ -39128,6 +39128,72 @@
       "pos_filial_ant": 17
     },
     {
+      "rca": "360",
+      "nome": "SONIA SIRLEI WELFER BASTOS",
+      "filial": "TCV",
+      "supervisor": "LEANDRO MARINHO ABRANCHES",
+      "gerente": "Leonardo",
+      "canal": "AS",
+      "jogos": 36,
+      "vitorias": 3,
+      "empates": 7,
+      "derrotas": 26,
+      "pts_tabela": 16,
+      "aprov": 14.8,
+      "gp": 56,
+      "gc": 4,
+      "sg": 52,
+      "super_pedidos": 2,
+      "inativos_resgatados": 0,
+      "forma": [
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "E",
+        "D",
+        "D",
+        "D",
+        "V",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "E",
+        "D",
+        "V",
+        "E",
+        "V",
+        "E",
+        "D",
+        "E",
+        "E",
+        "D",
+        "D",
+        "E"
+      ],
+      "streak": 1,
+      "bonus_constancia": 0,
+      "semanas_invictas": 0,
+      "bonus_semana_invicta": 0,
+      "bonus_acoes": 0,
+      "pos_brasil": 87,
+      "pos_filial": 13,
+      "pos_brasil_ant": 86,
+      "pos_filial_ant": 13
+    },
+    {
       "rca": "473",
       "nome": "HYGOR MATHEUS REZENDE OLIVEIRA LUIS",
       "filial": "TCG",
@@ -39320,7 +39386,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 87,
+      "pos_brasil": 88,
       "pos_filial": 19,
       "pos_brasil_ant": 88,
       "pos_filial_ant": 19
@@ -39390,72 +39456,6 @@
       "pos_filial": 27,
       "pos_brasil_ant": 276,
       "pos_filial_ant": 27
-    },
-    {
-      "rca": "360",
-      "nome": "SONIA SIRLEI WELFER BASTOS",
-      "filial": "TCV",
-      "supervisor": "LEANDRO MARINHO ABRANCHES",
-      "gerente": "Leonardo",
-      "canal": "AS",
-      "jogos": 35,
-      "vitorias": 3,
-      "empates": 6,
-      "derrotas": 26,
-      "pts_tabela": 15,
-      "aprov": 14.3,
-      "gp": 55,
-      "gc": 4,
-      "sg": 51,
-      "super_pedidos": 2,
-      "inativos_resgatados": 0,
-      "forma": [
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "E",
-        "D",
-        "D",
-        "D",
-        "V",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "E",
-        "D",
-        "V",
-        "E",
-        "V",
-        "E",
-        "D",
-        "E",
-        "E",
-        "D",
-        "D",
-        "J"
-      ],
-      "streak": 1,
-      "bonus_constancia": 0,
-      "semanas_invictas": 0,
-      "bonus_semana_invicta": 0,
-      "bonus_acoes": 0,
-      "pos_brasil": 88,
-      "pos_filial": 13,
-      "pos_brasil_ant": 86,
-      "pos_filial_ant": 13
     },
     {
       "rca": "1067",
@@ -48183,6 +48183,274 @@
         "pos_filial_ant": 2
       },
       {
+        "rca": "366",
+        "nome": "ZENILDA APARECIDA DE PAULA AMARAL",
+        "filial": "TCV",
+        "supervisor": "JORGE BONI",
+        "gerente": "Leonardo",
+        "semanas": [
+          {
+            "n": 2,
+            "mes": "2026-10",
+            "semana_mes": 2,
+            "de": 12,
+            "ate": 18,
+            "pts_lances": 12,
+            "pts_faseamento": 20,
+            "pts_bonus": 0,
+            "score": 32,
+            "jogada": true,
+            "resultado": "V",
+            "pts_tabela": 3
+          },
+          {
+            "n": 3,
+            "mes": "2026-10",
+            "semana_mes": 3,
+            "de": 19,
+            "ate": 25,
+            "pts_lances": 52,
+            "pts_faseamento": 30,
+            "pts_bonus": 0,
+            "score": 82,
+            "jogada": true,
+            "resultado": "V",
+            "pts_tabela": 3
+          },
+          {
+            "n": 4,
+            "mes": "2026-10",
+            "semana_mes": 4,
+            "de": 26,
+            "ate": 31,
+            "pts_lances": 22,
+            "pts_faseamento": 40,
+            "pts_bonus": 0,
+            "score": 62,
+            "jogada": true,
+            "resultado": "V",
+            "pts_tabela": 3
+          },
+          {
+            "n": 4,
+            "mes": "2026-11",
+            "semana_mes": 1,
+            "de": 2,
+            "ate": 8,
+            "pts_lances": 21,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 21,
+            "jogada": true,
+            "resultado": "V",
+            "pts_tabela": 3
+          },
+          {
+            "n": 5,
+            "mes": "2026-11",
+            "semana_mes": 2,
+            "de": 9,
+            "ate": 15,
+            "pts_lances": 25,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 25,
+            "jogada": true,
+            "resultado": "V",
+            "pts_tabela": 3
+          },
+          {
+            "n": 6,
+            "mes": "2026-11",
+            "semana_mes": 3,
+            "de": 16,
+            "ate": 22,
+            "pts_lances": 14,
+            "pts_faseamento": 30,
+            "pts_bonus": 0,
+            "score": 44,
+            "jogada": true,
+            "resultado": "V",
+            "pts_tabela": 3
+          },
+          {
+            "n": 7,
+            "mes": "2026-11",
+            "semana_mes": 4,
+            "de": 23,
+            "ate": 30,
+            "pts_lances": 21,
+            "pts_faseamento": 0,
+            "pts_bonus": 25,
+            "score": 46,
+            "jogada": true,
+            "resultado": "V",
+            "pts_tabela": 3
+          },
+          {
+            "n": 8,
+            "mes": "2026-12",
+            "semana_mes": 1,
+            "de": 1,
+            "ate": 6,
+            "pts_lances": 13,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 13,
+            "jogada": true,
+            "resultado": "V",
+            "pts_tabela": 3
+          },
+          {
+            "n": 9,
+            "mes": "2026-12",
+            "semana_mes": 2,
+            "de": 7,
+            "ate": 13,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          },
+          {
+            "n": 10,
+            "mes": "2026-12",
+            "semana_mes": 3,
+            "de": 14,
+            "ate": 20,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          },
+          {
+            "n": 11,
+            "mes": "2026-12",
+            "semana_mes": 4,
+            "de": 21,
+            "ate": 27,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          },
+          {
+            "n": 12,
+            "mes": "2026-12",
+            "semana_mes": 5,
+            "de": 28,
+            "ate": 31,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          }
+        ],
+        "pts_lances": 180,
+        "pts_faseamento": 120,
+        "pts_bonus": 25,
+        "meta_mes": 145000,
+        "pct_hoje": 5.1,
+        "fases": [
+          {
+            "n": 1,
+            "ate": 7,
+            "meta": 20,
+            "pontos": 10,
+            "data": "2026-12-07",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 2,
+            "ate": 14,
+            "meta": 40,
+            "pontos": 20,
+            "data": "2026-12-14",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 3,
+            "ate": 20,
+            "meta": 60,
+            "pontos": 30,
+            "data": "2026-12-20",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 4,
+            "ate": 31,
+            "meta": 110,
+            "pontos": 40,
+            "fimDoMes": true,
+            "data": "2026-12-31",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          }
+        ],
+        "bonus": [
+          {
+            "id": "quinzena",
+            "ate": 15,
+            "meta": 100,
+            "pontos": 50,
+            "nome": "Meta batida até o dia 15",
+            "status": "em_andamento",
+            "quando": null,
+            "ganhou": 0
+          },
+          {
+            "id": "dia25",
+            "ate": 25,
+            "meta": 100,
+            "pontos": 25,
+            "nome": "Meta batida até o dia 25",
+            "status": "em_andamento",
+            "quando": null,
+            "ganhou": 0
+          }
+        ],
+        "jogos": 8,
+        "vitorias": 8,
+        "empates": 0,
+        "derrotas": 0,
+        "pts_tabela": 24,
+        "aprov": 100.0,
+        "forma": [
+          "V",
+          "V",
+          "V",
+          "V",
+          "V",
+          "V",
+          "V",
+          "V"
+        ],
+        "pontos": 325,
+        "pos_brasil": 12,
+        "pos_filial": 2,
+        "pos_brasil_ant": 13,
+        "pos_filial_ant": 3
+      },
+      {
         "rca": "365",
         "nome": "HEDER ESTEVES DO CARMO",
         "filial": "TCV",
@@ -48445,278 +48713,10 @@
           "V"
         ],
         "pontos": 323,
-        "pos_brasil": 12,
-        "pos_filial": 2,
-        "pos_brasil_ant": 12,
-        "pos_filial_ant": 2
-      },
-      {
-        "rca": "366",
-        "nome": "ZENILDA APARECIDA DE PAULA AMARAL",
-        "filial": "TCV",
-        "supervisor": "JORGE BONI",
-        "gerente": "Leonardo",
-        "semanas": [
-          {
-            "n": 2,
-            "mes": "2026-10",
-            "semana_mes": 2,
-            "de": 12,
-            "ate": 18,
-            "pts_lances": 12,
-            "pts_faseamento": 20,
-            "pts_bonus": 0,
-            "score": 32,
-            "jogada": true,
-            "resultado": "V",
-            "pts_tabela": 3
-          },
-          {
-            "n": 3,
-            "mes": "2026-10",
-            "semana_mes": 3,
-            "de": 19,
-            "ate": 25,
-            "pts_lances": 52,
-            "pts_faseamento": 30,
-            "pts_bonus": 0,
-            "score": 82,
-            "jogada": true,
-            "resultado": "V",
-            "pts_tabela": 3
-          },
-          {
-            "n": 4,
-            "mes": "2026-10",
-            "semana_mes": 4,
-            "de": 26,
-            "ate": 31,
-            "pts_lances": 22,
-            "pts_faseamento": 40,
-            "pts_bonus": 0,
-            "score": 62,
-            "jogada": true,
-            "resultado": "V",
-            "pts_tabela": 3
-          },
-          {
-            "n": 4,
-            "mes": "2026-11",
-            "semana_mes": 1,
-            "de": 2,
-            "ate": 8,
-            "pts_lances": 21,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 21,
-            "jogada": true,
-            "resultado": "V",
-            "pts_tabela": 3
-          },
-          {
-            "n": 5,
-            "mes": "2026-11",
-            "semana_mes": 2,
-            "de": 9,
-            "ate": 15,
-            "pts_lances": 25,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 25,
-            "jogada": true,
-            "resultado": "V",
-            "pts_tabela": 3
-          },
-          {
-            "n": 6,
-            "mes": "2026-11",
-            "semana_mes": 3,
-            "de": 16,
-            "ate": 22,
-            "pts_lances": 14,
-            "pts_faseamento": 30,
-            "pts_bonus": 0,
-            "score": 44,
-            "jogada": true,
-            "resultado": "V",
-            "pts_tabela": 3
-          },
-          {
-            "n": 7,
-            "mes": "2026-11",
-            "semana_mes": 4,
-            "de": 23,
-            "ate": 30,
-            "pts_lances": 21,
-            "pts_faseamento": 0,
-            "pts_bonus": 25,
-            "score": 46,
-            "jogada": true,
-            "resultado": "V",
-            "pts_tabela": 3
-          },
-          {
-            "n": 8,
-            "mes": "2026-12",
-            "semana_mes": 1,
-            "de": 1,
-            "ate": 6,
-            "pts_lances": 11,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 11,
-            "jogada": true,
-            "resultado": "V",
-            "pts_tabela": 3
-          },
-          {
-            "n": 9,
-            "mes": "2026-12",
-            "semana_mes": 2,
-            "de": 7,
-            "ate": 13,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          },
-          {
-            "n": 10,
-            "mes": "2026-12",
-            "semana_mes": 3,
-            "de": 14,
-            "ate": 20,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          },
-          {
-            "n": 11,
-            "mes": "2026-12",
-            "semana_mes": 4,
-            "de": 21,
-            "ate": 27,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          },
-          {
-            "n": 12,
-            "mes": "2026-12",
-            "semana_mes": 5,
-            "de": 28,
-            "ate": 31,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          }
-        ],
-        "pts_lances": 178,
-        "pts_faseamento": 120,
-        "pts_bonus": 25,
-        "meta_mes": 145000,
-        "pct_hoje": 5.1,
-        "fases": [
-          {
-            "n": 1,
-            "ate": 7,
-            "meta": 20,
-            "pontos": 10,
-            "data": "2026-12-07",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 2,
-            "ate": 14,
-            "meta": 40,
-            "pontos": 20,
-            "data": "2026-12-14",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 3,
-            "ate": 20,
-            "meta": 60,
-            "pontos": 30,
-            "data": "2026-12-20",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 4,
-            "ate": 31,
-            "meta": 110,
-            "pontos": 40,
-            "fimDoMes": true,
-            "data": "2026-12-31",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          }
-        ],
-        "bonus": [
-          {
-            "id": "quinzena",
-            "ate": 15,
-            "meta": 100,
-            "pontos": 50,
-            "nome": "Meta batida até o dia 15",
-            "status": "em_andamento",
-            "quando": null,
-            "ganhou": 0
-          },
-          {
-            "id": "dia25",
-            "ate": 25,
-            "meta": 100,
-            "pontos": 25,
-            "nome": "Meta batida até o dia 25",
-            "status": "em_andamento",
-            "quando": null,
-            "ganhou": 0
-          }
-        ],
-        "jogos": 8,
-        "vitorias": 8,
-        "empates": 0,
-        "derrotas": 0,
-        "pts_tabela": 24,
-        "aprov": 100.0,
-        "forma": [
-          "V",
-          "V",
-          "V",
-          "V",
-          "V",
-          "V",
-          "V",
-          "V"
-        ],
-        "pontos": 323,
         "pos_brasil": 13,
         "pos_filial": 3,
-        "pos_brasil_ant": 13,
-        "pos_filial_ant": 3
+        "pos_brasil_ant": 12,
+        "pos_filial_ant": 2
       },
       {
         "rca": "332",
@@ -49097,10 +49097,10 @@
             "semana_mes": 1,
             "de": 1,
             "ate": 6,
-            "pts_lances": 39,
+            "pts_lances": 40,
             "pts_faseamento": 0,
             "pts_bonus": 0,
-            "score": 39,
+            "score": 40,
             "jogada": true,
             "resultado": "V",
             "pts_tabela": 3
@@ -49162,7 +49162,7 @@
             "pts_tabela": 0
           }
         ],
-        "pts_lances": 423,
+        "pts_lances": 424,
         "pts_faseamento": 150,
         "pts_bonus": 50,
         "meta_mes": 442041,
@@ -49248,7 +49248,7 @@
           "V",
           "V"
         ],
-        "pontos": 623,
+        "pontos": 624,
         "pos_brasil": 15,
         "pos_filial": 4,
         "pos_brasil_ant": 15,
@@ -52313,10 +52313,10 @@
             "semana_mes": 1,
             "de": 1,
             "ate": 6,
-            "pts_lances": 43,
+            "pts_lances": 49,
             "pts_faseamento": 0,
             "pts_bonus": 0,
-            "score": 43,
+            "score": 49,
             "jogada": true,
             "resultado": "V",
             "pts_tabela": 3
@@ -52378,7 +52378,7 @@
             "pts_tabela": 0
           }
         ],
-        "pts_lances": 310,
+        "pts_lances": 316,
         "pts_faseamento": 180,
         "pts_bonus": 50,
         "meta_mes": 330583,
@@ -52464,7 +52464,7 @@
           "V",
           "V"
         ],
-        "pontos": 540,
+        "pontos": 546,
         "pos_brasil": 27,
         "pos_filial": 6,
         "pos_brasil_ant": 24,
@@ -53921,10 +53921,10 @@
             "semana_mes": 1,
             "de": 1,
             "ate": 6,
-            "pts_lances": 4,
+            "pts_lances": 5,
             "pts_faseamento": 0,
             "pts_bonus": 0,
-            "score": 4,
+            "score": 5,
             "jogada": true,
             "resultado": "E",
             "pts_tabela": 1
@@ -53986,7 +53986,7 @@
             "pts_tabela": 0
           }
         ],
-        "pts_lances": 228,
+        "pts_lances": 229,
         "pts_faseamento": 0,
         "pts_bonus": 0,
         "meta_mes": 209516,
@@ -54072,7 +54072,7 @@
           "V",
           "E"
         ],
-        "pontos": 228,
+        "pontos": 229,
         "pos_brasil": 33,
         "pos_filial": 4,
         "pos_brasil_ant": 31,
@@ -55529,10 +55529,10 @@
             "semana_mes": 1,
             "de": 1,
             "ate": 6,
-            "pts_lances": 10,
+            "pts_lances": 14,
             "pts_faseamento": 0,
             "pts_bonus": 0,
-            "score": 10,
+            "score": 14,
             "jogada": true,
             "resultado": "V",
             "pts_tabela": 3
@@ -55594,7 +55594,7 @@
             "pts_tabela": 0
           }
         ],
-        "pts_lances": 131,
+        "pts_lances": 135,
         "pts_faseamento": 110,
         "pts_bonus": 0,
         "meta_mes": 163404,
@@ -55680,7 +55680,7 @@
           "V",
           "V"
         ],
-        "pontos": 241,
+        "pontos": 245,
         "pos_brasil": 39,
         "pos_filial": 9,
         "pos_brasil_ant": 47,
@@ -56333,10 +56333,10 @@
             "semana_mes": 1,
             "de": 1,
             "ate": 6,
-            "pts_lances": 18,
+            "pts_lances": 26,
             "pts_faseamento": 0,
             "pts_bonus": 0,
-            "score": 18,
+            "score": 26,
             "jogada": true,
             "resultado": "V",
             "pts_tabela": 3
@@ -56398,7 +56398,7 @@
             "pts_tabela": 0
           }
         ],
-        "pts_lances": 204,
+        "pts_lances": 212,
         "pts_faseamento": 110,
         "pts_bonus": 25,
         "meta_mes": 69373,
@@ -56484,7 +56484,7 @@
           "V",
           "V"
         ],
-        "pontos": 339,
+        "pontos": 347,
         "pos_brasil": 42,
         "pos_filial": 8,
         "pos_brasil_ant": 39,
@@ -60085,10 +60085,10 @@
             "semana_mes": 1,
             "de": 1,
             "ate": 6,
-            "pts_lances": 23,
+            "pts_lances": 24,
             "pts_faseamento": 0,
             "pts_bonus": 0,
-            "score": 23,
+            "score": 24,
             "jogada": true,
             "resultado": "V",
             "pts_tabela": 3
@@ -60150,7 +60150,7 @@
             "pts_tabela": 0
           }
         ],
-        "pts_lances": 209,
+        "pts_lances": 210,
         "pts_faseamento": 0,
         "pts_bonus": 0,
         "meta_mes": 469291,
@@ -60236,7 +60236,7 @@
           "V",
           "V"
         ],
-        "pontos": 209,
+        "pontos": 210,
         "pos_brasil": 56,
         "pos_filial": 13,
         "pos_brasil_ant": 58,
@@ -62765,10 +62765,10 @@
             "semana_mes": 1,
             "de": 1,
             "ate": 6,
-            "pts_lances": 4,
+            "pts_lances": 5,
             "pts_faseamento": 0,
             "pts_bonus": 0,
-            "score": 4,
+            "score": 5,
             "jogada": true,
             "resultado": "E",
             "pts_tabela": 1
@@ -62830,7 +62830,7 @@
             "pts_tabela": 0
           }
         ],
-        "pts_lances": 131,
+        "pts_lances": 132,
         "pts_faseamento": 130,
         "pts_bonus": 75,
         "meta_mes": 72169,
@@ -62916,7 +62916,7 @@
           "V",
           "E"
         ],
-        "pontos": 336,
+        "pontos": 337,
         "pos_brasil": 66,
         "pos_filial": 7,
         "pos_brasil_ant": 65,
@@ -65603,6 +65603,274 @@
         "pos_filial_ant": 3
       },
       {
+        "rca": "360",
+        "nome": "SONIA SIRLEI WELFER BASTOS",
+        "filial": "TCV",
+        "supervisor": "LEANDRO MARINHO ABRANCHES",
+        "gerente": "Leonardo",
+        "semanas": [
+          {
+            "n": 2,
+            "mes": "2026-10",
+            "semana_mes": 2,
+            "de": 12,
+            "ate": 18,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 3,
+            "mes": "2026-10",
+            "semana_mes": 3,
+            "de": 19,
+            "ate": 25,
+            "pts_lances": 5,
+            "pts_faseamento": 30,
+            "pts_bonus": 0,
+            "score": 35,
+            "jogada": true,
+            "resultado": "V",
+            "pts_tabela": 3
+          },
+          {
+            "n": 4,
+            "mes": "2026-10",
+            "semana_mes": 4,
+            "de": 26,
+            "ate": 31,
+            "pts_lances": 13,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 13,
+            "jogada": true,
+            "resultado": "V",
+            "pts_tabela": 3
+          },
+          {
+            "n": 4,
+            "mes": "2026-11",
+            "semana_mes": 1,
+            "de": 2,
+            "ate": 8,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 5,
+            "mes": "2026-11",
+            "semana_mes": 2,
+            "de": 9,
+            "ate": 15,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 6,
+            "mes": "2026-11",
+            "semana_mes": 3,
+            "de": 16,
+            "ate": 22,
+            "pts_lances": 13,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 13,
+            "jogada": true,
+            "resultado": "V",
+            "pts_tabela": 3
+          },
+          {
+            "n": 7,
+            "mes": "2026-11",
+            "semana_mes": 4,
+            "de": 23,
+            "ate": 30,
+            "pts_lances": 20,
+            "pts_faseamento": 40,
+            "pts_bonus": 0,
+            "score": 60,
+            "jogada": true,
+            "resultado": "V",
+            "pts_tabela": 3
+          },
+          {
+            "n": 8,
+            "mes": "2026-12",
+            "semana_mes": 1,
+            "de": 1,
+            "ate": 6,
+            "pts_lances": 1,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 1,
+            "jogada": true,
+            "resultado": "E",
+            "pts_tabela": 1
+          },
+          {
+            "n": 9,
+            "mes": "2026-12",
+            "semana_mes": 2,
+            "de": 7,
+            "ate": 13,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          },
+          {
+            "n": 10,
+            "mes": "2026-12",
+            "semana_mes": 3,
+            "de": 14,
+            "ate": 20,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          },
+          {
+            "n": 11,
+            "mes": "2026-12",
+            "semana_mes": 4,
+            "de": 21,
+            "ate": 27,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          },
+          {
+            "n": 12,
+            "mes": "2026-12",
+            "semana_mes": 5,
+            "de": 28,
+            "ate": 31,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          }
+        ],
+        "pts_lances": 52,
+        "pts_faseamento": 70,
+        "pts_bonus": 0,
+        "meta_mes": 280000,
+        "pct_hoje": 0,
+        "fases": [
+          {
+            "n": 1,
+            "ate": 7,
+            "meta": 20,
+            "pontos": 10,
+            "data": "2026-12-07",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 2,
+            "ate": 14,
+            "meta": 40,
+            "pontos": 20,
+            "data": "2026-12-14",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 3,
+            "ate": 20,
+            "meta": 60,
+            "pontos": 30,
+            "data": "2026-12-20",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 4,
+            "ate": 31,
+            "meta": 110,
+            "pontos": 40,
+            "fimDoMes": true,
+            "data": "2026-12-31",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          }
+        ],
+        "bonus": [
+          {
+            "id": "quinzena",
+            "ate": 15,
+            "meta": 100,
+            "pontos": 50,
+            "nome": "Meta batida até o dia 15",
+            "status": "em_andamento",
+            "quando": null,
+            "ganhou": 0
+          },
+          {
+            "id": "dia25",
+            "ate": 25,
+            "meta": 100,
+            "pontos": 25,
+            "nome": "Meta batida até o dia 25",
+            "status": "em_andamento",
+            "quando": null,
+            "ganhou": 0
+          }
+        ],
+        "jogos": 8,
+        "vitorias": 4,
+        "empates": 1,
+        "derrotas": 3,
+        "pts_tabela": 13,
+        "aprov": 54.2,
+        "forma": [
+          "D",
+          "V",
+          "V",
+          "D",
+          "D",
+          "V",
+          "V",
+          "E"
+        ],
+        "pontos": 122,
+        "pos_brasil": 77,
+        "pos_filial": 12,
+        "pos_brasil_ant": 80,
+        "pos_filial_ant": 12
+      },
+      {
         "rca": "1094",
         "nome": "EDSON DOS SANTOS MACHADO",
         "filial": "TBE",
@@ -65865,7 +66133,7 @@
           "E"
         ],
         "pontos": 175,
-        "pos_brasil": 77,
+        "pos_brasil": 78,
         "pos_filial": 8,
         "pos_brasil_ant": 74,
         "pos_filial_ant": 8
@@ -66133,7 +66401,7 @@
           "E"
         ],
         "pontos": 90,
-        "pos_brasil": 78,
+        "pos_brasil": 79,
         "pos_filial": 18,
         "pos_brasil_ant": 76,
         "pos_filial_ant": 18
@@ -66401,7 +66669,7 @@
           "J"
         ],
         "pontos": 216,
-        "pos_brasil": 79,
+        "pos_brasil": 80,
         "pos_filial": 9,
         "pos_brasil_ant": 77,
         "pos_filial_ant": 9
@@ -66669,278 +66937,10 @@
           "J"
         ],
         "pontos": 161,
-        "pos_brasil": 80,
+        "pos_brasil": 81,
         "pos_filial": 10,
         "pos_brasil_ant": 78,
         "pos_filial_ant": 10
-      },
-      {
-        "rca": "360",
-        "nome": "SONIA SIRLEI WELFER BASTOS",
-        "filial": "TCV",
-        "supervisor": "LEANDRO MARINHO ABRANCHES",
-        "gerente": "Leonardo",
-        "semanas": [
-          {
-            "n": 2,
-            "mes": "2026-10",
-            "semana_mes": 2,
-            "de": 12,
-            "ate": 18,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 3,
-            "mes": "2026-10",
-            "semana_mes": 3,
-            "de": 19,
-            "ate": 25,
-            "pts_lances": 5,
-            "pts_faseamento": 30,
-            "pts_bonus": 0,
-            "score": 35,
-            "jogada": true,
-            "resultado": "V",
-            "pts_tabela": 3
-          },
-          {
-            "n": 4,
-            "mes": "2026-10",
-            "semana_mes": 4,
-            "de": 26,
-            "ate": 31,
-            "pts_lances": 13,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 13,
-            "jogada": true,
-            "resultado": "V",
-            "pts_tabela": 3
-          },
-          {
-            "n": 4,
-            "mes": "2026-11",
-            "semana_mes": 1,
-            "de": 2,
-            "ate": 8,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 5,
-            "mes": "2026-11",
-            "semana_mes": 2,
-            "de": 9,
-            "ate": 15,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 6,
-            "mes": "2026-11",
-            "semana_mes": 3,
-            "de": 16,
-            "ate": 22,
-            "pts_lances": 13,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 13,
-            "jogada": true,
-            "resultado": "V",
-            "pts_tabela": 3
-          },
-          {
-            "n": 7,
-            "mes": "2026-11",
-            "semana_mes": 4,
-            "de": 23,
-            "ate": 30,
-            "pts_lances": 20,
-            "pts_faseamento": 40,
-            "pts_bonus": 0,
-            "score": 60,
-            "jogada": true,
-            "resultado": "V",
-            "pts_tabela": 3
-          },
-          {
-            "n": 8,
-            "mes": "2026-12",
-            "semana_mes": 1,
-            "de": 1,
-            "ate": 6,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "J",
-            "pts_tabela": 0
-          },
-          {
-            "n": 9,
-            "mes": "2026-12",
-            "semana_mes": 2,
-            "de": 7,
-            "ate": 13,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          },
-          {
-            "n": 10,
-            "mes": "2026-12",
-            "semana_mes": 3,
-            "de": 14,
-            "ate": 20,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          },
-          {
-            "n": 11,
-            "mes": "2026-12",
-            "semana_mes": 4,
-            "de": 21,
-            "ate": 27,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          },
-          {
-            "n": 12,
-            "mes": "2026-12",
-            "semana_mes": 5,
-            "de": 28,
-            "ate": 31,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          }
-        ],
-        "pts_lances": 51,
-        "pts_faseamento": 70,
-        "pts_bonus": 0,
-        "meta_mes": 280000,
-        "pct_hoje": 0,
-        "fases": [
-          {
-            "n": 1,
-            "ate": 7,
-            "meta": 20,
-            "pontos": 10,
-            "data": "2026-12-07",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 2,
-            "ate": 14,
-            "meta": 40,
-            "pontos": 20,
-            "data": "2026-12-14",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 3,
-            "ate": 20,
-            "meta": 60,
-            "pontos": 30,
-            "data": "2026-12-20",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 4,
-            "ate": 31,
-            "meta": 110,
-            "pontos": 40,
-            "fimDoMes": true,
-            "data": "2026-12-31",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          }
-        ],
-        "bonus": [
-          {
-            "id": "quinzena",
-            "ate": 15,
-            "meta": 100,
-            "pontos": 50,
-            "nome": "Meta batida até o dia 15",
-            "status": "em_andamento",
-            "quando": null,
-            "ganhou": 0
-          },
-          {
-            "id": "dia25",
-            "ate": 25,
-            "meta": 100,
-            "pontos": 25,
-            "nome": "Meta batida até o dia 25",
-            "status": "em_andamento",
-            "quando": null,
-            "ganhou": 0
-          }
-        ],
-        "jogos": 7,
-        "vitorias": 4,
-        "empates": 0,
-        "derrotas": 3,
-        "pts_tabela": 12,
-        "aprov": 57.1,
-        "forma": [
-          "D",
-          "V",
-          "V",
-          "D",
-          "D",
-          "V",
-          "V",
-          "J"
-        ],
-        "pontos": 121,
-        "pos_brasil": 81,
-        "pos_filial": 12,
-        "pos_brasil_ant": 80,
-        "pos_filial_ant": 12
       },
       {
         "rca": "149",
@@ -80408,7 +80408,7 @@
           }
         ],
         "aprov": 91.7,
-        "pts_lances_equipe": 2799,
+        "pts_lances_equipe": 2806,
         "pos": 2,
         "pos_ant": 2
       },
@@ -81080,7 +81080,7 @@
           }
         ],
         "aprov": 75.0,
-        "pts_lances_equipe": 493,
+        "pts_lances_equipe": 495,
         "pos": 6,
         "pos_ant": 5
       },
@@ -81416,7 +81416,7 @@
           }
         ],
         "aprov": 75.0,
-        "pts_lances_equipe": 1071,
+        "pts_lances_equipe": 1072,
         "pos": 8,
         "pos_ant": 6
       },
@@ -82256,7 +82256,7 @@
           }
         ],
         "aprov": 66.7,
-        "pts_lances_equipe": 546,
+        "pts_lances_equipe": 547,
         "pos": 13,
         "pos_ant": 13
       },
@@ -82424,7 +82424,7 @@
           }
         ],
         "aprov": 66.7,
-        "pts_lances_equipe": 760,
+        "pts_lances_equipe": 764,
         "pos": 14,
         "pos_ant": 14
       },
@@ -82760,7 +82760,7 @@
           }
         ],
         "aprov": 62.5,
-        "pts_lances_equipe": 564,
+        "pts_lances_equipe": 572,
         "pos": 16,
         "pos_ant": 16
       },
@@ -82928,7 +82928,7 @@
           }
         ],
         "aprov": 58.3,
-        "pts_lances_equipe": 882,
+        "pts_lances_equipe": 883,
         "pos": 17,
         "pos_ant": 17
       },
@@ -83096,7 +83096,7 @@
           }
         ],
         "aprov": 54.2,
-        "pts_lances_equipe": 681,
+        "pts_lances_equipe": 682,
         "pos": 18,
         "pos_ant": 18
       },
