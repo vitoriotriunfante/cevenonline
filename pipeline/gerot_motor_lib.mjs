@@ -131,7 +131,28 @@ function extrairMotorECubo(cacheFiles, log) {
   const jsonBytes = end - start;
   log(`decodificando cubo JSON (${(jsonBytes / 1048576).toFixed(1)} MB)...`);
   const jsonStr = full.toString('utf8', start, end);
-  return { mjs, jsonStr };
+
+  // Coleta metadados estruturais das tags <script> e codigo JS loader (zero PII)
+  const scriptsMeta = [];
+  let pos = 0;
+  const openTok = Buffer.from('<script');
+  const closeTok = Buffer.from('</script>');
+  while (pos < full.length && scriptsMeta.length < 30) {
+    const p = full.indexOf(openTok, pos);
+    if (p < 0) break;
+    const c = full.indexOf(closeTok, p);
+    const gt = full.indexOf(0x3e, p);
+    const head = full.subarray(p, Math.min(full.length, gt > p ? gt + 1 : p + 120)).toString('utf8').replace(/\s+/g, ' ');
+    scriptsMeta.push({ idx: scriptsMeta.length, offset: p, bytes: c > p ? c - p : -1, head: head.slice(0, 120) });
+    pos = (c > p ? c + closeTok.length : p + openTok.length);
+  }
+  const tailSlice = full.subarray(end + closeTok.length, Math.min(full.length, end + closeTok.length + 2 * 1024 * 1024)).toString('utf8');
+  const cmIdx = tailSlice.indexOf('criarMotor(');
+  const loaderTrecho = cmIdx >= 0
+    ? tailSlice.slice(Math.max(0, cmIdx - 1200), Math.min(tailSlice.length, cmIdx + 1200)).split('\n').slice(0, 40).map((l) => l.slice(0, 200))
+    : tailSlice.slice(0, 1200).split('\n').slice(0, 25).map((l) => l.slice(0, 200));
+
+  return { mjs, jsonStr, diagHtml: { totalBytes: full.length, scriptsMeta, loaderTrecho } };
 }
 
 function limpaCacheAntigo(cacheDir, blocosAtuais, maxBytes = 900 * 1024 * 1024) {
@@ -209,7 +230,7 @@ export async function carregarCuboEMotor(cookie, opts = {}) {
 
   limpaCacheAntigo(cacheDir, blocos);
 
-  const { mjs, jsonStr } = extrairMotorECubo(files, log);
+  const { mjs, jsonStr, diagHtml } = extrairMotorECubo(files, log);
   const cubo = JSON.parse(jsonStr);
   let motor;
   try {
@@ -217,6 +238,10 @@ export async function carregarCuboEMotor(cookie, opts = {}) {
     const criarMotor = fnCriarMotor();
     motor = criarMotor(cubo);
   } catch (err) {
+    if (diagHtml) {
+      log('HTML_SCRIPTS', JSON.stringify({ totalBytes: diagHtml.totalBytes, scripts: diagHtml.scriptsMeta }));
+      log('HTML_LOADER', JSON.stringify(diagHtml.loaderTrecho));
+    }
     const subkeys = {};
     for (const [k, v] of Object.entries(cubo || {})) {
       subkeys[k] = Array.isArray(v)
