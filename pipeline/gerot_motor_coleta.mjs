@@ -2115,5 +2115,6 @@ async function main() {
 
 main().catch((e) => {
   console.error('ERRO gerot_motor_coleta:', e && e.message ? e.message : e);
+  if (e && e.stack) console.error('STACK:', String(e.stack).split('\n').slice(0, 6).join(' | '));
   process.exit(1);
 });

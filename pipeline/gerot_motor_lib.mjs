@@ -211,9 +211,32 @@ export async function carregarCuboEMotor(cookie, opts = {}) {
 
   const { mjs, jsonStr } = extrairMotorECubo(files, log);
   const cubo = JSON.parse(jsonStr);
-  const fnCriarMotor = new Function(mjs + '\nreturn criarMotor;');
-  const criarMotor = fnCriarMotor();
-  const motor = criarMotor(cubo);
+  let motor;
+  try {
+    const fnCriarMotor = new Function(mjs + '\nreturn criarMotor;');
+    const criarMotor = fnCriarMotor();
+    motor = criarMotor(cubo);
+  } catch (err) {
+    const subkeys = {};
+    for (const [k, v] of Object.entries(cubo || {})) {
+      subkeys[k] = Array.isArray(v)
+        ? `arr:${v.length}`
+        : (v && typeof v === 'object' ? `obj:${Object.keys(v).slice(0, 14).join(',')}` : typeof v);
+    }
+    log('CUBO_DIAG', JSON.stringify({ mes: cubo && cubo.mes, meses: cubo && cubo.meses, keys: Object.keys(cubo || {}), subkeys }));
+    const stk = String((err && err.stack) || err).split('\n').slice(0, 8);
+    log('MJS_ERR_STACK', stk.join(' | '));
+    const mLn = stk.join('\n').match(/<anonymous>:(\d+):(\d+)/);
+    const mjsLines = String(mjs || '').split('\n');
+    if (mLn) {
+      const ln = Math.max(1, Number(mLn[1]) - 3); // offset do Function wrapper
+      const ini = Math.max(0, ln - 6), fim = Math.min(mjsLines.length, ln + 6);
+      log('MJS_TRECHO', JSON.stringify(mjsLines.slice(ini, fim).map((t, idx) => `${ini + idx + 1}: ${t.slice(0, 220)}`)));
+    }
+    const dotN = mjsLines.map((t, i) => ({ l: i + 1, t })).filter((x) => /\.n\b/.test(x.t)).slice(0, 15);
+    log('MJS_DOT_N', JSON.stringify(dotN.map((x) => `${x.l}: ${x.t.slice(0, 180)}`)));
+    throw err;
+  }
 
   const meta = {
     v: manifesto.v || null,
