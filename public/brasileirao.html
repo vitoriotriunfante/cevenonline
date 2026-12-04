@@ -629,6 +629,9 @@ main { padding: 0 clamp(8px, 1.6vw, 24px); }
 </header>
 
 <main>
+  <div id="banner-sexta-maluca" style="display:none;margin-bottom:16px;padding:12px 18px;border-radius:12px;background:linear-gradient(90deg,rgba(245,158,11,0.18),rgba(234,179,8,0.08));border:1px solid rgba(250,204,21,0.5);color:#fef08a;font-size:13.5px;font-weight:700;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <span>🔥 <b>SEXTA MALUCA · RODADA 1 (04/12): PONTUAÇÃO EM DOBRO (2x)</b> — Tudo de positivo feito hoje vale 2x na Champions (vendedor, supervisor e gerente). Só vale o que está no sistema!</span>
+  </div>
   <!-- STATS BANNER -->
   <div class="hero-stats">
     <div class="stat-card">
@@ -1364,9 +1367,11 @@ async function carregarLances() {
       lances.forEach(l => {
         if (typeof acharPontuacaoRegra === 'function') {
           const pt = acharPontuacaoRegra(l.chave, l.nivel);
-          l.pontos = pt.pontos;
+          const dobro = dia === '2026-12-04' && pt.pontos > 0;
+          l.pontos = dobro ? pt.pontos * 2 : pt.pontos;
           l.pontos_nome = pt.nome;
-          l.pontos_motivo = pt.motivo;
+          l.pontos_motivo = pt.motivo + (dobro ? ' · 🔥 Sexta Maluca 04/12: pontuação positiva em dobro (2x)' : '');
+          if (dobro) l.multiplicador = 2;
         }
       });
     }
@@ -1509,7 +1514,8 @@ function filtrarLancesRenderizados() {
     const temPontos = l.pontos != null && l.pontos_nome != null;
     const corPts = temPontos ? (l.pontos > 0 ? '#22c55e' : (l.pontos < 0 ? '#ef4444' : 'var(--tx-mut)')) : 'var(--tx-mut)';
     const sinalPts = temPontos && l.pontos > 0 ? '+' : '';
-    const pontosTxt = temPontos ? `<b style="color:${corPts}">${sinalPts}${l.pontos}</b>` : '<span style="color:var(--tx-mut)">—</span>';
+    const tag2x = l.multiplicador === 2 ? ' <span style="display:inline-block;margin-left:4px;padding:1px 5px;border-radius:6px;background:rgba(245,158,11,.22);border:1px solid rgba(250,204,21,.5);color:#facc15;font-size:10px;font-weight:900">2x</span>' : '';
+    const pontosTxt = temPontos ? `<b style="color:${corPts}">${sinalPts}${l.pontos}</b>${tag2x}` : '<span style="color:var(--tx-mut)">—</span>';
     const memoria = temPontos ? `<b>${esc(l.pontos_nome)}</b>: ${esc(l.pontos_motivo || '')}` : '<span style="color:var(--tx-mut)">sem regra mapeada</span>';
     return `<tr>
       <td class="mono">${CANAL === 'AS' && l.dia ? esc(ddmm(l.dia)) + ' ' : ''}${esc(l.hora ? l.hora.slice(0,5) : '—')}</td>
@@ -1712,9 +1718,9 @@ function filtrarVendedores() {
     const pre = (DADOS && !DADOS.pre_temporada && PRE_FORMA[String(v.rca)]) ? PRE_FORMA[String(v.rca)] : null;
     const jogosLista = (pre ? pre.forma.map((r, i) => ({ r, dia: pre.dias[i], pre: true })) : []).concat(formaTodos.map((r, i) => ({ r, dia: diasRodada[i], pre: false })));
     const ultimos = jogosLista.slice(-5), resto = jogosLista.length - ultimos.length;
-    const formaHtml = ultimos.map((g) => `<span class="dot-forma ${g.r}" style="${g.pre ? 'opacity:.55;outline:1px dashed #94a3b8;' : ''}" title="${fmtDia(g.dia) ? fmtDia(g.dia) + ': ' : ''}${NOME_RES[g.r] || g.r}${g.pre ? ' — pré-temporada' : ''}">${g.r}</span>`).join('') +
+    const formaHtml = ultimos.map((g) => `<span class="dot-forma ${g.r}" style="${g.pre ? 'opacity:.55;outline:1px dashed #94a3b8;' : ''}" title="${fmtDia(g.dia) ? fmtDia(g.dia) + ': ' : ''}${NOME_RES[g.r] || g.r}${g.pre ? ' — pré-temporada' : (g.dia === '2026-12-04' ? ' · Sexta Maluca 2x' : '')}">${g.r}</span>`).join('') +
       (resto > 0 ? `<span class="forma-mais">+${resto}</span>` : '');
-    const formaTitulo = jogosLista.map((g) => `${fmtDia(g.dia) || 'jogo'}: ${NOME_RES[g.r] || g.r}${g.pre ? ' (pré-temporada)' : ''}`).join(' | ');
+    const formaTitulo = jogosLista.map((g) => `${fmtDia(g.dia) || 'jogo'}: ${NOME_RES[g.r] || g.r}${g.pre ? ' (pré-temporada)' : (g.dia === '2026-12-04' ? ' · Sexta Maluca 2x' : '')}`).join(' | ');
     const streakHtml = (v.bonus_semana_invicta || 0) > 0
       ? `<span class="tag-badge tag-v" title="Semana Invicta: venceu TODOS os dias úteis de ${v.semanas_invictas} semana(s) fechada(s). +3 pts por semana. Não existe bônus por dias seguidos.">👑 +${v.bonus_semana_invicta} pts · ${v.semanas_invictas} sem. invicta</span>`
       : `<span style="color:var(--tx-mut);font-size:11px" title="Bônus = +3 pts por semana fechada com vitória em todos os dias úteis (Semana Invicta). Ainda sem semana invicta.">—</span>`;
@@ -1795,6 +1801,7 @@ async function buscarLancesPeriodo(dia, filial) {
 }
 
 function atualizaCardsTopo() {
+  { const bsm = document.getElementById('banner-sexta-maluca'); if (bsm) bsm.style.display = hojeISOBrasilia() === '2026-12-04' ? 'flex' : 'none'; }
   const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
   if (CANAL === 'AS' && DADOS && DADOS.as && Array.isArray(DADOS.as.vendedores)) {
     const V = DADOS.as.vendedores;

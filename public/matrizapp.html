@@ -259,7 +259,7 @@ footer .msg { flex: 1 1 220px; min-width: 160px; }
   <div class="rec"><i></i>CFTV AO VIVO</div>
   <div class="fil">MATRIZ<small>11 filiais · <span id="nv">0</span> vendedores</small></div>
   <button id="bt-modo-painel" class="modo" style="cursor:pointer;border:1px solid #38bdf8;background:#0c4a6e;color:#e0f2fe;font-weight:800;transition:all .2s" title="Alternar entre Filiais e Painel Nacional (11 filiais)">📊 PAINEL NACIONAL</button>
-  <span class="modo" id="modo">FILIAL</span>
+  <span class="modo" id="modo">FILIAL</span><span id="badgeSextaMaluca" class="modo" style="display:none;background:linear-gradient(135deg,#f59e0b,#eab308);color:#111;font-weight:900">🔥 SEXTA MALUCA · 2x PONTOS</span>
   <span id="faixa-disparo" class="modo" style="display:none !important;background:#b91c1c;color:#fff;font-weight:800"></span>
   <span id="aviso" class="modo" style="display:none;background:#7f1d1d;color:#fecaca"></span>
   <span id="fila" class="modo" style="display:none;background:#7f1d1d;color:#fecaca;cursor:pointer" title="Clique para ver a lista completa em Exportar diário"></span>
@@ -1050,10 +1050,15 @@ function telaVAR(item) {
       : (subDia.includes(subtipo) || item.tipo === 'hattrick') ? qualificaGolUI(carteiraEfetivaUI(vQ), { industrias: vQ.d && vQ.d.industrias_dia, categorias: vQ.d && vQ.d.categorias_dia }) : null)
     : null; } catch (e) { qGol = null; }
   const infoLiga = qGol ? {...infoLiga0, nome: infoLiga0.nome + ' ' + qGol.nivel, pts: '+' + ((parseInt(infoLiga0.pts, 10) || 0) + qGol.extra) + ' PONTOS NA LIGA'} : infoLiga0;
+  const ehDobroHoje = sp().date === '2026-12-04';
+  const _pBase = parseInt(infoLiga.pts, 10);
+  const infoLigaFinal = (ehDobroHoje && _pBase > 0 && item.tipo !== 'semanainvicta')
+    ? { ...infoLiga, pts: '+' + (_pBase * 2) + ' PONTOS NA LIGA · 🔥 2x SEXTA MALUCA' }
+    : infoLiga;
   const TOM = {'#22c55e': 'g', '#eab308': 'y', '#facc15': 'y', '#f97316': 'o', '#ef4444': 'r', '#38bdf8': 'b'};
-  const ptsNum = String(infoLiga.pts).split(' ')[0]; // "+7"
-  const nomeSelo = qGol ? infoLiga0.nome : infoLiga.nome; // o nivel (bronze..platina) vira pilula
-  const seloLiga = infoLiga.pts ? `<div class="selo" data-tom="${TOM[infoLiga.cor] || 'b'}"><b class="sp">${esc(ptsNum)}</b><span class="sn">${esc(nomeSelo)}${qGol ? `<em class="nv nv-${esc(String(qGol.nivel).toLowerCase())}">${esc(qGol.nivel)}</em>` : ''}</span><i class="sl">${esc(String(infoLiga.pts).replace(/^\S+\s/, ''))}</i></div>` : '';
+  const ptsNum = String(infoLigaFinal.pts).split(' ')[0]; // "+7"
+  const nomeSelo = qGol ? infoLiga0.nome : infoLigaFinal.nome; // o nivel (bronze..platina) vira pilula
+  const seloLiga = infoLigaFinal.pts ? `<div class="selo" data-tom="${TOM[infoLigaFinal.cor] || 'b'}"><b class="sp">${esc(ptsNum)}</b><span class="sn">${esc(nomeSelo)}${qGol ? `<em class="nv nv-${esc(String(qGol.nivel).toLowerCase())}">${esc(qGol.nivel)}</em>` : ''}</span><i class="sl">${esc(String(infoLigaFinal.pts).replace(/^\S+\s/, ''))}</i></div>` : '';
 
   if (item.tipo === 'gol') {
     titulo = '⚽ GOL DE PLACA!'; sub = item.sub || 'Destaque nacional de vendas e positivação!'; cls = 'f1';
@@ -1963,6 +1968,7 @@ function confereLanceAuto() {
   }
 }
 function relogio() {
+  const _bsm = $('badgeSextaMaluca'); if (_bsm) _bsm.style.display = sp().date === '2026-12-04' ? '' : 'none';
   $('clock').textContent = sp().hms; liberaEspera(); confereLanceAuto();
   // Ciclo tem ORDEM.length filiais + 1 slot extra (idxFil === ORDEM.length) pro Painel Nacional
   // (Alertas/Justificativas/Digitado/Pênaltis agregados — decisão do Vitório, 28/09/2026: "coloca

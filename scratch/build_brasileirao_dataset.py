@@ -55,6 +55,11 @@ def julgar_pelo_score(score):
 # Temporada oficial do Brasileirão Triunfante começa em 28/09/2026 (data de início fixa,
 # confirmada pelo Vitório) — lances antes disso não contam pra liga.
 INICIO_TEMPORADA = '2026-09-28'
+# Sexta Maluca — Rodada 1 (04/12/2026): tudo de positivo vale 2x na Champions (vendedor, supervisor, gerente e filial)
+DIAS_PONTUACAO_DOBRO = {'2026-12-04'}
+
+def pts_possiveis_forma(forma):
+    return sum(6 if d in DIAS_PONTUACAO_DOBRO else 3 for d, r in zip(DIAS_RODADA, forma) if r != 'J')
 # FONTE DOS LANCES (decisao 04/10/2026 — rodar online, sem credencial): a API publica /api/brasileirao-lances
 # (um dia por vez, ja sem duplicados). Antes dependia do `wrangler` com login do Cloudflare no PC.
 # BRASILEIRAO_FONTE=wrangler volta ao jeito antigo (so para comparar).
@@ -273,7 +278,11 @@ for rca, meta in rca_map.items():
             # PONTOS = os do endpoint (os MESMOS que o popup da TV mostra). Antes o gerador recalculava pela config e nao achava as chaves reais
             # (pen|..., vis10, ven10): 1.157 penaltis (-6), 400 vermelhos de rota (-10) e 87 amarelos (-3) valiam 0 no ranking (achado 05/10/2026).
             _pts_api = l.get('pontos')
-            v = _pts_api if isinstance(_pts_api, (int, float)) else valor_lance(ch, l.get('nivel'))
+            if isinstance(_pts_api, (int, float)):
+                v = _pts_api
+            else:
+                _v_base = valor_lance(ch, l.get('nivel'))
+                v = _v_base * 2 if (d in DIAS_PONTUACAO_DOBRO and _v_base > 0) else _v_base
             if 'gol_acao' in ch:
                 bonus_acoes += v   # acelerador: soma na tabela (abaixo), fica como lance so de prova
                 continue
@@ -286,6 +295,8 @@ for rca, meta in rca_map.items():
         resultado, pts = julgar_pelo_score(score_dia)
         if resultado == 'D' and dia_em_andamento(d):
             resultado, pts = 'J', 0   # jogando: ainda sem pontuacao no dia aberto
+        if d in DIAS_PONTUACAO_DOBRO and pts > 0:
+            pts *= 2   # Sexta Maluca 04/12: Vitoria 3->6 pts, Empate 1->2 pts
         resultado_dia_vendedor[(rca, d)] = resultado
         pts_tabela += pts
         forma.append(resultado)
@@ -324,7 +335,7 @@ for rca, meta in rca_map.items():
     pts_tabela += bonus_acoes
 
     jogos = len(DIAS_RODADA) - forma.count('J')
-    pts_possiveis = jogos * 3
+    pts_possiveis = pts_possiveis_forma(forma)
     aprov = round((pts_tabela / pts_possiveis) * 100, 1) if pts_possiveis > 0 else 0
 
     vendedores_lista.append({
@@ -391,6 +402,8 @@ def agrega_por_maioria(grupo_rcas, nome_chave):
             resultado, pts = 'V', FAIXAS['vitoria']['pontos_tabela']
         else:
             resultado, pts = 'E', FAIXAS['empate']['pontos_tabela']
+        if d in DIAS_PONTUACAO_DOBRO and pts > 0:
+            pts *= 2   # Sexta Maluca 04/12: Vitoria 3->6 pts, Empate 1->2 pts (vendedor, supervisor, gerente e filial)
         forma.append(resultado)
         pts_tabela += pts
         if resultado == 'V':
@@ -414,7 +427,7 @@ for fil in FILIAIS_VALIDAS:
         'sigla': fil, 'total_vendedores': len(vends), 'jogos': len(DIAS_RODADA) - forma.count('J'), 'pts_tabela': pts_tabela,
         'vitorias': vitorias, 'empates': empates, 'derrotas': derrotas,
         'gp': tot_gp, 'gc': tot_gc, 'sg': tot_gp - tot_gc,
-        'aprov': round((pts_tabela / (max(1, len(DIAS_RODADA) - forma.count('J')) * 3)) * 100, 1) if DIAS_RODADA else 0,
+        'aprov': round((pts_tabela / max(1, pts_possiveis_forma(forma))) * 100, 1) if DIAS_RODADA else 0,
         'super_pedidos': sum(v['super_pedidos'] for v in vends),
         'inativos_resgatados': sum(v['inativos_resgatados'] for v in vends), 'forma': forma
     })
@@ -438,7 +451,7 @@ for fil_g, g in gerentes_set:
         'nome': NOME_COMPLETO_GERENTE.get((fil_g, g), g), 'filiais': sorted(set(v['filial'] for v in vends)), 'total_vendedores': len(vends),
         'jogos': len(DIAS_RODADA) - forma.count('J'), 'pts_tabela': pts_tabela, 'vitorias': vitorias, 'empates': empates,
         'derrotas': derrotas, 'gp': tot_gp, 'gc': tot_gc, 'sg': tot_gp - tot_gc,
-        'aprov': round((pts_tabela / (max(1, len(DIAS_RODADA) - forma.count('J')) * 3)) * 100, 1) if DIAS_RODADA else 0, 'forma': forma
+        'aprov': round((pts_tabela / max(1, pts_possiveis_forma(forma))) * 100, 1) if DIAS_RODADA else 0, 'forma': forma
     })
 gerentes_tabela.sort(key=lambda x: (x['pts_tabela'], x['vitorias'], x['sg']), reverse=True)
 for idx, g in enumerate(gerentes_tabela):
@@ -489,8 +502,9 @@ def calcula_plus(fil, nome):
         return None, None, None
     total, pendente, detalhe = 0, False, {}
     for d in DIAS_RODADA:
-        comp = PLUS_PONTOS['compromisso'] if info.get('compromisso', {}).get(d) else 0
-        ret = PLUS_PONTOS['ret'] if info.get('ret', {}).get(d) else 0
+        mult = 2 if d in DIAS_PONTUACAO_DOBRO else 1
+        comp = (PLUS_PONTOS['compromisso'] * mult) if info.get('compromisso', {}).get(d) else 0
+        ret = (PLUS_PONTOS['ret'] * mult) if info.get('ret', {}).get(d) else 0
         detalhe[d] = {'compromisso': comp, 'ret': ret}
         total += comp + ret
     return total, detalhe, pendente
@@ -529,7 +543,7 @@ for fil, s, canal_s in sorted(sups_set):
         'supervisor': s, 'filial': fil, 'canal': canal_s, 'gerente': vends[0]['gerente'], 'total_vendedores': len(vends),
         'jogos': len(DIAS_RODADA) - forma.count('J'), 'pts_tabela': pts_tabela, 'vitorias': vitorias, 'empates': empates,
         'derrotas': derrotas, 'gp': tot_gp, 'gc': tot_gc, 'sg': tot_gp - tot_gc,
-        'aprov': round((pts_tabela / (max(1, len(DIAS_RODADA) - forma.count('J')) * 3)) * 100, 1) if DIAS_RODADA else 0, 'forma': forma,
+        'aprov': round((pts_tabela / max(1, pts_possiveis_forma(forma))) * 100, 1) if DIAS_RODADA else 0, 'forma': forma,
         'plus_lideranca': plus_total, 'plus_detalhe': plus_detalhe, 'plus_pendente': plus_pendente
     })
 # ACOES ESPECIAIS (28/11/2026, Vitorio: Goleada Relampago — supervisor ganha +1 ponto NA TABELA a cada 20 clientes da equipe que nao tinham comprado no mes).
@@ -786,6 +800,7 @@ resultado_final = {
     'conceito': 'Cada Dia é um Jogo — pontuação real por tipo de lance (config/pontuacao_brasileirao.json)',
     'config_pontuacao_versao': CONFIG_PONTOS.get('atualizado_em'),
     'dias_rodada': DIAS_RODADA,
+    'dias_pontuacao_dobro': sorted(DIAS_PONTUACAO_DOBRO),
     'inicio_oficial': INICIO_OFICIAL,
     'pre_temporada': PRE_TEMPORADA,
     'total_lances_auditados': len(d1_data),
