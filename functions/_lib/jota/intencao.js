@@ -63,7 +63,7 @@ export async function rotearIntencao(B, c, t, info) {
   //   resultado de um MES QUE JA FECHOU vai direto para o fechamento do mes (entende.js), sem passar pelas rotas do mes atual
   { const NMx = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'], hjx = hojeSP(), ix = NMx.findIndex((n) => new RegExp('\\b' + n + '\\b').test(t));
     const passadoX = /MES (PASSADO|ANTERIOR)/.test(t) || (ix >= 0 && ((ix + 1 > Number(hjx.slice(5, 7)) ? String(Number(hjx.slice(0, 4)) - 1) : hjx.slice(0, 4)) + '-' + String(ix + 1).padStart(2, '0')) < hjx.slice(0, 7));
-    if (passadoX && /FECH|RESULTADO|\bMETAS?\b|FATUR|VEND[AIE]|PERFORMANCE|DESEMPENHO/.test(t) && !/INDUSTRI|FORNECED|CURVA|JUSTIFIC|POSITIV|RECORR|CORTE|DEVOLU|\bMIX\b|COMISS|\bRV\b|PREMIA|CLIENTE|MOTIVO|VISITA|LIGA|CHAMPI/.test(t)) return null; }
+    if (passadoX && /FECH|RESULTADO|\bMETAS?\b|FATUR|VEND[AIE]|PERFORMANCE|DESEMPENHO/.test(t) && !/INDUSTRI|FORNECED|CURVA|JUSTIFIC|POSITIV|RECORR|CORTE|DEVOLU|\bMIX\b|COMISS|\bRV\b|PREMIA|CLIENTE|MOTIVO|VISITA|LIGA|CHAMPI|EFICIEN|EFICAC|CADASTRO/.test(t)) return null; }
 
   // A · PARE
   if (/^\W*(PARE|PARA|CHEGA|STOP|CANCELA|CANCELAR|PARE DE MANDAR)\W*$/.test(t)) return 'Ok, parei. Quando quiser, é só perguntar.';
@@ -96,6 +96,24 @@ export async function rotearIntencao(B, c, t, info) {
     }
     const escV = papel === 'supervisor' ? esc : filCit ? { nome: filCit, filiais: [filCit], grupo: null, nacional: false } : esc;
     return (await MO()).respVespertinaSupervisor(B, c, await carregaEscopo(B, escV));
+  }
+  // B5 · RANKING EFICIENCIA E EFICACIA (#677)
+  if (/\bEFICIEN\w*\b.*\bEFICAC\w*|\bEFICAC\w*\b.*\bEFICIEN\w*|RANKING.*\b(EFICIEN|EFICAC)\w*/.test(t)) {
+    const OT = () => import('./respostas/otimizacoes.js');
+    const escO = (papel === 'diretoria' || papel === 'ceo') && filCit ? { nome: filCit, filiais: [filCit], grupo: null, nacional: false } : esc;
+    return (await OT()).respRankingEficienciaEficacia(B, c, await carregaEscopo(B, escO), t, filCit);
+  }
+  // B6 · CADASTROS NOVOS NO MES (#676)
+  if (/\bCADASTROS?\s+NOVOS?\b|\bNOVOS?\s+CADASTROS?\b|\bQUANTOS?\s+CADASTROS?\b|\bCADASTROS?\b.*\b(FEITOS?|REALIZADOS?|BASE|NO MES|MES PASSADO|JANEIRO|FEVEREIRO|MARCO|ABRIL|MAIO|JUNHO|JULHO|AGOSTO|SETEMBRO|OUTUBRO|NOVEMBRO|DEZEMBRO)\b/.test(t)) {
+    const OT = () => import('./respostas/otimizacoes.js');
+    const escO = (papel === 'diretoria' || papel === 'ceo') && filCit ? { nome: filCit, filiais: [filCit], grupo: null, nacional: false } : esc;
+    return (await OT()).respCadastrosNovos(B, c, await carregaEscopo(B, escO), t, filCit);
+  }
+  // B7 · PEDIDOS NA INTEGRADORA (#649)
+  if (/\bINTEGRADORA\b|\bNAO SINCRONIZAD|\bFILA\s+(DO\s+)?WINTHOR\b/.test(t)) {
+    const OT = () => import('./respostas/otimizacoes.js');
+    const escO = (papel === 'diretoria' || papel === 'ceo') && filCit ? { nome: filCit, filiais: [filCit], grupo: null, nacional: false } : esc;
+    return (await OT()).respPedidosIntegradora(B, c, await carregaEscopo(B, escO), t, filCit);
   }
   // R · ROTEAMENTO DO CONTRATO (gabarito 23/11/2026): cada pergunta no item certo do menu
   // R1 · recorrencia do vendedor ('como estou indo com as recorrencias') = item 8, nunca o cartao geral

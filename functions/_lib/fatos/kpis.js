@@ -109,7 +109,7 @@ export async function positivacaoRegra4(db, filial, rcas, mes = hojeBRT().slice(
   let filtro = '';
   if (lista) {
     if (!lista.length) return { pos: 0, posC: 0 };
-    filtro = ` AND COALESCE(rca_int, CASE WHEN rca NOT LIKE '%|%' THEN CAST(rca AS INTEGER) END) IN (${lista.join(',')})`;
+    filtro = ` AND rca_int IN (${lista.join(',')})`;
   }
   try {
     const r = await db.prepare(`SELECT sum(CASE WHEN f > 0 THEN 1 ELSE 0 END) pos, sum(CASE WHEN f > 0 OR c > 0 THEN 1 ELSE 0 END) posc FROM (SELECT coalesce(cnpj, cliente) k, sum(coalesce(fat_liq, json_extract(dados, '$."Faturado líquido (R$)"'))) f, sum(coalesce(carteira, json_extract(dados, '$."Carteira pendente (R$)"'))) c FROM gerot_cliente_mes WHERE mes = ? AND filial = ?${filtro} GROUP BY k)`).bind(mes, filial).first();
@@ -125,7 +125,7 @@ export async function positivacaoPorGrupos(db, filial, grupos, mes = hojeBRT().s
   const out = new Map([...grupos.keys()].map((g) => [g, { pos: 0, posC: 0 }]));
   if (!pares.length) return out;
   try {
-    const R = (await db.prepare(`WITH m(r, g) AS (VALUES ${pares.join(',')}) SELECT g, sum(CASE WHEN f > 0 THEN 1 ELSE 0 END) pos, sum(CASE WHEN f > 0 OR c > 0 THEN 1 ELSE 0 END) posc FROM (SELECT m.g g, coalesce(x.cnpj, x.cliente) k, sum(coalesce(x.fat_liq, json_extract(x.dados, '$."Faturado líquido (R$)"'))) f, sum(coalesce(x.carteira, json_extract(x.dados, '$."Carteira pendente (R$)"'))) c FROM gerot_cliente_mes x JOIN m ON COALESCE(x.rca_int, CAST(x.rca AS INTEGER)) = m.r WHERE x.mes = ? AND x.filial = ? GROUP BY m.g, k) GROUP BY g`).bind(mes, filial).all()).results || [];
+    const R = (await db.prepare(`WITH m(r, g) AS (VALUES ${pares.join(',')}) SELECT g, sum(CASE WHEN f > 0 THEN 1 ELSE 0 END) pos, sum(CASE WHEN f > 0 OR c > 0 THEN 1 ELSE 0 END) posc FROM (SELECT m.g g, coalesce(x.cnpj, x.cliente) k, sum(coalesce(x.fat_liq, json_extract(x.dados, '$."Faturado líquido (R$)"'))) f, sum(coalesce(x.carteira, json_extract(x.dados, '$."Carteira pendente (R$)"'))) c FROM gerot_cliente_mes x JOIN m ON x.rca_int = m.r WHERE x.mes = ? AND x.filial = ? GROUP BY m.g, k) GROUP BY g`).bind(mes, filial).all()).results || [];
     for (const r of R) out.set(nomes.get(Number(r.g)), { pos: Number(r.pos) || 0, posC: Number(r.posc) || 0 });
     return out;
   } catch { return null; }
@@ -186,7 +186,7 @@ export async function vendasFornecedorGerot(db, { mes = hojeBRT().slice(0, 7), f
   if (fs.length === 1) { w.push('filial = ?'); b.push(fs[0]); }
   else if (fs.length > 1) { w.push(`filial IN (${fs.map(() => '?').join(',')})`); b.push(...fs); }
   if (rca != null && String(rca).trim() !== '') {
-    w.push('COALESCE(rca_int, CAST(rca AS INTEGER)) = ?');
+    w.push('rca_int = ?');
     b.push(Number(rca) || 0);
   }
   try {
