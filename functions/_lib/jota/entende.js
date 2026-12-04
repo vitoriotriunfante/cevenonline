@@ -585,12 +585,12 @@ export async function respostaInterna(B, c, texto, anteriores) {
           r = !v ? 'Não achei os seus dados na base agora.' : chave === '__carteira__' ? await respCarteiraVendedor(B, v) : chave === '__campanhas__' ? await respCampanhasVendedor(B, v) : chave === '__mixrota__' ? await respMixRotaHoje(B, v) : await respMinhaRota(B, v);
         } else r = await interno(chave.replace('VENDEDOR', eu));
         // META DE RECORRENCIA = GEROT (Vitorio, 10/11/2026: 'a meta de recorrencia tem no GEROT'): lista do dia 1 (recuperacao), meta 80%; a lista da TAG abaixo mostra quem falta
-        if (/recorrencia/i.test(chave) && B.env && B.env.DB && !String(r).includes('Meta de recorrência (GEROT)') && !/x^/.test(String(r))) {
+        if (/recorrencia/i.test(chave) && B.env && B.env.DB && !String(r).includes('Meta de recorrência') && !/x^/.test(String(r))) {
           try {
             const g = await B.env.DB.prepare(/* 23/11/2026 (conflito 13): so a pasta atual */ "SELECT r.objetivo, r.meta, r.positivados, r.faturado, r.em, 1 pastas FROM gerot_recorrencia_pasta r WHERE r.mes = ? AND r.filial = ? AND r.nivel = 'vendedor' AND r.cod = ? ORDER BY (r.sup = (SELECT g.cod_sup FROM gerot_vendedor_mes g WHERE g.mes = r.mes AND g.filial = r.filial AND CAST(g.rca AS INTEGER) = CAST(r.cod AS INTEGER) ORDER BY coalesce(json_extract(g.dados, '$.\"Faturado líquido (R$)\"'), 0) DESC LIMIT 1)) DESC, r.em DESC LIMIT 1").bind(hojeSP().slice(0, 7), String(c.filial || ''), String(rcaV)).first();
-            if (g && g.objetivo != null) r = [`🎯 *Meta de recorrência (GEROT)*: objetivo *${N(g.objetivo)}* clientes · meta 80% = *${N(g.meta || 0)}* · positivados *${N(g.positivados || 0)}*` + (g.meta ? ` (${(g.positivados / g.meta * 100).toFixed(1).replace('.', ',')}% da meta · faltam *${N(Math.max(0, g.meta - g.positivados))}*)` : '') + (g.faturado != null ? ` · ${R$(g.faturado)}` : ''),
-              '_Lista do dia 1º do GEROT (meta 80% da premiação): clientes com compra de 31 a 90 dias e nenhuma nos 30 dias antes do dia 1º. Abaixo ficam os clientes com a *TAG Recorrência* no roteiro/CEVEN._', '', String(r)].join('\n');
-          } catch (e) { /* sem GEROT: fica a TAG do CEVEN */ }
+            if (g && g.objetivo != null) r = [`🎯 *Meta de recorrência*: objetivo *${N(g.objetivo)}* clientes · meta 80% = *${N(g.meta || 0)}* · positivados *${N(g.positivados || 0)}*` + (g.meta ? ` (${(g.positivados / g.meta * 100).toFixed(1).replace('.', ',')}% da meta · faltam *${N(Math.max(0, g.meta - g.positivados))}*)` : '') + (g.faturado != null ? ` · ${R$(g.faturado)}` : ''),
+              '_Lista do dia 1º (meta 80% da premiação): clientes com compra de 31 a 90 dias e nenhuma nos 30 dias antes do dia 1º. Abaixo ficam os clientes com a *TAG Recorrência* no roteiro._', '', String(r)].join('\n');
+          } catch (e) { /* sem GEROT: fica a TAG */ }
         }
         // vendedor nao tem equipe: tira os blocos de equipe vazios (auditoria 10/11/2026, devolucoes)
         r = String(r == null ? 'Sem dado agora.' : r).split('\n').filter((l, i, a) => !(/^\*(Por supervisor|Vendedores com mais devolu[cç][aã]o):\*$/.test(l) && !/^(•|\d)/.test(a[i + 1] || '')) && !/^_Fonte: painel do CEVEN, só vendedores ativos/.test(l)).join('\n');
@@ -657,7 +657,7 @@ export async function respostaInterna(B, c, texto, anteriores) {
         if (/COMISS|SALARI|\bRMV\b|\bRV\b|\bGANHOS?\b|REMUNERA|HOLERITE|PREMIACAO/.test(t)) return rvComMetas(B, c);   // 29/11/2026 Vitorio: 'grana e complicado... coloca as metas como estao e recomenda olhar no CEVEN'
         const k = temaDoTexto(t);
         if (k) return abre(k, null);
-        if (!t || /^\W*(MENUS?|OPCOES|OPCAO|AJUDA|HELP|OI|OLA|BOM DIA+|BOA TA?RDE+|BOA RA+RDE+|BOA NOITE+|E AI|FALA+(?: PRA MIM)?)\W*(JOTA)?\W*$/.test(tOrig)) return respMenuVendedor(c);
+        if (!t || /^\W*(?:(?:\d+|MEN\d+)[.\s-]+)?(MENUS?|OPCOES|OPCAO|AJUDA|HELP|OI|OLA|BOM DIA+|BOA TA?RD[ER]+|BOA RA+RDE+|BOA NOITE+|E AI|FALA+(?: PRA MIM)?)\W*(JOTA)?\W*$/.test(tOrig)) return respMenuVendedor(c);
       }
     }
     // PAINEL DAS INDUSTRIAS DA DIRETORIA (Rudinei, 09/11/2026; Vitorio 10/11/2026 'monta'): 'industrias', 'painel das industrias [de outubro]', 'industrias TPH'
@@ -752,7 +752,7 @@ export async function respostaInterna(B, c, texto, anteriores) {
       const ult = String(B.ultOut || '');
       const internoS = async (q) => { const o = B.semIndice; B.semIndice = true; try { return await respostaPronta(B, c, q, []); } finally { B.semIndice = o; } };
       const nmS = t.match(/^\W*(\d{1,2})(?:[.,](\d{1,2}))?\W*$/);
-      const ehMenu = /^\W*(MENUS?|INICIO|INDICE|OPCOES|AJUDA|OI|OLA|BOM DIA+|BOA TA?RDE+|BOA RA+RDE+|BOA NOITE+|FALA+(?: PRA MIM)?)\W*(JOTA)?\W*$/.test(tOrig);
+      const ehMenu = /^\W*(?:(?:\d+|MEN\d+)[.\s-]+)?(MENUS?|INICIO|INDICE|OPCOES|AJUDA|OI|OLA|BOM DIA+|BOA TA?RD[ER]+|BOA RA+RDE+|BOA NOITE+|FALA+(?: PRA MIM)?)\W*(JOTA)?\W*$/.test(tOrig);
       const rodapeS = (k) => (SUB_SUPERVISOR[k] ? ['', `📌 *Quer detalhar?* Digite o número 〔S${k}〕`, ...SUB_SUPERVISOR[k].map(([rot], i) => `*${i + 1}* ${rot}`), '*0* Voltar ao menu'] : ['', `*0* Voltar ao menu 〔S${k}〕`]).join('\n');
       const equipe = async () => { const Ev = await carregaEscopo(B, esc); return (Ev.vend || []).filter((v) => v.ehVendedorReal !== false).sort((a, b) => Number(a.rca) - Number(b.rca)); };
       // MODO VENDEDOR: o supervisor navega no menu do vendedor escolhido (so vendedor da equipe dele)
@@ -799,6 +799,11 @@ export async function respostaInterna(B, c, texto, anteriores) {
           const m = pd ? null : await MOs.respMomentoSupervisor(B, c, Es, 'fechamento'); r = pd || (m && m.texto ? m.texto : null);
         }
         else if (chave === '__prospeq__') { const { respProspectsEquipe } = await import('./respostas/segmentos_pastas.js'); r = await respProspectsEquipe(B, await carregaEscopo(B, esc)); }
+        else if (chave === '__vespertina__') {
+          const MOs = await import('./respostas/momentos.js'), sup = c.supervisor || c.nome;
+          const Es = await carregaEscopo(B, { nome: 'Equipe ' + titulo(String(sup).split(' ').slice(0, 2).join(' ')) + ' (' + c.filial + ')', filiais: [String(c.filial)], grupo: null, supervisor: sup, nacional: false });
+          r = await MOs.respVespertinaSupervisor(B, c, Es);
+        }
         else r = await internoS(chave);
         // META DE RECORRENCIA DO GEROT da equipe do supervisor (o vendedor ve a dele no 8)
         if (/recorrencia/i.test(chave) && B.env && B.env.DB && !String(r).includes('Meta de recorrência (GEROT)') && !/x^/.test(String(r))) {
@@ -845,7 +850,7 @@ export async function respostaInterna(B, c, texto, anteriores) {
         const ehContCliS = Boolean(B._ctxUltCli && (FICHA_ITENS.test(t) || FICHA_OFERTA.test(t) || FICHA_PEDIDOS.test(t) || /\bHISTORIC\w*\b/.test(t)));
         const passaS = ehEstrategicoS || /\b\d{7,11}\b/.test(t) /* 16/11/2026: numero de pedido */ || ehMatinalOuLanceS || ehContCliS || /^\W*(ZERAD\w*|SEM PEDIDO|QUEM (ESTA |TA )?ZERAD\w*)\W*$/.test(t) || /CLIENTE\s*#?\s*\d{3,}|#\d{3,}|\b\d{11,14}\b/.test(t) || /^\W*(JOTA\W+)?(TEM|TEMOS|VENDE|VENDEMOS)\s+\S/.test(t) || /^\W*CAMPANHA\s+[A-Z]{3,}/.test(t) || /\b(VENDEDOR|VENDEDORA|RCA|SETOR|COD\w*)\W*\d{2,5}\b|\b\d{2,5}\b/.test(t) || /CODIGO DO CLIENTE/i.test(ult) && /\d{3,}/.test(t);
         let citaVend = false; if (!passaS && /[A-Z]{4,}/.test(t)) { try { const ps = achaPessoa(await carregaEscopo(B, esc), t); citaVend = !!(ps && ps.tipo === 'vend'); } catch (e) { citaVend = false; } }   // 16/11/2026 (Sueli: 'Karina ja vendeu hoje' -> equipe inteira)
-        if (!passaS && !citaVend) { const k = temaDoTextoSup(t); if (k) return abreS(k, null); if (!t || /^\W*(MENUS?|OPCOES|OPCAO|AJUDA|HELP|OI|OLA|BOM DIA+|BOA TA?RDE+|BOA RA+RDE+|BOA NOITE+|E AI|FALA+(?: PRA MIM)?)\W*(JOTA)?\W*$/.test(tOrig)) return respMenuSupervisor(c); }
+        if (!passaS && !citaVend) { const k = temaDoTextoSup(t); if (k) return abreS(k, null); if (!t || /^\W*(?:(?:\d+|MEN\d+)[.\s-]+)?(MENUS?|OPCOES|OPCAO|AJUDA|HELP|OI|OLA|BOM DIA+|BOA TA?RD[ER]+|BOA RA+RDE+|BOA NOITE+|E AI|FALA+(?: PRA MIM)?)\W*(JOTA)?\W*$/.test(tOrig)) return respMenuSupervisor(c); }
       }
     }
     // RESPOSTA OFICIAL DO VENDEDOR PARA QUEM ESTA ACIMA (Vitorio, 11/11/2026: 'cada tipo de pergunta para o vendedor tem que ser a mesma para o andar de cima...
@@ -1757,14 +1762,28 @@ _Devolução do mês no GEROT (${E.nome}): *${R$(tot)}*. Os motivos acima cobrem
     // Ordem: quem comprou no mes passado primeiro (mais facil de recuperar), depois pela media dos ultimos 3 meses. O roteiro gravado fica de reserva.
     if (B.env && B.env.DB) {
       try {
-        const [{ results: GC }, { results: RT }] = await Promise.all([
-          B.env.DB.prepare('SELECT cliente, nome, dados FROM gerot_cliente_mes WHERE mes = ? AND filial = ? AND rca = ?').bind(hojeSP().slice(0, 7), String(v.filial), String(v.rca)).all(),
+        const mesAtual = hojeSP().slice(0, 7), mesAnt = new Date(Date.parse(mesAtual + '-15T12:00:00Z') - 30 * 864e5).toISOString().slice(0, 7);
+        const [{ results: GC }, { results: GCAnt }, { results: RT }] = await Promise.all([
+          B.env.DB.prepare('SELECT cliente, nome, dados FROM gerot_cliente_mes WHERE mes = ? AND filial = ? AND (rca = ? OR rca_int = ?)').bind(mesAtual, String(v.filial), String(v.rca), Number(v.rca)).all(),
+          B.env.DB.prepare('SELECT cliente, nome, dados FROM gerot_cliente_mes WHERE mes = ? AND filial = ? AND (rca = ? OR rca_int = ?)').bind(mesAnt, String(v.filial), String(v.rca), Number(v.rca)).all().catch(() => ({ results: [] })),
           B.env.DB.prepare('SELECT cliente FROM clube_roteiro WHERE dia = ? AND filial = ? AND rca = ?').bind(hojeSP(), String(v.filial), String(v.rca)).all().catch(() => ({ results: [] })),
         ]);
         const naRota = new Set([...(RT || []).map((r) => String(r.cliente)), ...(Array.isArray(v.rotaHoje) ? v.rotaHoje.filter((r) => !/FORA/i.test(String(r.status || ''))).map((r) => String(r.id_cliente)) : [])]);
-        if (GC && GC.length) {
-          const num = (d, k) => Number(d[k]) || 0;
-          const C = GC.map((x) => { let d = {}; try { d = JSON.parse(x.dados || '{}'); } catch (e) { d = {}; } return { id: String(x.cliente), nome: titulo(String(x.nome || 'Cliente').toLowerCase()), pos: num(d, 'Positivação (filial + CNPJ)'), posCart: num(d, 'Positivação + Carteira'), m1: num(d, 'Positivação M-1'), m3: num(d, 'Positivação 3M (média)'), cart: num(d, 'Carteira pendente (R$)') }; });
+        const num = (d, k) => Number(d[k]) || 0;
+        const cliMap = new Map();
+        for (const x of GCAnt || []) {
+          let d = {}; try { d = JSON.parse(x.dados || '{}'); } catch (e) { d = {}; }
+          const id = String(x.cliente);
+          const compAnt = num(d, 'Positivação (filial + CNPJ)') > 0 || num(d, 'Positivação + Carteira') > 0 ? 1 : 0;
+          cliMap.set(id, { id, nome: titulo(String(x.nome || 'Cliente').toLowerCase()), pos: 0, posCart: 0, m1: compAnt || num(d, 'Positivação M-1'), m3: num(d, 'Positivação 3M (média)'), cart: 0 });
+        }
+        for (const x of GC || []) {
+          let d = {}; try { d = JSON.parse(x.dados || '{}'); } catch (e) { d = {}; }
+          const id = String(x.cliente), prev = cliMap.get(id);
+          cliMap.set(id, { id, nome: titulo(String(x.nome || (prev && prev.nome) || 'Cliente').toLowerCase()), pos: num(d, 'Positivação (filial + CNPJ)'), posCart: num(d, 'Positivação + Carteira'), m1: Math.max(prev ? prev.m1 : 0, num(d, 'Positivação M-1')), m3: Math.max(prev ? prev.m3 : 0, num(d, 'Positivação 3M (média)')), cart: num(d, 'Carteira pendente (R$)') });
+        }
+        if (cliMap.size) {
+          const C = [...cliMap.values()];
           const comp = C.filter((x) => x.pos > 0).length, soCart = C.filter((x) => !(x.pos > 0) && x.posCart > 0).length;
           const nao = C.filter((x) => !(x.pos > 0) && !(x.posCart > 0)).sort((a, b) => ((naRota.has(b.id) ? 1 : 0) - (naRota.has(a.id) ? 1 : 0)) || (b.m1 - a.m1) || (b.m3 - a.m3));
           const ult = new Map();

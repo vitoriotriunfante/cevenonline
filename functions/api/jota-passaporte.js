@@ -138,12 +138,7 @@ async function postPassaporte({ request, env }) {
     await env.DB.prepare('INSERT INTO passaporte_cadastros (celular, nome, cpf, rca, filial, supervisor, indicadores, origem, dados) VALUES (?,?,?,?,?,?,?,?,?)').bind(celChave, nome, cpfLimpo, setor, filial, supervisor, indicadores.slice(0, 2000), 'link', JSON.stringify({ ...b, confere_gestao: confere }).slice(0, 4000)).run();
   } catch (e) {}
 
-  // Grava também em bot_sugestoes para aparecer direto no painel de sugestões da diretoria
-  try {
-    await env.DB.prepare(
-      'INSERT INTO bot_sugestoes (celular, nome, papel, filial, texto, sobre) VALUES (?, ?, ?, ?, ?, ?)'
-    ).bind(celChave, nome, 'vendedor', filial, `[PASSAPORTE JOTA - INDICADORES DESEJADOS] ${indicadores.slice(0, 1000)}`, `Setor ${setor} | Sup. ${supervisor}`).run();
-  } catch (e) {}
+  // (cadastros do Passaporte ficam em passaporte_cadastros; nao misturar com bot_sugestoes)
 
   const primeiroNome = titulo(nome.split(/\s+/)[0]);
   const cpfFmt = cpfLimpo.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');

@@ -83,7 +83,7 @@ function blocos(g, D, cevenOk, pr) {
   const meta = pr ? pr.meta : g.metaPosC, real = pr ? pr.pos : g.posG, faltaP = Math.max(0, meta - real);
   L.push(pr ? '👥 *Positivação* _(clientes distintos)_' : '👥 *Positivação*');
   if (pr === null) { L.push('_clientes distintos: sem a linha do GEROT agora (a soma por indústria repete o cliente, por isso não é mostrada)_'); return L; }
-  if (meta > 0) L.push(`Meta *${N(meta)}* clientes${pr ? '' : ' (CEVEN)'} · positivados *${N(real)}* (${pc(real, meta)}) · faltam *${N(faltaP)}*`);
+  if (meta > 0) L.push(`Meta *${N(meta)}* clientes · positivados *${N(real)}* (${pc(real, meta)}) · faltam *${N(faltaP)}*`);
   else L.push(`Positivados *${N(real)}*` + ' · _o GEROT não traz meta de clientes por indústria_');
   L.push(`Média *${qd(real / D.decorridos)}*/dia útil` + (!D.passado && meta > 0 && D.restantes ? ` · precisa *${qd(faltaP / D.restantes)}*/dia útil` : ''));
   // AUDITORIA GEROT x CEVEN (Vitorio, 10/11/2026): diferenca entre as fontes aparece, nunca some

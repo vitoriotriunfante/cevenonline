@@ -267,12 +267,14 @@ export const MENU_SUPERVISOR = [
   ['Prospecção da equipe', '__prospeq__'],
   ['Ficha de um cliente', '__ficha__'],
   ['Abrir um vendedor da equipe (menu dele)', '__vendedor__'],
+  ['Vespertina: 2 piores desempenhos do dia e o que atacar', '__vespertina__'],
 ];
 export const SUB_SUPERVISOR = {
   3: [['Regras da Champions (supervisor e vendedor)', '__regras__']],   // 30/11/2026 (Vitorio, print do Alyfer MCD)
   4: [['Pedidos a faturar', 'pedidos pendentes da equipe'], ['Pedidos bloqueados', 'pedidos bloqueados da equipe'], ['Pedidos cancelados', 'pedidos cancelados da equipe']],
 };
 const TEMAS_SUPERVISOR = [
+  [16, /\bVESPERTIN/],
   [14, /FICHA\b|DADOS DO CLIENTE|VER CLIENTE|CONSULTAR CLIENTE/],
   [7, /FECHAMENTO( D[OE] (DIA|HOJE))?\W*$|FECHAMENTO D[OE] (DIA|HOJE)|COMO FOI O DIA/],
   [6, /RECORR/],

@@ -162,9 +162,12 @@ export async function onRequestGet({ request, env }) {
     const hojeL = new Date(Date.now() - 3 * 3600e3), segAtual = new Date(hojeL.getTime() - ((hojeL.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10);
     for (const w of porSem) w.parcial = w.semana >= segAtual;
     const fechadas = porSem.filter((w) => !w.parcial), ult = fechadas.at(-1) || null, ant = fechadas.at(-2) || null;
+    const semAtual = porSem.find((w) => w.parcial) || null;
+    const hojeResumo = porDia.find((x) => x.d === hojeP) || { d: hojeP, entrada: 0, saida: 0, pessoas: 0 };
     const funil = [{ etapa: 'Vendedores com meta', n: V.length }, { etapa: 'Cadastrados no JOTA', n: V.filter((x) => x.liberado).length },
       { etapa: 'Já perguntaram alguma vez', n: V.filter((x) => x.liberado && contatos.some((c) => c.papel === 'vendedor' && c.filial === x.filial && String(Number(c.rca) || c.rca) === x.rca && c.primeiro)).length },
-      { etapa: `Usam (3+ perguntas)`, n: V.filter((x) => x.usa).length }, { etapa: 'Ativos na última semana', n: ult ? ult.vendedor : 0 }];
+      { etapa: `Usam (3+ perguntas)`, n: V.filter((x) => x.usa).length }, { etapa: 'Ativos na última semana fechada', n: ult ? ult.vendedor : 0 },
+      ...(semAtual ? [{ etapa: 'Ativos nesta semana (em curso)', n: semAtual.vendedor }] : [])];
     const univFil = {}; for (const v of V) univFil[v.filial] = (univFil[v.filial] || 0) + 1;
     // 30/11/2026 (Vitorio: "clicar nos 33% de ABC e ver quem usa e quem nao usa... ordenar as semanas... do lado um resumao das metas... TEM NO JOTA"):
     // quem usou em cada semana (rca) + o GEROT da filial (indicadores que o Jota responde) + a posicao da filial na Liga
@@ -177,7 +180,7 @@ export async function onRequestGet({ request, env }) {
     const ini = mesAtualP + '-01', UM = await todos(db, `SELECT c.filial, CAST(c.rca AS TEXT) rca, MAX(CASE WHEN UPPER(m.texto) LIKE '%OFERECER%' OR UPPER(m.texto) LIKE '%MIX%' THEN 1 ELSE 0 END) mx
       FROM bot_msgs m JOIN bot_contatos c ON c.celular = m.celular WHERE m.direcao = 'in' AND c.papel = 'vendedor' AND m.quando >= ? GROUP BY 1, 2`, ini);
     const mesUso = {}, mixUso = {}; for (const x of UM) { const k = `${x.filial}|${String(Number(x.rca) || x.rca)}`; if (!univ.has(k)) continue; mesUso[x.filial] = (mesUso[x.filial] || 0) + 1; if (Number(x.mx)) mixUso[x.filial] = (mixUso[x.filial] || 0) + 1; }
-    adocao = { semanas: porSem, papeis, funil, univ_filial: univFil, ultima: ult, anterior: ant, ativos_rca: ativosRca, mes_uso: mesUso, mix_uso: mixUso, mes_ref: mes, mes_fechado: mesFechado, mes_uso_ref: mesAtualP, vend_lista: vendLista, gerot_fil: GF, liga_fil: ligaFil,
+    adocao = { semanas: porSem, papeis, funil, univ_filial: univFil, ultima: ult, anterior: ant, semana_atual: semAtual, hoje: hojeResumo, ativos_rca: ativosRca, mes_uso: mesUso, mix_uso: mixUso, mes_ref: mes, mes_fechado: mesFechado, mes_uso_ref: mesAtualP, vend_lista: vendLista, gerot_fil: GF, liga_fil: ligaFil,
       regra: 'usa = 3+ perguntas no periodo; universo = vendedores com meta no GEROT; equipe pela Gestao de Equipe',
       total: { vendedores: V.length, usam: V.filter((x) => x.usa).length },
       por_filial: agrega((v) => v.filial), por_gerente: agrega((v) => `${v.filial} · ${v.gerente}`), por_supervisor: porSup,

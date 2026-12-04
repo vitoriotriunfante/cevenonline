@@ -67,6 +67,36 @@ export async function rotearIntencao(B, c, t, info) {
 
   // A · PARE
   if (/^\W*(PARE|PARA|CHEGA|STOP|CANCELA|CANCELAR|PARE DE MANDAR)\W*$/.test(t)) return 'Ok, parei. Quando quiser, é só perguntar.';
+  // A0 · STATUS DE ATUALIZACAO DAS FONTES ("GEROT atualizou?", "Clube atualizou?", "ultima atualizacao")
+  if ((/\b(GEROT|CLUBE|BASE|DADOS?)\b.*\b(ATUALIZ\w*|CARREG\w*|HORA|ULTIMA)\b|\bATUALIZOU\b.*\b(GEROT|CLUBE|BASE)\b|^\W*GEROT ATUALIZOU\W*$/.test(t)) && B.env && B.env.DB) {
+    try {
+      const [g, cl, pt] = await Promise.all([
+        B.env.DB.prepare('SELECT mes, posicao, atualizado_em FROM gerot_coleta_status ORDER BY id DESC LIMIT 1').first().catch(() => null),
+        B.env.DB.prepare('SELECT dia, MAX(lido_em) em FROM clube_rodada WHERE dia = ?').bind(hojeSP()).first().catch(() => null),
+        B.env.DB.prepare("SELECT MAX(ultimo_sync_em) em FROM ceven_api_cursor WHERE status = 'ok'").first().catch(() => null),
+      ]);
+      const fmtH = (iso) => iso ? new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'sem leitura hoje';
+      return [
+        '⏱️ *Última atualização das bases:*',
+        `• *Clube da Venda (rota e pedidos do dia):* ${cl && cl.em ? fmtH(cl.em) : 'sem leitura hoje'}`,
+        `• *Pedidos e faturamento do dia:* ${pt && pt.em ? fmtH(pt.em) : 'sem leitura hoje'}`,
+        `• *Fechamento mensal (${papel === 'diretoria' || papel === 'ceo' ? 'GEROT' : 'acumulado'}):* ${g && g.posicao ? g.posicao : fmtH(g && g.atualizado_em)}`,
+      ].join('\n');
+    } catch (e) { /* segue */ }
+  }
+  // B4 · VESPERTINA (03/12/2026): 2 piores desempenhos do dia e o que atacar (supervisor ou gerente/diretoria)
+  if (acima && /\bVESPERTIN/.test(t)) {
+    const clean = t.replace(/\b(VESPERTINA|DA|DE|DO|EQUIPE|SUPERVISOR|SUPERVISORA)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    if (clean.length >= 3) {
+      const p = await achaPessoaTolerante(B, clean, filCit).catch(() => null);
+      if (p && p.tipo === 'sup') {
+        const nomeSup = typeof p.alvo === 'object' ? (p.alvo.nome || '') : p.alvo, fl = p.filial || filCit || c.filial;
+        return (await MO()).respVespertinaSupervisor(B, { ...c, filial: fl, supervisor: nomeSup }, await escopoSupervisor(B, nomeSup, fl));
+      }
+    }
+    const escV = papel === 'supervisor' ? esc : filCit ? { nome: filCit, filiais: [filCit], grupo: null, nacional: false } : esc;
+    return (await MO()).respVespertinaSupervisor(B, c, await carregaEscopo(B, escV));
+  }
   // R · ROTEAMENTO DO CONTRATO (gabarito 23/11/2026): cada pergunta no item certo do menu
   // R1 · recorrencia do vendedor ('como estou indo com as recorrencias') = item 8, nunca o cartao geral
   if (papel === 'vendedor' && /RECORREN/.test(t) && !/O QUE (E|EH)|REGRA|COMO FUNCIONA|ESCOLHID|JANEIRO|FEVEREIRO|MARCO|ABRIL|MAIO|JUNHO|JULHO|AGOSTO|SETEMBRO|OUTUBRO|MES PASSADO|MES ANTERIOR|EQUIPE/.test(t) && info && info.interno && !/CLIENTES DE RECORRENCIA/.test(t)) return info.interno('quais sao meus clientes de recorrencia');

@@ -145,9 +145,9 @@ export function respVisitas(E) {
   if (!x) return 'Sem dado de rota agora.';
   const G = [...agrupa(V, (v) => E.nacional ? v.filial : supChave(v, false))].filter(([k]) => supReal(k)).sort((a, b) => (b[1].visF / (b[1].visP || 1)) - (a[1].visF / (a[1].visP || 1)));
   const pm = V.reduce((a, v) => [a[0] + v.visRealMes, a[1] + v.visPlanMes], [0, 0]);
-  return [`🚶 *Rota do varejo — ${E.nome}*`, `Hoje: *${N(x.visF)} de ${N(x.visP)}* visitas (${P(x.visF, x.visP)}) · com venda ${N(x.comVenda)} → eficácia *${P(x.comVenda, x.visP)}*`, `Mês: ${N(pm[0])} de ${N(pm[1])} visitas (eficiência ${P(pm[0], pm[1])})`, `Sem nenhuma visita hoje: ${x.semVisita}`, '',
-    ...G.map(([k, y]) => `• ${E.nacional ? k : nome2(k)}: ${y.visF}/${y.visP} (${P(y.visF, y.visP)}) · eficácia ${P(y.comVenda, y.visP)}`),
-    '', SUGESTAO + (x.semVisita ? `${x.semVisita} vendedor(es) com rota ainda sem visita: ${listaNomes(V.filter((v) => v.semVisita), 3)}.` : 'todos com visita; acompanhar a eficácia.'), '_Visitas e eficácia contam só o varejo de campo (rota)._'].join('\n');
+  return [`🚶 *Rota do varejo — ${E.nome}*`, `Hoje: *${N(x.visF)} de ${N(x.visP)}* visitas (${P(x.visF, x.visP)}) · com venda ${N(x.comVenda)} → conversão *${P(x.comVenda, x.visF)}* das realizadas`, `Mês: ${N(pm[0])} de ${N(pm[1])} visitas (eficiência ${P(pm[0], pm[1])})`, `Sem nenhuma visita hoje: ${x.semVisita}`, '',
+    ...G.map(([k, y]) => `• ${E.nacional ? k : nome2(k)}: ${y.visF}/${y.visP} (${P(y.visF, y.visP)}) · conv. ${P(y.comVenda, y.visF)}`),
+    '', SUGESTAO + (x.semVisita ? `${x.semVisita} vendedor(es) com rota ainda sem visita: ${listaNomes(V.filter((v) => v.semVisita), 3)}.` : 'todos com visita; acompanhar a conversão das visitas realizadas.'), '_Visitas e conversão contam só o varejo de campo (sobre visitas realizadas)._'].join('\n');
 }
 // RANKING DE VENDEDORES (Vitorio, 25/10/2026: "como ta o ranking dos 10 melhores vendedores de varejo?" -> veio top + 10 piores com valor negativo e meta minuscula)
 // Regras: so o que foi pedido (melhores OU piores; os dois so se pedir); varejo por padrao (AS se pedir); fora quem tem meta minuscula (distorce o %).
@@ -518,8 +518,8 @@ export async function respTagCampanhas(B, E, v, t = '', c = null) {
     if (!r.hoje.length && !r.mesC.size) {
       // 30/11/2026: sem a TAG no CEVEN admin para esta filial, a meta continua sendo a do GEROT (gerot_recorrencia_pasta, nivel vendedor)
       let g = null; try { g = await B.env.DB.prepare("SELECT objetivo, meta, positivados FROM gerot_recorrencia_pasta WHERE mes = ? AND filial = ? AND nivel = 'vendedor' AND CAST(cod AS INTEGER) = ? ORDER BY em DESC LIMIT 1").bind(mes, String(v.filial), Number(v.rca)).first(); } catch (e) { g = null; }
-      const lg = g && g.objetivo != null ? `🎯 *Meta de recorrência (GEROT)*: objetivo *${g.objetivo}* clientes · meta 80% = *${g.meta || 0}* · positivados *${g.positivados || 0}*` + (g.meta ? ` · faltam *${Math.max(0, g.meta - g.positivados)}*` : '') : '';
-      return [`🔄 *Recorrência — ${vn(v)}*`, ...(lg ? [lg] : []), '', `_Hoje a lista da TAG Recorrência do CEVEN não tem clientes da ${v.filial} para você. Peça a *curva negativa* para ver os clientes sem compra no mês._`].join('\n');
+      const lg = g && g.objetivo != null ? `🎯 *Meta de recorrência*: objetivo *${g.objetivo}* clientes · meta 80% = *${g.meta || 0}* · positivados *${g.positivados || 0}*` + (g.meta ? ` · faltam *${Math.max(0, g.meta - g.positivados)}*` : '') : '';
+      return [`🔄 *Recorrência — ${vn(v)}*`, ...(lg ? [lg] : []), '', `_Hoje a lista da TAG Recorrência não tem clientes da ${v.filial} para você. Peça a *curva negativa* para ver os clientes sem compra no mês._`].join('\n');
     }
     const hj = new Set(r.hoje.map((cli) => String(cli.id_cliente)));
     const naoMes = [...r.mesC.values()].filter((y) => !(y.u >= mes + '-01') && !hj.has(String(y.c.id_cliente)));

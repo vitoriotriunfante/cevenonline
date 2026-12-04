@@ -33,12 +33,30 @@ export async function onRequestGet({ request, env }) {
       LEFT JOIN d0 d1 ON d1.dia = date(al.data, '+1 day') AND d1.filial = al.filial AND d1.rca = al.rca GROUP BY 1`).bind(de, de).all();
     // 4) eventos (monitoria_eventos) por tipo
     const { results: EV } = await db.prepare(`SELECT tipo, COUNT(*) n, COUNT(DISTINCT sup_nome) sups, SUM(CASE WHEN resolvido_em IS NOT NULL THEN 1 ELSE 0 END) resolvidos, SUM(CASE WHEN tratativa IS NOT NULL THEN 1 ELSE 0 END) tratativa FROM monitoria_eventos WHERE dia >= ? GROUP BY 1`).bind(de).all();
-    // 5) linha de base: conversao das visitas por dia (fato_visita)
+    // 5) linha de base: conversao das visitas por dia (fato_visita) + frescor da fotografia
     const { results: BA } = await db.prepare(`SELECT dia, SUM(visitou) vis, SUM(CASE WHEN visitou = 1 AND converteu = 1 THEN 1 ELSE 0 END) conv, SUM(justificou) jus, SUM(just_sem_visita) jsv FROM fato_visita WHERE dia >= ? GROUP BY 1 ORDER BY 1`).bind(de).all();
+    const fatoAtualizado = await db.prepare('SELECT MAX(dia) dia, MAX(gravado_em) gravado_em FROM fato_visita').first().catch(() => null);
+    // 6) placar ao vivo Tratamento x Controle (experimento dez26)
+    const { results: EXF } = await db.prepare(`SELECT e.braco, CASE WHEN f.dia >= '2026-12-02' THEN 'pos' ELSE 'pre' END fase,
+      COUNT(DISTINCT f.dia) dias, COUNT(DISTINCT f.filial||'|'||f.sup_nome) sups,
+      SUM(f.visitou) vis, SUM(CASE WHEN f.visitou = 1 AND f.converteu = 1 THEN 1 ELSE 0 END) conv
+      FROM monitoria_experimento e
+      JOIN fato_visita f ON f.filial = e.filial AND UPPER(TRIM(f.sup_nome)) = UPPER(TRIM(e.sup_nome))
+      WHERE e.periodo = 'dez26' AND f.dia >= '2026-11-26'
+      GROUP BY 1, 2`).all().catch(() => ({ results: [] }));
+    const fmtExp = (fase, braco) => {
+      const x = (EXF || []).find((r) => r.fase === fase && r.braco === braco);
+      if (!x) return null;
+      return { dias: Number(x.dias) || 0, sups: Number(x.sups) || 0, vis: Number(x.vis) || 0, conv: Number(x.conv) || 0, conv_pct: x.vis ? Math.round(x.conv / x.vis * 1000) / 10 : null };
+    };
+    const expPreT = fmtExp('pre', 'T'), expPreC = fmtExp('pre', 'C'), expPosT = fmtExp('pos', 'T'), expPosC = fmtExp('pos', 'C');
+    const didPp = expPreT?.conv_pct != null && expPreC?.conv_pct != null && expPosT?.conv_pct != null && expPosC?.conv_pct != null
+      ? Math.round(((expPosT.conv_pct - expPreT.conv_pct) - (expPosC.conv_pct - expPreC.conv_pct)) * 10) / 10 : null;
+    const experimento = { periodo: 'dez26', inicio: '2026-12-02', pre: { T: expPreT, C: expPreC }, pos: { T: expPosT, C: expPosC }, did_pp: didPp };
     const por = new Map();
-    for (const x of E || []) { const o = por.get(x.regra) || { regra: x.regra, gerados: 0, enviados: 0, barrados: 0, sombra: 0, horas: {} }; o.gerados += x.n; if (x.status === 'ENVIADO') { o.enviados += x.n; o.horas[x.hora] = (o.horas[x.hora] || 0) + x.n; } else if (/BLOQUEADO|ADIADO/.test(x.status)) o.barrados += x.n; else if (x.status === 'SOMBRA') o.sombra += x.n; por.set(x.regra, o); }
+    for (const x of E || []) { const o = por.get(x.regra) || { regra: x.regra, gerados: 0, enviados: 0, barrados: 0, sombra: 0, controle: 0, so_registro: 0, horas: {} }; o.gerados += x.n; if (x.status === 'ENVIADO') { o.enviados += x.n; o.horas[x.hora] = (o.horas[x.hora] || 0) + x.n; } else if (/BLOQUEADO|ADIADO/.test(x.status)) o.barrados += x.n; else if (x.status === 'SOMBRA') o.sombra += x.n; else if (x.status === 'CONTROLE') o.controle += x.n; else if (x.status === 'SO_REGISTRO') o.so_registro += x.n; por.set(x.regra, o); }
     for (const x of RS || []) { const o = por.get(x.regra); if (o) o.responderam_2h = x.resp; }
-    for (const x of AC || []) { const o = por.get(x.regra) || (por.set(x.regra, { regra: x.regra, gerados: x.alertas_vend, enviados: null, barrados: null, sombra: 0, horas: {} }), por.get(x.regra)); if (o) Object.assign(o, { alertas_com_vendedor: x.alertas_vend, acao_24h: x.acao_24h, conv_dia_alerta: x.vis_d0 ? Math.round(x.conv_d0 / x.vis_d0 * 1000) / 10 : null, conv_dia_seguinte: x.vis_d1 ? Math.round(x.conv_d1 / x.vis_d1 * 1000) / 10 : null }); }
+    for (const x of AC || []) { const o = por.get(x.regra) || (por.set(x.regra, { regra: x.regra, gerados: x.alertas_vend, enviados: null, barrados: null, sombra: 0, controle: 0, so_registro: 0, horas: {} }), por.get(x.regra)); if (o) Object.assign(o, { alertas_com_vendedor: x.alertas_vend, acao_24h: x.acao_24h, conv_dia_alerta: x.vis_d0 ? Math.round(x.conv_d0 / x.vis_d0 * 1000) / 10 : null, conv_dia_seguinte: x.vis_d1 ? Math.round(x.conv_d1 / x.vis_d1 * 1000) / 10 : null }); }
     // 01/12/2026 (Vitorio: 'que insight eu tiro disso?'): as CONCLUSOES vem antes da tabela, escritas a partir dos numeros
     const R = [...por.values()], baseOk = (BA || []).filter((x) => x.vis > 500), ult = baseOk.slice(-5);
     const convAtual = ult.length ? Math.round(ult.reduce((a1, x) => a1 + x.conv, 0) / ult.reduce((a1, x) => a1 + x.vis, 0) * 1000) / 10 : null;
@@ -51,10 +69,13 @@ export async function onRequestGet({ request, env }) {
     if (convAtual != null) conclusoes.push({ tipo: 'meta', txt: 'Conversão das visitas nos últimos 5 dias úteis: ' + pc(convAtual) + '% (meta 50%). Faltam ' + pc(Math.round((50 - convAtual) * 10) / 10) + ' pontos.' });
     for (const x of comDelta.filter((y) => y.delta > 0)) conclusoes.push({ tipo: 'funciona', txt: 'O alerta "' + nm(x.regra) + '" é o único com sinal positivo: o vendedor citado passa de ' + pc(x.conv_dia_alerta) + '% para ' + pc(x.conv_dia_seguinte) + '% de conversão no dia seguinte (+' + pc(x.delta) + ' p.p., ' + x.alertas_com_vendedor + ' casos). Candidato a ser o 1º testado contra o grupo de controle.' });
     const neg = comDelta.filter((y) => y.delta <= 0); if (neg.length) conclusoes.push({ tipo: 'nao_funciona', txt: 'Sem efeito ou piora: ' + neg.map((y) => '"' + nm(y.regra) + '" (' + (y.delta > 0 ? '+' : '') + pc(y.delta) + ' p.p.)').join(', ') + '. Justificativas viraram só registro (relatório do gerente).' });
-    if (env) conclusoes.push({ tipo: 'cota', txt: 'Dos ' + (env + barr) + ' alertas do piloto, ' + barr + ' (' + Math.round(barr / (env + barr) * 100) + '%) não saíram pela cota do WhatsApp ou prioridade. A partir de hoje a cota vai para os de maior prioridade, em rodízio (quem recebeu ontem fica para depois), sem teto fixo por pessoa.' });
+    if (env) conclusoes.push({ tipo: 'cota', txt: 'Dos ' + (env + barr) + ' alertas do piloto, ' + barr + ' (' + Math.round(barr / (env + barr) * 100) + '%) não saíram pela cota do WhatsApp ou prioridade. A cota vai para os de maior prioridade, em rodízio (quem recebeu ontem fica para depois), com reserva para o resumo gerencial.' });
     if (env) conclusoes.push({ tipo: 'resposta', txt: 'Supervisor respondeu em até 2h em ' + Math.round(resp / env * 100) + '% dos alertas, quase sempre "ok". Resposta não prova ação: o que vale é a ação no dado (check-in ou pedido do vendedor citado).' });
-    conclusoes.push({ tipo: 'experimento', txt: (EXB && EXB.length ? 'Grupo de controle sorteado (só varejo): ' + EXB.map((x) => (x.braco === 'T' ? 'recebem ' : 'controle ') + x.n).join(' · ') + '. ' : '') + 'Daqui a ~10 dias úteis o efeito real do alerta aparece como diferença de conversão entre os dois grupos.' });
+    const expTxt = expPosT && expPosC
+      ? `Placar T × C (${expPosT.dias}d desde 02/12): Tratamento ${pc(expPosT.conv_pct)}% vs Controle ${pc(expPosC.conv_pct)}%${didPp != null ? ` (efeito líquido DiD: ${didPp >= 0 ? '+' : ''}${pc(didPp)} p.p.)` : ''}.`
+      : 'Daqui a ~10 dias úteis o efeito real do alerta aparece como diferença de conversão entre os dois grupos.';
+    conclusoes.push({ tipo: 'experimento', txt: (EXB && EXB.length ? 'Grupo de controle sorteado (só varejo): ' + EXB.map((x) => (x.braco === 'T' ? 'recebem ' : 'controle ') + x.n).join(' · ') + '. ' : '') + expTxt });
     const kpis = { conv_atual: convAtual, meta: 50, enviados: env, barrados: barr, resp_pct: env ? Math.round(resp / env * 100) : null, melhor: comDelta[0] ? { regra: nm(comDelta[0].regra), delta: comDelta[0].delta } : null };
-    return j({ de, dias, kpis, conclusoes, regras: [...por.values()].filter((r) => r.enviados > 0 || r.alertas_com_vendedor > 0).sort((a, b) => (b.enviados || b.gerados) - (a.enviados || a.gerados)), eventos: EV || [], base: (BA || []).map((x) => ({ ...x, conv_pct: x.vis ? Math.round(x.conv / x.vis * 1000) / 10 : null })), aviso: 'Descritivo: sem grupo de controle ainda, nao prova que o alerta causou a venda.' });
+    return j({ de, dias, kpis, fato_atualizado: fatoAtualizado, experimento, conclusoes, regras: [...por.values()].filter((r) => r.enviados > 0 || r.alertas_com_vendedor > 0 || r.controle > 0 || r.so_registro > 0).sort((a, b) => (b.enviados || b.gerados) - (a.enviados || a.gerados)), eventos: EV || [], base: (BA || []).map((x) => ({ ...x, conv_pct: x.vis ? Math.round(x.conv / x.vis * 1000) / 10 : null })), aviso: 'Descritivo até completar ~10 dias úteis do experimento T × C.' });
   } catch (e) { return j({ erro: String(e.message || e).slice(0, 200) }, 500); }
 }

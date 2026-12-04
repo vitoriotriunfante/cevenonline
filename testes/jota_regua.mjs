@@ -156,8 +156,9 @@ export function avaliar(pergunta, resposta, ctx = {}) {
   // R05 período
   {
     const pq = periodoPergunta(q, ctx), pr = periodoResposta(r);
+    const matinalPreDia = pq === 'dia' && (ctx.papel === 'supervisor' || ctx.papel === 'gerente') && ctx.hora && hhmm(ctx.hora) < 10 * 60 && /^☀️\s*Matinal\b/i.test(plano(Ls[0] || ''));
     const mesErrado = pq === 'dia' && /fechamento de (janeiro|fevereiro|mar[cç]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)/i.test(rp);
-    if ((pq && pr && pq !== pr) || mesErrado) add('R05', `pergunta do ${pq === 'dia' ? 'DIA' : 'MÊS'}; resposta começa com ${pr === 'dia' ? 'o dia' : 'o mês'}: "${(Ls.slice(0, 2).map(plano).join(' / ')).slice(0, 120)}"`);
+    if (((pq && pr && pq !== pr) && !matinalPreDia) || mesErrado) add('R05', `pergunta do ${pq === 'dia' ? 'DIA' : 'MÊS'}; resposta começa com ${pr === 'dia' ? 'o dia' : 'o mês'}: "${(Ls.slice(0, 2).map(plano).join(' / ')).slice(0, 120)}"`);
   }
   // R06 assunto
   const assuntos = assuntosDaPergunta(q);
@@ -341,7 +342,10 @@ export const CASOS_UNITARIOS = [
   // R16: texto longo
   { q: 'pendentes', r: 'Na mão:\n' + Array.from({ length: 40 }, (_, i) => `• Pedido 5290005${String(i).padStart(2, '0')} · LIBERADO`).join('\n'), ctx: { ...CTX, papel: 'supervisor', hora: '11:00' }, tem: ['R16'] },
   // R12 sem ação: dia da equipe sem sugestão
-  { q: 'Atualiza os números de hoje do meu time', r: 'Aqui está, Alex:\n\n📋 *Dia da Equipe Alex Elias (TBE)* (16/11)\n💰 Digitado hoje: *R$ 34.088* em *8 pedido(s)*\n• ✅ *309 - Anderson Moraes (AS)*: R$ 25.364 · 3 ped.\n• ◻️ *1096 - Willian Pedrosc (AS)*: R$ 0 · sem pedido hoje\n\n_🟢 Hoje (Clube da Venda · 16:54): pedidos colocados._', ctx: { ...CTX, papel: 'supervisor', hora: '17:00' }, tem: ['R12'], naoTem: ['R20', 'R05', 'R03'] }
+  { q: 'Atualiza os números de hoje do meu time', r: 'Aqui está, Alex:\n\n📋 *Dia da Equipe Alex Elias (TBE)* (16/11)\n💰 Digitado hoje: *R$ 34.088* em *8 pedido(s)*\n• ✅ *309 - Anderson Moraes (AS)*: R$ 25.364 · 3 ped.\n• ◻️ *1096 - Willian Pedrosc (AS)*: R$ 0 · sem pedido hoje\n\n_🟢 Hoje (Clube da Venda · 16:54): pedidos colocados._', ctx: { ...CTX, papel: 'supervisor', hora: '17:00' }, tem: ['R12'], naoTem: ['R20', 'R05', 'R03'] },
+  // R05 pré-dia: Matinal antes das 10h para supervisor/gerente é esperada; às 14h continua bloqueando
+  { q: 'Minha equipe hoje', r: '☀️ *Matinal — Equipe Teste (API)* (4/14 du)\n💰 Acumulado: 22% da meta', ctx: { ...CTX, papel: 'supervisor', hora: '06:34' }, tem: [], naoTem: ['R05'] },
+  { q: 'Minha equipe hoje', r: '☀️ *Matinal — Equipe Teste (API)* (4/14 du)\n💰 Acumulado: 22% da meta', ctx: { ...CTX, papel: 'supervisor', hora: '14:00' }, tem: ['R05'] }
 ];
 
 export function rodaTestesUnitarios(log = console.log) {

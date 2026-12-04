@@ -353,7 +353,7 @@ export async function respProspeccaoMapas(B, E, t, pessoa) {
     if (!prs.length && !coletaHoje) return `📍 *Prospects — ${vn(alvoVend)}*: ainda não há nenhum ponto coletado para esse vendedor. ${rodapeColeta}`;
     if (filtroSeg && prs.length) { const fi = prs.filter((p) => filtroSeg.test(p.cnae || '') || filtroSeg.test(p.razao || '') || filtroSeg.test(p.fantasia || '')); if (fi.length) prs = fi; }
     if (prs.length) return [
-      `📍 *Prospects — ${vn(alvoVend)}* (${alvoVend.filial})${nomeFiltroSeg ? ` [Foco: ${nomeFiltroSeg}]` : ''}`, `${prs.length} pontos acumulados do CEVEN (sem repetir); os 5 mais recentes:`, rodapeColeta, '',
+      `📍 *Prospects — ${vn(alvoVend)}* (${alvoVend.filial})${nomeFiltroSeg ? ` [Foco: ${nomeFiltroSeg}]` : ''}`, `${prs.length} pontos acumulados (sem repetir); os 5 mais recentes:`, rodapeColeta, '',
       ...prs.slice(0, 5).map((p, i) => `${i + 1}. *${titulo(p.fantasia || p.razao || 'Sem nome')}* (${p.cnae || 'sem CNAE'})\n   📍 CNPJ: ${p.cnpj}${p.km != null ? ' · ' + String(p.km).replace('.', ',') + ' km' : ''}${p.tel ? '\n   📞 ' + p.tel : ''}${p.lat && p.lon ? '\n   🌐 https://maps.google.com/?q=' + p.lat + ',' + p.lon : ''}`),
       '', SUGESTAO + 'passar nesses pontos durante a rota e cadastrar no LinkUp.'].join('\n');
     return `📍 *Prospecção no Mapa — ${vn(alvoVend)}*: a coleta de hoje foi concluída e confirmou 0 prospects.`;

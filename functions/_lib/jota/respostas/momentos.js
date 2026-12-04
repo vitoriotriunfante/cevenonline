@@ -781,3 +781,69 @@ export async function respMomentoDiretoria(B, c, Ev, momentoForcado = null) {
   const comemora = momento === 'fechamento' ? (porDia > 0 && dig >= porDia) : momento === 'meio' ? (porDia > 0 && dig >= porDia * 0.5) : prVd >= esp;
   return { texto: L.join('\n'), momento, comemora, incentiva: false };
 }
+
+// VESPERTINA DO SUPERVISOR (03/12/2026, Vitorio #662/#696): 2 piores desempenhos do dia em blocos separados + o que atacar
+export async function respVespertinaSupervisor(B, c, Ev) {
+  const V0 = ((Ev && Ev.vend) || []).filter((v) => v.ehVendedorReal !== false && !/VAGO|SEM VENDEDOR/i.test(String(v.nome || '')));
+  if (!V0.length) return 'Não encontrei vendedores na sua equipe agora para montar a Vespertina.';
+  const VJ = V0.filter((v) => v.varejo);
+  const V = VJ.length ? VJ : V0;
+  const hoje = hojeSP(), fil = String((c && c.filial) || V[0].filial || '');
+  const rcas = V.map((v) => Number(v.rca)).filter((n) => Number.isFinite(n) && n > 0);
+  const cvMap = new Map(), jusMap = new Map();
+  let clubeHora = hhmm();
+  if (B && B.env && B.env.DB && rcas.length) {
+    const inR = rcas.join(',');
+    const [cvRows, jusRows, clRow] = await Promise.all([
+      B.env.DB.prepare(`SELECT CAST(rca AS INTEGER) r, roteiros, visitas_rota, ped_total, total_pedido FROM clube_venda_dia WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inR})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
+      B.env.DB.prepare(`SELECT CAST(rca AS INTEGER) r, COUNT(*) n FROM clube_justificativa WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inR}) GROUP BY 1`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
+      B.env.DB.prepare('SELECT MAX(lido_em) l FROM clube_rodada WHERE dia = ?').bind(hoje).first().catch(() => null),
+    ]);
+    for (const r of cvRows) cvMap.set(String(r.r), r);
+    for (const r of jusRows) jusMap.set(String(r.r), Number(r.n) || 0);
+    if (clRow && clRow.l) clubeHora = new Date(clRow.l).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hour12: false });
+  }
+  const cand = V.map((v) => {
+    const k = String(Number(v.rca)), cv = cvMap.get(k) || {};
+    const dig = Math.max(Number(v.dig) || 0, Number(cv.total_pedido) || 0);
+    const ped = Math.max(Number(v.ped) || 0, Number(cv.ped_total) || 0);
+    const visF = Math.max(Number(v.visF) || 0, Number(cv.visitas_rota) || 0);
+    const visP = Math.max(Number(v.visP) || 0, Number(cv.roteiros) || 0);
+    const conv = visF > 0 ? ped / visF : (ped > 0 ? 1 : 0);
+    const just = jusMap.get(k) || 0;
+    const vendMes = (Number(v.fat) || 0) + (Number(v.pend) || 0);
+    const pctMes = v.meta > 0 ? vendMes / Number(v.meta) : null;
+    return { v, dig, ped, visF, visP, conv, just, pctMes };
+  });
+  cand.sort((a, b) => ((a.dig > 0 ? 1 : 0) - (b.dig > 0 ? 1 : 0)) || (a.conv - b.conv) || (a.dig - b.dig) || (b.visP - a.visP));
+  const piores = cand.slice(0, 2);
+  const nomeSup = titulo(String((Ev && Ev.nome) || (c && (c.supervisor || c.nome)) || 'Equipe').replace(/^Equipe\s+/i, '').toLowerCase());
+  const blocos = [];
+  for (let i = 0; i < piores.length; i++) {
+    const x = piores[i];
+    let semLista = [];
+    try { const r = await semCompraNaRota(B, x.v); semLista = (r && r.sem) || []; } catch (e) { semLista = []; }
+    const alvos = semLista.slice(0, 3).map((s) => `${limpaNomeCli(s.c && (s.c.nome_cliente || s.c.razao_social)) || 'Cliente'} (#${s.c && s.c.id_cliente})`);
+    const visTxt = x.visP ? `${N(x.visF)} de ${N(x.visP)} visitas (${x.visF ? `conversão ${pc(x.ped, x.visF)} das realizadas` : 'sem visita iniciada'})` : `${N(x.visF)} visita(s) registrada(s)`;
+    const acao = x.dig === 0 && x.visF === 0
+      ? `Ligar agora para destravar a rota${alvos[0] ? ` começando por ${alvos[0]}` : ''}.`
+      : x.dig === 0
+      ? `Cobrar conversão ainda hoje${alvos[0] ? ` (priorizar ${alvos[0]})` : ''}.`
+      : `Acompanhar os próximos atendimentos para subir a conversão de ${pc(x.ped, x.visF)}.`;
+    blocos.push([
+      `📉 *${i + 1}º ponto de ataque — ${vn(x.v)}*`,
+      `💰 Hoje: *${R$(x.dig)}* em *${N(x.ped)}* ${x.ped === 1 ? 'pedido' : 'pedidos'}` + (x.pctMes != null ? ` · mês ${pc(x.pctMes, 1)}` : ''),
+      `🚶 Rota: ${visTxt}` + (x.just ? ` · ${N(x.just)} ${x.just === 1 ? 'justificativa' : 'justificativas'}` : ''),
+      ...(alvos.length ? [`🎯 *Atacar:* ${alvos.join(' · ')}`] : []),
+      `👉 *Ação:* ${acao}`,
+    ].join('\n'));
+  }
+  return [
+    `🌆 *Vespertina — ${nomeSup}* (${hoje.slice(8)}/${hoje.slice(5, 7)} · 2 piores desempenhos do dia)`,
+    '',
+    blocos.join('\n\n━━━━━━━━━━\n\n'),
+    '',
+    `👉 _Digite o código do vendedor para abrir o detalhamento._`,
+    `_Clube da Venda · ${clubeHora}_`,
+  ].join('\n');
+}

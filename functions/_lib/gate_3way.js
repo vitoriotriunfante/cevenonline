@@ -26,13 +26,34 @@ function comparar(nome, tol, A, B, rotA, rotB) {
   const st = linhas.some((l) => l.status === 'divergente') ? 'divergente' : linhas.length && linhas.every((l) => l.status === 'ok') ? 'ok' : linhas.some((l) => l.status === 'ok') ? 'parcial' : 'sem_dado';
   return { teste: nome, tolerancia_pct: tol, status: st, linhas };
 }
+function x1bPosLiberacao(A, B) {
+  const filiais = [...new Set([...A.keys(), ...B.keys()])].sort();
+  const linhas = filiais.map((f) => {
+    const a = A.has(f) ? A.get(f) : null, b = B.has(f) ? B.get(f) : null;
+    if (a == null || b == null || !a || !b) return { filial: f, clube: a, partner: b, corte_rs: null, corte_pct: null, status: 'sem_dado' };
+    const corteRs = Math.round((a - b) * 100) / 100;
+    const cortePct = Math.round(((a - b) / a) * 10000) / 100;
+    return {
+      filial: f,
+      clube: Math.round(a * 100) / 100,
+      partner: Math.round(b * 100) / 100,
+      corte_rs: corteRs,
+      corte_pct: cortePct,
+      status: b > a * 1.005 ? 'divergente' : 'ok',
+    };
+  });
+  const st = linhas.some((l) => l.status === 'divergente') ? 'divergente' : linhas.length && linhas.every((l) => l.status === 'ok') ? 'ok' : linhas.some((l) => l.status === 'ok') ? 'parcial' : 'sem_dado';
+  return { teste: 'X1b Cortes/bonificações pós-liberação (LIBERADO/MONTADO/FATURADO)', tolerancia_pct: 0.5, status: st, linhas };
+}
 const mapa = (rows) => new Map(rows.filter((r) => r.f && String(r.f).trim()).map((r) => [String(r.f).toUpperCase(), Number(r.v) || 0]));
 
 export async function gate3way(db, { dia, ontem, mes }) {
   if (!db) return null;
-  const [clubeHoje, partnerHoje, partnerOntem, gerotOntem, devG, devP, fila, cursor] = await Promise.all([
-    todos(db, "SELECT UPPER(c.filial) f, SUM(c.total) v FROM clube_pedido c WHERE c.dia = ? AND COALESCE(c.excluido,'') NOT LIKE 'S%' AND COALESCE(c.operacao,'VENDA') = 'VENDA' AND EXISTS (SELECT 1 FROM ceven_api_pedidos p WHERE UPPER(p.filial) = UPPER(c.filial) AND p.dia = c.dia AND p.numero = c.pedido_winthor) GROUP BY 1", dia),
-    todos(db, "SELECT UPPER(p.filial) f, SUM(p.valor_digitado) v FROM ceven_api_pedidos p WHERE p.dia = ? AND EXISTS (SELECT 1 FROM clube_pedido c WHERE UPPER(c.filial) = UPPER(p.filial) AND c.dia = p.dia AND c.pedido_winthor = p.numero AND COALESCE(c.operacao,'VENDA') = 'VENDA' AND COALESCE(c.excluido,'') NOT LIKE 'S%') GROUP BY 1", dia),
+  const [clubePre, partnerPre, clubePos, partnerPos, partnerOntem, gerotOntem, devG, devP, fila, cursor] = await Promise.all([
+    todos(db, "SELECT UPPER(c.filial) f, SUM(c.total) v FROM clube_pedido c WHERE c.dia = ? AND COALESCE(c.excluido,'') NOT LIKE 'S%' AND COALESCE(c.operacao,'VENDA') = 'VENDA' AND EXISTS (SELECT 1 FROM ceven_api_pedidos p WHERE UPPER(p.filial) = UPPER(c.filial) AND p.dia = c.dia AND p.numero = c.pedido_winthor AND COALESCE(UPPER(p.status),'') IN ('BLOQUEADO','PENDENTE')) GROUP BY 1", dia),
+    todos(db, "SELECT UPPER(p.filial) f, SUM(p.valor_digitado) v FROM ceven_api_pedidos p WHERE p.dia = ? AND COALESCE(UPPER(p.status),'') IN ('BLOQUEADO','PENDENTE') AND EXISTS (SELECT 1 FROM clube_pedido c WHERE UPPER(c.filial) = UPPER(p.filial) AND c.dia = p.dia AND c.pedido_winthor = p.numero AND COALESCE(c.operacao,'VENDA') = 'VENDA' AND COALESCE(c.excluido,'') NOT LIKE 'S%') GROUP BY 1", dia),
+    todos(db, "SELECT UPPER(c.filial) f, SUM(c.total) v FROM clube_pedido c WHERE c.dia = ? AND COALESCE(c.excluido,'') NOT LIKE 'S%' AND COALESCE(c.operacao,'VENDA') = 'VENDA' AND EXISTS (SELECT 1 FROM ceven_api_pedidos p WHERE UPPER(p.filial) = UPPER(c.filial) AND p.dia = c.dia AND p.numero = c.pedido_winthor AND COALESCE(UPPER(p.status),'') IN ('LIBERADO','MONTADO','FATURADO')) GROUP BY 1", dia),
+    todos(db, "SELECT UPPER(p.filial) f, SUM(p.valor_digitado) v FROM ceven_api_pedidos p WHERE p.dia = ? AND COALESCE(UPPER(p.status),'') IN ('LIBERADO','MONTADO','FATURADO') AND EXISTS (SELECT 1 FROM clube_pedido c WHERE UPPER(c.filial) = UPPER(p.filial) AND c.dia = p.dia AND c.pedido_winthor = p.numero AND COALESCE(c.operacao,'VENDA') = 'VENDA' AND COALESCE(c.excluido,'') NOT LIKE 'S%') GROUP BY 1", dia),
     todos(db, 'SELECT UPPER(filial) f, SUM(valor_faturado) v FROM ceven_api_pedidos WHERE dia = ? AND valor_faturado IS NOT NULL GROUP BY 1', ontem),
     todos(db, "SELECT filial f, json_extract(dados, '$.\"Faturado Dia (R$)\"') v FROM gerot_filial_dia WHERE data = ? AND json_extract(dados, '$.\"Faturado Dia (R$)\"') IS NOT NULL", ontem),
     todos(db, 'SELECT filial f, SUM(valor) v FROM gerot_devolucao_motivo WHERE mes = ? GROUP BY 1', mes),
@@ -46,7 +67,8 @@ export async function gate3way(db, { dia, ontem, mes }) {
   const erros = cursor.filter((c) => c.status && !/^ok/i.test(c.status));
   const p1 = { teste: 'P1 coletor CEVEN Partner', status: !cursor.length ? 'sem_dado' : erros.length ? 'atencao' : 'ok', blocos: cursor.length, com_erro: erros.map((e) => ({ bloco: e.bloco, filial: e.filial, erro: String(e.erro || '').slice(0, 160) })), ultimo_sync: cursor.map((c) => c.ultimo_sync_em).filter(Boolean).sort().pop() || null };
   const testes = [
-    comparar('X1 Clube × Partner pedidos hoje (só pedidos vinculados)', 0.5, mapa(clubeHoje), mapa(partnerHoje), 'clube', 'partner'),
+    comparar('X1 Clube × Partner pedidos hoje (pré-corte: BLOQUEADO/PENDENTE)', 0.5, mapa(clubePre), mapa(partnerPre), 'clube', 'partner'),
+    x1bPosLiberacao(mapa(clubePos), mapa(partnerPos)),
     comparar('X2 GEROT × Partner faturado ontem', 2, mapa(gerotOntem), mapa(partnerOntem), 'gerot', 'partner'),
     comparar('X4 GEROT × Partner devoluções do mês', 2, mapa(devG), mapa(devP), 'gerot', 'partner'),
     int1, p1,
