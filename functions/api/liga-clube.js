@@ -55,7 +55,7 @@ export async function calculaLances(env, origin, dia, conferir = false) {
   ]);
   if (!VD || !VD.length) return { erro: 'sem leitura do Clube nesse dia' };
   // PEDIDOS DO DIA (GEROT): filial|rca|cliente -> pedidos
-  const { results: PD } = await db.prepare('SELECT filial, rca, cliente, pedido, dados FROM gerot_pedido WHERE data = ?').bind(dia).all();
+  const { results: PD } = await db.prepare('SELECT filial, rca, cliente, pedido, nome, dados FROM gerot_pedido WHERE data = ?').bind(dia).all();
   const ped = new Map(); for (const p of PD || []) { const k = `${p.filial}|${p.rca}|${p.cliente}`; if (!ped.has(k)) ped.set(k, []); if (!ped.get(k).includes(p.pedido)) ped.get(k).push(p.pedido); }
   // SUPER PEDIDO WINTHOR/GEROT (23/11/2026, Vitorio): soma do valor aceito no Winthor/GEROT no dia (carteira aberta com entrada=dia + faturado de entrada=dia + faturado no dia sem entrada anterior no mes), sem contar devolucoes nem duplicar pedidos.
   const pedWin = new Map();
@@ -118,6 +118,18 @@ export async function calculaLances(env, origin, dia, conferir = false) {
       if (hp && hp.min >= 5 * 60) { const kr = `${r.filial}|${r.rca}`; const prev = primPed.get(kr); if (prev == null || hp.min < prev) primPed.set(kr, hp.min); }
     }
   } catch (e) { /* dia sem a tabela */ }
+  // 04/12/2026: dias sem leitura de clube_pedido (12/11, 13/11, 16/11) usam gerot_pedido como fallback de posDia para vendedores sem check-in
+  if (posDia.size === 0 && PD && PD.length) {
+    for (const p of PD) {
+      let dJson = {}; try { dJson = JSON.parse(p.dados || '{}'); } catch (e) { dJson = {}; }
+      if (!(Number(dJson['Faturado líquido (R$)']) > 0)) continue;
+      const kv = `${p.filial}|${p.rca}`;
+      if (!posDia.has(kv)) posDia.set(kv, new Map());
+      const m = posDia.get(kv), cid = String(p.cliente), o = m.get(cid) || { pedidos: [], nome: p.nome || '', min: null };
+      if (!o.pedidos.includes(p.pedido)) o.pedidos.push(p.pedido);
+      m.set(cid, o);
+    }
+  }
   // CEVEN PARTNER (Sprint 3 tri-fonte, 28/11/2026): pedido do Winthor do dia (Televendas/Vtex/digitado no ERP e o que o Clube ainda nao leu) tambem prova
   //   'comprou na visita'. So acrescenta prova: mesmo numero ja visto pelo Clube nao duplica. Regras da Liga inalteradas.
   try {
@@ -156,7 +168,7 @@ export async function calculaLances(env, origin, dia, conferir = false) {
     for (const r of await lote(db, "SELECT id_cliente, json_extract(json, '$.ult') u FROM ficha_cliente WHERE filial = ? AND id_cliente IN (?)", ids, [fil]).catch(() => [])) { const u = String(r.u || '').slice(0, 10); if (/^\d{4}-\d\d-\d\d$/.test(u) && u < dia) ult.set(fil + '|' + r.id_cliente, u); }
     for (const r of await lote(db, 'SELECT cliente, MAX(data) u FROM gerot_pedido WHERE filial = ? AND data < ? AND cliente IN (?) GROUP BY cliente', ids, [fil, dia]).catch(() => [])) { const k = fil + '|' + r.cliente; if (r.u && (!ult.has(k) || r.u > ult.get(k))) ult.set(k, r.u); }
   }
-  for (const fil of [...new Set([...posDia.keys()].map((x) => x.slice(0, 3)))]) { const ids = [...new Set([...posDia].filter(([kv]) => kv.startsWith(fil + '|')).flatMap(([, m]) => [...m.keys()]))]; for (const r of await lote(db, 'SELECT cliente, MAX(cnpj) c FROM gerot_pedido WHERE filial = ? AND cliente IN (?) GROUP BY cliente', ids, [fil]).catch(() => [])) if (r.c) cnpjCli.set(fil + '|' + r.cliente, String(r.c).replace(/D/g, '')); }
+  for (const fil of [...new Set([...posDia.keys()].map((x) => x.slice(0, 3)))]) { const ids = [...new Set([...posDia].filter(([kv]) => kv.startsWith(fil + '|')).flatMap(([, m]) => [...m.keys()]))]; for (const r of await lote(db, 'SELECT cliente, MAX(cnpj) c FROM gerot_pedido WHERE filial = ? AND cliente IN (?) GROUP BY cliente', ids, [fil]).catch(() => [])) if (r.c) cnpjCli.set(fil + '|' + r.cliente, String(r.c).replace(/\D/g, '')); }
   // TAGS (Clientes Foco): recorrencia por CNPJ; vendedor sem nenhuma tag gravada = tags desconhecidas (nao cria resgate, igual ao coletor antigo)
   const tags = new Map(), comTag = new Set();
   try { const { results } = await db.prepare('SELECT filial, rca, id_cliente, tag FROM cliente_focos').all(); for (const t of results || []) { comTag.add(`${t.filial}|${t.rca}`); if (/RECORR/i.test(t.tag || '')) tags.set(`${t.filial}|${String(t.id_cliente).replace(/\D/g, '')}`, true); } } catch (e) { /* sem tags */ }
@@ -283,8 +295,12 @@ export async function calculaLances(env, origin, dia, conferir = false) {
     const primAtiv = prim != null && pPed != null ? Math.min(prim, pPed) : (prim ?? pPed);
     const limA = (fuso ? 11 : 10) * 60, limV = (fuso ? 12 : 11) * 60;
     // 30/11/2026 (Vitorio): um cartao por motivo — se chega ao vermelho de rota, o amarelo do mesmo motivo nao entra
-    if (rot > 0 && (primAtiv == null || primAtiv >= limA) && !(primAtiv == null || primAtiv >= limV)) add({ chave: `ven10|${e.rca}`, nivel: 'amarelo', obs: `nenhuma visita (check-in) nem pedido de varejo (${rot} clientes na rota) as ${limA / 60}h (limite ${limA / 60}h)${fonte}`, hora_sp: hhmmss(limA) });
-    if (rot > 0 && (primAtiv == null || primAtiv >= limV)) add({ chave: `vis11|${e.rca}`, nivel: 'vermelho', obs: `${rot} clientes na rota, 0 visitas e 0 pedidos as ${limV / 60}h (limite ${limV / 60}h)${fonte}`, hora_sp: hhmmss(limV) });
+    // 04/12/2026 (auditoria Brasil): clube_checkin omite ~40 vendedores/dia; se Clube/GEROT provam visita ou pedido sem check-in no relatorio, nunca pune sem prova de hora
+    const teveAtivSemCk = V.length === 0 && ((Number(d.visitas_rota) || 0) > 0 || (Number(d.ped_total) || 0) > 0 || (Number(d.total_pedido) || 0) > 0 || (posDia.get(k) && posDia.get(k).size > 0));
+    if (!teveAtivSemCk) {
+      if (rot > 0 && (primAtiv == null || primAtiv >= limA) && !(primAtiv == null || primAtiv >= limV)) add({ chave: `ven10|${e.rca}`, nivel: 'amarelo', obs: `nenhuma visita (check-in) nem pedido de varejo (${rot} clientes na rota) as ${limA / 60}h (limite ${limA / 60}h)${fonte}`, hora_sp: hhmmss(limA) });
+      if (rot > 0 && (primAtiv == null || primAtiv >= limV)) add({ chave: `vis11|${e.rca}`, nivel: 'vermelho', obs: `${rot} clientes na rota, 0 visitas e 0 pedidos as ${limV / 60}h (limite ${limV / 60}h)${fonte}`, hora_sp: hhmmss(limV) });
+    }
   }
   return { L, vendedores: VD.length, pedidos_gerot: (PD || []).length };
 }

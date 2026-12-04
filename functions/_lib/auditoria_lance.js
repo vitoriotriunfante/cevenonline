@@ -51,7 +51,7 @@ export function auditaLance(l, ctx = {}) {
     m = /(\d+) clientes positivados na rota/.exec(obs);
     if (!m) falha('goleada sem a prova de clientes positivados na rota'); else if (+m[1] < 10) falha(`goleada com ${m[1]} clientes (mínimo 10)`);
   } else if (tipo === 'gol_super') {
-    m = /digitado do dia R\$ ([\d.,]+)/.exec(obs);
+    m = /(?:digitado do dia|venda aceita do dia no Winthor\/GEROT) R\$ ([\d.,]+)/.exec(obs);
     const mm = /minimo R\$ ([\d.,]+)/.exec(obs), minimo = mm ? num(mm[1]) : 15000; // Varejo R$ 15.000; AS R$ 75.000 (o minimo vem escrito na prova)
     if (!m) falha('super pedido sem o valor digitado do dia'); else if (![15000, 75000].includes(minimo)) falha(`super pedido com minimo estranho (R$ ${mm && mm[1]})`); else if (num(m[1]) < minimo) falha(`super pedido com digitado R$ ${m[1]} (mínimo R$ ${minimo.toLocaleString('pt-BR')})`);
   } else if (tipo === 'gol_acao') {
@@ -82,7 +82,7 @@ export function auditaLance(l, ctx = {}) {
     m = /faturado do mes R\$ ([\d.,]+) >= meta R\$ ([\d.,]+)/.exec(obs);
     if (!m) falha('campeão sem a prova faturado x meta'); else if (num(m[1]) < num(m[2])) falha('campeão com faturado abaixo da meta');
   } else if (tipo === 'gol_meta1t') {
-    m = /digitado R\$ ([\d.,]+) >= meta proporcional do dia R\$ ([\d.,]+)/.exec(obs);
+    m = /digitado R\$ ([\d.,]+) >= meta (?:proporcional do dia|di[áa]ria) R\$ ([\d.,]+)/.exec(obs);
     if (!m) falha('meta do 1º tempo sem a prova digitado x meta'); else if (num(m[1]) < num(m[2])) falha('meta do 1º tempo com digitado abaixo da meta do dia');
   } else if (tipo === 'gol_mix' || tipo === 'gol_inativo' || tipo === 'gol_quinzenas') {
     if (!/PEDIDO DE HOJE: \d+|QUINZENA|quinzena/.test(obs) && !/QUALIF/.test(obs)) falha('gol de cliente sem o pedido de hoje comprovado');
@@ -112,9 +112,9 @@ export function auditaLance(l, ctx = {}) {
       if (+m[2] > 0 && +m[1] > 0) falha(`amarelo de vendedor com ${m[1]} visitas e ${m[2]} pedidos`);
       else if (String(ctx.dia || '') >= '2026-10-19' && +m[1] > 0) falha(`amarelo de vendedor com ${m[1]} visitas feitas (desde 19/10/2026 o amarelo e so para quem nao fez nenhum check-in)`);
     }
-    else if (!/nenhuma visita nem check-in de varejo \(\d+ clientes na rota\)/.test(obs)) falha('amarelo sem a prova de visitas e pedidos');
+    else if (!/nenhuma visita (?:nem check-in|\(check-in\) nem pedido) de varejo \(\d+ clientes na rota\)/.test(obs)) falha('amarelo sem a prova de visitas e pedidos');
   } else if (tipo === 'vis11' || tipo === 'vis10') {
-    m = /(\d+) clientes na rota, (\d+) visitas feitas/.exec(obs);
+    m = /(\d+) clientes na rota, (\d+) visitas (?:feitas|e 0 pedidos)/.exec(obs);
     if (!m) falha('vermelho de abandono sem a prova de clientes e visitas'); else { if (+m[1] <= 0) falha('abandono de vendedor sem clientes na rota'); if (+m[2] > 0) falha(`abandono de vendedor com ${m[2]} visitas feitas`); }
   } else if (tipo === 'def') {
     if (!String(l.cliente_id || l.cliente || '').trim()) falha('defesa sem o cliente recorrente');

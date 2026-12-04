@@ -169,6 +169,19 @@ export async function onRequestGet({ request, env }) {
         const k = id.split('|')[0] + '|' + (g.rca != null ? g.rca : m[1]);
         if (vistos.has(k)) grupos.delete(id); else vistos.add(k);
       } }
+    // 04/12/2026 (Vitorio: "Mantem so o vermelho se teve os dois"): se o vendedor tem vis11/vis10 no dia, remove ven10 do mesmo (filial, rca)
+    { const temVermRota = new Set();
+      for (const [id, g] of grupos.entries()) {
+        const m = /(?:^|[|])vis1[01][|]([^|]+)/.exec(String(g.chave || ''));
+        if (m) temVermRota.add(id.split('|')[0] + '|' + String(g.rca != null ? g.rca : m[1]));
+      }
+      if (temVermRota.size) {
+        for (const [id, g] of [...grupos.entries()]) {
+          const m = /(?:^|[|])ven10[|]([^|]+)/.exec(String(g.chave || ''));
+          if (m && temVermRota.has(id.split('|')[0] + '|' + String(g.rca != null ? g.rca : m[1]))) grupos.delete(id);
+        }
+      }
+    }
     const lancesRaw = [...grupos.values()].sort((a, b) => String(b.hora_sp || '').localeCompare(String(a.hora_sp || '')));
     const duplicadosRemovidos = lancesBrutos.length - lancesRaw.length;
 
