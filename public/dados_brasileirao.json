@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-12-05T14:18:55.202397Z",
+  "gerado_em": "2026-12-05T14:48:59.084377Z",
   "conceito": "Cada Dia é um Jogo — pontuação real por tipo de lance (config/pontuacao_brasileirao.json)",
   "config_pontuacao_versao": null,
   "dias_rodada": [
@@ -46300,8 +46300,8 @@
         "pts_lances": 804,
         "pts_faseamento": 90,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 274221,
+        "pct_hoje": 25,
         "fases": [
           {
             "n": 1,
@@ -46502,8 +46502,8 @@
             "ate": 6,
             "pts_lances": 41,
             "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 41,
+            "pts_bonus": 75,
+            "score": 116,
             "jogada": true,
             "resultado": "V",
             "pts_tabela": 3
@@ -46567,9 +46567,9 @@
         ],
         "pts_lances": 605,
         "pts_faseamento": 160,
-        "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "pts_bonus": 100,
+        "meta_mes": 302083,
+        "pct_hoje": 136.4,
         "fases": [
           {
             "n": 1,
@@ -46620,9 +46620,9 @@
             "meta": 100,
             "pontos": 50,
             "nome": "Meta batida até o dia 15",
-            "status": "em_andamento",
-            "quando": null,
-            "ganhou": 0
+            "status": "batido",
+            "quando": "2026-12-03",
+            "ganhou": 50
           },
           {
             "id": "dia25",
@@ -46630,9 +46630,9 @@
             "meta": 100,
             "pontos": 25,
             "nome": "Meta batida até o dia 25",
-            "status": "em_andamento",
-            "quando": null,
-            "ganhou": 0
+            "status": "batido",
+            "quando": "2026-12-03",
+            "ganhou": 25
           }
         ],
         "jogos": 8,
@@ -46651,7 +46651,7 @@
           "V",
           "V"
         ],
-        "pontos": 790,
+        "pontos": 865,
         "pos_brasil": 2,
         "pos_filial": 2,
         "pos_brasil_ant": 2,
@@ -46836,8 +46836,8 @@
         "pts_lances": 488,
         "pts_faseamento": 190,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 146000,
+        "pct_hoje": 9.8,
         "fases": [
           {
             "n": 1,
@@ -47104,8 +47104,8 @@
         "pts_lances": 601,
         "pts_faseamento": 60,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 340000,
+        "pct_hoje": 21.6,
         "fases": [
           {
             "n": 1,
@@ -47372,8 +47372,8 @@
         "pts_lances": 658,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 640000,
+        "pct_hoje": 21.1,
         "fases": [
           {
             "n": 1,
@@ -47640,8 +47640,8 @@
         "pts_lances": 439,
         "pts_faseamento": 190,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 250000,
+        "pct_hoje": 19.3,
         "fases": [
           {
             "n": 1,
@@ -47908,8 +47908,8 @@
         "pts_lances": 509,
         "pts_faseamento": 90,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 338087,
+        "pct_hoje": 17.3,
         "fases": [
           {
             "n": 1,
@@ -48176,8 +48176,8 @@
         "pts_lances": 497,
         "pts_faseamento": 80,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 113475,
+        "pct_hoje": 26.6,
         "fases": [
           {
             "n": 1,
@@ -48444,8 +48444,8 @@
         "pts_lances": 452,
         "pts_faseamento": 50,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 224375,
+        "pct_hoje": 50,
         "fases": [
           {
             "n": 1,
@@ -48712,8 +48712,8 @@
         "pts_lances": 383,
         "pts_faseamento": 110,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 186638,
+        "pct_hoje": 24.6,
         "fases": [
           {
             "n": 1,
@@ -48980,8 +48980,8 @@
         "pts_lances": 283,
         "pts_faseamento": 140,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 265000,
+        "pct_hoje": 16.3,
         "fases": [
           {
             "n": 1,
@@ -49248,8 +49248,8 @@
         "pts_lances": 399,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 290000,
+        "pct_hoje": 18.9,
         "fases": [
           {
             "n": 1,
@@ -49516,8 +49516,8 @@
         "pts_lances": 252,
         "pts_faseamento": 120,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 157614,
+        "pct_hoje": 26.9,
         "fases": [
           {
             "n": 1,
@@ -49784,8 +49784,8 @@
         "pts_lances": 394,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 394000,
+        "pct_hoje": 6.2,
         "fases": [
           {
             "n": 1,
@@ -50052,8 +50052,8 @@
         "pts_lances": 224,
         "pts_faseamento": 120,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 145000,
+        "pct_hoje": 13.5,
         "fases": [
           {
             "n": 1,
@@ -50320,8 +50320,8 @@
         "pts_lances": 244,
         "pts_faseamento": 90,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 321000,
+        "pct_hoje": 11.2,
         "fases": [
           {
             "n": 1,
@@ -50588,8 +50588,8 @@
         "pts_lances": 273,
         "pts_faseamento": 50,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 424612,
+        "pct_hoje": 18,
         "fases": [
           {
             "n": 1,
@@ -50856,8 +50856,8 @@
         "pts_lances": 161,
         "pts_faseamento": 140,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 340000,
+        "pct_hoje": 62.3,
         "fases": [
           {
             "n": 1,
@@ -51124,8 +51124,8 @@
         "pts_lances": 832,
         "pts_faseamento": 170,
         "pts_bonus": 100,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 373732,
+        "pct_hoje": 22.1,
         "fases": [
           {
             "n": 1,
@@ -51392,8 +51392,8 @@
         "pts_lances": 469,
         "pts_faseamento": 150,
         "pts_bonus": 50,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 442041,
+        "pct_hoje": 50.1,
         "fases": [
           {
             "n": 1,
@@ -51660,8 +51660,8 @@
         "pts_lances": 282,
         "pts_faseamento": 110,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 325472,
+        "pct_hoje": 0.6,
         "fases": [
           {
             "n": 1,
@@ -51928,8 +51928,8 @@
         "pts_lances": 365,
         "pts_faseamento": 40,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 411402,
+        "pct_hoje": 33.7,
         "fases": [
           {
             "n": 1,
@@ -52196,8 +52196,8 @@
         "pts_lances": 372,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 755000,
+        "pct_hoje": 25.4,
         "fases": [
           {
             "n": 1,
@@ -52464,8 +52464,8 @@
         "pts_lances": 250,
         "pts_faseamento": 40,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 780000,
+        "pct_hoje": 6.9,
         "fases": [
           {
             "n": 1,
@@ -52732,8 +52732,8 @@
         "pts_lances": 236,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 209516,
+        "pct_hoje": 15.1,
         "fases": [
           {
             "n": 1,
@@ -53000,8 +53000,8 @@
         "pts_lances": 184,
         "pts_faseamento": 50,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 700000,
+        "pct_hoje": 0.9,
         "fases": [
           {
             "n": 1,
@@ -53268,8 +53268,8 @@
         "pts_lances": 139,
         "pts_faseamento": 70,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 500000,
+        "pct_hoje": 25.7,
         "fases": [
           {
             "n": 1,
@@ -53536,8 +53536,8 @@
         "pts_lances": 203,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 119503,
+        "pct_hoje": 5.3,
         "fases": [
           {
             "n": 1,
@@ -53804,8 +53804,8 @@
         "pts_lances": 150,
         "pts_faseamento": 40,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 197100,
+        "pct_hoje": 13.7,
         "fases": [
           {
             "n": 1,
@@ -54072,8 +54072,8 @@
         "pts_lances": 359,
         "pts_faseamento": 180,
         "pts_bonus": 50,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 330583,
+        "pct_hoje": 72.1,
         "fases": [
           {
             "n": 1,
@@ -54340,8 +54340,8 @@
         "pts_lances": 263,
         "pts_faseamento": 110,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 69373,
+        "pct_hoje": 89.5,
         "fases": [
           {
             "n": 1,
@@ -54608,8 +54608,8 @@
         "pts_lances": 332,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 870000,
+        "pct_hoje": 10.9,
         "fases": [
           {
             "n": 1,
@@ -54876,8 +54876,8 @@
         "pts_lances": 147,
         "pts_faseamento": 70,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 440000,
+        "pct_hoje": 3.3,
         "fases": [
           {
             "n": 1,
@@ -55144,8 +55144,8 @@
         "pts_lances": 320,
         "pts_faseamento": 110,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 277000,
+        "pct_hoje": 21,
         "fases": [
           {
             "n": 1,
@@ -55412,8 +55412,8 @@
         "pts_lances": 344,
         "pts_faseamento": 30,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 313626,
+        "pct_hoje": 11.9,
         "fases": [
           {
             "n": 1,
@@ -55680,8 +55680,8 @@
         "pts_lances": 295,
         "pts_faseamento": 50,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 165400,
+        "pct_hoje": 0.2,
         "fases": [
           {
             "n": 1,
@@ -55948,8 +55948,8 @@
         "pts_lances": 268,
         "pts_faseamento": 70,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 75602,
+        "pct_hoje": 11.9,
         "fases": [
           {
             "n": 1,
@@ -56216,8 +56216,8 @@
         "pts_lances": 332,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 200000,
+        "pct_hoje": 5,
         "fases": [
           {
             "n": 1,
@@ -56484,8 +56484,8 @@
         "pts_lances": 203,
         "pts_faseamento": 70,
         "pts_bonus": 50,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 169000,
+        "pct_hoje": 27.4,
         "fases": [
           {
             "n": 1,
@@ -56752,8 +56752,8 @@
         "pts_lances": 169,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 155000,
+        "pct_hoje": 9.7,
         "fases": [
           {
             "n": 1,
@@ -57020,8 +57020,8 @@
         "pts_lances": 250,
         "pts_faseamento": 130,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 153000,
+        "pct_hoje": 39.4,
         "fases": [
           {
             "n": 1,
@@ -57288,8 +57288,8 @@
         "pts_lances": 346,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 353657,
+        "pct_hoje": 9.3,
         "fases": [
           {
             "n": 1,
@@ -57556,8 +57556,8 @@
         "pts_lances": 190,
         "pts_faseamento": 130,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 500428.01,
+        "pct_hoje": 6.2,
         "fases": [
           {
             "n": 1,
@@ -57824,8 +57824,8 @@
         "pts_lances": 279,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 38000,
+        "pct_hoje": 20.2,
         "fases": [
           {
             "n": 1,
@@ -58092,8 +58092,8 @@
         "pts_lances": 202,
         "pts_faseamento": 70,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 750000,
+        "pct_hoje": 4,
         "fases": [
           {
             "n": 1,
@@ -58360,8 +58360,8 @@
         "pts_lances": 149,
         "pts_faseamento": 90,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 550330,
+        "pct_hoje": 2.1,
         "fases": [
           {
             "n": 1,
@@ -58628,8 +58628,8 @@
         "pts_lances": 64,
         "pts_faseamento": 140,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 127795,
+        "pct_hoje": -5,
         "fases": [
           {
             "n": 1,
@@ -58896,8 +58896,8 @@
         "pts_lances": 187,
         "pts_faseamento": 40,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 111335,
+        "pct_hoje": 26.7,
         "fases": [
           {
             "n": 1,
@@ -59164,8 +59164,8 @@
         "pts_lances": 87,
         "pts_faseamento": 110,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 217805,
+        "pct_hoje": 38.2,
         "fases": [
           {
             "n": 1,
@@ -59432,8 +59432,8 @@
         "pts_lances": 105,
         "pts_faseamento": 70,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 405000,
+        "pct_hoje": 36.1,
         "fases": [
           {
             "n": 1,
@@ -59700,8 +59700,8 @@
         "pts_lances": 169,
         "pts_faseamento": 150,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 400550,
+        "pct_hoje": -0.1,
         "fases": [
           {
             "n": 1,
@@ -59968,8 +59968,8 @@
         "pts_lances": 275,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 469291,
+        "pct_hoje": 22.9,
         "fases": [
           {
             "n": 1,
@@ -60236,8 +60236,8 @@
         "pts_lances": 154,
         "pts_faseamento": 40,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 380000,
+        "pct_hoje": 30.3,
         "fases": [
           {
             "n": 1,
@@ -60504,8 +60504,8 @@
         "pts_lances": 153,
         "pts_faseamento": 40,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 483571,
+        "pct_hoje": 12.2,
         "fases": [
           {
             "n": 1,
@@ -60772,8 +60772,8 @@
         "pts_lances": 174,
         "pts_faseamento": 130,
         "pts_bonus": 75,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 72169,
+        "pct_hoje": 21.2,
         "fases": [
           {
             "n": 1,
@@ -61040,8 +61040,8 @@
         "pts_lances": 139,
         "pts_faseamento": 110,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 291000,
+        "pct_hoje": 6.3,
         "fases": [
           {
             "n": 1,
@@ -61308,8 +61308,8 @@
         "pts_lances": 212,
         "pts_faseamento": 30,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 222770,
+        "pct_hoje": 27.2,
         "fases": [
           {
             "n": 1,
@@ -61576,8 +61576,8 @@
         "pts_lances": 70,
         "pts_faseamento": 110,
         "pts_bonus": 50,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 323404,
+        "pct_hoje": 2.5,
         "fases": [
           {
             "n": 1,
@@ -61844,8 +61844,8 @@
         "pts_lances": 37,
         "pts_faseamento": 140,
         "pts_bonus": 50,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 166020,
+        "pct_hoje": 0,
         "fases": [
           {
             "n": 1,
@@ -62112,8 +62112,8 @@
         "pts_lances": 138,
         "pts_faseamento": 40,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 210597,
+        "pct_hoje": 66.3,
         "fases": [
           {
             "n": 1,
@@ -62380,8 +62380,8 @@
         "pts_lances": 137,
         "pts_faseamento": 40,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 165000,
+        "pct_hoje": 8.6,
         "fases": [
           {
             "n": 1,
@@ -62648,8 +62648,8 @@
         "pts_lances": 171,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 330000,
+        "pct_hoje": 2.6,
         "fases": [
           {
             "n": 1,
@@ -62916,8 +62916,8 @@
         "pts_lances": 93,
         "pts_faseamento": 50,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 330000,
+        "pct_hoje": 4.2,
         "fases": [
           {
             "n": 1,
@@ -63184,8 +63184,8 @@
         "pts_lances": 127,
         "pts_faseamento": 110,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 163404,
+        "pct_hoje": 31.4,
         "fases": [
           {
             "n": 1,
@@ -63452,8 +63452,8 @@
         "pts_lances": 17,
         "pts_faseamento": 140,
         "pts_bonus": 75,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 18452,
+        "pct_hoje": 0,
         "fases": [
           {
             "n": 1,
@@ -63720,8 +63720,8 @@
         "pts_lances": 152,
         "pts_faseamento": 40,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 116268,
+        "pct_hoje": 22.6,
         "fases": [
           {
             "n": 1,
@@ -63988,8 +63988,8 @@
         "pts_lances": 154,
         "pts_faseamento": 60,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 437252,
+        "pct_hoje": 38.1,
         "fases": [
           {
             "n": 1,
@@ -64256,8 +64256,8 @@
         "pts_lances": 180,
         "pts_faseamento": 30,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 82172,
+        "pct_hoje": 8.2,
         "fases": [
           {
             "n": 1,
@@ -64524,8 +64524,8 @@
         "pts_lances": 193,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 350000,
+        "pct_hoje": 6,
         "fases": [
           {
             "n": 1,
@@ -64792,8 +64792,8 @@
         "pts_lances": 96,
         "pts_faseamento": 40,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 260000,
+        "pct_hoje": 9.5,
         "fases": [
           {
             "n": 1,
@@ -65060,8 +65060,8 @@
         "pts_lances": 51,
         "pts_faseamento": 60,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 210000,
+        "pct_hoje": 6,
         "fases": [
           {
             "n": 1,
@@ -65328,8 +65328,8 @@
         "pts_lances": 189,
         "pts_faseamento": 40,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 295000,
+        "pct_hoje": 4.5,
         "fases": [
           {
             "n": 1,
@@ -65596,8 +65596,8 @@
         "pts_lances": 20,
         "pts_faseamento": 130,
         "pts_bonus": 50,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 144723,
+        "pct_hoje": 0,
         "fases": [
           {
             "n": 1,
@@ -65864,8 +65864,8 @@
         "pts_lances": 145,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 130000,
+        "pct_hoje": 10,
         "fases": [
           {
             "n": 1,
@@ -66132,8 +66132,8 @@
         "pts_lances": 182,
         "pts_faseamento": 40,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 450000,
+        "pct_hoje": 9.2,
         "fases": [
           {
             "n": 1,
@@ -66400,8 +66400,8 @@
         "pts_lances": 89,
         "pts_faseamento": 50,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 250000,
+        "pct_hoje": 15.5,
         "fases": [
           {
             "n": 1,
@@ -66668,8 +66668,8 @@
         "pts_lances": 101,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 85641,
+        "pct_hoje": 0.8,
         "fases": [
           {
             "n": 1,
@@ -66936,8 +66936,8 @@
         "pts_lances": 67,
         "pts_faseamento": 30,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 110000,
+        "pct_hoje": 12.9,
         "fases": [
           {
             "n": 1,
@@ -67204,8 +67204,8 @@
         "pts_lances": 46,
         "pts_faseamento": 30,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 130000,
+        "pct_hoje": 95.8,
         "fases": [
           {
             "n": 1,
@@ -67472,8 +67472,8 @@
         "pts_lances": 110,
         "pts_faseamento": 110,
         "pts_bonus": 75,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 325282,
+        "pct_hoje": 1.1,
         "fases": [
           {
             "n": 1,
@@ -67740,8 +67740,8 @@
         "pts_lances": 138,
         "pts_faseamento": 30,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 235000,
+        "pct_hoje": 0,
         "fases": [
           {
             "n": 1,
@@ -68008,8 +68008,8 @@
         "pts_lances": 10,
         "pts_faseamento": 130,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 500000,
+        "pct_hoje": 30.9,
         "fases": [
           {
             "n": 1,
@@ -68276,8 +68276,8 @@
         "pts_lances": 58,
         "pts_faseamento": 70,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 280000,
+        "pct_hoje": 8.4,
         "fases": [
           {
             "n": 1,
@@ -68544,8 +68544,8 @@
         "pts_lances": 78,
         "pts_faseamento": 30,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 138292,
+        "pct_hoje": 4.8,
         "fases": [
           {
             "n": 1,
@@ -68812,8 +68812,8 @@
         "pts_lances": 96,
         "pts_faseamento": 80,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 401000,
+        "pct_hoje": 2,
         "fases": [
           {
             "n": 1,
@@ -69080,8 +69080,8 @@
         "pts_lances": 127,
         "pts_faseamento": 40,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 400000,
+        "pct_hoje": 4.2,
         "fases": [
           {
             "n": 1,
@@ -69348,8 +69348,8 @@
         "pts_lances": 88,
         "pts_faseamento": 70,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 224690,
+        "pct_hoje": -0.1,
         "fases": [
           {
             "n": 1,
@@ -69616,8 +69616,8 @@
         "pts_lances": 70,
         "pts_faseamento": 40,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 242420,
+        "pct_hoje": 5.9,
         "fases": [
           {
             "n": 1,
@@ -69884,8 +69884,8 @@
         "pts_lances": 77,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 250000,
+        "pct_hoje": 0.4,
         "fases": [
           {
             "n": 1,
@@ -70152,8 +70152,8 @@
         "pts_lances": -69,
         "pts_faseamento": 40,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 600000,
+        "pct_hoje": 14.3,
         "fases": [
           {
             "n": 1,
@@ -70420,8 +70420,8 @@
         "pts_lances": 118,
         "pts_faseamento": 40,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 405311,
+        "pct_hoje": 3.6,
         "fases": [
           {
             "n": 1,
@@ -70688,8 +70688,8 @@
         "pts_lances": 14,
         "pts_faseamento": 70,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 765072,
+        "pct_hoje": -1.6,
         "fases": [
           {
             "n": 1,
@@ -70956,8 +70956,8 @@
         "pts_lances": 86,
         "pts_faseamento": 80,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 450000,
+        "pct_hoje": 0,
         "fases": [
           {
             "n": 1,
@@ -71224,8 +71224,8 @@
         "pts_lances": 126,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 230000,
+        "pct_hoje": -0.2,
         "fases": [
           {
             "n": 1,
@@ -71492,8 +71492,8 @@
         "pts_lances": 55,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 363000,
+        "pct_hoje": 0,
         "fases": [
           {
             "n": 1,
@@ -71760,8 +71760,8 @@
         "pts_lances": 169,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 290000,
+        "pct_hoje": -0.9,
         "fases": [
           {
             "n": 1,
@@ -72028,8 +72028,8 @@
         "pts_lances": 103,
         "pts_faseamento": 30,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 297000,
+        "pct_hoje": 0.5,
         "fases": [
           {
             "n": 1,
@@ -72296,8 +72296,8 @@
         "pts_lances": -3,
         "pts_faseamento": 80,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 315410,
+        "pct_hoje": 20,
         "fases": [
           {
             "n": 1,
@@ -72564,8 +72564,8 @@
         "pts_lances": 101,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 302019,
+        "pct_hoje": 5.5,
         "fases": [
           {
             "n": 1,
@@ -72832,8 +72832,8 @@
         "pts_lances": 95,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 178553,
+        "pct_hoje": -0.1,
         "fases": [
           {
             "n": 1,
@@ -73100,8 +73100,8 @@
         "pts_lances": 104,
         "pts_faseamento": 20,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 900000,
+        "pct_hoje": 83.9,
         "fases": [
           {
             "n": 1,
@@ -73368,8 +73368,8 @@
         "pts_lances": 74,
         "pts_faseamento": 50,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 586000,
+        "pct_hoje": 2.1,
         "fases": [
           {
             "n": 1,
@@ -73636,8 +73636,8 @@
         "pts_lances": 56,
         "pts_faseamento": 40,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 240000,
+        "pct_hoje": 0,
         "fases": [
           {
             "n": 1,
@@ -73904,8 +73904,8 @@
         "pts_lances": 60,
         "pts_faseamento": 40,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 750000,
+        "pct_hoje": 1.2,
         "fases": [
           {
             "n": 1,
@@ -74172,8 +74172,8 @@
         "pts_lances": 50,
         "pts_faseamento": 30,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 115189,
+        "pct_hoje": 11.9,
         "fases": [
           {
             "n": 1,
@@ -74440,8 +74440,8 @@
         "pts_lances": 68,
         "pts_faseamento": 40,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 329670,
+        "pct_hoje": 20.4,
         "fases": [
           {
             "n": 1,
@@ -74708,8 +74708,8 @@
         "pts_lances": -52,
         "pts_faseamento": 110,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 180000,
+        "pct_hoje": 0,
         "fases": [
           {
             "n": 1,
@@ -74976,8 +74976,8 @@
         "pts_lances": 0,
         "pts_faseamento": 50,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 297000,
+        "pct_hoje": -1.8,
         "fases": [
           {
             "n": 1,
@@ -75244,8 +75244,8 @@
         "pts_lances": 111,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 568815,
+        "pct_hoje": 0,
         "fases": [
           {
             "n": 1,
@@ -75332,6 +75332,274 @@
         "pos_filial": 23,
         "pos_brasil_ant": 115,
         "pos_filial_ant": 24
+      },
+      {
+        "rca": "465",
+        "nome": "DOUGLAS WILLIAN GRACA SOLIS",
+        "filial": "TCG",
+        "supervisor": "ELIENAY VIANA DA SILVA",
+        "gerente": "Danilo",
+        "semanas": [
+          {
+            "n": 2,
+            "mes": "2026-10",
+            "semana_mes": 2,
+            "de": 12,
+            "ate": 18,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 3,
+            "mes": "2026-10",
+            "semana_mes": 3,
+            "de": 19,
+            "ate": 25,
+            "pts_lances": 5,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 5,
+            "jogada": true,
+            "resultado": "E",
+            "pts_tabela": 1
+          },
+          {
+            "n": 4,
+            "mes": "2026-10",
+            "semana_mes": 4,
+            "de": 26,
+            "ate": 31,
+            "pts_lances": 1,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 1,
+            "jogada": true,
+            "resultado": "E",
+            "pts_tabela": 1
+          },
+          {
+            "n": 4,
+            "mes": "2026-11",
+            "semana_mes": 1,
+            "de": 2,
+            "ate": 8,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 5,
+            "mes": "2026-11",
+            "semana_mes": 2,
+            "de": 9,
+            "ate": 15,
+            "pts_lances": 4,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 4,
+            "jogada": true,
+            "resultado": "E",
+            "pts_tabela": 1
+          },
+          {
+            "n": 6,
+            "mes": "2026-11",
+            "semana_mes": 3,
+            "de": 16,
+            "ate": 22,
+            "pts_lances": 11,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 11,
+            "jogada": true,
+            "resultado": "V",
+            "pts_tabela": 3
+          },
+          {
+            "n": 7,
+            "mes": "2026-11",
+            "semana_mes": 4,
+            "de": 23,
+            "ate": 30,
+            "pts_lances": -10,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": -10,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 8,
+            "mes": "2026-12",
+            "semana_mes": 1,
+            "de": 1,
+            "ate": 6,
+            "pts_lances": 13,
+            "pts_faseamento": 0,
+            "pts_bonus": 75,
+            "score": 88,
+            "jogada": true,
+            "resultado": "V",
+            "pts_tabela": 3
+          },
+          {
+            "n": 9,
+            "mes": "2026-12",
+            "semana_mes": 2,
+            "de": 7,
+            "ate": 13,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          },
+          {
+            "n": 10,
+            "mes": "2026-12",
+            "semana_mes": 3,
+            "de": 14,
+            "ate": 20,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          },
+          {
+            "n": 11,
+            "mes": "2026-12",
+            "semana_mes": 4,
+            "de": 21,
+            "ate": 27,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          },
+          {
+            "n": 12,
+            "mes": "2026-12",
+            "semana_mes": 5,
+            "de": 28,
+            "ate": 31,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          }
+        ],
+        "pts_lances": 24,
+        "pts_faseamento": 0,
+        "pts_bonus": 75,
+        "meta_mes": 150000,
+        "pct_hoje": 119.9,
+        "fases": [
+          {
+            "n": 1,
+            "ate": 7,
+            "meta": 20,
+            "pontos": 10,
+            "data": "2026-12-07",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 2,
+            "ate": 14,
+            "meta": 40,
+            "pontos": 20,
+            "data": "2026-12-14",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 3,
+            "ate": 20,
+            "meta": 60,
+            "pontos": 30,
+            "data": "2026-12-20",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 4,
+            "ate": 31,
+            "meta": 110,
+            "pontos": 40,
+            "fimDoMes": true,
+            "data": "2026-12-31",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          }
+        ],
+        "bonus": [
+          {
+            "id": "quinzena",
+            "ate": 15,
+            "meta": 100,
+            "pontos": 50,
+            "nome": "Meta batida até o dia 15",
+            "status": "batido",
+            "quando": "2026-12-03",
+            "ganhou": 50
+          },
+          {
+            "id": "dia25",
+            "ate": 25,
+            "meta": 100,
+            "pontos": 25,
+            "nome": "Meta batida até o dia 25",
+            "status": "batido",
+            "quando": "2026-12-03",
+            "ganhou": 25
+          }
+        ],
+        "jogos": 8,
+        "vitorias": 2,
+        "empates": 3,
+        "derrotas": 3,
+        "pts_tabela": 9,
+        "aprov": 37.5,
+        "forma": [
+          "D",
+          "E",
+          "E",
+          "D",
+          "E",
+          "V",
+          "D",
+          "V"
+        ],
+        "pontos": 99,
+        "pos_brasil": 110,
+        "pos_filial": 6,
+        "pos_brasil_ant": 102,
+        "pos_filial_ant": 5
       },
       {
         "rca": "393",
@@ -75512,8 +75780,8 @@
         "pts_lances": 69,
         "pts_faseamento": 10,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 127924,
+        "pct_hoje": 44.5,
         "fases": [
           {
             "n": 1,
@@ -75596,278 +75864,10 @@
           "E"
         ],
         "pontos": 79,
-        "pos_brasil": 110,
+        "pos_brasil": 111,
         "pos_filial": 9,
         "pos_brasil_ant": 107,
         "pos_filial_ant": 9
-      },
-      {
-        "rca": "465",
-        "nome": "DOUGLAS WILLIAN GRACA SOLIS",
-        "filial": "TCG",
-        "supervisor": "ELIENAY VIANA DA SILVA",
-        "gerente": "Danilo",
-        "semanas": [
-          {
-            "n": 2,
-            "mes": "2026-10",
-            "semana_mes": 2,
-            "de": 12,
-            "ate": 18,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 3,
-            "mes": "2026-10",
-            "semana_mes": 3,
-            "de": 19,
-            "ate": 25,
-            "pts_lances": 5,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 5,
-            "jogada": true,
-            "resultado": "E",
-            "pts_tabela": 1
-          },
-          {
-            "n": 4,
-            "mes": "2026-10",
-            "semana_mes": 4,
-            "de": 26,
-            "ate": 31,
-            "pts_lances": 1,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 1,
-            "jogada": true,
-            "resultado": "E",
-            "pts_tabela": 1
-          },
-          {
-            "n": 4,
-            "mes": "2026-11",
-            "semana_mes": 1,
-            "de": 2,
-            "ate": 8,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 5,
-            "mes": "2026-11",
-            "semana_mes": 2,
-            "de": 9,
-            "ate": 15,
-            "pts_lances": 4,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 4,
-            "jogada": true,
-            "resultado": "E",
-            "pts_tabela": 1
-          },
-          {
-            "n": 6,
-            "mes": "2026-11",
-            "semana_mes": 3,
-            "de": 16,
-            "ate": 22,
-            "pts_lances": 11,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 11,
-            "jogada": true,
-            "resultado": "V",
-            "pts_tabela": 3
-          },
-          {
-            "n": 7,
-            "mes": "2026-11",
-            "semana_mes": 4,
-            "de": 23,
-            "ate": 30,
-            "pts_lances": -10,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": -10,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 8,
-            "mes": "2026-12",
-            "semana_mes": 1,
-            "de": 1,
-            "ate": 6,
-            "pts_lances": 13,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 13,
-            "jogada": true,
-            "resultado": "V",
-            "pts_tabela": 3
-          },
-          {
-            "n": 9,
-            "mes": "2026-12",
-            "semana_mes": 2,
-            "de": 7,
-            "ate": 13,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          },
-          {
-            "n": 10,
-            "mes": "2026-12",
-            "semana_mes": 3,
-            "de": 14,
-            "ate": 20,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          },
-          {
-            "n": 11,
-            "mes": "2026-12",
-            "semana_mes": 4,
-            "de": 21,
-            "ate": 27,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          },
-          {
-            "n": 12,
-            "mes": "2026-12",
-            "semana_mes": 5,
-            "de": 28,
-            "ate": 31,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          }
-        ],
-        "pts_lances": 24,
-        "pts_faseamento": 0,
-        "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
-        "fases": [
-          {
-            "n": 1,
-            "ate": 7,
-            "meta": 20,
-            "pontos": 10,
-            "data": "2026-12-07",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 2,
-            "ate": 14,
-            "meta": 40,
-            "pontos": 20,
-            "data": "2026-12-14",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 3,
-            "ate": 20,
-            "meta": 60,
-            "pontos": 30,
-            "data": "2026-12-20",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 4,
-            "ate": 31,
-            "meta": 110,
-            "pontos": 40,
-            "fimDoMes": true,
-            "data": "2026-12-31",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          }
-        ],
-        "bonus": [
-          {
-            "id": "quinzena",
-            "ate": 15,
-            "meta": 100,
-            "pontos": 50,
-            "nome": "Meta batida até o dia 15",
-            "status": "em_andamento",
-            "quando": null,
-            "ganhou": 0
-          },
-          {
-            "id": "dia25",
-            "ate": 25,
-            "meta": 100,
-            "pontos": 25,
-            "nome": "Meta batida até o dia 25",
-            "status": "em_andamento",
-            "quando": null,
-            "ganhou": 0
-          }
-        ],
-        "jogos": 8,
-        "vitorias": 2,
-        "empates": 3,
-        "derrotas": 3,
-        "pts_tabela": 9,
-        "aprov": 37.5,
-        "forma": [
-          "D",
-          "E",
-          "E",
-          "D",
-          "E",
-          "V",
-          "D",
-          "V"
-        ],
-        "pontos": 24,
-        "pos_brasil": 111,
-        "pos_filial": 6,
-        "pos_brasil_ant": 102,
-        "pos_filial_ant": 5
       },
       {
         "rca": "414",
@@ -76048,8 +76048,8 @@
         "pts_lances": 3,
         "pts_faseamento": 70,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 1341718,
+        "pct_hoje": 6.1,
         "fases": [
           {
             "n": 1,
@@ -76316,8 +76316,8 @@
         "pts_lances": 79,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 96983,
+        "pct_hoje": 0,
         "fases": [
           {
             "n": 1,
@@ -76584,8 +76584,8 @@
         "pts_lances": 34,
         "pts_faseamento": 40,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 308200,
+        "pct_hoje": 0,
         "fases": [
           {
             "n": 1,
@@ -76852,8 +76852,8 @@
         "pts_lances": -36,
         "pts_faseamento": 60,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 43768,
+        "pct_hoje": 16,
         "fases": [
           {
             "n": 1,
@@ -76940,6 +76940,274 @@
         "pos_filial": 25,
         "pos_brasil_ant": 124,
         "pos_filial_ant": 25
+      },
+      {
+        "rca": "1034",
+        "nome": "NEIVA CLEONICE SERRA ISOPPO",
+        "filial": "TBE",
+        "supervisor": "NEIVA CLEONICE SERRA ISOPPO",
+        "gerente": "Diego",
+        "semanas": [
+          {
+            "n": 2,
+            "mes": "2026-10",
+            "semana_mes": 2,
+            "de": 12,
+            "ate": 18,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 3,
+            "mes": "2026-10",
+            "semana_mes": 3,
+            "de": 19,
+            "ate": 25,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 4,
+            "mes": "2026-10",
+            "semana_mes": 4,
+            "de": 26,
+            "ate": 31,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 4,
+            "mes": "2026-11",
+            "semana_mes": 1,
+            "de": 2,
+            "ate": 8,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 5,
+            "mes": "2026-11",
+            "semana_mes": 2,
+            "de": 9,
+            "ate": 15,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 6,
+            "mes": "2026-11",
+            "semana_mes": 3,
+            "de": 16,
+            "ate": 22,
+            "pts_lances": 7,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 7,
+            "jogada": true,
+            "resultado": "E",
+            "pts_tabela": 1
+          },
+          {
+            "n": 7,
+            "mes": "2026-11",
+            "semana_mes": 4,
+            "de": 23,
+            "ate": 30,
+            "pts_lances": 26,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 26,
+            "jogada": true,
+            "resultado": "V",
+            "pts_tabela": 3
+          },
+          {
+            "n": 8,
+            "mes": "2026-12",
+            "semana_mes": 1,
+            "de": 1,
+            "ate": 6,
+            "pts_lances": 69,
+            "pts_faseamento": 0,
+            "pts_bonus": 75,
+            "score": 144,
+            "jogada": true,
+            "resultado": "V",
+            "pts_tabela": 3
+          },
+          {
+            "n": 9,
+            "mes": "2026-12",
+            "semana_mes": 2,
+            "de": 7,
+            "ate": 13,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          },
+          {
+            "n": 10,
+            "mes": "2026-12",
+            "semana_mes": 3,
+            "de": 14,
+            "ate": 20,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          },
+          {
+            "n": 11,
+            "mes": "2026-12",
+            "semana_mes": 4,
+            "de": 21,
+            "ate": 27,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          },
+          {
+            "n": 12,
+            "mes": "2026-12",
+            "semana_mes": 5,
+            "de": 28,
+            "ate": 31,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          }
+        ],
+        "pts_lances": 102,
+        "pts_faseamento": 0,
+        "pts_bonus": 75,
+        "meta_mes": 3000,
+        "pct_hoje": 161.2,
+        "fases": [
+          {
+            "n": 1,
+            "ate": 7,
+            "meta": 20,
+            "pontos": 10,
+            "data": "2026-12-07",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 2,
+            "ate": 14,
+            "meta": 40,
+            "pontos": 20,
+            "data": "2026-12-14",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 3,
+            "ate": 20,
+            "meta": 60,
+            "pontos": 30,
+            "data": "2026-12-20",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 4,
+            "ate": 31,
+            "meta": 110,
+            "pontos": 40,
+            "fimDoMes": true,
+            "data": "2026-12-31",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          }
+        ],
+        "bonus": [
+          {
+            "id": "quinzena",
+            "ate": 15,
+            "meta": 100,
+            "pontos": 50,
+            "nome": "Meta batida até o dia 15",
+            "status": "batido",
+            "quando": "2026-12-02",
+            "ganhou": 50
+          },
+          {
+            "id": "dia25",
+            "ate": 25,
+            "meta": 100,
+            "pontos": 25,
+            "nome": "Meta batida até o dia 25",
+            "status": "batido",
+            "quando": "2026-12-02",
+            "ganhou": 25
+          }
+        ],
+        "jogos": 8,
+        "vitorias": 2,
+        "empates": 1,
+        "derrotas": 5,
+        "pts_tabela": 7,
+        "aprov": 29.2,
+        "forma": [
+          "D",
+          "D",
+          "D",
+          "D",
+          "D",
+          "E",
+          "V",
+          "V"
+        ],
+        "pontos": 177,
+        "pos_brasil": 116,
+        "pos_filial": 10,
+        "pos_brasil_ant": 111,
+        "pos_filial_ant": 10
       },
       {
         "rca": "399",
@@ -77120,8 +77388,8 @@
         "pts_lances": 90,
         "pts_faseamento": 40,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 430156,
+        "pct_hoje": 49.6,
         "fases": [
           {
             "n": 1,
@@ -77204,7 +77472,7 @@
           "V"
         ],
         "pontos": 130,
-        "pos_brasil": 116,
+        "pos_brasil": 117,
         "pos_filial": 10,
         "pos_brasil_ant": 125,
         "pos_filial_ant": 12
@@ -77388,8 +77656,8 @@
         "pts_lances": 115,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 243770,
+        "pct_hoje": 12,
         "fases": [
           {
             "n": 1,
@@ -77472,278 +77740,10 @@
           "J"
         ],
         "pontos": 125,
-        "pos_brasil": 117,
+        "pos_brasil": 118,
         "pos_filial": 8,
         "pos_brasil_ant": 113,
         "pos_filial_ant": 7
-      },
-      {
-        "rca": "1034",
-        "nome": "NEIVA CLEONICE SERRA ISOPPO",
-        "filial": "TBE",
-        "supervisor": "NEIVA CLEONICE SERRA ISOPPO",
-        "gerente": "Diego",
-        "semanas": [
-          {
-            "n": 2,
-            "mes": "2026-10",
-            "semana_mes": 2,
-            "de": 12,
-            "ate": 18,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 3,
-            "mes": "2026-10",
-            "semana_mes": 3,
-            "de": 19,
-            "ate": 25,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 4,
-            "mes": "2026-10",
-            "semana_mes": 4,
-            "de": 26,
-            "ate": 31,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 4,
-            "mes": "2026-11",
-            "semana_mes": 1,
-            "de": 2,
-            "ate": 8,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 5,
-            "mes": "2026-11",
-            "semana_mes": 2,
-            "de": 9,
-            "ate": 15,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 6,
-            "mes": "2026-11",
-            "semana_mes": 3,
-            "de": 16,
-            "ate": 22,
-            "pts_lances": 7,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 7,
-            "jogada": true,
-            "resultado": "E",
-            "pts_tabela": 1
-          },
-          {
-            "n": 7,
-            "mes": "2026-11",
-            "semana_mes": 4,
-            "de": 23,
-            "ate": 30,
-            "pts_lances": 26,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 26,
-            "jogada": true,
-            "resultado": "V",
-            "pts_tabela": 3
-          },
-          {
-            "n": 8,
-            "mes": "2026-12",
-            "semana_mes": 1,
-            "de": 1,
-            "ate": 6,
-            "pts_lances": 69,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 69,
-            "jogada": true,
-            "resultado": "V",
-            "pts_tabela": 3
-          },
-          {
-            "n": 9,
-            "mes": "2026-12",
-            "semana_mes": 2,
-            "de": 7,
-            "ate": 13,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          },
-          {
-            "n": 10,
-            "mes": "2026-12",
-            "semana_mes": 3,
-            "de": 14,
-            "ate": 20,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          },
-          {
-            "n": 11,
-            "mes": "2026-12",
-            "semana_mes": 4,
-            "de": 21,
-            "ate": 27,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          },
-          {
-            "n": 12,
-            "mes": "2026-12",
-            "semana_mes": 5,
-            "de": 28,
-            "ate": 31,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          }
-        ],
-        "pts_lances": 102,
-        "pts_faseamento": 0,
-        "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
-        "fases": [
-          {
-            "n": 1,
-            "ate": 7,
-            "meta": 20,
-            "pontos": 10,
-            "data": "2026-12-07",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 2,
-            "ate": 14,
-            "meta": 40,
-            "pontos": 20,
-            "data": "2026-12-14",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 3,
-            "ate": 20,
-            "meta": 60,
-            "pontos": 30,
-            "data": "2026-12-20",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 4,
-            "ate": 31,
-            "meta": 110,
-            "pontos": 40,
-            "fimDoMes": true,
-            "data": "2026-12-31",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          }
-        ],
-        "bonus": [
-          {
-            "id": "quinzena",
-            "ate": 15,
-            "meta": 100,
-            "pontos": 50,
-            "nome": "Meta batida até o dia 15",
-            "status": "em_andamento",
-            "quando": null,
-            "ganhou": 0
-          },
-          {
-            "id": "dia25",
-            "ate": 25,
-            "meta": 100,
-            "pontos": 25,
-            "nome": "Meta batida até o dia 25",
-            "status": "em_andamento",
-            "quando": null,
-            "ganhou": 0
-          }
-        ],
-        "jogos": 8,
-        "vitorias": 2,
-        "empates": 1,
-        "derrotas": 5,
-        "pts_tabela": 7,
-        "aprov": 29.2,
-        "forma": [
-          "D",
-          "D",
-          "D",
-          "D",
-          "D",
-          "E",
-          "V",
-          "V"
-        ],
-        "pontos": 102,
-        "pos_brasil": 118,
-        "pos_filial": 10,
-        "pos_brasil_ant": 111,
-        "pos_filial_ant": 10
       },
       {
         "rca": "400",
@@ -77924,8 +77924,8 @@
         "pts_lances": 33,
         "pts_faseamento": 40,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 735400,
+        "pct_hoje": 51.2,
         "fases": [
           {
             "n": 1,
@@ -78012,274 +78012,6 @@
         "pos_filial": 11,
         "pos_brasil_ant": 122,
         "pos_filial_ant": 10
-      },
-      {
-        "rca": "411",
-        "nome": "FABRICIO FERNANDES FERREIRA",
-        "filial": "MCD",
-        "supervisor": "ALYFER PEREIRA MENDES",
-        "gerente": "Adriano",
-        "semanas": [
-          {
-            "n": 2,
-            "mes": "2026-10",
-            "semana_mes": 2,
-            "de": 12,
-            "ate": 18,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 3,
-            "mes": "2026-10",
-            "semana_mes": 3,
-            "de": 19,
-            "ate": 25,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 4,
-            "mes": "2026-10",
-            "semana_mes": 4,
-            "de": 26,
-            "ate": 31,
-            "pts_lances": 0,
-            "pts_faseamento": 40,
-            "pts_bonus": 0,
-            "score": 40,
-            "jogada": true,
-            "resultado": "V",
-            "pts_tabela": 3
-          },
-          {
-            "n": 4,
-            "mes": "2026-11",
-            "semana_mes": 1,
-            "de": 2,
-            "ate": 8,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 5,
-            "mes": "2026-11",
-            "semana_mes": 2,
-            "de": 9,
-            "ate": 15,
-            "pts_lances": 1,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 1,
-            "jogada": true,
-            "resultado": "E",
-            "pts_tabela": 1
-          },
-          {
-            "n": 6,
-            "mes": "2026-11",
-            "semana_mes": 3,
-            "de": 16,
-            "ate": 22,
-            "pts_lances": -22,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": -22,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 7,
-            "mes": "2026-11",
-            "semana_mes": 4,
-            "de": 23,
-            "ate": 30,
-            "pts_lances": 9,
-            "pts_faseamento": 40,
-            "pts_bonus": 0,
-            "score": 49,
-            "jogada": true,
-            "resultado": "V",
-            "pts_tabela": 3
-          },
-          {
-            "n": 8,
-            "mes": "2026-12",
-            "semana_mes": 1,
-            "de": 1,
-            "ate": 6,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "J",
-            "pts_tabela": 0
-          },
-          {
-            "n": 9,
-            "mes": "2026-12",
-            "semana_mes": 2,
-            "de": 7,
-            "ate": 13,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          },
-          {
-            "n": 10,
-            "mes": "2026-12",
-            "semana_mes": 3,
-            "de": 14,
-            "ate": 20,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          },
-          {
-            "n": 11,
-            "mes": "2026-12",
-            "semana_mes": 4,
-            "de": 21,
-            "ate": 27,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          },
-          {
-            "n": 12,
-            "mes": "2026-12",
-            "semana_mes": 5,
-            "de": 28,
-            "ate": 31,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          }
-        ],
-        "pts_lances": -12,
-        "pts_faseamento": 80,
-        "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
-        "fases": [
-          {
-            "n": 1,
-            "ate": 7,
-            "meta": 20,
-            "pontos": 10,
-            "data": "2026-12-07",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 2,
-            "ate": 14,
-            "meta": 40,
-            "pontos": 20,
-            "data": "2026-12-14",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 3,
-            "ate": 20,
-            "meta": 60,
-            "pontos": 30,
-            "data": "2026-12-20",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 4,
-            "ate": 31,
-            "meta": 110,
-            "pontos": 40,
-            "fimDoMes": true,
-            "data": "2026-12-31",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          }
-        ],
-        "bonus": [
-          {
-            "id": "quinzena",
-            "ate": 15,
-            "meta": 100,
-            "pontos": 50,
-            "nome": "Meta batida até o dia 15",
-            "status": "em_andamento",
-            "quando": null,
-            "ganhou": 0
-          },
-          {
-            "id": "dia25",
-            "ate": 25,
-            "meta": 100,
-            "pontos": 25,
-            "nome": "Meta batida até o dia 25",
-            "status": "em_andamento",
-            "quando": null,
-            "ganhou": 0
-          }
-        ],
-        "jogos": 7,
-        "vitorias": 2,
-        "empates": 1,
-        "derrotas": 4,
-        "pts_tabela": 7,
-        "aprov": 33.3,
-        "forma": [
-          "D",
-          "D",
-          "V",
-          "D",
-          "E",
-          "D",
-          "V",
-          "J"
-        ],
-        "pontos": 68,
-        "pos_brasil": 120,
-        "pos_filial": 9,
-        "pos_brasil_ant": 117,
-        "pos_filial_ant": 9
       },
       {
         "rca": "478",
@@ -78460,8 +78192,8 @@
         "pts_lances": -7,
         "pts_faseamento": 50,
         "pts_bonus": 25,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 100000,
+        "pct_hoje": 0,
         "fases": [
           {
             "n": 1,
@@ -78544,10 +78276,278 @@
           "J"
         ],
         "pontos": 68,
-        "pos_brasil": 121,
+        "pos_brasil": 120,
         "pos_filial": 7,
         "pos_brasil_ant": 116,
         "pos_filial_ant": 6
+      },
+      {
+        "rca": "411",
+        "nome": "FABRICIO FERNANDES FERREIRA",
+        "filial": "MCD",
+        "supervisor": "ALYFER PEREIRA MENDES",
+        "gerente": "Adriano",
+        "semanas": [
+          {
+            "n": 2,
+            "mes": "2026-10",
+            "semana_mes": 2,
+            "de": 12,
+            "ate": 18,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 3,
+            "mes": "2026-10",
+            "semana_mes": 3,
+            "de": 19,
+            "ate": 25,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 4,
+            "mes": "2026-10",
+            "semana_mes": 4,
+            "de": 26,
+            "ate": 31,
+            "pts_lances": 0,
+            "pts_faseamento": 40,
+            "pts_bonus": 0,
+            "score": 40,
+            "jogada": true,
+            "resultado": "V",
+            "pts_tabela": 3
+          },
+          {
+            "n": 4,
+            "mes": "2026-11",
+            "semana_mes": 1,
+            "de": 2,
+            "ate": 8,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 5,
+            "mes": "2026-11",
+            "semana_mes": 2,
+            "de": 9,
+            "ate": 15,
+            "pts_lances": 1,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 1,
+            "jogada": true,
+            "resultado": "E",
+            "pts_tabela": 1
+          },
+          {
+            "n": 6,
+            "mes": "2026-11",
+            "semana_mes": 3,
+            "de": 16,
+            "ate": 22,
+            "pts_lances": -22,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": -22,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 7,
+            "mes": "2026-11",
+            "semana_mes": 4,
+            "de": 23,
+            "ate": 30,
+            "pts_lances": 9,
+            "pts_faseamento": 40,
+            "pts_bonus": 0,
+            "score": 49,
+            "jogada": true,
+            "resultado": "V",
+            "pts_tabela": 3
+          },
+          {
+            "n": 8,
+            "mes": "2026-12",
+            "semana_mes": 1,
+            "de": 1,
+            "ate": 6,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "J",
+            "pts_tabela": 0
+          },
+          {
+            "n": 9,
+            "mes": "2026-12",
+            "semana_mes": 2,
+            "de": 7,
+            "ate": 13,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          },
+          {
+            "n": 10,
+            "mes": "2026-12",
+            "semana_mes": 3,
+            "de": 14,
+            "ate": 20,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          },
+          {
+            "n": 11,
+            "mes": "2026-12",
+            "semana_mes": 4,
+            "de": 21,
+            "ate": 27,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          },
+          {
+            "n": 12,
+            "mes": "2026-12",
+            "semana_mes": 5,
+            "de": 28,
+            "ate": 31,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          }
+        ],
+        "pts_lances": -12,
+        "pts_faseamento": 80,
+        "pts_bonus": 0,
+        "meta_mes": 280000,
+        "pct_hoje": -0.8,
+        "fases": [
+          {
+            "n": 1,
+            "ate": 7,
+            "meta": 20,
+            "pontos": 10,
+            "data": "2026-12-07",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 2,
+            "ate": 14,
+            "meta": 40,
+            "pontos": 20,
+            "data": "2026-12-14",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 3,
+            "ate": 20,
+            "meta": 60,
+            "pontos": 30,
+            "data": "2026-12-20",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 4,
+            "ate": 31,
+            "meta": 110,
+            "pontos": 40,
+            "fimDoMes": true,
+            "data": "2026-12-31",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          }
+        ],
+        "bonus": [
+          {
+            "id": "quinzena",
+            "ate": 15,
+            "meta": 100,
+            "pontos": 50,
+            "nome": "Meta batida até o dia 15",
+            "status": "em_andamento",
+            "quando": null,
+            "ganhou": 0
+          },
+          {
+            "id": "dia25",
+            "ate": 25,
+            "meta": 100,
+            "pontos": 25,
+            "nome": "Meta batida até o dia 25",
+            "status": "em_andamento",
+            "quando": null,
+            "ganhou": 0
+          }
+        ],
+        "jogos": 7,
+        "vitorias": 2,
+        "empates": 1,
+        "derrotas": 4,
+        "pts_tabela": 7,
+        "aprov": 33.3,
+        "forma": [
+          "D",
+          "D",
+          "V",
+          "D",
+          "E",
+          "D",
+          "V",
+          "J"
+        ],
+        "pontos": 68,
+        "pos_brasil": 121,
+        "pos_filial": 9,
+        "pos_brasil_ant": 117,
+        "pos_filial_ant": 9
       },
       {
         "rca": "32",
@@ -78728,8 +78728,8 @@
         "pts_lances": 50,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 630000,
+        "pct_hoje": 8.4,
         "fases": [
           {
             "n": 1,
@@ -78996,8 +78996,8 @@
         "pts_lances": 11,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 280000,
+        "pct_hoje": 13,
         "fases": [
           {
             "n": 1,
@@ -79264,8 +79264,8 @@
         "pts_lances": 34,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 51000,
+        "pct_hoje": 9.1,
         "fases": [
           {
             "n": 1,
@@ -79800,8 +79800,8 @@
         "pts_lances": 30,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 1208440,
+        "pct_hoje": 0,
         "fases": [
           {
             "n": 1,
@@ -80002,8 +80002,8 @@
             "ate": 6,
             "pts_lances": 60,
             "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 60,
+            "pts_bonus": 75,
+            "score": 135,
             "jogada": true,
             "resultado": "V",
             "pts_tabela": 3
@@ -80067,9 +80067,9 @@
         ],
         "pts_lances": 67,
         "pts_faseamento": 0,
-        "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "pts_bonus": 75,
+        "meta_mes": 502018,
+        "pct_hoje": 104.6,
         "fases": [
           {
             "n": 1,
@@ -80120,9 +80120,9 @@
             "meta": 100,
             "pontos": 50,
             "nome": "Meta batida até o dia 15",
-            "status": "em_andamento",
-            "quando": null,
-            "ganhou": 0
+            "status": "batido",
+            "quando": "2026-12-05",
+            "ganhou": 50
           },
           {
             "id": "dia25",
@@ -80130,9 +80130,9 @@
             "meta": 100,
             "pontos": 25,
             "nome": "Meta batida até o dia 25",
-            "status": "em_andamento",
-            "quando": null,
-            "ganhou": 0
+            "status": "batido",
+            "quando": "2026-12-05",
+            "ganhou": 25
           }
         ],
         "jogos": 8,
@@ -80151,7 +80151,7 @@
           "D",
           "V"
         ],
-        "pontos": 67,
+        "pontos": 142,
         "pos_brasil": 127,
         "pos_filial": 13,
         "pos_brasil_ant": 128,
@@ -80336,8 +80336,8 @@
         "pts_lances": -19,
         "pts_faseamento": 0,
         "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "meta_mes": 188400,
+        "pct_hoje": -1.2,
         "fases": [
           {
             "n": 1,
@@ -80424,6 +80424,274 @@
         "pos_filial": 10,
         "pos_brasil_ant": 127,
         "pos_filial_ant": 10
+      },
+      {
+        "rca": "207",
+        "nome": "MARIO ROBERTO DE SOUZA",
+        "filial": "ABC",
+        "supervisor": "GILBERTO GOMES DOMINGOS",
+        "gerente": "Marcos",
+        "semanas": [
+          {
+            "n": 2,
+            "mes": "2026-10",
+            "semana_mes": 2,
+            "de": 12,
+            "ate": 18,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 3,
+            "mes": "2026-10",
+            "semana_mes": 3,
+            "de": 19,
+            "ate": 25,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 4,
+            "mes": "2026-10",
+            "semana_mes": 4,
+            "de": 26,
+            "ate": 31,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 4,
+            "mes": "2026-11",
+            "semana_mes": 1,
+            "de": 2,
+            "ate": 8,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 5,
+            "mes": "2026-11",
+            "semana_mes": 2,
+            "de": 9,
+            "ate": 15,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 6,
+            "mes": "2026-11",
+            "semana_mes": 3,
+            "de": 16,
+            "ate": 22,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 7,
+            "mes": "2026-11",
+            "semana_mes": 4,
+            "de": 23,
+            "ate": 30,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "D",
+            "pts_tabela": 0
+          },
+          {
+            "n": 8,
+            "mes": "2026-12",
+            "semana_mes": 1,
+            "de": 1,
+            "ate": 6,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": true,
+            "resultado": "J",
+            "pts_tabela": 0
+          },
+          {
+            "n": 9,
+            "mes": "2026-12",
+            "semana_mes": 2,
+            "de": 7,
+            "ate": 13,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          },
+          {
+            "n": 10,
+            "mes": "2026-12",
+            "semana_mes": 3,
+            "de": 14,
+            "ate": 20,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          },
+          {
+            "n": 11,
+            "mes": "2026-12",
+            "semana_mes": 4,
+            "de": 21,
+            "ate": 27,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          },
+          {
+            "n": 12,
+            "mes": "2026-12",
+            "semana_mes": 5,
+            "de": 28,
+            "ate": 31,
+            "pts_lances": 0,
+            "pts_faseamento": 0,
+            "pts_bonus": 0,
+            "score": 0,
+            "jogada": false,
+            "resultado": null,
+            "pts_tabela": 0
+          }
+        ],
+        "pts_lances": 0,
+        "pts_faseamento": 0,
+        "pts_bonus": 0,
+        "meta_mes": 386955,
+        "pct_hoje": 0,
+        "fases": [
+          {
+            "n": 1,
+            "ate": 7,
+            "meta": 20,
+            "pontos": 10,
+            "data": "2026-12-07",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 2,
+            "ate": 14,
+            "meta": 40,
+            "pontos": 20,
+            "data": "2026-12-14",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 3,
+            "ate": 20,
+            "meta": 60,
+            "pontos": 30,
+            "data": "2026-12-20",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 4,
+            "ate": 31,
+            "meta": 110,
+            "pontos": 40,
+            "fimDoMes": true,
+            "data": "2026-12-31",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          }
+        ],
+        "bonus": [
+          {
+            "id": "quinzena",
+            "ate": 15,
+            "meta": 100,
+            "pontos": 50,
+            "nome": "Meta batida até o dia 15",
+            "status": "em_andamento",
+            "quando": null,
+            "ganhou": 0
+          },
+          {
+            "id": "dia25",
+            "ate": 25,
+            "meta": 100,
+            "pontos": 25,
+            "nome": "Meta batida até o dia 25",
+            "status": "em_andamento",
+            "quando": null,
+            "ganhou": 0
+          }
+        ],
+        "jogos": 7,
+        "vitorias": 0,
+        "empates": 0,
+        "derrotas": 7,
+        "pts_tabela": 0,
+        "aprov": 0.0,
+        "forma": [
+          "D",
+          "D",
+          "D",
+          "D",
+          "D",
+          "D",
+          "D",
+          "J"
+        ],
+        "pontos": 0,
+        "pos_brasil": 129,
+        "pos_filial": 12,
+        "pos_brasil_ant": 129,
+        "pos_filial_ant": 12
       },
       {
         "rca": "482",
@@ -80688,278 +80956,10 @@
           "J"
         ],
         "pontos": 0,
-        "pos_brasil": 129,
+        "pos_brasil": 130,
         "pos_filial": 8,
         "pos_brasil_ant": 130,
         "pos_filial_ant": 8
-      },
-      {
-        "rca": "207",
-        "nome": "MARIO ROBERTO DE SOUZA",
-        "filial": "ABC",
-        "supervisor": "GILBERTO GOMES DOMINGOS",
-        "gerente": "Marcos",
-        "semanas": [
-          {
-            "n": 2,
-            "mes": "2026-10",
-            "semana_mes": 2,
-            "de": 12,
-            "ate": 18,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 3,
-            "mes": "2026-10",
-            "semana_mes": 3,
-            "de": 19,
-            "ate": 25,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 4,
-            "mes": "2026-10",
-            "semana_mes": 4,
-            "de": 26,
-            "ate": 31,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 4,
-            "mes": "2026-11",
-            "semana_mes": 1,
-            "de": 2,
-            "ate": 8,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 5,
-            "mes": "2026-11",
-            "semana_mes": 2,
-            "de": 9,
-            "ate": 15,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 6,
-            "mes": "2026-11",
-            "semana_mes": 3,
-            "de": 16,
-            "ate": 22,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 7,
-            "mes": "2026-11",
-            "semana_mes": 4,
-            "de": 23,
-            "ate": 30,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "D",
-            "pts_tabela": 0
-          },
-          {
-            "n": 8,
-            "mes": "2026-12",
-            "semana_mes": 1,
-            "de": 1,
-            "ate": 6,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": true,
-            "resultado": "J",
-            "pts_tabela": 0
-          },
-          {
-            "n": 9,
-            "mes": "2026-12",
-            "semana_mes": 2,
-            "de": 7,
-            "ate": 13,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          },
-          {
-            "n": 10,
-            "mes": "2026-12",
-            "semana_mes": 3,
-            "de": 14,
-            "ate": 20,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          },
-          {
-            "n": 11,
-            "mes": "2026-12",
-            "semana_mes": 4,
-            "de": 21,
-            "ate": 27,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          },
-          {
-            "n": 12,
-            "mes": "2026-12",
-            "semana_mes": 5,
-            "de": 28,
-            "ate": 31,
-            "pts_lances": 0,
-            "pts_faseamento": 0,
-            "pts_bonus": 0,
-            "score": 0,
-            "jogada": false,
-            "resultado": null,
-            "pts_tabela": 0
-          }
-        ],
-        "pts_lances": 0,
-        "pts_faseamento": 0,
-        "pts_bonus": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
-        "fases": [
-          {
-            "n": 1,
-            "ate": 7,
-            "meta": 20,
-            "pontos": 10,
-            "data": "2026-12-07",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 2,
-            "ate": 14,
-            "meta": 40,
-            "pontos": 20,
-            "data": "2026-12-14",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 3,
-            "ate": 20,
-            "meta": 60,
-            "pontos": 30,
-            "data": "2026-12-20",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 4,
-            "ate": 31,
-            "meta": 110,
-            "pontos": 40,
-            "fimDoMes": true,
-            "data": "2026-12-31",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          }
-        ],
-        "bonus": [
-          {
-            "id": "quinzena",
-            "ate": 15,
-            "meta": 100,
-            "pontos": 50,
-            "nome": "Meta batida até o dia 15",
-            "status": "em_andamento",
-            "quando": null,
-            "ganhou": 0
-          },
-          {
-            "id": "dia25",
-            "ate": 25,
-            "meta": 100,
-            "pontos": 25,
-            "nome": "Meta batida até o dia 25",
-            "status": "em_andamento",
-            "quando": null,
-            "ganhou": 0
-          }
-        ],
-        "jogos": 7,
-        "vitorias": 0,
-        "empates": 0,
-        "derrotas": 7,
-        "pts_tabela": 0,
-        "aprov": 0.0,
-        "forma": [
-          "D",
-          "D",
-          "D",
-          "D",
-          "D",
-          "D",
-          "D",
-          "J"
-        ],
-        "pontos": 0,
-        "pos_brasil": 130,
-        "pos_filial": 12,
-        "pos_brasil_ant": 129,
-        "pos_filial_ant": 12
       },
       {
         "rca": "416",
@@ -81235,10 +81235,10 @@
         "supervisor": "ALESSANDRO JUNIOR LOPES",
         "filial": "API",
         "gerente": "Marcelo",
-        "total_vendedores": 4,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "total_vendedores": 3,
+        "com_meta": 3,
+        "meta_mes": 932428.01,
+        "pct_hoje": 6.8,
         "fases": [
           {
             "n": 1,
@@ -81404,9 +81404,9 @@
         "filial": "API",
         "gerente": "Marcelo",
         "total_vendedores": 5,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "com_meta": 5,
+        "meta_mes": 1380212,
+        "pct_hoje": 20.4,
         "fases": [
           {
             "n": 1,
@@ -81572,9 +81572,9 @@
         "filial": "TPH",
         "gerente": "Vagner",
         "total_vendedores": 6,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "com_meta": 6,
+        "meta_mes": 2040672,
+        "pct_hoje": 50.6,
         "fases": [
           {
             "n": 1,
@@ -81740,9 +81740,9 @@
         "filial": "ABC",
         "gerente": "Marcos",
         "total_vendedores": 6,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "com_meta": 6,
+        "meta_mes": 1600000,
+        "pct_hoje": 12.2,
         "fases": [
           {
             "n": 1,
@@ -81908,9 +81908,9 @@
         "filial": "TCV",
         "gerente": "Leonardo",
         "total_vendedores": 4,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "com_meta": 4,
+        "meta_mes": 1006000,
+        "pct_hoje": 9.2,
         "fases": [
           {
             "n": 1,
@@ -82072,181 +82072,13 @@
         "pos_ant": 6
       },
       {
-        "supervisor": "YASMIM PRISCILA DA SILVA",
-        "filial": "TCA",
-        "gerente": "Becher",
-        "total_vendedores": 7,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
-        "fases": [
-          {
-            "n": 1,
-            "ate": 7,
-            "meta": 20,
-            "pontos": 10,
-            "data": "2026-12-07",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 2,
-            "ate": 14,
-            "meta": 40,
-            "pontos": 20,
-            "data": "2026-12-14",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 3,
-            "ate": 20,
-            "meta": 60,
-            "pontos": 30,
-            "data": "2026-12-20",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 4,
-            "ate": 31,
-            "meta": 110,
-            "pontos": 40,
-            "fimDoMes": true,
-            "data": "2026-12-31",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          }
-        ],
-        "bonus": [
-          {
-            "id": "quinzena",
-            "ate": 15,
-            "meta": 100,
-            "pontos": 50,
-            "nome": "Meta batida até o dia 15",
-            "status": "em_andamento",
-            "quando": null,
-            "ganhou": 0
-          },
-          {
-            "id": "dia25",
-            "ate": 25,
-            "meta": 100,
-            "pontos": 25,
-            "nome": "Meta batida até o dia 25",
-            "status": "em_andamento",
-            "quando": null,
-            "ganhou": 0
-          }
-        ],
-        "pontos_faseamento": 60,
-        "jogos": 8,
-        "vitorias": 6,
-        "empates": 2,
-        "derrotas": 0,
-        "pts_tabela": 20,
-        "forma": [
-          "E",
-          "V",
-          "V",
-          "V",
-          "V",
-          "V",
-          "V",
-          "E"
-        ],
-        "semanas": [
-          {
-            "n": 1,
-            "mes": "2026-10",
-            "semana_mes": 2,
-            "resultado": "E",
-            "vitorias_equipe": 3,
-            "total": 7,
-            "pts_tabela": 1
-          },
-          {
-            "n": 2,
-            "mes": "2026-10",
-            "semana_mes": 3,
-            "resultado": "V",
-            "vitorias_equipe": 5,
-            "total": 7,
-            "pts_tabela": 3
-          },
-          {
-            "n": 3,
-            "mes": "2026-10",
-            "semana_mes": 4,
-            "resultado": "V",
-            "vitorias_equipe": 6,
-            "total": 7,
-            "pts_tabela": 3
-          },
-          {
-            "n": 4,
-            "mes": "2026-11",
-            "semana_mes": 1,
-            "resultado": "V",
-            "vitorias_equipe": 4,
-            "total": 7,
-            "pts_tabela": 3
-          },
-          {
-            "n": 5,
-            "mes": "2026-11",
-            "semana_mes": 2,
-            "resultado": "V",
-            "vitorias_equipe": 4,
-            "total": 7,
-            "pts_tabela": 3
-          },
-          {
-            "n": 6,
-            "mes": "2026-11",
-            "semana_mes": 3,
-            "resultado": "V",
-            "vitorias_equipe": 7,
-            "total": 7,
-            "pts_tabela": 3
-          },
-          {
-            "n": 7,
-            "mes": "2026-11",
-            "semana_mes": 4,
-            "resultado": "V",
-            "vitorias_equipe": 7,
-            "total": 7,
-            "pts_tabela": 3
-          },
-          {
-            "n": 8,
-            "mes": "2026-12",
-            "semana_mes": 1,
-            "resultado": "E",
-            "vitorias_equipe": 3,
-            "total": 7,
-            "pts_tabela": 1
-          }
-        ],
-        "aprov": 83.3,
-        "pts_lances_equipe": 1191,
-        "pos": 6,
-        "pos_ant": 8
-      },
-      {
         "supervisor": "ROBERTO OTFINOSKI",
         "filial": "TCV",
         "gerente": "Leonardo",
         "total_vendedores": 4,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "com_meta": 4,
+        "meta_mes": 1177000,
+        "pct_hoje": 24.1,
         "fases": [
           {
             "n": 1,
@@ -82404,17 +82236,185 @@
         ],
         "aprov": 83.3,
         "pts_lances_equipe": 700,
-        "pos": 7,
+        "pos": 6,
         "pos_ant": 7
+      },
+      {
+        "supervisor": "YASMIM PRISCILA DA SILVA",
+        "filial": "TCA",
+        "gerente": "Becher",
+        "total_vendedores": 7,
+        "com_meta": 7,
+        "meta_mes": 822486,
+        "pct_hoje": 8.1,
+        "fases": [
+          {
+            "n": 1,
+            "ate": 7,
+            "meta": 20,
+            "pontos": 10,
+            "data": "2026-12-07",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 2,
+            "ate": 14,
+            "meta": 40,
+            "pontos": 20,
+            "data": "2026-12-14",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 3,
+            "ate": 20,
+            "meta": 60,
+            "pontos": 30,
+            "data": "2026-12-20",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 4,
+            "ate": 31,
+            "meta": 110,
+            "pontos": 40,
+            "fimDoMes": true,
+            "data": "2026-12-31",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          }
+        ],
+        "bonus": [
+          {
+            "id": "quinzena",
+            "ate": 15,
+            "meta": 100,
+            "pontos": 50,
+            "nome": "Meta batida até o dia 15",
+            "status": "em_andamento",
+            "quando": null,
+            "ganhou": 0
+          },
+          {
+            "id": "dia25",
+            "ate": 25,
+            "meta": 100,
+            "pontos": 25,
+            "nome": "Meta batida até o dia 25",
+            "status": "em_andamento",
+            "quando": null,
+            "ganhou": 0
+          }
+        ],
+        "pontos_faseamento": 60,
+        "jogos": 8,
+        "vitorias": 6,
+        "empates": 2,
+        "derrotas": 0,
+        "pts_tabela": 20,
+        "forma": [
+          "E",
+          "V",
+          "V",
+          "V",
+          "V",
+          "V",
+          "V",
+          "E"
+        ],
+        "semanas": [
+          {
+            "n": 1,
+            "mes": "2026-10",
+            "semana_mes": 2,
+            "resultado": "E",
+            "vitorias_equipe": 3,
+            "total": 7,
+            "pts_tabela": 1
+          },
+          {
+            "n": 2,
+            "mes": "2026-10",
+            "semana_mes": 3,
+            "resultado": "V",
+            "vitorias_equipe": 5,
+            "total": 7,
+            "pts_tabela": 3
+          },
+          {
+            "n": 3,
+            "mes": "2026-10",
+            "semana_mes": 4,
+            "resultado": "V",
+            "vitorias_equipe": 6,
+            "total": 7,
+            "pts_tabela": 3
+          },
+          {
+            "n": 4,
+            "mes": "2026-11",
+            "semana_mes": 1,
+            "resultado": "V",
+            "vitorias_equipe": 4,
+            "total": 7,
+            "pts_tabela": 3
+          },
+          {
+            "n": 5,
+            "mes": "2026-11",
+            "semana_mes": 2,
+            "resultado": "V",
+            "vitorias_equipe": 4,
+            "total": 7,
+            "pts_tabela": 3
+          },
+          {
+            "n": 6,
+            "mes": "2026-11",
+            "semana_mes": 3,
+            "resultado": "V",
+            "vitorias_equipe": 7,
+            "total": 7,
+            "pts_tabela": 3
+          },
+          {
+            "n": 7,
+            "mes": "2026-11",
+            "semana_mes": 4,
+            "resultado": "V",
+            "vitorias_equipe": 7,
+            "total": 7,
+            "pts_tabela": 3
+          },
+          {
+            "n": 8,
+            "mes": "2026-12",
+            "semana_mes": 1,
+            "resultado": "E",
+            "vitorias_equipe": 3,
+            "total": 7,
+            "pts_tabela": 1
+          }
+        ],
+        "aprov": 83.3,
+        "pts_lances_equipe": 1191,
+        "pos": 7,
+        "pos_ant": 8
       },
       {
         "supervisor": "LUIS THIAGO VIRTUOSO BOEIRA",
         "filial": "TBE",
         "gerente": "Diego",
-        "total_vendedores": 4,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "total_vendedores": 3,
+        "com_meta": 3,
+        "meta_mes": 1950000,
+        "pct_hoje": 7.4,
         "fases": [
           {
             "n": 1,
@@ -82580,9 +82580,9 @@
         "filial": "TSJ",
         "gerente": "Saldanha",
         "total_vendedores": 8,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "com_meta": 8,
+        "meta_mes": 4300000,
+        "pct_hoje": 11.9,
         "fases": [
           {
             "n": 1,
@@ -82748,9 +82748,9 @@
         "filial": "TBE",
         "gerente": "Diego",
         "total_vendedores": 4,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "com_meta": 4,
+        "meta_mes": 1870000,
+        "pct_hoje": 8.9,
         "fases": [
           {
             "n": 1,
@@ -82916,9 +82916,9 @@
         "filial": "TCV",
         "gerente": "Leonardo",
         "total_vendedores": 4,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "com_meta": 4,
+        "meta_mes": 690000,
+        "pct_hoje": 16.7,
         "fases": [
           {
             "n": 1,
@@ -83080,181 +83080,13 @@
         "pos_ant": 9
       },
       {
-        "supervisor": "NEIVA CLEONICE SERRA ISOPPO",
-        "filial": "TBE",
-        "gerente": "Diego",
-        "total_vendedores": 3,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
-        "fases": [
-          {
-            "n": 1,
-            "ate": 7,
-            "meta": 20,
-            "pontos": 10,
-            "data": "2026-12-07",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 2,
-            "ate": 14,
-            "meta": 40,
-            "pontos": 20,
-            "data": "2026-12-14",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 3,
-            "ate": 20,
-            "meta": 60,
-            "pontos": 30,
-            "data": "2026-12-20",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          },
-          {
-            "n": 4,
-            "ate": 31,
-            "meta": 110,
-            "pontos": 40,
-            "fimDoMes": true,
-            "data": "2026-12-31",
-            "status": "futuro",
-            "pct": null,
-            "ganhou": 0
-          }
-        ],
-        "bonus": [
-          {
-            "id": "quinzena",
-            "ate": 15,
-            "meta": 100,
-            "pontos": 50,
-            "nome": "Meta batida até o dia 15",
-            "status": "em_andamento",
-            "quando": null,
-            "ganhou": 0
-          },
-          {
-            "id": "dia25",
-            "ate": 25,
-            "meta": 100,
-            "pontos": 25,
-            "nome": "Meta batida até o dia 25",
-            "status": "em_andamento",
-            "quando": null,
-            "ganhou": 0
-          }
-        ],
-        "pontos_faseamento": 0,
-        "jogos": 8,
-        "vitorias": 5,
-        "empates": 2,
-        "derrotas": 1,
-        "pts_tabela": 17,
-        "forma": [
-          "V",
-          "V",
-          "E",
-          "D",
-          "E",
-          "V",
-          "V",
-          "V"
-        ],
-        "semanas": [
-          {
-            "n": 1,
-            "mes": "2026-10",
-            "semana_mes": 2,
-            "resultado": "V",
-            "vitorias_equipe": 2,
-            "total": 3,
-            "pts_tabela": 3
-          },
-          {
-            "n": 2,
-            "mes": "2026-10",
-            "semana_mes": 3,
-            "resultado": "V",
-            "vitorias_equipe": 2,
-            "total": 3,
-            "pts_tabela": 3
-          },
-          {
-            "n": 3,
-            "mes": "2026-10",
-            "semana_mes": 4,
-            "resultado": "E",
-            "vitorias_equipe": 1,
-            "total": 3,
-            "pts_tabela": 1
-          },
-          {
-            "n": 4,
-            "mes": "2026-11",
-            "semana_mes": 1,
-            "resultado": "D",
-            "vitorias_equipe": 0,
-            "total": 3,
-            "pts_tabela": 0
-          },
-          {
-            "n": 5,
-            "mes": "2026-11",
-            "semana_mes": 2,
-            "resultado": "E",
-            "vitorias_equipe": 1,
-            "total": 3,
-            "pts_tabela": 1
-          },
-          {
-            "n": 6,
-            "mes": "2026-11",
-            "semana_mes": 3,
-            "resultado": "V",
-            "vitorias_equipe": 2,
-            "total": 3,
-            "pts_tabela": 3
-          },
-          {
-            "n": 7,
-            "mes": "2026-11",
-            "semana_mes": 4,
-            "resultado": "V",
-            "vitorias_equipe": 3,
-            "total": 3,
-            "pts_tabela": 3
-          },
-          {
-            "n": 8,
-            "mes": "2026-12",
-            "semana_mes": 1,
-            "resultado": "V",
-            "vitorias_equipe": 3,
-            "total": 3,
-            "pts_tabela": 3
-          }
-        ],
-        "aprov": 70.8,
-        "pts_lances_equipe": 523,
-        "pos": 12,
-        "pos_ant": 12
-      },
-      {
         "supervisor": "DOUGLAS CRISTIANO DOS SANTOS",
         "filial": "TPA",
         "gerente": "Radke",
         "total_vendedores": 5,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "com_meta": 5,
+        "meta_mes": 1490000,
+        "pct_hoje": 11,
         "fases": [
           {
             "n": 1,
@@ -83412,17 +83244,185 @@
         ],
         "aprov": 70.8,
         "pts_lances_equipe": 338,
-        "pos": 13,
+        "pos": 12,
         "pos_ant": 19
+      },
+      {
+        "supervisor": "NEIVA CLEONICE SERRA ISOPPO",
+        "filial": "TBE",
+        "gerente": "Diego",
+        "total_vendedores": 3,
+        "com_meta": 3,
+        "meta_mes": 1113000,
+        "pct_hoje": 6,
+        "fases": [
+          {
+            "n": 1,
+            "ate": 7,
+            "meta": 20,
+            "pontos": 10,
+            "data": "2026-12-07",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 2,
+            "ate": 14,
+            "meta": 40,
+            "pontos": 20,
+            "data": "2026-12-14",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 3,
+            "ate": 20,
+            "meta": 60,
+            "pontos": 30,
+            "data": "2026-12-20",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          },
+          {
+            "n": 4,
+            "ate": 31,
+            "meta": 110,
+            "pontos": 40,
+            "fimDoMes": true,
+            "data": "2026-12-31",
+            "status": "futuro",
+            "pct": null,
+            "ganhou": 0
+          }
+        ],
+        "bonus": [
+          {
+            "id": "quinzena",
+            "ate": 15,
+            "meta": 100,
+            "pontos": 50,
+            "nome": "Meta batida até o dia 15",
+            "status": "em_andamento",
+            "quando": null,
+            "ganhou": 0
+          },
+          {
+            "id": "dia25",
+            "ate": 25,
+            "meta": 100,
+            "pontos": 25,
+            "nome": "Meta batida até o dia 25",
+            "status": "em_andamento",
+            "quando": null,
+            "ganhou": 0
+          }
+        ],
+        "pontos_faseamento": 0,
+        "jogos": 8,
+        "vitorias": 5,
+        "empates": 2,
+        "derrotas": 1,
+        "pts_tabela": 17,
+        "forma": [
+          "V",
+          "V",
+          "E",
+          "D",
+          "E",
+          "V",
+          "V",
+          "V"
+        ],
+        "semanas": [
+          {
+            "n": 1,
+            "mes": "2026-10",
+            "semana_mes": 2,
+            "resultado": "V",
+            "vitorias_equipe": 2,
+            "total": 3,
+            "pts_tabela": 3
+          },
+          {
+            "n": 2,
+            "mes": "2026-10",
+            "semana_mes": 3,
+            "resultado": "V",
+            "vitorias_equipe": 2,
+            "total": 3,
+            "pts_tabela": 3
+          },
+          {
+            "n": 3,
+            "mes": "2026-10",
+            "semana_mes": 4,
+            "resultado": "E",
+            "vitorias_equipe": 1,
+            "total": 3,
+            "pts_tabela": 1
+          },
+          {
+            "n": 4,
+            "mes": "2026-11",
+            "semana_mes": 1,
+            "resultado": "D",
+            "vitorias_equipe": 0,
+            "total": 3,
+            "pts_tabela": 0
+          },
+          {
+            "n": 5,
+            "mes": "2026-11",
+            "semana_mes": 2,
+            "resultado": "E",
+            "vitorias_equipe": 1,
+            "total": 3,
+            "pts_tabela": 1
+          },
+          {
+            "n": 6,
+            "mes": "2026-11",
+            "semana_mes": 3,
+            "resultado": "V",
+            "vitorias_equipe": 2,
+            "total": 3,
+            "pts_tabela": 3
+          },
+          {
+            "n": 7,
+            "mes": "2026-11",
+            "semana_mes": 4,
+            "resultado": "V",
+            "vitorias_equipe": 3,
+            "total": 3,
+            "pts_tabela": 3
+          },
+          {
+            "n": 8,
+            "mes": "2026-12",
+            "semana_mes": 1,
+            "resultado": "V",
+            "vitorias_equipe": 3,
+            "total": 3,
+            "pts_tabela": 3
+          }
+        ],
+        "aprov": 70.8,
+        "pts_lances_equipe": 523,
+        "pos": 13,
+        "pos_ant": 12
       },
       {
         "supervisor": "ARILDO ZAGO",
         "filial": "API",
         "gerente": "Marcelo",
         "total_vendedores": 4,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "com_meta": 4,
+        "meta_mes": 1260907,
+        "pct_hoje": 29.5,
         "fases": [
           {
             "n": 1,
@@ -83588,9 +83588,9 @@
         "filial": "TCV",
         "gerente": "Leonardo",
         "total_vendedores": 4,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "com_meta": 4,
+        "meta_mes": 1077000,
+        "pct_hoje": 6.3,
         "fases": [
           {
             "n": 1,
@@ -83756,9 +83756,9 @@
         "filial": "ABC",
         "gerente": "Marcos",
         "total_vendedores": 6,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "com_meta": 6,
+        "meta_mes": 1580000,
+        "pct_hoje": 14.8,
         "fases": [
           {
             "n": 1,
@@ -83924,9 +83924,9 @@
         "filial": "TPH",
         "gerente": "Fábio",
         "total_vendedores": 8,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "com_meta": 8,
+        "meta_mes": 718542,
+        "pct_hoje": 12.3,
         "fases": [
           {
             "n": 1,
@@ -84091,10 +84091,10 @@
         "supervisor": "AILTON LUIZ ARENDT JUNIOR",
         "filial": "TPH",
         "gerente": "Fábio",
-        "total_vendedores": 4,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "total_vendedores": 3,
+        "com_meta": 3,
+        "meta_mes": 856619,
+        "pct_hoje": 18,
         "fases": [
           {
             "n": 1,
@@ -84260,9 +84260,9 @@
         "filial": "TBL",
         "gerente": "Fábio",
         "total_vendedores": 1,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "com_meta": 1,
+        "meta_mes": 116268,
+        "pct_hoje": 22.6,
         "fases": [
           {
             "n": 1,
@@ -84428,9 +84428,9 @@
         "filial": "TPH",
         "gerente": "Vagner",
         "total_vendedores": 6,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "com_meta": 6,
+        "meta_mes": 2779337,
+        "pct_hoje": 7.5,
         "fases": [
           {
             "n": 1,
@@ -84595,10 +84595,10 @@
         "supervisor": "ALYFER PEREIRA MENDES",
         "filial": "MCD",
         "gerente": "Adriano",
-        "total_vendedores": 5,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "total_vendedores": 4,
+        "com_meta": 4,
+        "meta_mes": 950000,
+        "pct_hoje": 17.7,
         "fases": [
           {
             "n": 1,
@@ -84764,9 +84764,9 @@
         "filial": "TPA",
         "gerente": "Radke",
         "total_vendedores": 1,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "com_meta": 1,
+        "meta_mes": 765072,
+        "pct_hoje": -1.6,
         "fases": [
           {
             "n": 1,
@@ -84932,9 +84932,9 @@
         "filial": "TCG",
         "gerente": "Danilo",
         "total_vendedores": 4,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "com_meta": 4,
+        "meta_mes": 1610000,
+        "pct_hoje": 57.3,
         "fases": [
           {
             "n": 1,
@@ -85100,9 +85100,9 @@
         "filial": "MCD",
         "gerente": "Cleverson",
         "total_vendedores": 7,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "com_meta": 6,
+        "meta_mes": 2965088,
+        "pct_hoje": 3.9,
         "fases": [
           {
             "n": 1,
@@ -85268,9 +85268,9 @@
         "filial": "TCG",
         "gerente": "Danilo",
         "total_vendedores": 4,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "com_meta": 3,
+        "meta_mes": 545000,
+        "pct_hoje": 35.7,
         "fases": [
           {
             "n": 1,
@@ -85436,9 +85436,9 @@
         "filial": "TCA",
         "gerente": "Becher",
         "total_vendedores": 5,
-        "com_meta": 0,
-        "meta_mes": 0,
-        "pct_hoje": null,
+        "com_meta": 4,
+        "meta_mes": 1795498,
+        "pct_hoje": 65.3,
         "fases": [
           {
             "n": 1,
