@@ -82,8 +82,8 @@ DADOS: até ontem, gerados pelo GitHub (analises/gerar_dados_mix.js -> public/da
       <div style="display:flex; align-items:center; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:4px 10px;">
         <span style="font-size:11px; font-weight:800; color:var(--mut); text-transform:uppercase;">Mês:</span>
         <select id="selMes" style="background:transparent; border:0; color:var(--tx); font-weight:800; font-size:13px; cursor:pointer; outline:none;">
-          <option value="2026-10" selected>Outubro/2026 (Fechamento consolidado)</option>
-          <option value="atual">Novembro/2026 (Em andamento)</option>
+          <option value="atual" selected>Mês atual (Em andamento)</option>
+          <option value="2026-10">Outubro/2026 (Fechamento consolidado)</option>
         </select>
       </div>
       <div class="sub" style="margin:0;">Estudo · não pontua na Liga</div>
@@ -480,16 +480,23 @@ document.querySelectorAll('#tabs button').forEach((b) => b.onclick = () => {
   if (b.dataset.s === 'graf') graficos(); if (b.dataset.s === 'quinz') quinzenas(); if (b.dataset.s === 'cubo') { if (window._cuboPend) { window._cuboPend = false; filtrosCubo(); } else cubo(); } if (b.dataset.s === 'comp') { if (window._pVend) { const f = window._pVend; window._pVend = null; f(); } else comparar(); setTimeout(() => { if (mapaT) mapaT.invalidateSize(); if (mapa) mapa.invalidateSize(); }, 200); }
 });
 
-let mesSelecionado = '2026-10';
+let mesSelecionado = 'atual';
+const NOMES_MES = { '01': 'Janeiro', '02': 'Fevereiro', '03': 'Março', '04': 'Abril', '05': 'Maio', '06': 'Junho', '07': 'Julho', '08': 'Agosto', '09': 'Setembro', '10': 'Outubro', '11': 'Novembro', '12': 'Dezembro' };
 async function carrega(mes) {
   if (mes) mesSelecionado = mes;
   const urlBase = mesSelecionado === '2026-10' ? '/dados_mix_2026-10.json' : '/dados_mix.json';
-  $('sub').textContent = 'Carregando dados de ' + (mesSelecionado === '2026-10' ? 'Outubro/2026' : 'Novembro/2026') + '...';
-  D = null; CB = null; VEND.clear(); if (window.CLI) CLI.clear(); if (window.HIST) HIST.clear(); if (window.REC) REC.clear();
+  $('sub').textContent = 'Carregando dados de ' + (mesSelecionado === '2026-10' ? 'Outubro/2026' : 'mês atual') + '...';
+  D = null; CB = null; QF = null; VEND.clear(); cacheSem.clear(); if (window.CLI) CLI.clear(); if (window.HIST) HIST.clear(); if (window.REC) REC.clear();
   for (const u of [urlBase + '?t=' + Date.now()]) {
     try { const r = await fetch(u, { cache: 'no-store' }); if (r.ok) { D = await r.json(); break; } } catch (e) {}
   }
   if (!D) { $('sub').textContent = 'Ainda sem dados para este mês. Volte em alguns minutos.'; return; }
+  const optAtual = $('selMes') && $('selMes').querySelector('option[value="atual"]');
+  if (optAtual && D.mes && mesSelecionado === 'atual') {
+    const [ano, mm] = String(D.mes).split('-');
+    const ateTxt = D.dados_ate ? ` (Até ${D.dados_ate.slice(8, 10)}/${D.dados_ate.slice(5, 7)})` : ' (Em andamento)';
+    optAtual.textContent = `${NOMES_MES[mm] || D.mes}/${ano}${ateTxt}`;
+  }
   const R = D.resumo;
   $('sub').textContent = `Mês ${D.mes} · dados até ${D.dados_ate.split('-').reverse().join('/')} · só Varejo · ${nf(R.vendedores)} vendedores · gerado em ${new Date(D.gerado_em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}`;
   $('kpis').innerHTML = [[nf(R.clientes_com_mix), 'clientes que compraram depois de ter a lista gravada'], [nf(R.clientes_que_usaram), 'compraram produto NOVO que estava no +MIX'],
@@ -751,7 +758,7 @@ async function cliFilial(f) {
   const pastaCli = (mesSelecionado === '2026-10') ? 'mix_cli_2026-10/' : 'mix_cli/';
   const kCli = pastaCli + f;
   if (!CLI.has(kCli)) CLI.set(kCli, fetch(pastaCli + f + '.json?v=' + encodeURIComponent(D.gerado_em || '')).then((r) => r.ok ? r.json() : null).catch(() => null));
-  return CLI.get(f);
+  return CLI.get(kCli);
 }
 const dataOk = (d) => !!d && d >= '2000-01-01';   // CEVEN manda 0001-01-01 quando nao ha compra
 const ddmm = (d) => dataOk(d) ? d.slice(8, 10) + '/' + d.slice(5, 7) : '—';

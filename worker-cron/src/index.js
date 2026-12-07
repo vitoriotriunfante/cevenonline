@@ -124,6 +124,10 @@ export default {
             ],
           }, env);
         }
+        // +MIX DIARIO (07/12/2026): roda as 04h32 BRT (seg-sab), apos o cold sync da Partner API (04h02) e antes das visitas (07h).
+        if (dia >= 1 && dia <= 6 && h === 4 && mi >= 30 && mi < 45) {
+          try { const r = await dispararWorkflow(env, 'mix-dataset.yml', {}); console.log(`[MIX] mix-dataset.yml status=${r.status} ${r.body}`); } catch (e) { console.log('[MIX][ERRO] ' + (e && e.message ? e.message : e)); }
+        }
         if (dia >= 1 && dia <= 6 && h === 23 && mi >= 30 && mi < 45) {
           await rodarTarefaTv(event.cron, { passos: [{ rota: '/api/cron-ceven-partner?tier=fechamento', ms: 90000, chaveEnv: 'MONITORIA_CRON_KEY' }] }, env);
         }

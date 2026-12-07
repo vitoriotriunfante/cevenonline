@@ -8,7 +8,7 @@ if (!globalThis.__cevenFetchBloqueado) {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
     // 22/11/2026 (Vitorio: 'RETs, compromissos e tags... tinha que vir do admin' e 'CEVEN dos gerentes... deixar a champions rodando 100%'):
     //   liberado SO o admin (login, compromissos, RET, clientes foco) e o gerente (login, roteiro do dia do supervisor). Todo o resto continua bloqueado.
-    if (url.includes('ceven.drivetriunfante-locomotiva.com.br') && !/\/api\/(partner\/(token|dados)|notificacoes\/webhook|admin\/(filiais\/hierarquia|login|supervisores\/matriz-(compromissos|ret)|ret\/periodo|clientes-foco|view-as\/rca\/devolucoes)|rca\/devolucoes|gerente-auth\/login|gerente\/supervisor\/roteiro-hoje|gerente\/supervisor\/roteiro-mes|gerente\/supervisores|gerente\/dashboard-cascata|gerente\/tabelas-cascata|gerente\/supervisor\/action-plans)(\?|$|\/)/.test(url)) {
+    if (url.includes('ceven.drivetriunfante-locomotiva.com.br') && !/\/(?:mixapi\/mix\/gap|api\/(?:partner\/(token|dados)|notificacoes\/webhook|admin\/(filiais\/hierarquia|login|supervisores\/matriz-(compromissos|ret)|ret\/periodo|clientes-foco|view-as\/rca\/devolucoes)|rca\/devolucoes|gerente-auth\/login|gerente\/supervisor\/roteiro-hoje|gerente\/supervisor\/roteiro-mes|gerente\/supervisores|gerente\/dashboard-cascata|gerente\/tabelas-cascata|gerente\/supervisor\/action-plans))(\?|$|\/)/.test(url)) {
       return Promise.resolve(new Response(
         JSON.stringify({ ok: false, status: 'CEVEN_DESLIGADO', erro: 'CEVEN desligado por ordem do Vitorio' }),
         { status: 503, headers: { 'Content-Type': 'application/json' } }
@@ -22,7 +22,9 @@ if (!globalThis.__cevenFetchBloqueado) {
 // A tela /mix e todos os dados de cliente (dados_mix, mix_*, vendas_mes*) exigem o cookie dado por
 // /api/mix-login (senha da Diretoria = segredo EQUIPE_SENHA). O public/_routes.json limita este
 // middleware a esses caminhos + /api/*, para nao criar requisicao paga nas outras telas.
-const PROTEGIDO = /^\/(mix(\.html)?(\/|$)|dados_mix\.json|mix_cubo\.json|mix_(rec|vend|cli|hist)\/|vendas_mes(_anterior)?\/|api\/mix-teste)/;
+const PROTEGIDO = /^\/(mix(\.html)?(\/|$)|dados_mix(_\d{4}-\d{2})?\.json|mix_cubo(_\d{4}-\d{2})?\.json|mix_(rec|vend|cli|hist)(_\d{4}-\d{2})?\/|vendas_mes(_anterior)?\/|api\/mix-teste)/;
+const MIX_RAW_BASE = 'https://raw.githubusercontent.com/vitoriotriunfante/cevenonline/main/public';
+const MIX_DINAMICO = /^\/(dados_mix\.json|mix_cubo\.json|mix_(rec|vend|cli|hist)\/[^/]+\.json)$/;
 
 export async function marcaMix(env) {
   const b = new TextEncoder().encode('mix|' + (env.EQUIPE_SENHA || ''));
@@ -41,6 +43,14 @@ export async function onRequest(ctx) {
   if (!PROTEGIDO.test(p)) return next();
   const ck = (request.headers.get('Cookie') || '').match(/(?:^|;\s*)mix_ok=([0-9a-f]{64})/);
   if (env.EQUIPE_SENHA && ck && ck[1] === await marcaMix(env)) {
+    if (MIX_DINAMICO.test(p)) {
+      try {
+        const gh = await fetch(MIX_RAW_BASE + p, { signal: AbortSignal.timeout(8000) });
+        if (gh.ok) {
+          return new Response(gh.body, { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store' } });
+        }
+      } catch {}
+    }
     const r = await next();
     const h = new Headers(r.headers); h.set('Cache-Control', 'private, no-store');
     return new Response(r.body, { status: r.status, headers: h });

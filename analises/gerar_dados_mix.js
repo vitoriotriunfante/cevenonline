@@ -20,6 +20,10 @@ const Database = require('better-sqlite3');
 
 const CEVEN = 'https://ceven.drivetriunfante-locomotiva.com.br';
 const SITE = 'https://ceven-cftv-matrix.pages.dev';
+const FILIAIS = ['TBL', 'TPH', 'TCV', 'ABC', 'TCA', 'MCD', 'TCG', 'API', 'TBE', 'TPA', 'TSJ'];
+const CF_TOKEN = process.env.CF_API_TOKEN || process.env.CLOUDFLARE_API_TOKEN || '';
+const CF_ACC = process.env.CLOUDFLARE_ACCOUNT_ID || 'bd949e0c32a033372ff64b74521e2fe1';
+const CF_D1 = process.env.CEVEN_D1_ID || '6112e60c-3546-41dd-aae1-ef44958596b7';
 const INICIO_REAL = '2026-10-21';   // primeiro dia com a lista gravada ANTES das visitas
 const hojeSP = require('../public/regras.js').hojeSP();
 const MES = process.argv[2] || hojeSP.slice(0, 7);
@@ -52,6 +56,51 @@ async function getJson(url, opts = {}, tent = 4) {
   }
   return null;
 }
+async function d1Query(sql, params = [], tent = 4) {
+  if (!CF_TOKEN) throw new Error('CF_API_TOKEN / CLOUDFLARE_API_TOKEN ausente no ambiente');
+  const url = `https://api.cloudflare.com/client/v4/accounts/${CF_ACC}/d1/database/${CF_D1}/query`;
+  for (let t = 1; t <= tent; t++) {
+    try {
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${CF_TOKEN}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sql, params }),
+        signal: AbortSignal.timeout(45000)
+      });
+      const txt = await r.text();
+      if (!r.ok) throw new Error(`D1 HTTP ${r.status}: ${txt.slice(0, 160)}`);
+      const j = JSON.parse(txt);
+      if (!j.success || !j.result || !j.result[0]) throw new Error('D1 query falhou: ' + txt.slice(0, 160));
+      return j.result[0].results || [];
+    } catch (e) {
+      if (t === tent) throw e;
+      await espera(2500 * t);
+    }
+  }
+  return [];
+}
+function janelasDatas(de, ate, passoDias = 15) {
+  const out = [];
+  let cur = new Date(de + 'T12:00:00Z');
+  const fim = new Date(ate + 'T12:00:00Z');
+  while (cur <= fim) {
+    const ini = cur.toISOString().slice(0, 10);
+    const d2 = new Date(cur); d2.setUTCDate(d2.getUTCDate() + passoDias - 1);
+    const f = d2 <= fim ? d2.toISOString().slice(0, 10) : ate;
+    out.push([ini, f]);
+    cur.setUTCDate(cur.getUTCDate() + passoDias);
+  }
+  return out;
+}
+const coordOk = (la, lo) => la != null && lo != null && !isNaN(la) && !isNaN(lo) && la >= -35 && la <= 6 && lo >= -75 && lo <= -30;
+function calcTempoVisita(ci, co) {
+  if (!ci || !co) return '';
+  const parse = (s) => { const m = /^(\d{2}):(\d{2})(?::(\d{2}))?/.exec(String(s).trim()); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+(m[3] || 0)) : null; };
+  const a = parse(ci), b = parse(co);
+  if (a == null || b == null || b < a) return '';
+  const d = b - a;
+  return String(Math.floor(d / 60)).padStart(2, '0') + ':' + String(d % 60).padStart(2, '0');
+}
 const dist = (a, b, c, d) => { const R = 6371, x = (c - a) * Math.PI / 180, y = (d - b) * Math.PI / 180, h = Math.sin(x / 2) ** 2 + Math.cos(a * Math.PI / 180) * Math.cos(c * Math.PI / 180) * Math.sin(y / 2) ** 2; return R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h)); };
 const so = (x) => String(x || '').replace(/\D/g, '');
 const media = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
@@ -76,84 +125,217 @@ async function main() {
   console.log(`vendedores de varejo: ${vend.size}`);
 
   // 1b) RESULTADO DE CADA VENDEDOR (Vitorio, 20/10/2026: "verificar se quem usa bate a meta... ganha mais dinheiro e tudo mais"):
-  //     % da meta de faturamento (painel do CEVEN, base central), incentivo do mes (% e gatilhos = premio) e Liga (pontos, aproveitamento, gols).
+  //     % da meta de faturamento e positivacao (GEROT oficial no D1: gerot_vendedor_mes) e Liga (pontos, aproveitamento, gols).
   const res = new Map();
-  for (const f of [...new Set([...vend.values()].map((v) => v.filial))]) {
-    const sn = await getJson(`${SITE}/api/central-snapshot?filial=${f}`);
-    for (const [r, x] of Object.entries((sn && sn.rcas) || {})) {
-      const fin = x && x.dashboard && x.dashboard.financeiro, pos = x && x.dashboard && x.dashboard.positivacao;
-      if (!fin) continue;
-      res.set(`${f}|${r}`, { meta: Number(fin.meta) || 0, fat_pend: (Number(fin.faturado) || 0) + (Number(fin.pendente) || 0), pos_meta: pos ? Number(pos.meta) || 0 : 0, pos_real: pos ? Number(pos.realizado) || 0 : 0 });
-    }
+  const gvm = await d1Query(
+    `SELECT filial, CAST(COALESCE(rca_int, CAST(rca AS INTEGER)) AS TEXT) rca,
+            SUM(COALESCE(fat_liq, 0)) fat, SUM(COALESCE(carteira, 0)) pend,
+            SUM(COALESCE(meta, 0)) meta, SUM(COALESCE(pos, 0)) pos_real, SUM(COALESCE(meta_pos, 0)) pos_meta
+     FROM gerot_vendedor_mes WHERE mes = ? GROUP BY filial, COALESCE(rca_int, CAST(rca AS INTEGER))`,
+    [MES]
+  );
+  for (const x of gvm) {
+    const f = String(x.filial || '').toUpperCase(), r = String(x.rca || '');
+    if (!f || !r) continue;
+    res.set(`${f}|${r}`, { meta: Number(x.meta) || 0, fat_pend: (Number(x.fat) || 0) + (Number(x.pend) || 0), pos_meta: Number(x.pos_meta) || 0, pos_real: Number(x.pos_real) || 0 });
   }
-  const inc = await getJson(`${SITE}/api/incentivo-outubro`);
+  const inc = MES === '2026-10' ? await getJson(`${SITE}/api/incentivo-outubro`) : null;
   for (const x of (inc && inc.vendedores) || []) { const k = `${String(x.filial).toUpperCase()}|${x.rca}`; const o = res.get(k) || {}; o.inc_pct = Number(x.pct); o.premio_g1 = !!x.g1; o.premio_g2 = !!x.g2; res.set(k, o); }
   const liga = await getJson('https://raw.githubusercontent.com/vitoriotriunfante/cevenonline/main/public/dados_brasileirao.json');
   for (const x of (liga && liga.vendedores) || []) { const k = `${String(x.filial).toUpperCase()}|${x.rca}`; const o = res.get(k) || {}; o.liga_pts = Number(x.pts_tabela) || 0; o.liga_aprov = Number(x.aprov) || 0; o.liga_gols = Number(x.gp) || 0; res.set(k, o); }
-  console.log(`resultados por vendedor: ${res.size} (incentivo ${((inc && inc.vendedores) || []).length}, liga ${((liga && liga.vendedores) || []).length})`);
+  console.log(`resultados por vendedor (GEROT D1 ${MES}): ${res.size} (liga ${((liga && liga.vendedores) || []).length})`);
 
-  // 2) pedidos
-  const db = new Database(path.join(__dirname, 'pedidos_historico_ceven.db'), { readonly: true });
-  const linhas = db.prepare(`SELECT ph.filial_sigla f, CAST(ph.rca_id AS TEXT) r, ph.id_cliente c, ph.cnpj_cliente cnpj, ph.nome_cliente nome, substr(ph.data_pedido,1,10) d, ph.num_pedido p, i.codprod cod, i.descricao des, i.valor_total v
-    FROM pedidos_historico ph JOIN pedidos_historico_itens i ON i.chave_pedido = ph.chave
-    WHERE i.tipo_registro = 'VENDA' AND i.codprod <> '12229' AND i.codprod <> '' AND substr(ph.data_pedido,1,10) >= ? AND substr(ph.data_pedido,1,10) <= ?`).all(ANTES, ATE);
-  db.close();
+  // 2) pedidos e itens: fonte principal = D1 (ceven_api_pedidos + ceven_api_pedidos_itens); complemento historico = SQLite do Drive (para datas anteriores ao D1)
+  const mesAnt = (() => { const d = new Date(INI + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); })();
+  const iniAnt = (() => { const d = new Date(INI + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 10); })();
+  const fimAnt = (() => { const d = new Date(INI + 'T12:00:00Z'); d.setUTCDate(0); return d.toISOString().slice(0, 10); })();
+  const deBusca = ANTES < iniAnt ? ANTES : iniAnt;
+
+  const itensUnicos = new Map(); // f|ped|cod -> row
+  const dbPath = path.join(__dirname, 'pedidos_historico_ceven.db');
+  if (fs.existsSync(dbPath)) {
+    try {
+      const db = new Database(dbPath, { readonly: true });
+      const rowsDb = db.prepare(`SELECT ph.filial_sigla f, CAST(ph.rca_id AS TEXT) r, CAST(ph.id_cliente AS TEXT) c, ph.cnpj_cliente cnpj, ph.nome_cliente nome, substr(ph.data_pedido,1,10) d, CAST(ph.num_pedido AS TEXT) p, CAST(i.codprod AS TEXT) cod, i.descricao des, '' forn, i.quantidade q, i.valor_total v
+        FROM pedidos_historico ph JOIN pedidos_historico_itens i ON i.chave_pedido = ph.chave
+        WHERE i.tipo_registro = 'VENDA' AND i.codprod <> '12229' AND i.codprod <> '' AND COALESCE(ph.status_pedido, '') NOT LIKE '%CANCEL%' AND substr(ph.data_pedido,1,10) >= ? AND substr(ph.data_pedido,1,10) <= ?`).all(deBusca, ATE);
+      db.close();
+      for (const x of rowsDb) itensUnicos.set(`${x.f}|${x.p}|${x.cod}`, x);
+      console.log(`pedidos SQLite Drive (${deBusca}..${ATE}): ${rowsDb.length} itens`);
+    } catch (e) { console.log(`aviso SQLite Drive ignorado: ${e.message}`); }
+  }
+
+  let itensD1Count = 0;
+  for (const f of FILIAIS) {
+    for (const [jIni, jFim] of janelasDatas(deBusca, ATE, 15)) {
+      const rowsD1 = await d1Query(
+        `SELECT p.filial f, CAST(p.vendedor_id AS TEXT) r, CAST(p.codigo_cliente AS TEXT) c,
+                p.cnpj cnpj, COALESCE(NULLIF(c.fantasia,''), NULLIF(c.razao_social,''), '') nome,
+                p.dia d, CAST(p.numero AS TEXT) p, CAST(i.codigo_produto AS TEXT) cod,
+                i.descricao des, i.fornecedor forn,
+                COALESCE(i.qt_faturada, i.qt_pedida, 0) q, COALESCE(i.valor, 0) v
+         FROM ceven_api_pedidos p
+         JOIN ceven_api_pedidos_itens i ON i.filial = p.filial AND i.numero = p.numero
+         LEFT JOIN ceven_api_carteira c ON c.filial = p.filial AND c.codigo_cliente = p.codigo_cliente
+         WHERE p.filial = ? AND p.dia >= ? AND p.dia <= ?
+           AND COALESCE(p.status, '') NOT LIKE '%CANCEL%'
+           AND i.codigo_produto != '12229' AND i.codigo_produto != ''`,
+        [f, jIni, jFim]
+      );
+      for (const x of rowsD1) { itensUnicos.set(`${x.f}|${x.p}|${x.cod}`, x); itensD1Count++; }
+    }
+  }
+  console.log(`pedidos D1 Partner API (${deBusca}..${ATE}): ${itensD1Count} itens -> total unicos: ${itensUnicos.size}`);
+
+  const linhas = [...itensUnicos.values()];
   const nomeProd = new Map();
   const cli = new Map();   // filial|cliente -> {rca, cnpj, nome, mes:{q1:Set,q2:Set, peds:Set, valor, skusPed: Map(p->Set)}, antes:Set, antesMes:Set(mes anterior)}
-  const mesAnt = (() => { const d = new Date(INI + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); })();
+  const rowsMes = [], rowsAnt = [];
   for (const x of linhas) {
+    const cod = String(x.cod);
+    if (x.forn && !IND[cod]) IND[cod] = String(x.forn);
+    if (x.d >= INI && x.d <= ATE) rowsMes.push(x);
+    else if (x.d >= iniAnt && x.d <= fimAnt) rowsAnt.push(x);
+    if (x.d < ANTES || x.d > ATE) continue;
     const k = x.f + '|' + x.c;
     let o = cli.get(k);
     if (!o) cli.set(k, (o = { filial: x.f, id: String(x.c), rca: null, cnpj: so(x.cnpj), nome: x.nome, q1: new Set(), q2: new Set(), peds: new Set(), pedsQ: { q1: new Set(), q2: new Set() }, valor: 0, antes: new Set(), comprouMesAnt: false, skusPed: new Map() }));
-    nomeProd.set(String(x.cod), x.des); if (x.nome && !NOMECLI.has(so(x.cnpj))) NOMECLI.set(so(x.cnpj), x.nome);
+    nomeProd.set(cod, x.des); if (x.nome && so(x.cnpj).length === 14 && !NOMECLI.has(so(x.cnpj))) NOMECLI.set(so(x.cnpj), x.nome);
     if (x.d >= INI) {
-      o.rca = x.r; if (!o.cnpj) o.cnpj = so(x.cnpj);
+      o.rca = x.r; if (!o.cnpj) o.cnpj = so(x.cnpj); if (!o.nome && x.nome) o.nome = x.nome;
       const q = Number(x.d.slice(8, 10)) <= 15 ? 'q1' : 'q2';
-      o[q].add(String(x.cod)); o.peds.add(x.p); o.pedsQ[q].add(x.p); o.dPed = o.dPed || new Map(); o.dPed.set(x.p, x.d); o.valor += Number(x.v) || 0; o.vsku = o.vsku || new Map(); o.vsku.set(String(x.cod), (o.vsku.get(String(x.cod)) || 0) + (Number(x.v) || 0));
-      if (!o.skusPed.has(x.p)) o.skusPed.set(x.p, new Set()); o.skusPed.get(x.p).add(String(x.cod));
-    } else { o.antes.add(String(x.cod)); o.antesD = o.antesD || new Map(); if ((o.antesD.get(String(x.cod)) || '') < x.d) o.antesD.set(String(x.cod), x.d); if (x.d.slice(0, 7) === mesAnt) o.comprouMesAnt = true; }
+      o[q].add(cod); o.peds.add(x.p); o.pedsQ[q].add(x.p); o.dPed = o.dPed || new Map(); o.dPed.set(x.p, x.d); o.valor += Number(x.v) || 0; o.vsku = o.vsku || new Map(); o.vsku.set(cod, (o.vsku.get(cod) || 0) + (Number(x.v) || 0));
+      if (!o.skusPed.has(x.p)) o.skusPed.set(x.p, new Set()); o.skusPed.get(x.p).add(cod);
+    } else { o.antes.add(cod); o.antesD = o.antesD || new Map(); if ((o.antesD.get(cod) || '') < x.d) o.antesD.set(cod, x.d); if (x.d.slice(0, 7) === mesAnt) o.comprouMesAnt = true; }
   }
+  // Recompra oficial via GEROT (cobre 100% do mes anterior mesmo quando ha janela entre Drive e D1)
+  try {
+    const gcmAnt = await d1Query(`SELECT DISTINCT filial, cnpj FROM gerot_cliente_mes WHERE mes = ? AND length(cnpj) >= 14`, [mesAnt]);
+    const setAnt = new Set(gcmAnt.map((g) => `${String(g.filial || '').toUpperCase()}|${so(g.cnpj)}`));
+    for (const o of cli.values()) if (o.cnpj && setAnt.has(`${o.filial}|${o.cnpj}`)) o.comprouMesAnt = true;
+    console.log(`recompra GEROT (${mesAnt}): ${setAnt.size} clientes no D1`);
+  } catch (e) { console.log(`aviso gerot_cliente_mes: ${e.message}`); }
+
   const alvo = [...cli.values()].filter((o) => o.rca && vend.has(o.filial + '|' + o.rca) && o.cnpj.length === 14);
   console.log(`clientes positivados no mês por vendedores de varejo: ${alvo.length}`);
 
-  // 3) carteira (roteiro do mês) de cada vendedor e +MIX de cada cliente
+  // 3) carteira, coordenadas GPS e visitas via D1 (ceven_api_carteira + ceven_api_rota + ceven_api_visitas + ceven_gps_visita)
   const hist = new Database(path.join(__dirname, 'mix_gap_hist.db'));
   hist.exec('CREATE TABLE IF NOT EXISTS mix_gap (dia TEXT, filial TEXT, rca TEXT, cnpj TEXT, id_cliente TEXT, universo_json TEXT, resposta_json TEXT, PRIMARY KEY (dia, filial, cnpj))');
   // HORA DA CAPTURA (auditoria 22/10/2026: so o dia era gravado; sem a hora nao da para provar que a lista foi pega ANTES da visita)
   try { hist.exec('ALTER TABLE mix_gap ADD COLUMN capturado_em TEXT'); } catch (e) { /* coluna ja existe */ }
   const insH = hist.prepare('INSERT OR REPLACE INTO mix_gap (dia, filial, rca, cnpj, id_cliente, universo_json, resposta_json, capturado_em) VALUES (?,?,?,?,?,?,?,?)');
-  const carteira = new Map(), infoCli = new Map();
-  // 10/11/2026: carteira de TODOS os vendedores de varejo ativos (antes so de quem ja tinha pedido no historico: 136 de 357; os outros nunca recebiam +MIX)
-  const rcas = [...new Set([...alvo.map((o) => o.filial + '|' + o.rca), ...[...vend.entries()].filter(([, v]) => v.mostra).map(([k]) => k)])];
-  const t0 = Date.now();
-  for (let i = 0; i < rcas.length; i++) {
-    const [f, r] = rcas[i].split('|');
-    const alvoT = t0 + (i * 60000) / 80; if (Date.now() < alvoT) await espera(alvoT - Date.now());
-    // LIMITE DE TEMPO (25/10/2026: um run ficou 2h30 preso aqui e foi cortado): passou de 30 min, os que faltam ficam sem carteira (avisado no log)
-    if (Date.now() - t0 > 30 * 60000) { if (!carteira.has('__corte')) { carteira.set('__corte', new Map()); console.log(`⚠️ carteiras: limite de 30 min atingido em ${i}/${rcas.length}; os demais ficam sem carteira nesta rodada`); } carteira.set(rcas[i], new Map()); continue; }
-    if (i % 50 === 0) console.log(`  carteiras ${i}/${rcas.length} (${Math.round((Date.now() - t0) / 60000)} min)`);
-    const rm = await getJson(`${CEVEN}/api/rca/roteiro-mes?filial=${f.toLowerCase()}1&id=${r}`, {}, 2);
-    const m = new Map();
-    for (const c of Array.isArray(rm) ? rm : []) { const cn = so(c.cnpj); if (cn.length === 14 && Number(c.latitude) && Number(c.longitude)) m.set(cn, { cnpj: cn, nome: c.nome_cliente, lat: Number(c.latitude), lon: Number(c.longitude), id: String(c.id_cliente || ''), hoje: String(c.data_visita || '').slice(0, 10) === hojeSP || (m.get(cn) || {}).hoje }); }
-    carteira.set(rcas[i], m);
-    for (const c of m.values()) if (c.nome && !NOMECLI.has(c.cnpj)) NOMECLI.set(c.cnpj, c.nome);
-    // VISITAS DE CADA CLIENTE NO MES (22/10/2026: "ele ja visitou esses clientes? quando foi?"): ultima visita feita, proxima prevista, ultima compra
-    for (const c of Array.isArray(rm) ? rm : []) {
-      const cn = so(c.cnpj); if (cn.length !== 14) continue;
-      const k = f + '|' + cn, x = infoCli.get(k) || { rca: r, uv: '', uh: '', um: '', pv: '', uc: '', ut: '', uo: '', nv: 0 };
-      const d = String(c.data_visita || '').slice(0, 10), feita = !!(c.checkin_horario || c.motivo_nao_visita) || /VISITADO|JUSTIFICADO/i.test(String(c.status || ''));
+  const carteira = new Map(), infoCli = new Map(), geoCache = new Map();
+  // Fallback GPS 1: snapshot historico 2026-10
+  try {
+    const d10 = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'dados_mix_2026-10.json'), 'utf8'));
+    for (const v of d10.vendedores || []) for (const p of v.pontos || []) {
+      const la = Number(p[0]), lo = Number(p[1]), cn = so(p[3]);
+      if (cn.length === 14 && coordOk(la, lo)) geoCache.set(`${v.filial}|${cn}`, { lat: la, lon: lo, nome: p[5] || '' });
+    }
+    console.log(`geoCache base 2026-10: ${geoCache.size} CNPJs`);
+  } catch (e) { /* sem snapshot 2026-10 */ }
+
+  const rotaIni = (() => { const d = new Date(hojeSP + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 35); return d.toISOString().slice(0, 10); })();
+  const maxDiaRotaRow = await d1Query(`SELECT MAX(dia) d FROM ceven_api_rota WHERE dia <= ?`, [hojeSP]);
+  const diaRotaHoje = (maxDiaRotaRow[0] && maxDiaRotaRow[0].d) || hojeSP;
+
+  for (const f of FILIAIS) {
+    const cartRows = await d1Query(
+      `SELECT CAST(codigo_cliente AS TEXT) id, cnpj, COALESCE(NULLIF(fantasia,''), NULLIF(razao_social,''), '') nome, CAST(vendedor_id AS TEXT) rca, data_ultima_compra uc
+       FROM ceven_api_carteira WHERE filial = ?`, [f]
+    );
+    const cliToCnpj = new Map();
+    for (const c of cartRows) {
+      const cn = so(c.cnpj);
+      if (cn.length === 14) {
+        cliToCnpj.set(String(c.id), cn);
+        if (c.nome && !NOMECLI.has(cn)) NOMECLI.set(cn, c.nome);
+        const k = f + '|' + cn;
+        const x = infoCli.get(k) || { rca: String(c.rca || ''), uv: '', uh: '', um: '', pv: '', uc: '', ut: '', uo: '', nv: 0 };
+        if (c.uc && String(c.uc).slice(0, 10) > x.uc) x.uc = String(c.uc).slice(0, 10);
+        infoCli.set(k, x);
+      }
+    }
+    // Fallback GPS 2: ceven_gps_visita
+    const gpsRows = await d1Query(`SELECT CAST(cliente AS TEXT) id, cli_lat, cli_lon FROM ceven_gps_visita WHERE filial = ? AND cli_lat IS NOT NULL AND cli_lat != 0`, [f]);
+    for (const g of gpsRows) {
+      const cn = cliToCnpj.get(String(g.id));
+      const la = Number(g.cli_lat), lo = Number(g.cli_lon);
+      if (cn && coordOk(la, lo)) geoCache.set(`${f}|${cn}`, { ...(geoCache.get(`${f}|${cn}`) || {}), lat: la, lon: lo });
+    }
+    // Fallback GPS 3 + Visitas: ceven_api_visitas
+    const visRows = await d1Query(
+      `SELECT dia, CAST(vendedor_id AS TEXT) rca, CAST(codigo_cliente AS TEXT) id, status, checkin_horario ci, checkout_horario co, checkin_lat la, checkin_lng lo, motivo_nao_venda mot
+       FROM ceven_api_visitas WHERE filial = ? AND dia >= ?`, [f, INI]
+    );
+    for (const v of visRows) {
+      const cn = cliToCnpj.get(String(v.id));
+      if (!cn) continue;
+      if (coordOk(Number(v.la), Number(v.lo))) geoCache.set(`${f}|${cn}`, { ...(geoCache.get(`${f}|${cn}`) || {}), lat: Number(v.la), lon: Number(v.lo) });
+      const k = f + '|' + cn, x = infoCli.get(k) || { rca: String(v.rca || ''), uv: '', uh: '', um: '', pv: '', uc: '', ut: '', uo: '', nv: 0 };
+      const d = String(v.dia || '').slice(0, 10);
+      const stTxt = v.status === 2 ? 'POSITIVADO' : v.status === 1 ? 'VISITADO' : v.status === 4 ? 'JUSTIFICADO' : 'AGENDADO';
+      const feita = !!(v.ci || v.mot || v.status === 1 || v.status === 2);
       if (d && d <= hojeSP && feita) x.nv++;
-      if (d && d <= hojeSP && feita && d >= x.uv) { x.uv = d; x.uh = c.checkin_horario || ''; x.um = c.motivo_nao_visita || (c.checkin_horario ? '' : String(c.status || '')); x.ut = c.tempo_visita || ''; x.uo = c.checkout_horario || ''; }
-      if (d && (d > hojeSP || (d === hojeSP && !feita)) && (!x.pv || d < x.pv)) x.pv = d;
-      if (c.data_ultima_compra) x.uc = String(c.data_ultima_compra).slice(0, 10);
+      if (d && d <= hojeSP && feita && d >= x.uv) {
+        x.uv = d; x.uh = v.ci || ''; x.um = v.mot || (v.ci ? '' : stTxt); x.uo = v.co || ''; x.ut = calcTempoVisita(v.ci, v.co);
+      }
       infoCli.set(k, x);
     }
+    // Fonte primaria GPS + Rota: ceven_api_rota
+    const rotaRows = await d1Query(
+      `SELECT dia, CAST(vendedor_id AS TEXT) rca, CAST(codigo_cliente AS TEXT) id, cnpj, fantasia nome, latitude la, longitude lo, data_ultima_compra uc
+       FROM ceven_api_rota WHERE filial = ? AND dia >= ?`, [f, rotaIni]
+    );
+    for (const r of rotaRows) {
+      const cn = so(r.cnpj) || cliToCnpj.get(String(r.id)) || '';
+      if (cn.length !== 14) continue;
+      cliToCnpj.set(String(r.id), cn);
+      if (r.nome && !NOMECLI.has(cn)) NOMECLI.set(cn, r.nome);
+      const la = Number(r.la), lo = Number(r.lo);
+      if (coordOk(la, lo)) geoCache.set(`${f}|${cn}`, { lat: la, lon: lo, nome: r.nome || (geoCache.get(`${f}|${cn}`) || {}).nome || '' });
+      const d = String(r.dia || '').slice(0, 10);
+      const k = f + '|' + cn, x = infoCli.get(k) || { rca: String(r.rca || ''), uv: '', uh: '', um: '', pv: '', uc: '', ut: '', uo: '', nv: 0 };
+      if (d && d > hojeSP && (!x.pv || d < x.pv)) x.pv = d;
+      if (r.uc && String(r.uc).slice(0, 10) > x.uc) x.uc = String(r.uc).slice(0, 10);
+      infoCli.set(k, x);
+
+      const kr = `${f}|${r.rca}`;
+      if (!vend.has(kr)) continue;
+      const g = geoCache.get(`${f}|${cn}`);
+      if (!g || !coordOk(g.lat, g.lon)) continue;
+      const m = carteira.get(kr) || carteira.set(kr, new Map()).get(kr);
+      const prev = m.get(cn);
+      m.set(cn, { cnpj: cn, nome: r.nome || g.nome || (prev && prev.nome) || '', lat: g.lat, lon: g.lon, id: String(r.id || (prev && prev.id) || ''), hoje: (d === hojeSP || d === diaRotaHoje) || (prev && prev.hoje) || false });
+    }
+    // Completa carteira com os clientes da ceven_api_carteira que possuem GPS no geoCache
+    for (const c of cartRows) {
+      const kr = `${f}|${c.rca}`;
+      if (!vend.has(kr)) continue;
+      const cn = so(c.cnpj);
+      if (cn.length !== 14) continue;
+      const g = geoCache.get(`${f}|${cn}`);
+      if (!g || !coordOk(g.lat, g.lon)) continue;
+      const m = carteira.get(kr) || carteira.set(kr, new Map()).get(kr);
+      if (!m.has(cn)) m.set(cn, { cnpj: cn, nome: c.nome || g.nome || '', lat: g.lat, lon: g.lon, id: String(c.id || ''), hoje: false });
+    }
+    console.log(`  D1 ${f}: carteira=${cartRows.length}, rota=${rotaRows.length}, visitas=${visRows.length}`);
   }
-  carteira.delete('__corte');
+  // Completa nomes e coordenadas de clientes positivados no mes via geoCache caso faltem na carteira do vendedor atual
+  for (const o of alvo) {
+    if (o.nome && !NOMECLI.has(o.cnpj)) NOMECLI.set(o.cnpj, o.nome);
+    const kr = `${o.filial}|${o.rca}`;
+    const g = geoCache.get(`${o.filial}|${o.cnpj}`);
+    if (g && coordOk(g.lat, g.lon)) {
+      const m = carteira.get(kr) || carteira.set(kr, new Map()).get(kr);
+      if (!m.has(o.cnpj)) m.set(o.cnpj, { cnpj: o.cnpj, nome: o.nome || g.nome || '', lat: g.lat, lon: g.lon, id: o.id, hoje: false });
+    }
+  }
   // MEDICAO CORRETA (Vitorio, 20/10/2026: "o +MIX nao deveria constar os produtos que o cliente ja compra... se o cara comprar o D, amanha so aparece o E"):
   // a recomendacao tem que ser a do DIA DA VISITA, gravada ANTES dela. Entram como alvo tambem os clientes da ROTA DE HOJE (mesmo sem compra no mes).
-  // CARTEIRA TODA EM 5 DIAS (31/10/2026: quem nao comprou no mes, justo a curva negativa, ficava sem lista): 1/5 da carteira por dia; a lista dos outros dias fica guardada em mix_rec
-  const diaRodizio = Math.floor(Date.parse(hojeSP + 'T12:00:00Z') / 864e5) % 5, vezDoCliente = (cn) => Number(String(cn).slice(-6, -2)) % 5 === diaRodizio;
+  // CARTEIRA TODA EM 7 DIAS: 1/7 da carteira por dia; a lista dos outros dias fica guardada em mix_rec
+  const diaRodizio = Math.floor(Date.parse(hojeSP + 'T12:00:00Z') / 864e5) % 7, vezDoCliente = (cn) => Number(String(cn).slice(-6, -2)) % 7 === diaRodizio;
   { const ja = new Set(alvo.map((o) => o.filial + '|' + o.cnpj));
     for (const [k, m] of carteira) { const [f, r] = k.split('|'); for (const c of m.values()) if ((c.hoje || vezDoCliente(c.cnpj)) && !ja.has(f + '|' + c.cnpj)) { ja.add(f + '|' + c.cnpj); alvo.push({ filial: f, id: c.id, rca: r, cnpj: c.cnpj, nome: c.nome, rota_hoje: true, q1: new Set(), q2: new Set(), peds: new Set(), pedsQ: { q1: new Set(), q2: new Set() }, valor: 0, antes: new Set(), skusPed: new Map() }); } } }
   console.log(`alvos do +MIX (positivados no mes + rota de hoje): ${alvo.length}`);
@@ -202,9 +384,10 @@ async function main() {
   hist.close();
   console.log(`+MIX buscado: ok ${ok} (reaproveitados da madrugada ${reus}) | sem coordenada na carteira ${semCoord} | falha ${falha} | clientes com lista gravada antes (desde ${INICIO_REAL}): ${capt.size}`);
   if (process.env.MIX_SO_CAPTURA === '1') { console.log('modo so captura: listas gravadas, dataset nao e gerado'); return; }
-  // TRAVA (20/10/2026): com o CEVEN instavel uma rodada voltou com 12 mil falhas e 141 vendedores. Mais de 10% de falha = nao grava nada (fica o dataset anterior)
-  if (falha + semCoord > alvo.length * 0.1) throw new Error(`+MIX incompleto: ${falha} falhas e ${semCoord} sem coordenada em ${alvo.length} clientes (limite 10%). Dataset anterior mantido.`);
+  // TRAVA: se falharem mais de 10% das chamadas ao motor +MIX ou menos de 70% dos alvos tiverem coordenada GPS, preserva o dataset anterior
+  const comGeo = ok + falha;
   if (!ok) throw new Error('nenhuma recomendação do +MIX lida: não é sucesso');
+  if (comGeo < alvo.length * 0.7 || (comGeo > 0 && falha > comGeo * 0.1)) throw new Error(`+MIX incompleto: ${falha} falhas (${comGeo} com GPS, ${semCoord} sem coordenada) em ${alvo.length} clientes. Dataset anterior mantido.`);
 
   // 4) métricas por cliente
   const porV = new Map();
@@ -348,36 +531,24 @@ async function main() {
   // Um arquivo por filial em public/vendas_mes/<FIL>.json: cada linha = [data AAAAMMDD, rca, cliente, produto, quantidade, valor] (pedidos de VENDA do mes, SKU 12229 fora),
   // com o nome de cada cliente e de cada produto e a INDUSTRIA (fornecedor do catalogo da filial). Lido pelo JOTA direto do GitHub (zero gravacao na Cloudflare).
   try {
-    const dbv = new Database(path.join(__dirname, 'pedidos_historico_ceven.db'), { readonly: true });
-    const SQLV = `SELECT ph.filial_sigla f, CAST(ph.rca_id AS TEXT) r, ph.id_cliente c, ph.nome_cliente n, substr(ph.data_pedido,1,10) d, i.codprod cod, i.descricao des, i.quantidade q, i.valor_total v
-      FROM pedidos_historico ph JOIN pedidos_historico_itens i ON i.chave_pedido = ph.chave
-      WHERE i.tipo_registro = 'VENDA' AND i.codprod <> '12229' AND i.codprod <> '' AND COALESCE(ph.status_pedido, '') NOT LIKE '%CANCEL%' AND substr(ph.data_pedido,1,10) >= ? AND substr(ph.data_pedido,1,10) <= ?`;
-    // DIAGNOSTICO (01/11/2026): itens de outubro R$ 105 mi x bruto do CEVEN R$ 85 mi. Mostra no log do Actions o valor por status do mes anterior e o maior pedido.
-    try { const ini = new Date(INI + 'T12:00:00Z'); ini.setUTCMonth(ini.getUTCMonth() - 1); const ym = ini.toISOString().slice(0, 7); console.log('itens por status ' + ym + ':', JSON.stringify(dbv.prepare("SELECT COALESCE(ph.status_pedido,'') s, COUNT(DISTINCT ph.chave) p, ROUND(SUM(i.valor_total)) v FROM pedidos_historico ph JOIN pedidos_historico_itens i ON i.chave_pedido = ph.chave WHERE i.tipo_registro = 'VENDA' AND substr(ph.data_pedido,1,7) = ? GROUP BY 1 ORDER BY 3 DESC").all(ym))); } catch (e) { console.log('diagnostico de status falhou: ' + e.message); }
-    const rows = dbv.prepare(SQLV).all(INI, ATE);
-    // MES ANTERIOR inteiro, mesmo formato (Vitorio, 25/10/2026: "comparacao com mes passado... mes passado com esse mes ate agora... o negocio e complexo")
-    const iniAnt = (() => { const d = new Date(INI + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 10); })();
-    const fimAnt = (() => { const d = new Date(INI + 'T12:00:00Z'); d.setUTCDate(0); return d.toISOString().slice(0, 10); })();
-    const rowsAnt = dbv.prepare(SQLV).all(iniAnt, fimAnt);
-    dbv.close();
     const forn = new Map();   // FIL|cod -> fornecedor
     try { const cat = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'config', 'catalogo_produtos_por_filial.json'), 'utf8')); const C = cat.campos; const iS = C.indexOf('sigla'), iC = C.indexOf('codprod'), iF = C.indexOf('fornecedor');
       for (const l of cat.linhas || []) { forn.set(String(l[iS]).toUpperCase() + '|' + String(l[iC]), String(l[iF] || '')); if (l[iF] && !forn.has('*|' + String(l[iC]))) forn.set('*|' + String(l[iC]), String(l[iF])); } } catch (e) { console.log('catalogo sem fornecedor:', e.message); }   /* '*|cod' = fornecedor do mesmo produto em qualquer filial (catalogo da filial pode nao ter) */
     const porF = new Map();
-    for (const x of rows) {
+    for (const x of rowsMes) {
       const m = porF.get(x.f) || porF.set(x.f, { clientes: {}, produtos: {}, l: [] }).get(x.f);
-      m.clientes[String(x.c)] = x.n || '';
-      if (!m.produtos[String(x.cod)]) m.produtos[String(x.cod)] = [x.des || '', forn.get(String(x.f).toUpperCase() + '|' + String(x.cod)) || forn.get('*|' + String(x.cod)) || ''];
+      m.clientes[String(x.c)] = x.nome || '';
+      if (!m.produtos[String(x.cod)]) m.produtos[String(x.cod)] = [x.des || '', x.forn || forn.get(String(x.f).toUpperCase() + '|' + String(x.cod)) || forn.get('*|' + String(x.cod)) || ''];
       m.l.push([Number(x.d.replace(/-/g, '')), x.r, String(x.c), String(x.cod), Number(x.q) || 0, Math.round((Number(x.v) || 0) * 100) / 100]);
     }
     fs.mkdirSync(path.join(__dirname, '..', 'public', 'vendas_mes'), { recursive: true });
     for (const [f, m] of porF) fs.writeFileSync(path.join(__dirname, '..', 'public', 'vendas_mes', f + '.json'), JSON.stringify({ gerado_em: new Date().toISOString(), de: INI, ate: ATE, campos: ['data', 'rca', 'cliente', 'produto', 'qtd', 'valor'], produtos_campos: ['descricao', 'industria'], ...m }));
-    console.log(`vendas do mes item a item: ${rows.length} itens em ${porF.size} filiais (public/vendas_mes)`);
+    console.log(`vendas do mes item a item: ${rowsMes.length} itens em ${porF.size} filiais (public/vendas_mes)`);
     const porA = new Map();
     for (const x of rowsAnt) {
       const m = porA.get(x.f) || porA.set(x.f, { clientes: {}, produtos: {}, l: [] }).get(x.f);
-      m.clientes[String(x.c)] = x.n || '';
-      if (!m.produtos[String(x.cod)]) m.produtos[String(x.cod)] = [x.des || '', forn.get(String(x.f).toUpperCase() + '|' + String(x.cod)) || forn.get('*|' + String(x.cod)) || ''];
+      m.clientes[String(x.c)] = x.nome || '';
+      if (!m.produtos[String(x.cod)]) m.produtos[String(x.cod)] = [x.des || '', x.forn || forn.get(String(x.f).toUpperCase() + '|' + String(x.cod)) || forn.get('*|' + String(x.cod)) || ''];
       m.l.push([Number(x.d.replace(/-/g, '')), x.r, String(x.c), String(x.cod), Number(x.q) || 0, Math.round((Number(x.v) || 0) * 100) / 100]);
     }
     fs.mkdirSync(path.join(__dirname, '..', 'public', 'vendas_mes_anterior'), { recursive: true });

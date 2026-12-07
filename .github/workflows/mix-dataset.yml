@@ -63,17 +63,17 @@ jobs:
       - name: Baixar bancos do Drive
         run: |
           mkdir -p analises
-          rclone copy gdrive:pedidos_historico_ceven.db analises/
+          rclone copy gdrive:pedidos_historico_ceven.db analises/ || echo "pedidos_historico_ceven.db ausente no Drive: usando D1"
           rclone copy gdrive:mix_gap_hist.db analises/ || echo "histórico do +MIX ainda não existe: começa hoje"
           # arquivo-semente de 1 byte criado no Drive (a conta de serviço não pode CRIAR arquivo, só atualizar): descarta e começa o banco do zero
           if [ -f analises/mix_gap_hist.db ] && [ $(stat -c%s analises/mix_gap_hist.db) -lt 1024 ]; then rm -f analises/mix_gap_hist.db; fi
       - name: Gerar o dataset do +MIX
         env:
           MES: ${{ github.event.inputs.mes }}
-          MIX_SO_CAPTURA: ${{ github.event_name == 'schedule' && '1' || '' }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          MIX_SO_CAPTURA: ''
         run: node analises/gerar_dados_mix.js $MES
       - name: Gravar o dataset na main
-        if: github.event_name != 'schedule'
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
