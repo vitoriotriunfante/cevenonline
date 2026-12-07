@@ -405,6 +405,8 @@ async function reenviaFila(env) {
       await env.DB.batch([env.DB.prepare('DELETE FROM bot_envio_fila WHERE id = ?').bind(m.id), env.DB.prepare("INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?,?,'out',?,?)").bind(m.celular, m.nome, String(m.texto).slice(0, 4000), m.tipo)]);
     }
     // desistiu depois de 2 horas: fica "Falhou" no painel da Central, nunca some calado
+    try { const { results: V } = await env.DB.prepare(`SELECT COALESCE(tipo,'resposta') tipo, COUNT(*) n, MAX(tentativas) tent FROM bot_envio_fila WHERE ((tipo NOT IN ${PROATIVAS} OR tipo IS NULL) AND criado_em <= datetime('now','-2 hours')) OR (tipo IN ${PROATIVAS} AND criado_em <= datetime('now','-36 hours')) GROUP BY 1`).all();
+      if (V && V.length) diag.vencidas = V.map((v) => ({ tipo: v.tipo, n: v.n, motivo: v.tent ? 'servidor do WhatsApp falhou ' + v.tent + 'x' : (PROATIVAS.includes("'" + v.tipo + "'") ? 'pessoa nao escreveu em 36 h (Jota nao abre conversa)' + (pausaProativa ? ' / pausa proativa ligada' : '') : 'sem envio em 2 h') })); } catch (e) { /* diagnostico nunca derruba a fila */ }
     await env.DB.prepare(`INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) SELECT celular, nome, 'erro', '[NAO ENTREGUE apos ' || tentativas || ' tentativas] ' || substr(texto, 1, 3900), tipo FROM bot_envio_fila WHERE ((tipo NOT IN ${PROATIVAS} OR tipo IS NULL) AND criado_em <= datetime('now','-2 hours')) OR (tipo IN ${PROATIVAS} AND criado_em <= datetime('now','-36 hours'))`).run();
     await env.DB.prepare(`DELETE FROM bot_envio_fila WHERE ((tipo NOT IN ${PROATIVAS} OR tipo IS NULL) AND criado_em <= datetime('now','-2 hours')) OR (tipo IN ${PROATIVAS} AND criado_em <= datetime('now','-36 hours'))`).run();
   } catch (e) { diag.parou = 'erro: ' + String(e && e.message || e).slice(0, 200); }
@@ -432,7 +434,7 @@ async function registraTick(env, modo, rcas, gravados, duracaoMs) {
     const prox = proximaConc({ conc: concAtual, calmos: est.calmos, chamadas: T.chamadas, r429: T.r429 });
     await gravaEstado(env, prox);
   } catch { /* nunca derruba a coleta */ }
-  await reenviaFila(env);   // por ultimo (09/11/2026): a pausa antiban nunca atrasa o registro da coleta
+  // fila de envio: roda no INICIO da rodada (07/12/2026), antes de qualquer saida para o CEVEN — ver onRequest
 }
 async function getJson(url, tentativas = 2) {
   for (let t = 0; t < tentativas; t++) {
@@ -843,6 +845,10 @@ export async function onRequestGet({ env, request, waitUntil }) {
   // Das 00:30 as 06:00 (seg-sab) roda a cada 2 min com o CEVEN livre e le TODOS os vendedores antes do expediente; antes so rodava a cada 30 min ate as 06h e a rota
   // so era lida no pico da manha, com 429: as 08h ainda faltavam vendedores. Durante o dia so rele quem teve pedido novo (camada quente).
   // MEDIDO (docs/BASE_UNICA.md): a rota do dia ja esta pronta as 00:07; ~600 vendedores a 3-4 chamadas/min levam horas, por isso comeca 00:30.
+  // FILA DE ENVIO INDEPENDENTE DO CEVEN (07/12/2026, Vitorio: "deveria ter rotina diaria de limpeza e monitoramento do que nao foi e pq nao foi"):
+  // desde a trava global de 16/11 toda rodada parava no teste de alcance do CEVEN e o reenviaFila (reenvio de resposta que falhou + descarte
+  // com registro 'NAO ENTREGUE' + diagnostico em coleta_estado 'fila_rodada') nunca mais rodou: 67 boas-vindas presas desde 16/11. Agora roda primeiro.
+  if (!filialParam) await reenviaFila(env);
   const rel = R.relogioSP(), agBr = agoraBrasilia(), madrugada = rel.dow !== 0 && !agBr.feriado && rel.min >= 30 && rel.min < 6 * 60;
   const noiteTodos = foraDoHorario() && !madrugada;   // Vitorio, 31/10/2026: "pode ler de meia em meia hora, mas tem que ler todos": 3 rodadas seguidas a cada 30 min, 200 dashboards cada, cobrem os ~580
   // FREIO DE CUSTO NAO ATRASA A LEITURA PELO GERENTE (01/11/2026, "tempo real"): de dia, com o freio segurando a rodada, ainda le cascata, rota e painel (poucas linhas, sobrescritas). O resto obedece ao freio.
