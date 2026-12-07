@@ -145,6 +145,35 @@ async function main() {
   for (const x of (liga && liga.vendedores) || []) { const k = `${String(x.filial).toUpperCase()}|${x.rca}`; const o = res.get(k) || {}; o.liga_pts = Number(x.pts_tabela) || 0; o.liga_aprov = Number(x.aprov) || 0; o.liga_gols = Number(x.gp) || 0; res.set(k, o); }
   console.log(`resultados por vendedor (GEROT D1 ${MES}): ${res.size} (liga ${((liga && liga.vendedores) || []).length})`);
 
+  // 1c) CLIQUES REAIS NO +MIX (CEVEN Admin /api/admin/acessos-mix -> ceven_admin_acessos_mix_dia / _resumo)
+  const cliquesMes = new Map(), cliquesTot = new Map();
+  let acessosMixOk = false;
+  try {
+    const ateCliques = MES === hojeSP.slice(0, 7) ? hojeSP : ATE;
+    const rowsDia = await d1Query(
+      `SELECT filial, CAST(rca AS TEXT) rca, COUNT(DISTINCT dia) dias_mes, SUM(COALESCE(qtd_mix, 0)) cliques_mes, MAX(dia) ult_mes
+       FROM ceven_admin_acessos_mix_dia WHERE dia >= ? AND dia <= ? GROUP BY filial, rca`,
+      [INI, ateCliques]
+    );
+    for (const x of rowsDia) {
+      const f = String(x.filial || '').toUpperCase();
+      const r = /^\d+$/.test(String(x.rca || '').trim()) ? String(Number(x.rca)) : String(x.rca || '').trim();
+      if (!f || !r) continue;
+      cliquesMes.set(`${f}|${r}`, { dias_mes: Number(x.dias_mes) || 0, cliques_mes: Number(x.cliques_mes) || 0, ult_mes: x.ult_mes || null });
+    }
+    const rowsRes = await d1Query(
+      `SELECT filial, CAST(rca AS TEXT) rca, dias, total_mix, media_mix, ultimo_acesso FROM ceven_admin_acessos_mix_resumo`
+    );
+    for (const x of rowsRes) {
+      const f = String(x.filial || '').toUpperCase();
+      const r = /^\d+$/.test(String(x.rca || '').trim()) ? String(Number(x.rca)) : String(x.rca || '').trim();
+      if (!f || !r) continue;
+      cliquesTot.set(`${f}|${r}`, { dias: Number(x.dias) || 0, total_mix: Number(x.total_mix) || 0, media_mix: Number(x.media_mix) || 0, ultimo_acesso: x.ultimo_acesso || null });
+    }
+    acessosMixOk = rowsDia.length > 0 || rowsRes.length > 0;
+    console.log(`acessos +MIX Admin (D1): ${cliquesMes.size} vendedores clicaram no mês (${MES}), ${cliquesTot.size} no histórico`);
+  } catch (e) { console.log(`aviso acessos +MIX Admin (D1): ${e.message}`); }
+
   // 2) pedidos e itens: fonte principal = D1 (ceven_api_pedidos + ceven_api_pedidos_itens); complemento historico = SQLite do Drive (para datas anteriores ao D1)
   const mesAnt = (() => { const d = new Date(INI + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); })();
   const iniAnt = (() => { const d = new Date(INI + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 10); })();
@@ -343,6 +372,7 @@ async function main() {
   let ok = 0, semCoord = 0, falha = 0, idx = 0, reus = 0;
   const selHoje = hist.prepare('SELECT resposta_json FROM mix_gap WHERE dia = ? AND filial = ? AND cnpj = ?');
   const rec = new Map();
+  const d1GapMap = new Map();
   const worker = async () => {
     while (idx < alvo.length) {
       const o = alvo[idx++];
@@ -370,6 +400,32 @@ async function main() {
       for (const p of g.produtos_top || []) if (!cods.has(String(p.codprod))) cods.set(String(p.codprod), { ind: p.industria, pen: p.penetracao, n: p.n_clientes, nome: p.produto });
       for (const [c, v] of cods) if (v.nome) nomeProd.set(c, v.nome);
       rec.set(o.filial + '|' + o.id, { cods, universo: g.total_universo, impacto: g.impacto_total_estimado });
+      if (MES === hojeSP.slice(0, 7) && o.cnpj && o.cnpj.length === 14 && o.rca != null) {
+        const topInds = [...(g.industrias_gap || [])]
+          .sort((a, b) => (Number(b.impacto_estimado ?? b.impacto ?? 0) - Number(a.impacto_estimado ?? a.impacto ?? 0)) || (Number(b.penetracao || 0) - Number(a.penetracao || 0)))
+          .slice(0, 5);
+        for (const ind of topInds) {
+          const indNome = String(ind.industria || '').trim().slice(0, 100);
+          if (!indNome) continue;
+          const kGap = `${hojeSP}|${o.rca}|${o.cnpj}|${indNome}`;
+          d1GapMap.set(kGap, {
+            data_snapshot: hojeSP,
+            rca_codigo: String(o.rca),
+            filial_id: String(o.filial),
+            target_cnpj: String(o.cnpj),
+            id_cliente: String(o.id || ''),
+            razao_social: String(o.nome || NOMECLI.get(o.cnpj) || '').slice(0, 120),
+            total_universo: Number(g.total_universo) || 0,
+            impacto_total_estimado: r2(Number(g.impacto_total_estimado) || 0) || 0,
+            industria: indNome,
+            n_vizinhos_compram: Number(ind.n_clientes ?? ind.n_vizinhos ?? 0) || 0,
+            penetracao_pct: r1(Number(ind.penetracao) || 0) || 0,
+            impacto_industria: r2(Number(ind.impacto_estimado ?? ind.impacto ?? 0) || 0) || 0,
+            produtos_top_json: JSON.stringify((ind.produtos || []).slice(0, 8).map((p) => ({ codprod: String(p.codprod), produto: String(p.produto || '').slice(0, 80), penetracao: r1(Number(p.penetracao) || 0) || 0, n_clientes: Number(p.n_clientes) || 0 }))),
+            vizinhos_compram_json: '[]'
+          });
+        }
+      }
   }
   await Promise.all(Array.from({ length: 6 }, worker));
   // LISTAS GRAVADAS ANTES DA COMPRA (medida REAL do uso, Vitorio 22/10/2026: "SIM SIM"): desde 21/10 a lista e gravada de manha/madrugada.
@@ -388,6 +444,31 @@ async function main() {
   const comGeo = ok + falha;
   if (!ok) throw new Error('nenhuma recomendação do +MIX lida: não é sucesso');
   if (comGeo < alvo.length * 0.7 || (comGeo > 0 && falha > comGeo * 0.1)) throw new Error(`+MIX incompleto: ${falha} falhas (${comGeo} com GPS, ${semCoord} sem coordenada) em ${alvo.length} clientes. Dataset anterior mantido.`);
+
+  // 3b) Popula oportunidades_mix_gap no D1 (cliente a cliente, janela móvel de 7 dias)
+  if (MES === hojeSP.slice(0, 7) && d1GapMap.size > 0) {
+    try {
+      await d1Query(`DELETE FROM oportunidades_mix_gap WHERE data_snapshot < date(?, '-7 days')`, [hojeSP]);
+      const sqlLit = (v) => v == null ? 'NULL' : "'" + String(v).replace(/\0/g, '').replace(/'/g, "''") + "'";
+      const rows = [...d1GapMap.values()];
+      const agoraIso = new Date().toISOString();
+      const lotes = [];
+      for (let i = 0; i < rows.length; i += 50) lotes.push(rows.slice(i, i + 50));
+      let lIdx = 0, gravados = 0, errosLote = 0;
+      const d1Worker = async () => {
+        while (lIdx < lotes.length) {
+          const lote = lotes[lIdx++];
+          const vals = lote.map((x) => `(${sqlLit(x.data_snapshot)},${sqlLit(x.rca_codigo)},${sqlLit(x.filial_id)},${sqlLit(x.target_cnpj)},${sqlLit(x.id_cliente)},${sqlLit(x.razao_social)},${x.total_universo},${x.impacto_total_estimado},${sqlLit(x.industria)},${x.n_vizinhos_compram},${x.penetracao_pct},${x.impacto_industria},${sqlLit(x.produtos_top_json)},${sqlLit(x.vizinhos_compram_json)},${sqlLit(agoraIso)})`).join(',');
+          try {
+            await d1Query(`INSERT OR REPLACE INTO oportunidades_mix_gap (data_snapshot, rca_codigo, filial_id, target_cnpj, id_cliente, razao_social, total_universo, impacto_total_estimado, industria, n_vizinhos_compram, penetracao_pct, impacto_industria, produtos_top_json, vizinhos_compram_json, updated_at) VALUES ${vals}`, [], 3);
+            gravados += lote.length;
+          } catch (e) { errosLote++; }
+        }
+      };
+      await Promise.all(Array.from({ length: 4 }, d1Worker));
+      console.log(`oportunidades_mix_gap (D1): ${gravados} linhas sincronizadas para ${hojeSP}${errosLote ? ` (${errosLote} lotes com falha)` : ''}`);
+    } catch (e) { console.log(`aviso oportunidades_mix_gap (D1): ${e.message}`); }
+  }
 
   // 4) métricas por cliente
   const porV = new Map();
@@ -481,7 +562,15 @@ async function main() {
     ...(() => { const x = res.get(v.filial + '|' + v.rca) || {}; return {
       pct_meta_fat: x.meta ? r1(x.fat_pend / x.meta * 100) : null, pct_meta_pos: x.pos_meta ? r1(x.pos_real / x.pos_meta * 100) : null,
       incentivo_pct: x.inc_pct == null || isNaN(x.inc_pct) ? null : r1(x.inc_pct), premio: x.premio_g2 ? 2 : x.premio_g1 ? 1 : (x.inc_pct == null ? null : 0),
-      liga_pts: x.liga_pts == null ? null : x.liga_pts, liga_aprov: x.liga_aprov == null ? null : x.liga_aprov, liga_gols: x.liga_gols == null ? null : x.liga_gols }; })()
+      liga_pts: x.liga_pts == null ? null : x.liga_pts, liga_aprov: x.liga_aprov == null ? null : x.liga_aprov, liga_gols: x.liga_gols == null ? null : x.liga_gols }; })(),
+    ...(() => {
+      const rNorm = /^\d+$/.test(String(v.rca || '').trim()) ? String(Number(v.rca)) : String(v.rca || '').trim();
+      const cm = cliquesMes.get(`${v.filial}|${rNorm}`) || cliquesMes.get(`${v.filial}|${v.rca}`) || null;
+      const ct = cliquesTot.get(`${v.filial}|${rNorm}`) || cliquesTot.get(`${v.filial}|${v.rca}`) || null;
+      const clMes = cm ? Number(cm.cliques_mes) || 0 : 0;
+      const perfil = clMes > 0 && v.clientes_usou > 0 ? 'clicou_e_converteu' : clMes > 0 ? 'clicou_sem_conv' : v.clientes_usou > 0 ? 'converteu_sem_clicar' : 'sem_uso';
+      return { cliques_mix_mes: clMes, dias_clique_mix_mes: cm ? Number(cm.dias_mes) || 0 : 0, cliques_mix_total: ct ? Number(ct.total_mix) || 0 : 0, ultimo_acesso_mix: (cm && cm.ult_mes) || (ct && ct.ultimo_acesso) || null, perfil_mix: perfil };
+    })()
   })).sort((a, b) => (b.uso_pct ?? -1) - (a.uso_pct ?? -1));
   // 5) faixas de uso (quartis)
   const ord = vendedores.filter((v) => v.uso_pct != null).sort((a, b) => a.uso_pct - b.uso_pct), q = Math.ceil(ord.length / 4);
@@ -493,6 +582,28 @@ async function main() {
       liga_pts: r1(media(g.filter((x) => x.liga_pts != null).map((x) => x.liga_pts))), liga_gols: r1(media(g.filter((x) => x.liga_gols != null).map((x) => x.liga_gols))) };
   });
   const U = vendedores.map((v) => v.uso_pct);
+  const grupos_acesso = !acessosMixOk ? [] : [
+    ['clicou_e_converteu', 'Clicou no +MIX (Admin) e converteu', false],
+    ['clicou_sem_conv', 'Clicou no +MIX (Admin), ainda sem conversão', true],
+    ['converteu_sem_clicar', 'Converteu itens do +MIX sem clicar (Jota/carteira)', false],
+    ['sem_uso', 'Nem clicou no +MIX nem converteu', false]
+  ].map(([id, grupo, soSeHouver]) => {
+    const g = vendedores.filter((v) => v.perfil_mix === id);
+    if (soSeHouver && !g.length) return null;
+    const medCampo = (k) => { const a = g.map((x) => x[k]).filter((y) => y != null && !isNaN(y)); return a.length ? r1(media(a)) : null; };
+    return {
+      id, grupo, vendedores: g.length,
+      cliques_mes: g.reduce((s, x) => s + (x.cliques_mix_mes || 0), 0),
+      clientes: g.reduce((s, x) => s + (x.clientes || 0), 0),
+      uso_pct: medCampo('uso_pct'),
+      skus_mix_vendidos: g.reduce((s, x) => s + (x.skus_mix_vendidos || 0), 0),
+      mix_medio: medCampo('mix_medio'),
+      faturado_por_cliente: g.length ? Math.round(media(g.map((x) => x.faturado_por_cliente)) || 0) : null,
+      pct_meta_fat: medCampo('pct_meta_fat'),
+      pct_meta_pos: medCampo('pct_meta_pos'),
+      liga_pts: medCampo('liga_pts')
+    };
+  }).filter(Boolean);
   const cubo = {
     // vendedor x industria: [filial, rca, industria, clientes que compram, faturado, produtos diferentes]
     vi: [...cuboVI.entries()].map(([k, x]) => { const [f, r, i] = k.split('|'); return [f, r, i, x.cli.size, Math.round(x.val), x.skus.size]; }),
@@ -596,15 +707,23 @@ async function main() {
       mix_medio: 'produtos diferentes comprados pelo cliente no mês', skus_novos_medio: 'produtos novos por cliente (não comprados nos 60 dias antes)',
       dobradinha_pct: '% dos clientes que compraram nas duas quinzenas', pct_meta_fat: '(faturado + pendente) / meta de faturamento do mês, igual ao app', pct_meta_pos: 'positivados / meta de positivação do mês',
       premio: 'incentivo de outubro: 0 = sem prêmio, 1 = gatilho 1, 2 = gatilho 2', liga_pts: 'pontos na tabela da Liga (Champions Triunfante)', ja_eram_clientes_pct: '% dos clientes do mês que também compraram no mês anterior (fidelização)',
+      cliques_mix_mes: 'cliques monitorados no botão +MIX do app CEVEN no mês (fonte: Admin /api/admin/acessos-mix)',
       ressalva: 'o uso conta só compras feitas a partir de 21/10, com a lista gravada antes; com poucos dias ainda é pouca base e o número fica mais firme a cada dia'
     },
     resumo: { vendedores: vendedores.length, clientes: alvo.length, clientes_com_mix: vendedores.reduce((s2, v) => s2 + (v.clientes_com_lista || 0), 0), listas_lidas_hoje: ok, sem_coordenada: semCoord, falha_mix: falha,
       clientes_que_usaram: vendedores.reduce((s, v) => s + v.clientes_usou, 0), skus_mix_vendidos: vendedores.reduce((s, v) => s + v.skus_mix_vendidos, 0),
+      acessos_mix_disponivel: acessosMixOk,
+      vendedores_clicaram_mes: vendedores.filter((v) => (v.cliques_mix_mes || 0) > 0).length,
+      cliques_mix_mes_total: vendedores.reduce((s, v) => s + (v.cliques_mix_mes || 0), 0),
+      vendedores_clicaram_e_conv: vendedores.filter((v) => v.perfil_mix === 'clicou_e_converteu').length,
+      vendedores_conv_sem_clicar: vendedores.filter((v) => v.perfil_mix === 'converteu_sem_clicar').length,
+      vendedores_sem_uso: vendedores.filter((v) => v.perfil_mix === 'sem_uso').length,
       correlacao_uso_x_mix: corr(U, vendedores.map((v) => v.mix_medio)), correlacao_uso_x_faturado_cliente: corr(U, vendedores.map((v) => v.faturado_por_cliente)),
       correlacao_uso_x_dobradinha: corr(U, vendedores.map((v) => v.dobradinha_pct)), correlacao_uso_x_fidelizacao: corr(U, vendedores.map((v) => v.ja_eram_clientes_pct)),
       ...(() => { const par = (k) => { const L = vendedores.filter((v) => v[k] != null); return corr(L.map((v) => v.uso_pct), L.map((v) => v[k])); };
         return { correlacao_uso_x_meta_fat: par('pct_meta_fat'), correlacao_uso_x_meta_pos: par('pct_meta_pos'), correlacao_uso_x_incentivo: par('incentivo_pct'), correlacao_uso_x_liga_pts: par('liga_pts') }; })() },
     faixas,
+    grupos_acesso,
     estudo_quinzenas: { clientes_dobradinha: estudoQ.clientes, skus_q1_medio: r1(media(estudoQ.skus_q1)), skus_q2_medio: r1(media(estudoQ.skus_q2)), skus_novos_na_q2_medio: r1(media(estudoQ.novos_q2)), skus_repetidos_na_q2_medio: r1(media(estudoQ.repetidos)),
       pct_q2_que_e_novo: r1(media(estudoQ.novos_q2) / media(estudoQ.skus_q2) * 100) },
     itens_mais_vendidos_via_mix: [...itensMix.values()].sort((a, b) => b.clientes - a.clientes).slice(0, 60),

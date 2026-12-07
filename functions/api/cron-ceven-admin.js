@@ -36,6 +36,21 @@ export async function onRequest({ request, env }) {
     } else out.tags = 'ja_carregadas_neste_turno';
   }
   const A = await import('../_lib/arvore_ceven.js');
+  if (quer('sup') && so !== 'noite') {
+    const hora = `${rel.dia}:${rel.h}`;
+    let ultMix = null; try { ultMix = await env.DB.prepare("SELECT valor FROM config_flags WHERE chave = 'ceven_admin_acessos_mix_hora'").first(); } catch (e) {}
+    if (!ultMix || ultMix.valor !== hora) {
+      try {
+        out.acessos_mix = await A.gravaAcessosMixAdmin(env);
+        if (out.acessos_mix && !out.acessos_mix.erro) {
+          await env.DB.prepare("INSERT INTO config_flags (chave, valor) VALUES ('ceven_admin_acessos_mix_hora', ?) ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor").bind(hora).run();
+        }
+      } catch (e) { out.acessos_mix = { erro: String(e.message || e).slice(0, 80) }; }
+    }
+  }
+  if (so === 'mix_acessos') {
+    try { out.acessos_mix = await A.gravaAcessosMixAdmin(env); } catch (e) { out.acessos_mix = { erro: String(e.message || e).slice(0, 80) }; }
+  }
   if (quer('gps') && (u.searchParams.get('gps') === '1' || (rel.h >= 7 && rel.h <= 20))) { try { out.gps = await A.coletaGpsGerentes(env, rel.dia, 200000); } catch (e) { out.gps = { erro: String(e.message || e).slice(0, 80) }; } }
   if (quer('dev') && (u.searchParams.get('dev') === '1' || (rel.h >= 6 && rel.h <= 20))) { try { out.devolucoes = await A.coletaDevolucoesAdmin(env, rel.dia, Number(u.searchParams.get('max')) || 40, 200000); } catch (e) { out.devolucoes = { erro: String(e.message || e).slice(0, 80) }; } }
   // ROTA PLANEJADA (hoje a +7 dias) pelo roteiro do mes dos gerentes: rodizio a cada 15 min, 05h-20h (filial mais antiga primeiro) ou ?rota=1
@@ -64,6 +79,7 @@ export async function onRequest({ request, env }) {
     try { out.noite.rotas = await AR.gravaRotasGerente(env, rel.dia, 150000); } catch (e) { out.noite.rotas = { erro: String(e.message || e).slice(0, 80) }; }
     try { out.noite.arvore = await AR.atualizaArvore(env); } catch (e) { out.noite.arvore = { erro: String(e.message || e).slice(0, 80) }; }   // depois da cascata: 11 logins juntos davam 429 em 6 filiais (29/11)
     try { out.noite.planos = await AR.coletaPlanosAcao(env, rel.dia, 60000); } catch (e) { out.noite.planos = { erro: String(e.message || e).slice(0, 80) }; }
+    try { out.noite.acessos_mix = await AR.gravaAcessosMixAdmin(env); } catch (e) { out.noite.acessos_mix = { erro: String(e.message || e).slice(0, 80) }; }
     out.noite.ms = Date.now() - t0;
     try { await env.DB.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('varredura_noite_ultima', ?)").bind(JSON.stringify({ em: out.em, ...out.noite }).slice(0, 1800)).run(); } catch (e) {}
   }

@@ -9,7 +9,7 @@
 // SEGREDO: CEVEN_GERENTE_SENHA (Cloudflare Pages secret). Nunca no código.
 // REGRA:   sem dado novo do CEVEN, mantém a última árvore gravada; sem árvore nenhuma, não altera nada (nunca inventa supervisor).
 // =========================================================================
-import { tokenAdmin } from './ceven_admin_token.js';
+import { tokenAdmin, invalidaTokenAdmin } from './ceven_admin_token.js';
 import { CEVEN_APP_SECRET } from './ceven_auth.js';
 const CEVEN = 'https://ceven.drivetriunfante-locomotiva.com.br';
 // UNIVERSO = TUDO O QUE EXISTE HOJE NO CEVEN (Vitorio, 20/10/2026: "o que vale e a base atual de vendedores no CEVEN... se ele e adm, interno, rca ou qualquer
@@ -664,4 +664,72 @@ export async function gravaHierarquiaAdmin(env) {
   } catch (e) { arv = { erro: String(e.message || e).slice(0, 80) }; }
   try { await env.DB.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('ceven_admin_fat_ultima', ?)").bind(JSON.stringify({ em, mes, linhas: L.length, gravadas: mud.length, vendedores: nv, ms: Date.now() - t0 })).run(); } catch (e) {}
   return { mes, linhas: L.length, gravadas: mud.length, vendedores: nv, arvore: arv, ms: Date.now() - t0 };
+}
+
+// ACESSOS +MIX DO CEVEN ADMIN (/api/admin/acessos-mix): cliques monitorados no +MIX por vendedor e por dia.
+export async function gravaAcessosMixAdmin(env) {
+  const tk = await tokenAdmin(env); if (!tk) return { erro: 'sem token admin' };
+  const t0 = Date.now();
+  const r = await fetch(`${CEVEN}/api/admin/acessos-mix`, { headers: { Authorization: 'Bearer ' + tk, 'User-Agent': 'Mozilla/5.0', 'X-App-Secret': CEVEN_APP_SECRET }, signal: AbortSignal.timeout(25000) });
+  if (r.status === 401 || r.status === 403) { await invalidaTokenAdmin(env); return { erro: 'HTTP ' + r.status }; }
+  if (!r.ok) return { erro: 'HTTP ' + r.status };
+  const j = await r.json().catch(() => null);
+  if (!j || (!Array.isArray(j.vendedores) && !Array.isArray(j.porDia))) return { erro: 'resposta sem lista' };
+  const normFil = (x) => String(x || '').toUpperCase().replace(/\d+$/, '').slice(0, 3);
+  const normRca = (x) => { const s = String(x ?? '').trim(); if (!s) return ''; return /^\d+$/.test(s) ? String(Number(s)) : s; };
+
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS ceven_admin_acessos_mix_dia (dia TEXT NOT NULL, filial TEXT NOT NULL, rca TEXT NOT NULL, nome TEXT, qtd_mix INTEGER NOT NULL DEFAULT 0, atualizado_em TEXT, PRIMARY KEY (dia, filial, rca))').run();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS ceven_admin_acessos_mix_resumo (filial TEXT NOT NULL, rca TEXT NOT NULL, nome TEXT, dias INTEGER NOT NULL DEFAULT 0, total_mix INTEGER NOT NULL DEFAULT 0, media_mix REAL NOT NULL DEFAULT 0, ultimo_acesso TEXT, atualizado_em TEXT, PRIMARY KEY (filial, rca))').run();
+
+  const em = new Date().toISOString();
+  const mapDia = new Map();
+  for (const d of j.porDia || []) {
+    const dia = String(d.data || d.dia || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) continue;
+    for (const v of d.vendedores || []) {
+      const f = normFil(v.filial), rca = normRca(v.rcaId ?? v.rca ?? v.id);
+      if (!/^[A-Z]{3}$/.test(f) || !rca) continue;
+      const k = `${dia}|${f}|${rca}`;
+      const prev = mapDia.get(k);
+      const q = Math.round(Number(v.qtd_mix ?? v.total_mix ?? 0) || 0);
+      mapDia.set(k, { dia, filial: f, rca, nome: String(v.nome || (prev && prev.nome) || '').slice(0, 120), qtd_mix: (prev ? prev.qtd_mix : 0) + q });
+    }
+  }
+  const { results: exDia } = await env.DB.prepare('SELECT dia, filial, rca, qtd_mix FROM ceven_admin_acessos_mix_dia').all();
+  const Hdia = new Map((exDia || []).map((x) => [`${x.dia}|${x.filial}|${x.rca}`, Number(x.qtd_mix) || 0]));
+  const mudDia = [...mapDia.entries()].filter(([k, v]) => Hdia.get(k) !== v.qtd_mix).map(([, v]) => v);
+  for (let i = 0; i < mudDia.length; i += 80) {
+    await env.DB.batch(mudDia.slice(i, i + 80).map((x) =>
+      env.DB.prepare('INSERT OR REPLACE INTO ceven_admin_acessos_mix_dia (dia, filial, rca, nome, qtd_mix, atualizado_em) VALUES (?,?,?,?,?,?)')
+        .bind(x.dia, x.filial, x.rca, x.nome, x.qtd_mix, em)
+    ));
+  }
+
+  const mapRes = new Map();
+  for (const v of j.vendedores || []) {
+    const f = normFil(v.filial), rca = normRca(v.rcaId ?? v.rca ?? v.id);
+    if (!/^[A-Z]{3}$/.test(f) || !rca) continue;
+    const k = `${f}|${rca}`;
+    const prev = mapRes.get(k);
+    const dias = Number(v.dias) || 0, tot = Number(v.total_mix) || 0, ult = String(v.ultimo_acesso || '').slice(0, 10);
+    if (!prev) {
+      mapRes.set(k, { filial: f, rca, nome: String(v.nome || '').slice(0, 120), dias, total_mix: tot, media_mix: Number(v.media_mix) || 0, ultimo_acesso: ult });
+    } else {
+      const somaTot = prev.total_mix + tot, maxDias = Math.max(prev.dias, dias);
+      mapRes.set(k, { filial: f, rca, nome: prev.nome || String(v.nome || '').slice(0, 120), dias: maxDias, total_mix: somaTot, media_mix: maxDias ? Math.round((somaTot / maxDias) * 10) / 10 : 0, ultimo_acesso: ult > prev.ultimo_acesso ? ult : prev.ultimo_acesso });
+    }
+  }
+  const { results: exRes } = await env.DB.prepare('SELECT filial, rca, dias, total_mix, ultimo_acesso FROM ceven_admin_acessos_mix_resumo').all();
+  const Hres = new Map((exRes || []).map((x) => [`${x.filial}|${x.rca}`, `${x.dias}|${x.total_mix}|${x.ultimo_acesso || ''}`]));
+  const mudRes = [...mapRes.entries()].filter(([k, v]) => Hres.get(k) !== `${v.dias}|${v.total_mix}|${v.ultimo_acesso || ''}`).map(([, v]) => v);
+  for (let i = 0; i < mudRes.length; i += 80) {
+    await env.DB.batch(mudRes.slice(i, i + 80).map((x) =>
+      env.DB.prepare('INSERT OR REPLACE INTO ceven_admin_acessos_mix_resumo (filial, rca, nome, dias, total_mix, media_mix, ultimo_acesso, atualizado_em) VALUES (?,?,?,?,?,?,?,?)')
+        .bind(x.filial, x.rca, x.nome, x.dias, x.total_mix, x.media_mix, x.ultimo_acesso, em)
+    ));
+  }
+
+  const res = { em, dias_api: (j.porDia || []).length, vendedores_api: (j.vendedores || []).length, gravados_dia: mudDia.length, gravados_resumo: mudRes.length, ms: Date.now() - t0 };
+  try { await env.DB.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('ceven_admin_acessos_mix_ultima', ?)").bind(JSON.stringify(res)).run(); } catch (e) {}
+  return res;
 }

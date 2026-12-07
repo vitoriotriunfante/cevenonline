@@ -324,6 +324,7 @@ DADOS: até ontem, gerados pelo GitHub (analises/gerar_dados_mix.js -> public/da
   <section id="s-resumo" class="on">
     <div class="insight"><b>✅ Uso do +MIX REAL desde 21/10.</b> A lista do +MIX de cada cliente é gravada <b>antes da visita</b> (de madrugada). "Usou" = o cliente comprou um produto <b>novo</b> para ele que estava nessa lista gravada <b>antes</b> da compra. Só contam compras de 21/10 em diante, então a base ainda é pequena e fica mais firme a cada dia. Vendedor com menos de 3 clientes nessa condição aparece sem uso.</div>
     <div class="kpis" id="kpis"></div>
+    <div id="blocoAcessos" style="margin-top:16px"></div>
     <h2>Quem usa mais o +MIX vende melhor?</h2>
     <div class="ctl"><select id="rFil"></select><select id="rSup"></select><select id="rTipo"><option value="">Todos os tipos de cliente</option></select></div>
     <div class="qleg" id="qleg"></div>
@@ -438,6 +439,7 @@ DADOS: até ontem, gerados pelo GitHub (analises/gerar_dados_mix.js -> public/da
   <section id="s-vend">
     <div class="ctl"><select id="fFil"><option value="">Todas as filiais</option></select><select id="fSup"><option value="">Todos os supervisores</option></select>
       <select id="fFaixa"><option value="">Todo uso do +MIX</option><option value="0-5">Uso até 5%</option><option value="5-15">Uso 5% a 15%</option><option value="15-100">Uso acima de 15%</option></select>
+      <select id="fPerfil"><option value="">Todos os perfis (cliques × conv.)</option><option value="clicou">Clicou no +MIX (Admin)</option><option value="clicou_e_converteu">Clicou + converteu</option><option value="converteu_sem_clicar">Converteu sem clicar</option><option value="sem_uso">Sem clique e sem conversão</option></select>
       <input id="fBusca" placeholder="Buscar vendedor"><span class="sub" id="fCont"></span></div>
     <div class="box"><table id="tv"></table></div>
   </section>
@@ -502,6 +504,20 @@ async function carrega(mes) {
   $('kpis').innerHTML = [[nf(R.clientes_com_mix), 'clientes que compraram depois de ter a lista gravada'], [nf(R.clientes_que_usaram), 'compraram produto NOVO que estava no +MIX'],
     [pc(R.clientes_com_mix ? R.clientes_que_usaram / R.clientes_com_mix * 100 : null), 'taxa de uso geral'], [nf(R.skus_mix_vendidos), 'produtos novos vendidos via +MIX']]
     .map(([v, t]) => `<div class="k"><b>${v}</b><span>${t}</span></div>`).join('');
+  if (D.grupos_acesso && D.grupos_acesso.length) {
+    $('blocoAcessos').innerHTML = `<h2>Monitoramento real: Cliques no +MIX (Admin CEVEN) × Conversão nos clientes</h2>
+      <div class="kpis" style="margin-bottom:12px">` +
+      [[nf(R.vendedores_clicaram_mes || 0), 'vendedores clicaram no +MIX no mês (Admin)'],
+       [nf(R.cliques_mix_mes_total || 0), 'cliques monitorados no +MIX no mês'],
+       [nf(R.vendedores_clicaram_e_conv || 0), 'clicaram no +MIX e converteram'],
+       [nf(R.vendedores_conv_sem_clicar || 0), 'converteram itens do +MIX sem clicar (Jota/carteira)']]
+        .map(([v, t]) => `<div class="k"><b>${v}</b><span>${t}</span></div>`).join('') +
+      `</div><div class="box"><table><thead><tr><th class="l">Grupo (Cliques Admin × Conversão nos clientes)</th><th>Vendedores</th><th>Cliques +MIX (mês)</th><th>Uso +MIX (%)</th><th>SKUs via +MIX</th><th>Mix/cli</th><th>R$/cli</th><th>% Meta Fat.</th><th>% Meta Pos.</th><th>Liga</th></tr></thead><tbody>` +
+      D.grupos_acesso.map((g) => `<tr><td class="l"><b>${esc(g.grupo)}</b></td><td>${nf(g.vendedores)}</td><td>${nf(g.cliques_mes)}</td><td>${pc(g.uso_pct)}</td><td>${nf(g.skus_mix_vendidos)}</td><td>${nf(g.mix_medio, 1)}</td><td>${brl(g.faturado_por_cliente)}</td><td>${pc(g.pct_meta_fat)}</td><td>${pc(g.pct_meta_pos)}</td><td>${nf(g.liga_pts, 1)}</td></tr>`).join('') +
+      `</tbody></table><div class="leg">Separa quem realmente clicou no botão <b>+MIX</b> dentro do app CEVEN (monitorado pelo Admin) de quem vendeu itens recomendados sem clicar no app (por ex., atendendo carteira ou usando o Jota).</div></div>`;
+  } else {
+    $('blocoAcessos').innerHTML = '';
+  }
   resumo(); filtros(); tabelaV(); window._cuboPend = true;
   $('defs').innerHTML = Object.entries(D.definicoes || {}).map(([k, v]) => `<b>${esc(k.replace(/_/g, ' '))}:</b> ${esc(v)}`).join('<br>');
 }
@@ -586,7 +602,7 @@ function filtros() {
   const pSup = (sel, f, todos) => { $(sel).innerHTML = `<option value="">${todos}</option>` + sups(f).map((s) => `<option>${esc(s)}</option>`).join(''); };
   pSup('fSup', '', 'Todos os supervisores');
   $('fFil').onchange = () => { pSup('fSup', $('fFil').value, 'Todos os supervisores'); tabelaV(); };
-  ['fSup', 'fFaixa'].forEach((id) => $(id).onchange = tabelaV); $('fBusca').oninput = tabelaV;
+  ['fSup', 'fFaixa', 'fPerfil'].forEach((id) => { if ($(id)) $(id).onchange = tabelaV; }); $('fBusca').oninput = tabelaV;
   $('gFil').onchange = graficos; $('gY').onchange = graficos;
   const pVend = () => {
     const f = $('cFilial').value, s = $('cSup').value;
@@ -604,18 +620,27 @@ function filtros() {
   pSup('cSup', $('cFilial').value, 'Supervisor (todos)'); window._pVend = pVend;   // o comparativo (mapas) so monta quando a aba e aberta: a pagina abre mais rapido
 }
 
+const PERFIS_MIX = {
+  clicou_e_converteu: ['Clicou + conv.', 'rgba(34,197,94,0.16)', 'var(--ok)'],
+  clicou_sem_conv: ['Só clicou', 'rgba(56,189,248,0.16)', 'var(--acc)'],
+  converteu_sem_clicar: ['Conv. s/ clique', 'rgba(245,158,11,0.16)', 'var(--warn)'],
+  sem_uso: ['Sem uso', 'rgba(148,163,184,0.14)', 'var(--mut)']
+};
 const COLS = [['filial', 'Filial', esc], ['nome', 'Vendedor', esc], ['supervisor', 'Supervisor', esc], ['clientes', 'Clientes', nf], ['cobertura_pct', '% carteira', pc],
-  ['uso_pct', 'Uso +MIX*', (v) => `${pc(v)}<div class="bar"><i style="width:${Math.min(100, (v || 0) * 2)}%"></i></div>`], ['skus_mix_vendidos', 'Via +MIX', nf], ['mix_medio', 'Mix/cli', (v) => nf(v, 1)],
+  ['cliques_mix_mes', 'Cliques +MIX', (v, r) => !v ? '<span class="sub">0</span>' : `<span title="${nf(r.dias_clique_mix_mes || 0)} dia(s) · último ${esc(r.ultimo_acesso_mix || '—')} · total hist. ${nf(r.cliques_mix_total || 0)}"><b>${nf(v)}</b> <span class="sub">(${nf(r.dias_clique_mix_mes || 0)}d)</span></span>`],
+  ['perfil_mix', 'Origem', (v) => { const p = PERFIS_MIX[v]; return p ? `<span class="chip" style="background:${p[1]};color:${p[2]}">${p[0]}</span>` : '—'; }],
+  ['uso_pct', 'Uso +MIX', (v) => `${pc(v)}<div class="bar"><i style="width:${Math.min(100, (v || 0) * 2)}%"></i></div>`], ['skus_mix_vendidos', 'Via +MIX', nf], ['mix_medio', 'Mix/cli', (v) => nf(v, 1)],
   ['skus_por_pedido', 'Prod/ped', (v) => nf(v, 1)], ['faturado_por_cliente', 'R$/cli', brl], ['pct_meta_fat', '% meta fat', pc], ['pct_meta_pos', '% meta pos', pc],
   ['premio', 'Prêmio', (v) => v == null ? '—' : v ? '✅ G' + v : '—'], ['liga_pts', 'Liga', nf], ['dobradinha_pct', 'Dobrad.', pc], ['ja_eram_clientes_pct', 'Fideliz.', pc]];
 function tabelaV() {
-  const f = $('fFil').value, s = $('fSup').value, fx = $('fFaixa').value, b = $('fBusca').value.trim().toUpperCase();
+  const f = $('fFil').value, s = $('fSup').value, fx = $('fFaixa').value, pf = $('fPerfil') ? $('fPerfil').value : '', b = $('fBusca').value.trim().toUpperCase();
   const [lo, hi] = fx ? fx.split('-').map(Number) : [-1, 1e9];
-  const L = D.vendedores.filter((v) => (!f || v.filial === f) && (!s || v.supervisor === s) && (v.uso_pct || 0) >= lo && (v.uso_pct || 0) < hi + (hi === 100 ? 1 : 0) && (!b || v.nome.toUpperCase().includes(b)))
+  const L = D.vendedores.filter((v) => (!f || v.filial === f) && (!s || v.supervisor === s) && (v.uso_pct || 0) >= lo && (v.uso_pct || 0) < hi + (hi === 100 ? 1 : 0)
+      && (!pf || (pf === 'clicou' ? (v.cliques_mix_mes || 0) > 0 : v.perfil_mix === pf)) && (!b || v.nome.toUpperCase().includes(b)))
     .sort((x, y) => { const a = x[ORD], c = y[ORD]; return (typeof a === 'string' ? a.localeCompare(c) : (a ?? -1) - (c ?? -1)) * (DESC ? -1 : 1); });
-  $('fCont').textContent = L.length + ' vendedores · *uso do +MIX provisório';
+  $('fCont').textContent = L.length + ' vendedores · uso real (lista gravada antes da compra)';
   $('tv').innerHTML = '<thead><tr>' + COLS.map(([k, t], i) => `<th class="${i < 3 ? 'l' : ''}" data-k="${k}">${t}${ORD === k ? (DESC ? ' ▼' : ' ▲') : ''}</th>`).join('') + '</tr></thead><tbody>' +
-    L.map((v) => '<tr>' + COLS.map(([k, , fm], i) => `<td class="${i < 3 ? 'l' : ''}">${fm(v[k])}</td>`).join('') + '</tr>').join('') + '</tbody>';
+    L.map((v) => '<tr>' + COLS.map(([k, , fm], i) => `<td class="${i < 3 ? 'l' : ''}">${fm(v[k], v)}</td>`).join('') + '</tr>').join('') + '</tbody>';
   document.querySelectorAll('#tv th').forEach((th) => th.onclick = () => { const k = th.dataset.k; DESC = ORD === k ? !DESC : true; ORD = k; tabelaV(); });
 }
 
