@@ -420,7 +420,7 @@ async function main() {
             industria: indNome,
             n_vizinhos_compram: Number(ind.n_clientes ?? ind.n_vizinhos ?? 0) || 0,
             penetracao_pct: r1(Number(ind.penetracao) || 0) || 0,
-            impacto_industria: r2(Number(ind.impacto_estimado ?? ind.impacto ?? 0) || 0) || 0,
+            impacto_industria: r2(Number(ind.impacto_cliente ?? ind.impacto_estimado ?? ind.impacto ?? 0) || 0) || 0,
             produtos_top_json: JSON.stringify((ind.produtos || []).slice(0, 8).map((p) => ({ codprod: String(p.codprod), produto: String(p.produto || '').slice(0, 80), penetracao: r1(Number(p.penetracao) || 0) || 0, n_clientes: Number(p.n_clientes) || 0 }))),
             vizinhos_compram_json: '[]'
           });
@@ -450,22 +450,23 @@ async function main() {
     try {
       await d1Query(`DELETE FROM oportunidades_mix_gap WHERE data_snapshot < date(?, '-7 days')`, [hojeSP]);
       const sqlLit = (v) => v == null ? 'NULL' : "'" + String(v).replace(/\0/g, '').replace(/'/g, "''") + "'";
+      const numLit = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
       const rows = [...d1GapMap.values()];
       const agoraIso = new Date().toISOString();
       const lotes = [];
-      for (let i = 0; i < rows.length; i += 50) lotes.push(rows.slice(i, i + 50));
+      for (let i = 0; i < rows.length; i += 25) lotes.push(rows.slice(i, i + 25));
       let lIdx = 0, gravados = 0, errosLote = 0;
       const d1Worker = async () => {
         while (lIdx < lotes.length) {
           const lote = lotes[lIdx++];
-          const vals = lote.map((x) => `(${sqlLit(x.data_snapshot)},${sqlLit(x.rca_codigo)},${sqlLit(x.filial_id)},${sqlLit(x.target_cnpj)},${sqlLit(x.id_cliente)},${sqlLit(x.razao_social)},${x.total_universo},${x.impacto_total_estimado},${sqlLit(x.industria)},${x.n_vizinhos_compram},${x.penetracao_pct},${x.impacto_industria},${sqlLit(x.produtos_top_json)},${sqlLit(x.vizinhos_compram_json)},${sqlLit(agoraIso)})`).join(',');
+          const vals = lote.map((x) => `(${sqlLit(x.data_snapshot)},${sqlLit(x.rca_codigo)},${sqlLit(x.filial_id)},${sqlLit(x.target_cnpj)},${sqlLit(x.id_cliente)},${sqlLit(x.razao_social)},${numLit(x.total_universo)},${numLit(x.impacto_total_estimado)},${sqlLit(x.industria)},${numLit(x.n_vizinhos_compram)},${numLit(x.penetracao_pct)},${numLit(x.impacto_industria)},${sqlLit(x.produtos_top_json)},${sqlLit(x.vizinhos_compram_json)},${sqlLit(agoraIso)})`).join(',');
           try {
-            await d1Query(`INSERT OR REPLACE INTO oportunidades_mix_gap (data_snapshot, rca_codigo, filial_id, target_cnpj, id_cliente, razao_social, total_universo, impacto_total_estimado, industria, n_vizinhos_compram, penetracao_pct, impacto_industria, produtos_top_json, vizinhos_compram_json, updated_at) VALUES ${vals}`, [], 3);
+            await d1Query(`INSERT OR REPLACE INTO oportunidades_mix_gap (data_snapshot, rca_codigo, filial_id, target_cnpj, id_cliente, razao_social, total_universo, impacto_total_estimado, industria, n_vizinhos_compram, penetracao_pct, impacto_industria, produtos_top_json, vizinhos_compram_json, updated_at) VALUES ${vals}`, [], 2);
             gravados += lote.length;
-          } catch (e) { errosLote++; }
+          } catch (e) { errosLote++; if (errosLote <= 5) console.log(`  erro lote D1 (${lote.length} linhas):`, String(e.message || e).slice(0, 220)); }
         }
       };
-      await Promise.all(Array.from({ length: 4 }, d1Worker));
+      await Promise.all(Array.from({ length: 2 }, d1Worker));
       console.log(`oportunidades_mix_gap (D1): ${gravados} linhas sincronizadas para ${hojeSP}${errosLote ? ` (${errosLote} lotes com falha)` : ''}`);
     } catch (e) { console.log(`aviso oportunidades_mix_gap (D1): ${e.message}`); }
   }
