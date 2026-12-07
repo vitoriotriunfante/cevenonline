@@ -445,30 +445,50 @@ async function main() {
   if (!ok) throw new Error('nenhuma recomendação do +MIX lida: não é sucesso');
   if (comGeo < alvo.length * 0.7 || (comGeo > 0 && falha > comGeo * 0.1)) throw new Error(`+MIX incompleto: ${falha} falhas (${comGeo} com GPS, ${semCoord} sem coordenada) em ${alvo.length} clientes. Dataset anterior mantido.`);
 
-  // 3b) Popula oportunidades_mix_gap no D1 (cliente a cliente, janela móvel de 7 dias)
+  // 3b) Popula oportunidades_mix_gap no D1 via /api/mix-gap-carga (janela móvel de 7 dias)
   if (MES === hojeSP.slice(0, 7) && d1GapMap.size > 0) {
-    try {
-      await d1Query(`DELETE FROM oportunidades_mix_gap WHERE data_snapshot < date(?, '-7 days')`, [hojeSP]);
-      const sqlLit = (v) => v == null ? 'NULL' : "'" + String(v).replace(/\0/g, '').replace(/'/g, "''") + "'";
-      const numLit = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
-      const rows = [...d1GapMap.values()];
-      const agoraIso = new Date().toISOString();
-      const lotes = [];
-      for (let i = 0; i < rows.length; i += 25) lotes.push(rows.slice(i, i + 25));
-      let lIdx = 0, gravados = 0, errosLote = 0;
-      const d1Worker = async () => {
-        while (lIdx < lotes.length) {
-          const lote = lotes[lIdx++];
-          const vals = lote.map((x) => `(${sqlLit(x.data_snapshot)},${sqlLit(x.rca_codigo)},${sqlLit(x.filial_id)},${sqlLit(x.target_cnpj)},${sqlLit(x.id_cliente)},${sqlLit(x.razao_social)},${numLit(x.total_universo)},${numLit(x.impacto_total_estimado)},${sqlLit(x.industria)},${numLit(x.n_vizinhos_compram)},${numLit(x.penetracao_pct)},${numLit(x.impacto_industria)},${sqlLit(x.produtos_top_json)},${sqlLit(x.vizinhos_compram_json)},${sqlLit(agoraIso)})`).join(',');
-          try {
-            await d1Query(`INSERT OR REPLACE INTO oportunidades_mix_gap (data_snapshot, rca_codigo, filial_id, target_cnpj, id_cliente, razao_social, total_universo, impacto_total_estimado, industria, n_vizinhos_compram, penetracao_pct, impacto_industria, produtos_top_json, vizinhos_compram_json, updated_at) VALUES ${vals}`, [], 2);
-            gravados += lote.length;
-          } catch (e) { errosLote++; if (errosLote <= 5) console.log(`  erro lote D1 (${lote.length} linhas):`, String(e.message || e).slice(0, 220)); }
-        }
-      };
-      await Promise.all(Array.from({ length: 2 }, d1Worker));
-      console.log(`oportunidades_mix_gap (D1): ${gravados} linhas sincronizadas para ${hojeSP}${errosLote ? ` (${errosLote} lotes com falha)` : ''}`);
-    } catch (e) { console.log(`aviso oportunidades_mix_gap (D1): ${e.message}`); }
+    const evoKey = process.env.EVO_KEY || '';
+    if (!evoKey) {
+      console.log('aviso oportunidades_mix_gap: EVO_KEY ausente');
+    } else {
+      try {
+        const postCarga = async (payload) => {
+          let lastErr = null;
+          for (let t = 1; t <= 2; t++) {
+            try {
+              const r = await fetch(`${SITE}/api/mix-gap-carga`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Evo-Key': evoKey },
+                body: JSON.stringify(payload),
+                signal: AbortSignal.timeout(25000)
+              });
+              const txt = await r.text();
+              if (!r.ok) throw new Error(`HTTP ${r.status}: ${txt.slice(0, 160)}`);
+              const j = JSON.parse(txt);
+              if (!j.ok) throw new Error(`Falha: ${txt.slice(0, 160)}`);
+              return j;
+            } catch (e) { lastErr = e; if (t < 2) await espera(1500); }
+          }
+          throw lastErr;
+        };
+        await postCarga({ limpar_antes_de: hojeSP });
+        const rows = [...d1GapMap.values()];
+        const lotes = [];
+        for (let i = 0; i < rows.length; i += 100) lotes.push(rows.slice(i, i + 100));
+        let lIdx = 0, gravados = 0, errosLote = 0;
+        const d1Worker = async () => {
+          while (lIdx < lotes.length) {
+            const lote = lotes[lIdx++];
+            try {
+              const resCarga = await postCarga({ linhas: lote });
+              gravados += Number(resCarga.gravados) || 0;
+            } catch (e) { errosLote++; if (errosLote <= 5) console.log(`  erro lote /api/mix-gap-carga (${lote.length} linhas):`, String(e.message || e).slice(0, 220)); }
+          }
+        };
+        await Promise.all(Array.from({ length: 3 }, d1Worker));
+        console.log(`oportunidades_mix_gap (D1 via /api/mix-gap-carga): ${gravados} linhas sincronizadas para ${hojeSP}${errosLote ? ` (${errosLote} lotes com falha)` : ''}`);
+      } catch (e) { console.log(`aviso oportunidades_mix_gap (D1 via /api/mix-gap-carga): ${e.message}`); }
+    }
   }
 
   // 4) métricas por cliente

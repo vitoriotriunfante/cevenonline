@@ -71,6 +71,7 @@ jobs:
         env:
           MES: ${{ github.event.inputs.mes }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          EVO_KEY: ${{ secrets.EVO_KEY }}
           MIX_SO_CAPTURA: ''
         run: node analises/gerar_dados_mix.js $MES
       - name: Gravar o dataset na main
