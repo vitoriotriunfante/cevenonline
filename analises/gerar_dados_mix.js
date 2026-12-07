@@ -27,7 +27,15 @@ const CF_D1 = process.env.CEVEN_D1_ID || '6112e60c-3546-41dd-aae1-ef44958596b7';
 const INICIO_REAL = '2026-10-21';   // primeiro dia com a lista gravada ANTES das visitas
 const hojeSP = require('../public/regras.js').hojeSP();
 const MES = process.argv[2] || hojeSP.slice(0, 7);
-const ATE = (() => { const d = new Date(hojeSP + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); const o = d.toISOString().slice(0, 10); return o.slice(0, 7) === MES ? o : MES === hojeSP.slice(0, 7) ? hojeSP : `${MES}-31`; })();   // dia 1: hoje, nunca o dia 31 (01/11/2026: 'ate 2026-11-31' deixava entrar pedido com data futura)
+const ehMesAtual = MES === hojeSP.slice(0, 7);
+const SUF = ehMesAtual ? '' : '_' + MES;
+const fimMes = new Date(Date.UTC(Number(MES.slice(0, 4)), Number(MES.slice(5, 7)), 0)).toISOString().slice(0, 10);
+const ATE = (() => {
+  if (!ehMesAtual) return fimMes;
+  const d = new Date(hojeSP + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1);
+  const o = d.toISOString().slice(0, 10);
+  return o.slice(0, 7) === MES ? o : hojeSP;
+})();   // dia 1: hoje, nunca o dia 31 (01/11/2026: 'ate 2026-11-31' deixava entrar pedido com data futura)
 const INI = `${MES}-01`;
 // PRODUTO NOVO = nao comprou nos 60 dias antes do mes (Vitorio, 20/10/2026: "produto tem que ser recomprado a cada 60 dias no maximo; 90 dias ja e galinha morta")
 const ANTES = (() => { const d = new Date(INI + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 60); return d.toISOString().slice(0, 10); })();
@@ -214,7 +222,29 @@ async function main() {
       for (const x of rowsD1) { itensUnicos.set(`${x.f}|${x.p}|${x.cod}`, x); itensD1Count++; }
     }
   }
-  console.log(`pedidos D1 Partner API (${deBusca}..${ATE}): ${itensD1Count} itens -> total unicos: ${itensUnicos.size}`);
+  let itensHistD1 = 0;
+  try {
+    for (const f of FILIAIS) {
+      for (const [jIni, jFim] of janelasDatas(deBusca, ATE, 15)) {
+        const rowsH = await d1Query(
+          `SELECT h.filial f, CAST(h.vendedor_id AS TEXT) r, CAST(h.codigo_cliente AS TEXT) c,
+                  h.cnpj cnpj, COALESCE(NULLIF(c.fantasia,''), NULLIF(c.razao_social,''), '') nome,
+                  h.dia d, CAST(h.numero_pedido AS TEXT) p, CAST(h.codigo_produto AS TEXT) cod,
+                  '' des, COALESCE(h.fornecedor,'') forn, COALESCE(h.quantidade, 0) q, COALESCE(h.valor, 0) v
+           FROM ceven_api_historico_compras h
+           LEFT JOIN ceven_api_carteira c ON c.filial = h.filial AND c.codigo_cliente = h.codigo_cliente
+           WHERE h.filial = ? AND h.dia >= ? AND h.dia <= ?
+             AND h.codigo_produto != '12229' AND h.codigo_produto != ''`,
+          [f, jIni, jFim]
+        );
+        for (const x of rowsH) {
+          const kh = `${x.f}|${x.p}|${x.cod}`;
+          if (!itensUnicos.has(kh)) { itensUnicos.set(kh, x); itensHistD1++; }
+        }
+      }
+    }
+  } catch (e) { console.log(`aviso ceven_api_historico_compras: ${e.message}`); }
+  console.log(`pedidos D1 Partner API (${deBusca}..${ATE}): ${itensD1Count} itens (+${itensHistD1} hist_compras) -> total unicos: ${itensUnicos.size}`);
 
   const linhas = [...itensUnicos.values()];
   const nomeProd = new Map();
@@ -296,7 +326,7 @@ async function main() {
     // Fallback GPS 3 + Visitas: ceven_api_visitas
     const visRows = await d1Query(
       `SELECT dia, CAST(vendedor_id AS TEXT) rca, CAST(codigo_cliente AS TEXT) id, status, checkin_horario ci, checkout_horario co, checkin_lat la, checkin_lng lo, motivo_nao_venda mot
-       FROM ceven_api_visitas WHERE filial = ? AND dia >= ?`, [f, INI]
+       FROM ceven_api_visitas WHERE filial = ? AND dia >= ? AND dia <= ?`, [f, INI, ATE]
     );
     for (const v of visRows) {
       const cn = cliToCnpj.get(String(v.id));
@@ -365,12 +395,14 @@ async function main() {
   // a recomendacao tem que ser a do DIA DA VISITA, gravada ANTES dela. Entram como alvo tambem os clientes da ROTA DE HOJE (mesmo sem compra no mes).
   // CARTEIRA TODA EM 7 DIAS: 1/7 da carteira por dia; a lista dos outros dias fica guardada em mix_rec
   const diaRodizio = Math.floor(Date.parse(hojeSP + 'T12:00:00Z') / 864e5) % 7, vezDoCliente = (cn) => Number(String(cn).slice(-6, -2)) % 7 === diaRodizio;
-  { const ja = new Set(alvo.map((o) => o.filial + '|' + o.cnpj));
+  if (ehMesAtual) { const ja = new Set(alvo.map((o) => o.filial + '|' + o.cnpj));
     for (const [k, m] of carteira) { const [f, r] = k.split('|'); for (const c of m.values()) if ((c.hoje || vezDoCliente(c.cnpj)) && !ja.has(f + '|' + c.cnpj)) { ja.add(f + '|' + c.cnpj); alvo.push({ filial: f, id: c.id, rca: r, cnpj: c.cnpj, nome: c.nome, rota_hoje: true, q1: new Set(), q2: new Set(), peds: new Set(), pedsQ: { q1: new Set(), q2: new Set() }, valor: 0, antes: new Set(), skusPed: new Map() }); } } }
-  console.log(`alvos do +MIX (positivados no mes + rota de hoje): ${alvo.length}`);
+  console.log(`alvos do +MIX (${ehMesAtual ? 'positivados no mes + rota de hoje' : 'fechamento ' + MES}): ${alvo.length}`);
   console.log(`carteiras lidas: ${carteira.size} (${[...carteira.values()].filter((m) => m.size).length} com clientes)`);
   let ok = 0, semCoord = 0, falha = 0, idx = 0, reus = 0;
   const selHoje = hist.prepare('SELECT resposta_json FROM mix_gap WHERE dia = ? AND filial = ? AND cnpj = ?');
+  const selHistAntes = hist.prepare('SELECT resposta_json FROM mix_gap WHERE filial = ? AND cnpj = ? AND dia <= ? ORDER BY dia DESC LIMIT 1');
+  const selHistQualquer = hist.prepare('SELECT resposta_json FROM mix_gap WHERE filial = ? AND cnpj = ? ORDER BY dia DESC LIMIT 1');
   const rec = new Map();
   const d1GapMap = new Map();
   const worker = async () => {
@@ -383,8 +415,8 @@ async function main() {
       let uni = todos.filter((c) => c.d <= 3);
       if (uni.length < 8) uni = todos.sort((a, b) => a.d - b.d).slice(0, 8);
       const cnpjs = uni.map((c) => c.cnpj).slice(0, 400);
-      // CAPTURA DA MADRUGADA (Vitorio, 22/10/2026: "pq nao grava junto com a das 03h?"): se a lista de hoje ja foi gravada, usa a gravada
-      const jaHoje = selHoje.get(hojeSP, o.filial, o.cnpj);
+      // CAPTURA DA MADRUGADA (Vitorio, 22/10/2026: "pq nao grava junto com a das 03h?"): se a lista de hoje ja foi gravada (ou do historico em mes fechado), usa a gravada
+      const jaHoje = ehMesAtual ? selHoje.get(hojeSP, o.filial, o.cnpj) : (selHistAntes.get(o.filial, o.cnpj, ATE) || selHistQualquer.get(o.filial, o.cnpj));
       if (jaHoje) { let g0 = null; try { g0 = JSON.parse(jaHoje.resposta_json); } catch (e) {} if (g0 && g0.disponivel) { ok++; reus++; usaG(o, g0); continue; } }
       const g = await getJson(`${CEVEN}/mixapi/mix/gap`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target_cnpj: o.cnpj, universo_cnpjs: cnpjs, limite: 100, raio_km: 3, cod_rca: Number(o.rca) }) }, 3);
       if (!g || !g.disponivel) { falha++; continue; }
@@ -431,7 +463,7 @@ async function main() {
   // LISTAS GRAVADAS ANTES DA COMPRA (medida REAL do uso, Vitorio 22/10/2026: "SIM SIM"): desde 21/10 a lista e gravada de manha/madrugada.
   // Uso real = o cliente comprou, num dia D, um produto NOVO (nao comprado nos 60 dias antes do mes nem antes no mes) que estava na ultima lista gravada ate D.
   const capt = new Map();   // filial|cnpj -> [{dia, cods:Set}] em ordem
-  for (const r of hist.prepare("SELECT dia, filial, cnpj, resposta_json FROM mix_gap WHERE dia >= ? AND dia <= ? ORDER BY dia").iterate(INICIO_REAL, hojeSP)) {
+  for (const r of hist.prepare("SELECT dia, filial, cnpj, resposta_json FROM mix_gap WHERE dia >= ? AND dia <= ? ORDER BY dia").iterate(INICIO_REAL, ehMesAtual ? hojeSP : ATE)) {
     let g = null; try { g = JSON.parse(r.resposta_json); } catch (e) {}
     if (!g || !g.disponivel) continue;
     const cs = new Set(); for (const i of g.industrias_gap || []) for (const p of i.produtos || []) cs.add(String(p.codprod)); for (const p of g.produtos_top || []) cs.add(String(p.codprod));
@@ -564,7 +596,7 @@ async function main() {
     uso_pct: v.com_mix >= 3 ? r1(v.clientes_usou / v.com_mix * 100) : null, clientes_com_lista: v.com_mix, clientes_usou: v.clientes_usou, skus_mix_vendidos: v.skus_mix_vendidos,
     rec_total: v.rec_total || 0, conversao_pct: v.rec_total ? r1(v.skus_mix_vendidos / v.rec_total * 100) : null,
     mix_medio: r1(media(v.mix)), skus_novos_medio: r1(media(v.novos)), skus_por_pedido: r1(media(v.skus_ped)),
-    faturado_por_cliente: Math.round(v.valor / v.clientes), dobradinha_pct: r1(v.dobradinha / v.clientes * 100),
+    faturado_total: Math.round(v.valor), faturado_por_cliente: Math.round(v.valor / v.clientes), dobradinha_pct: r1(v.dobradinha / v.clientes * 100),
     ja_eram_clientes_pct: r1(v.recompra_base / v.clientes * 100),
     carteira: (carteira.get(v.filial + '|' + v.rca) || new Map()).size || null,
     cobertura_pct: (carteira.get(v.filial + '|' + v.rca) || new Map()).size ? r1(v.clientes / carteira.get(v.filial + '|' + v.rca).size * 100) : null,
@@ -581,6 +613,7 @@ async function main() {
     // o que o +MIX recomenda aos clientes DESTE vendedor (produto -> quantos clientes), para cruzar com o top do outro vendedor no comparativo
     rec_top: [...(v.recCnt || new Map()).entries()].sort((a, b) => b[1] - a[1]).slice(0, 80).map(([c, n]) => [c, n]),
     ...(() => { const x = res.get(v.filial + '|' + v.rca) || {}; return {
+      fat_gerot: x.fat_pend != null ? Math.round(x.fat_pend) : null, meta_fat_gerot: x.meta ? Math.round(x.meta) : null,
       pct_meta_fat: x.meta ? r1(x.fat_pend / x.meta * 100) : null, pct_meta_pos: x.pos_meta ? r1(x.pos_real / x.pos_meta * 100) : null,
       incentivo_pct: x.inc_pct == null || isNaN(x.inc_pct) ? null : r1(x.inc_pct), premio: x.premio_g2 ? 2 : x.premio_g1 ? 1 : (x.inc_pct == null ? null : 0),
       liga_pts: x.liga_pts == null ? null : x.liga_pts, liga_aprov: x.liga_aprov == null ? null : x.liga_aprov, liga_gols: x.liga_gols == null ? null : x.liga_gols }; })(),
@@ -641,12 +674,12 @@ async function main() {
         f.push([ci, pi, Math.round(val), o.novosMix && o.novosMix.includes(c) ? 1 : 0]);   // venda nova via +MIX pela medida REAL
       }
     }
-    fs.writeFileSync(path.join(__dirname, '..', 'public', 'mix_cubo.json'), JSON.stringify({ gerado_em: new Date().toISOString(), atv_nomes: ATV.nomes || {}, cli: cliL, prods, f }));
+    fs.writeFileSync(path.join(__dirname, '..', 'public', `mix_cubo${SUF}.json`), JSON.stringify({ gerado_em: new Date().toISOString(), atv_nomes: ATV.nomes || {}, cli: cliL, prods, f }));
     console.log(`cubo de vendas: ${cliL.length} clientes, ${prods.length} produtos, ${f.length} fatos`); }
   { const porF = new Map();
     for (const [k, x] of infoCli) { const [f, cn] = k.split('|'); const m = porF.get(f) || porF.set(f, {}).get(f); m[cn] = [x.uv, x.uh, x.um, x.pv, x.uc, x.ut, x.uo, x.nv]; }
-    fs.mkdirSync(path.join(__dirname, '..', 'public', 'mix_cli'), { recursive: true });
-    for (const [f, m] of porF) fs.writeFileSync(path.join(__dirname, '..', 'public', 'mix_cli', f + '.json'), JSON.stringify({ gerado_em: new Date().toISOString(), campos: ['ultima_visita', 'hora_checkin', 'motivo_ou_status', 'proxima_visita', 'ultima_compra', 'tempo_visita', 'hora_checkout', 'visitas_no_mes'], c: m })); }
+    fs.mkdirSync(path.join(__dirname, '..', 'public', `mix_cli${SUF}`), { recursive: true });
+    for (const [f, m] of porF) fs.writeFileSync(path.join(__dirname, '..', 'public', `mix_cli${SUF}`, f + '.json'), JSON.stringify({ gerado_em: new Date().toISOString(), campos: ['ultima_visita', 'hora_checkin', 'motivo_ou_status', 'proxima_visita', 'ultima_compra', 'tempo_visita', 'hora_checkout', 'visitas_no_mes'], c: m })); }
   // HISTORICO DO PRODUTO (22/10/2026: "ver se o cara nao vendeu para um cliente que tem historico desse produto"): produtos que o cliente comprou nos 60 dias
   // antes do mes e NAO comprou no mes (parou de comprar), com a data da ultima compra. Um arquivo por filial: cnpj -> "cod:AAMMDD,cod:AAMMDD"
   { const porF = new Map();
@@ -657,12 +690,12 @@ async function main() {
       if (!L.length) continue;
       const m = porF.get(o.filial) || porF.set(o.filial, {}).get(o.filial); m[o.cnpj] = L.join(',');
     }
-    fs.mkdirSync(path.join(__dirname, '..', 'public', 'mix_hist'), { recursive: true });
-    for (const [f, m] of porF) fs.writeFileSync(path.join(__dirname, '..', 'public', 'mix_hist', f + '.json'), JSON.stringify({ gerado_em: new Date().toISOString(), c: m })); }
+    fs.mkdirSync(path.join(__dirname, '..', 'public', `mix_hist${SUF}`), { recursive: true });
+    for (const [f, m] of porF) fs.writeFileSync(path.join(__dirname, '..', 'public', `mix_hist${SUF}`, f + '.json'), JSON.stringify({ gerado_em: new Date().toISOString(), c: m })); }
   // VENDAS DO MES ITEM A ITEM, para o JOTA (Vitorio, 25/10/2026: "quais os clientes que mais compraram Snickers Original ontem da vendedora Giovana 181?"; ok no item 2).
   // Um arquivo por filial em public/vendas_mes/<FIL>.json: cada linha = [data AAAAMMDD, rca, cliente, produto, quantidade, valor] (pedidos de VENDA do mes, SKU 12229 fora),
   // com o nome de cada cliente e de cada produto e a INDUSTRIA (fornecedor do catalogo da filial). Lido pelo JOTA direto do GitHub (zero gravacao na Cloudflare).
-  try {
+  if (ehMesAtual) try {
     const forn = new Map();   // FIL|cod -> fornecedor
     try { const cat = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'config', 'catalogo_produtos_por_filial.json'), 'utf8')); const C = cat.campos; const iS = C.indexOf('sigla'), iC = C.indexOf('codprod'), iF = C.indexOf('fornecedor');
       for (const l of cat.linhas || []) { forn.set(String(l[iS]).toUpperCase() + '|' + String(l[iC]), String(l[iF] || '')); if (l[iF] && !forn.has('*|' + String(l[iC]))) forn.set('*|' + String(l[iC]), String(l[iF])); } } catch (e) { console.log('catalogo sem fornecedor:', e.message); }   /* '*|cod' = fornecedor do mesmo produto em qualquer filial (catalogo da filial pode nao ter) */
@@ -694,12 +727,12 @@ async function main() {
       const lista = [...r.cods.entries()].filter(([c]) => !o.antes.has(c) && !(o.q1.has(c) || o.q2.has(c))).sort((a, b) => (b[1].pen || 0) - (a[1].pen || 0)).slice(0, 15)
         .map(([c, x]) => [c, x.nome || nomeProd.get(c) || '', x.ind || '', x.pen == null ? null : r1(x.pen)]);
       let m = porF.get(o.filial);
-      if (!m) { let velho = {}; try { velho = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'mix_rec', o.filial + '.json'), 'utf8')).clientes || {}; } catch (e) { /* primeira vez */ } m = velho; porF.set(o.filial, m); }   /* mantem a lista dos clientes de outros dias do rodizio */
+      if (!m) { let velho = {}; try { velho = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', `mix_rec${SUF}`, o.filial + '.json'), 'utf8')).clientes || {}; } catch (e) { /* primeira vez */ } m = velho; porF.set(o.filial, m); }   /* mantem a lista dos clientes de outros dias do rodizio */
       m[o.cnpj] = { n: o.nome || '', a: atv(o.cnpj), rca: o.rca, rec: lista, all: [...r.cods.keys()].filter((c) => !o.antes.has(c) && !(o.q1.has(c) || o.q2.has(c))) };
     }
-    fs.mkdirSync(path.join(__dirname, '..', 'public', 'mix_rec'), { recursive: true });
-    for (const [f, m] of porF) fs.writeFileSync(path.join(__dirname, '..', 'public', 'mix_rec', f + '.json'), JSON.stringify({ gerado_em: new Date().toISOString(), clientes: m }));
-    console.log(`+MIX por cliente gravado para ${porF.size} filiais`); }
+    fs.mkdirSync(path.join(__dirname, '..', 'public', `mix_rec${SUF}`), { recursive: true });
+    for (const [f, m] of porF) fs.writeFileSync(path.join(__dirname, '..', 'public', `mix_rec${SUF}`, f + '.json'), JSON.stringify({ gerado_em: new Date().toISOString(), clientes: m }));
+    console.log(`+MIX por cliente gravado para ${porF.size} filiais (public/mix_rec${SUF})`); }
   // POR VENDEDOR, TODOS OS PRODUTOS: quantos clientes compraram no mes e em quantos o +MIX recomendou (o cliente nao comprava) -> comparativo "o que um vende e o outro nao" x "a ferramenta mostrou?"
   { const porF = new Map();
     for (const v of porV.values()) {
@@ -709,8 +742,8 @@ async function main() {
       for (const [c, n] of v.recCnt || []) { rc[c] = n; m.nomes[c] = m.nomes[c] || nomeProd.get(c) || ''; }
       m.vend[v.rca] = { clientes: v.clientes, comp, rec: rc, atv: v.porAtv || {} };
     }
-    fs.mkdirSync(path.join(__dirname, '..', 'public', 'mix_vend'), { recursive: true });
-    for (const [f, m] of porF) fs.writeFileSync(path.join(__dirname, '..', 'public', 'mix_vend', f + '.json'), JSON.stringify({ gerado_em: new Date().toISOString(), ...m })); }
+    fs.mkdirSync(path.join(__dirname, '..', 'public', `mix_vend${SUF}`), { recursive: true });
+    for (const [f, m] of porF) fs.writeFileSync(path.join(__dirname, '..', 'public', `mix_vend${SUF}`, f + '.json'), JSON.stringify({ gerado_em: new Date().toISOString(), ...m })); }
   console.log(`cubo: ${cubo.vi.length} linhas vendedor x industria, ${cubo.fp.length} linhas filial x produto`);
   // QUEM TEM MAIS MIX COMPRA MAIS VEZES? (Vitorio, 20/10/2026: "a tela das quinzenas nao serve pra nada do jeito que ta"): por faixa de mix do cliente e por filial
   const clis = alvo.filter((o) => !o.rota_hoje && o.peds.size);
@@ -752,7 +785,7 @@ async function main() {
     cubo,
     quinz_faixas, quinz_filiais, quinz_corr_mix_pedidos: corr(clis.map((o) => new Set([...o.q1, ...o.q2]).size), clis.map((o) => o.peds.size))
   };
-  fs.writeFileSync(path.join(__dirname, '..', 'public', 'dados_mix.json'), JSON.stringify(saida));
+  fs.writeFileSync(path.join(__dirname, '..', 'public', `dados_mix${SUF}.json`), JSON.stringify(saida));
   console.log(JSON.stringify({ resumo: saida.resumo, faixas, estudo_quinzenas: saida.estudo_quinzenas }, null, 1));
 }
 main().catch((e) => { console.error('❌', e.message); process.exit(1); });

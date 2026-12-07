@@ -24,7 +24,7 @@ if (!globalThis.__cevenFetchBloqueado) {
 // middleware a esses caminhos + /api/*, para nao criar requisicao paga nas outras telas.
 const PROTEGIDO = /^\/(mix(\.html)?(\/|$)|dados_mix(_\d{4}-\d{2})?\.json|mix_cubo(_\d{4}-\d{2})?\.json|mix_(rec|vend|cli|hist)(_\d{4}-\d{2})?\/|vendas_mes(_anterior)?\/|api\/mix-teste)/;
 const MIX_RAW_BASE = 'https://raw.githubusercontent.com/vitoriotriunfante/cevenonline/main/public';
-const MIX_DINAMICO = /^\/(dados_mix\.json|mix_cubo\.json|mix_(rec|vend|cli|hist)\/[^/]+\.json)$/;
+const MIX_DINAMICO = /^\/(dados_mix(_\d{4}-\d{2})?\.json|mix_cubo(_\d{4}-\d{2})?\.json|mix_(rec|vend|cli|hist)(_\d{4}-\d{2})?\/[^/]+\.json)$/;
 
 export async function marcaMix(env) {
   const b = new TextEncoder().encode('mix|' + (env.EQUIPE_SENHA || ''));

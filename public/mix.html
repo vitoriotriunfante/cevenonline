@@ -83,6 +83,7 @@ DADOS: até ontem, gerados pelo GitHub (analises/gerar_dados_mix.js -> public/da
         <span style="font-size:11px; font-weight:800; color:var(--mut); text-transform:uppercase;">Mês:</span>
         <select id="selMes" style="background:transparent; border:0; color:var(--tx); font-weight:800; font-size:13px; cursor:pointer; outline:none;">
           <option value="atual" selected>Mês atual (Em andamento)</option>
+          <option value="2026-11">Novembro/2026 (Fechamento)</option>
           <option value="2026-10">Outubro/2026 (Fechamento consolidado)</option>
         </select>
       </div>
@@ -101,228 +102,10 @@ DADOS: até ontem, gerados pelo GitHub (analises/gerar_dados_mix.js -> public/da
 
 
   <section id="s-estudo">
-    <div class="insight">
-      <b>Auditoria Oficial CEVEN (Outubro/2026):</b> Como o uso do +MIX aumenta o faturamento, o batimento de meta e a conquista do prêmio (G1/G2).
-      Auditoria realizada em <b>298 vendedores de Varejo</b> e <b>22.128 clientes positivados</b> (10.636 com lista +MIX gravada antes da visita; 3.056 clientes converteram 6.159 novos SKUs).
-    </div>
-
-    <div class="kpis" style="margin-top:14px; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr));">
-      <div class="k" style="border-left:4px solid var(--ok);">
-        <span style="font-size:11.5px; font-weight:800; text-transform:uppercase; color:var(--ok);">Vendedores com Prêmio (Q4 vs Q1)</span>
-        <b style="font-size:28px; margin:4px 0 2px;">94,5% <span style="font-size:16px; font-weight:500; color:var(--mut);">vs 61,1%</span></b>
-        <span style="color:var(--ok); font-weight:700;">+33,4 p.p. de chance de ganhar G1/G2</span>
-      </div>
-      <div class="k" style="border-left:4px solid var(--acc);">
-        <span style="font-size:11.5px; font-weight:800; text-transform:uppercase; color:var(--acc);">Faturamento Médio / Vendedor</span>
-        <b style="font-size:28px; margin:4px 0 2px;">R$ 150,4k <span style="font-size:16px; font-weight:500; color:var(--mut);">vs R$ 101,4k</span></b>
-        <span style="color:var(--acc); font-weight:700;">+48,3% de faturamento e comissão</span>
-      </div>
-      <div class="k" style="border-left:4px solid var(--warn);">
-        <span style="font-size:11.5px; font-weight:800; text-transform:uppercase; color:var(--warn);">% Meta de Faturamento</span>
-        <b style="font-size:28px; margin:4px 0 2px;">112,3% <span style="font-size:16px; font-weight:500; color:var(--mut);">vs 95,1%</span></b>
-        <span style="color:var(--warn); font-weight:700;">Quem converte +Mix passa dos 100%</span>
-      </div>
-      <div class="k" style="border-left:4px solid #a855f7;">
-        <span style="font-size:11.5px; font-weight:800; text-transform:uppercase; color:#c084fc;">Potencial (+0,3 SKU / Cliente)</span>
-        <b style="font-size:28px; margin:4px 0 2px;">+R$ 937,1 mil<span style="font-size:16px; font-weight:500; color:var(--mut);">/mês</span></b>
-        <span style="color:#c084fc; font-weight:700;">Se 3 em 10 clientes levarem +1 item</span>
-      </div>
-    </div>
-
-    <h2>1. Impacto na Remuneração por Volume de Conversão do +Mix (4 Quartis da Equipe)</h2>
-    <div class="box">
-      <table>
-        <thead>
-          <tr>
-            <th class="l">Grupo de Conversão (+Mix no Mês)</th>
-            <th>SKUs Novos via +Mix</th>
-            <th>Clientes Posit.</th>
-            <th>Faturado / Vend.</th>
-            <th>% Meta Fat.</th>
-            <th>% Meta Posit.</th>
-            <th style="color:var(--ok);">Ganham Prêmio (G1/G2)</th>
-            <th>Pontos Liga</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td class="l" style="font-weight:700; color:var(--bad);">1º Quartil — Baixa Conversão (74 RCAs)</td>
-            <td>0 a 7 SKUs (méd. 3,2)</td>
-            <td>39,8 PDVs</td>
-            <td>R$ 101.434</td>
-            <td style="color:var(--bad); font-weight:800;">95,1%</td>
-            <td style="color:var(--bad);">73,7%</td>
-            <td style="font-weight:900; color:var(--bad);">61,1%</td>
-            <td>11,5 pts</td>
-          </tr>
-          <tr>
-            <td class="l" style="font-weight:700; color:var(--warn);">2º Quartil — Conversão Média-Baixa (75 RCAs)</td>
-            <td>7 a 17 SKUs (méd. 11,9)</td>
-            <td>70,2 PDVs</td>
-            <td>R$ 113.325</td>
-            <td style="color:var(--warn); font-weight:800;">103,3%</td>
-            <td style="color:var(--ok);">98,8%</td>
-            <td style="font-weight:900; color:var(--warn);">84,2%</td>
-            <td>14,9 pts</td>
-          </tr>
-          <tr>
-            <td class="l" style="font-weight:700; color:var(--acc);">3º Quartil — Conversão Média-Alta (74 RCAs)</td>
-            <td>17 a 29 SKUs (méd. 22,1)</td>
-            <td>85,0 PDVs</td>
-            <td>R$ 146.903</td>
-            <td style="color:var(--ok); font-weight:800;">111,8%</td>
-            <td style="color:var(--ok);">98,8%</td>
-            <td style="font-weight:900; color:var(--ok);">92,0%</td>
-            <td>21,4 pts</td>
-          </tr>
-          <tr style="background:rgba(34,197,94,0.07);">
-            <td class="l" style="font-weight:800; color:var(--ok);">4º Quartil — Alta Conversão +Mix (75 RCAs)</td>
-            <td style="font-weight:800; color:var(--ok);">29 a 136 SKUs (méd. 44,2)</td>
-            <td style="font-weight:700;">97,6 PDVs</td>
-            <td style="font-weight:800; color:var(--ok);">R$ 150.402</td>
-            <td style="color:var(--ok); font-weight:900;">112,3%</td>
-            <td style="color:var(--ok); font-weight:800;">93,0%</td>
-            <td style="font-weight:900; color:var(--ok); font-size:14px;">94,5%</td>
-            <td style="font-weight:800; color:var(--acc);">20,0 pts</td>
-          </tr>
-        </tbody>
-      </table>
-      <div class="leg">Vendedores divididos em 4 blocos ordenados pelo volume real de conversão de novos SKUs recomendados pelo +MIX.</div>
-    </div>
-
-    <h2>2. Top 10 Exemplos Reais — Vendedores que Usam Forte o +Mix, Batem Meta e Levam Prêmio</h2>
-    <div class="box">
-      <table>
-        <thead>
-          <tr>
-            <th class="l">Filial · RCA</th>
-            <th class="l">Vendedor</th>
-            <th>Clientes</th>
-            <th style="color:var(--acc);">Uso +Mix (%)</th>
-            <th style="color:var(--ok);">Novos SKUs via +Mix</th>
-            <th>Mix / Cli</th>
-            <th>% Meta Fat.</th>
-            <th>% Meta Posit.</th>
-            <th style="color:var(--warn);">Prêmio</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td class="l" style="font-weight:700;">TSJ · 1128</td>
-            <td class="l" style="font-weight:700;">JOSE APARECIDO DA SILVA</td>
-            <td>86</td>
-            <td style="font-weight:800; color:var(--acc);">52,7%</td>
-            <td style="font-weight:800; color:var(--ok);">136 SKUs</td>
-            <td>12,4</td>
-            <td style="color:var(--ok); font-weight:800;">105,1%</td>
-            <td>71,3%</td>
-            <td style="font-weight:800; color:var(--ok);"><span class="chip" style="background:rgba(34,197,94,0.15); color:var(--ok);">✅ G1</span></td>
-          </tr>
-          <tr>
-            <td class="l" style="font-weight:700;">TCA · 378</td>
-            <td class="l" style="font-weight:700;">MOISES SENABIO GASPAR</td>
-            <td>134</td>
-            <td style="font-weight:800; color:var(--acc);">54,7%</td>
-            <td style="font-weight:800; color:var(--ok);">123 SKUs</td>
-            <td>7,9</td>
-            <td style="color:var(--ok); font-weight:800;">136,5%</td>
-            <td style="color:var(--ok); font-weight:800;">113,6%</td>
-            <td style="font-weight:900; color:var(--warn);"><span class="chip" style="background:rgba(245,158,11,0.15); color:var(--warn);">🏆 G2 (Máx)</span></td>
-          </tr>
-          <tr>
-            <td class="l" style="font-weight:700;">TSJ · 42</td>
-            <td class="l" style="font-weight:700;">MONICA SALDANHA DE BRITO</td>
-            <td>164</td>
-            <td style="font-weight:800; color:var(--acc);">27,8%</td>
-            <td style="font-weight:800; color:var(--ok);">84 SKUs</td>
-            <td>21,4</td>
-            <td style="color:var(--ok); font-weight:800;">186,8%</td>
-            <td style="color:var(--ok); font-weight:800;">94,0%</td>
-            <td style="font-weight:800; color:var(--ok);"><span class="chip" style="background:rgba(34,197,94,0.15); color:var(--ok);">✅ G1</span></td>
-          </tr>
-          <tr>
-            <td class="l" style="font-weight:700;">TPH · 65</td>
-            <td class="l" style="font-weight:700;">SIRLENE DE FATIMA BORGES</td>
-            <td>132</td>
-            <td style="font-weight:800; color:var(--acc);">50,6%</td>
-            <td style="font-weight:800; color:var(--ok);">79 SKUs</td>
-            <td>9,7</td>
-            <td style="color:var(--ok); font-weight:800;">128,0%</td>
-            <td style="color:var(--ok); font-weight:800;">189,2%</td>
-            <td style="font-weight:900; color:var(--warn);"><span class="chip" style="background:rgba(245,158,11,0.15); color:var(--warn);">🏆 G2 (Máx)</span></td>
-          </tr>
-          <tr>
-            <td class="l" style="font-weight:700;">TBL · 1134</td>
-            <td class="l" style="font-weight:700;">LIDIANE APARECIDA BARBOSA</td>
-            <td>121</td>
-            <td style="font-weight:800; color:var(--acc);">53,2%</td>
-            <td style="font-weight:800; color:var(--ok);">74 SKUs</td>
-            <td>16,0</td>
-            <td style="color:var(--ok); font-weight:800;">118,7%</td>
-            <td style="color:var(--ok); font-weight:800;">106,4%</td>
-            <td style="font-weight:800; color:var(--ok);"><span class="chip" style="background:rgba(34,197,94,0.15); color:var(--ok);">✅ G1</span></td>
-          </tr>
-          <tr>
-            <td class="l" style="font-weight:700;">TCG · 488</td>
-            <td class="l" style="font-weight:700;">ERIKSON DE MATOS DIAS</td>
-            <td>95</td>
-            <td style="font-weight:800; color:var(--acc);">55,2%</td>
-            <td style="font-weight:800; color:var(--ok);">72 SKUs</td>
-            <td>11,5</td>
-            <td style="color:var(--ok); font-weight:800;">110,7%</td>
-            <td style="color:var(--ok); font-weight:800;">100,2%</td>
-            <td style="font-weight:800; color:var(--ok);"><span class="chip" style="background:rgba(34,197,94,0.15); color:var(--ok);">✅ G1</span></td>
-          </tr>
-          <tr>
-            <td class="l" style="font-weight:700;">TBL · 189</td>
-            <td class="l" style="font-weight:700;">LUAN CARLOS DE SOUZA</td>
-            <td>106</td>
-            <td style="font-weight:800; color:var(--acc);">50,0%</td>
-            <td style="font-weight:800; color:var(--ok);">59 SKUs</td>
-            <td>12,4</td>
-            <td style="color:var(--ok); font-weight:800;">114,7%</td>
-            <td style="color:var(--ok); font-weight:800;">108,2%</td>
-            <td style="font-weight:800; color:var(--ok);"><span class="chip" style="background:rgba(34,197,94,0.15); color:var(--ok);">✅ G1</span></td>
-          </tr>
-          <tr>
-            <td class="l" style="font-weight:700;">TPH · 100</td>
-            <td class="l" style="font-weight:700;">FLORENTINO PIANA NETO</td>
-            <td>115</td>
-            <td style="font-weight:800; color:var(--acc);">29,3%</td>
-            <td style="font-weight:800; color:var(--ok);">59 SKUs</td>
-            <td>9,9</td>
-            <td style="color:var(--ok); font-weight:800;">101,2%</td>
-            <td style="color:var(--ok); font-weight:800;">150,8%</td>
-            <td style="font-weight:900; color:var(--warn);"><span class="chip" style="background:rgba(245,158,11,0.15); color:var(--warn);">🏆 G2 (Máx)</span></td>
-          </tr>
-          <tr>
-            <td class="l" style="font-weight:700;">TCA · 375</td>
-            <td class="l" style="font-weight:700;">ROMILDO NUNES DE SOUSA</td>
-            <td>94</td>
-            <td style="font-weight:800; color:var(--acc);">38,3%</td>
-            <td style="font-weight:800; color:var(--ok);">49 SKUs</td>
-            <td>11,9</td>
-            <td style="color:var(--ok); font-weight:800;">136,1%</td>
-            <td style="color:var(--ok); font-weight:800;">101,1%</td>
-            <td style="font-weight:800; color:var(--ok);"><span class="chip" style="background:rgba(34,197,94,0.15); color:var(--ok);">✅ G1</span></td>
-          </tr>
-          <tr>
-            <td class="l" style="font-weight:700;">TBL · 187</td>
-            <td class="l" style="font-weight:700;">JOSE GERALDO CARNEIRO</td>
-            <td>149</td>
-            <td style="font-weight:800; color:var(--acc);">26,9%</td>
-            <td style="font-weight:800; color:var(--ok);">48 SKUs</td>
-            <td>14,8</td>
-            <td style="color:var(--ok); font-weight:800;">103,3%</td>
-            <td style="color:var(--ok); font-weight:800;">118,4%</td>
-            <td style="font-weight:900; color:var(--warn);"><span class="chip" style="background:rgba(245,158,11,0.15); color:var(--warn);">🏆 G2 (Máx)</span></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <div id="estudoConteudo"><div class="leg">Carregando estudo do mês…</div></div>
   </section>
   <section id="s-resumo" class="on">
-    <div class="insight"><b>✅ Uso do +MIX REAL desde 21/10.</b> A lista do +MIX de cada cliente é gravada <b>antes da visita</b> (de madrugada). "Usou" = o cliente comprou um produto <b>novo</b> para ele que estava nessa lista gravada <b>antes</b> da compra. Só contam compras de 21/10 em diante, então a base ainda é pequena e fica mais firme a cada dia. Vendedor com menos de 3 clientes nessa condição aparece sem uso.</div>
+    <div class="insight" id="insResumo">Carregando resumo do mês…</div>
     <div class="kpis" id="kpis"></div>
     <div id="blocoAcessos" style="margin-top:16px"></div>
     <h2>Quem usa mais o +MIX vende melhor?</h2>
@@ -347,7 +130,8 @@ DADOS: até ontem, gerados pelo GitHub (analises/gerar_dados_mix.js -> public/da
   <section id="s-graf">
     <div class="ctl"><select id="gFil"><option value="">Todas as filiais</option></select><select id="gY">
       <option value="mix_medio">Eixo vertical: mix por cliente</option><option value="faturado_por_cliente">Eixo vertical: R$ por cliente</option><option value="clientes">Eixo vertical: clientes positivados</option>
-      <option value="pct_meta_fat">Eixo vertical: % meta de faturamento</option><option value="pct_meta_pos">Eixo vertical: % meta de positivação</option><option value="skus_por_pedido">Eixo vertical: produtos por pedido</option></select></div>
+      <option value="skus_mix_vendidos">Eixo vertical: SKUs novos via +MIX</option><option value="cliques_mix_mes">Eixo vertical: cliques +MIX (Admin)</option>
+      <option value="pct_meta_fat">Eixo vertical: % meta de faturamento</option><option value="pct_meta_pos">Eixo vertical: % meta de positivação</option><option value="skus_por_pedido">Eixo vertical: produtos por pedido</option><option value="liga_pts">Eixo vertical: pontos na Liga</option></select></div>
     <div class="g2">
       <div class="box"><canvas id="cDisp"></canvas><div class="leg">Cada ponto é um vendedor. Horizontal: uso do +MIX (% dos clientes). Toque no ponto para ver quem é.</div></div>
       <div class="box"><canvas id="cFil"></canvas><div class="leg">Por filial: uso do +MIX e mix por cliente (média dos vendedores).</div></div>
@@ -470,7 +254,7 @@ DADOS: até ontem, gerados pelo GitHub (analises/gerar_dados_mix.js -> public/da
 </div>
 <script>
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const nf = (n, d = 0) => n == null || isNaN(n) ? '—' : Number(n).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const nf = (n, d = 0) => { const dd = typeof d === 'number' && Number.isFinite(d) ? d : 0; return n == null || isNaN(n) ? '—' : Number(n).toLocaleString('pt-BR', { minimumFractionDigits: dd, maximumFractionDigits: dd }); };
 const brl = (n) => n == null ? '—' : 'R$ ' + nf(n);
 const pc = (n) => n == null ? '—' : nf(n, 1) + '%';
 const $ = (id) => document.getElementById(id);
@@ -484,11 +268,16 @@ document.querySelectorAll('#tabs button').forEach((b) => b.onclick = () => {
 
 let mesSelecionado = 'atual';
 const NOMES_MES = { '01': 'Janeiro', '02': 'Fevereiro', '03': 'Março', '04': 'Abril', '05': 'Maio', '06': 'Junho', '07': 'Julho', '08': 'Agosto', '09': 'Setembro', '10': 'Outubro', '11': 'Novembro', '12': 'Dezembro' };
+const sufMes = () => (mesSelecionado === 'atual' ? '' : '_' + mesSelecionado);
+const nomeMesAno = (m) => { const [ano, mm] = String(m || '').split('-'); return `${NOMES_MES[mm] || m}/${ano}`; };
 async function carrega(mes) {
   if (mes) mesSelecionado = mes;
-  const urlBase = mesSelecionado === '2026-10' ? '/dados_mix_2026-10.json' : '/dados_mix.json';
-  $('sub').textContent = 'Carregando dados de ' + (mesSelecionado === '2026-10' ? 'Outubro/2026' : 'mês atual') + '...';
-  D = null; CB = null; QF = null; VEND.clear(); cacheSem.clear(); if (window.CLI) CLI.clear(); if (window.HIST) HIST.clear(); if (window.REC) REC.clear();
+  const suf = sufMes();
+  const urlBase = '/dados_mix' + suf + '.json';
+  $('sub').textContent = 'Carregando dados de ' + (mesSelecionado === 'atual' ? 'mês atual' : nomeMesAno(mesSelecionado)) + '...';
+  D = null; CB = null; QF = null; XFILT = []; XDIM = 'ind'; PROD = null; COMP = null;
+  VEND.clear(); cacheSem.clear(); if (window.CLI) CLI.clear(); if (window.HIST) HIST.clear(); if (window.REC) REC.clear();
+  for (const id of ['fFil', 'fSup', 'fFaixa', 'fPerfil', 'fBusca']) if ($(id)) $(id).value = '';
   for (const u of [urlBase + '?t=' + Date.now()]) {
     try { const r = await fetch(u, { cache: 'no-store' }); if (r.ok) { D = await r.json(); break; } } catch (e) {}
   }
@@ -500,7 +289,9 @@ async function carrega(mes) {
     optAtual.textContent = `${NOMES_MES[mm] || D.mes}/${ano}${ateTxt}`;
   }
   const R = D.resumo;
+  const mesLabel = nomeMesAno(D.mes), fech = mesSelecionado !== 'atual';
   $('sub').textContent = `Mês ${D.mes} · dados até ${D.dados_ate.split('-').reverse().join('/')} · só Varejo · ${nf(R.vendedores)} vendedores · gerado em ${new Date(D.gerado_em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}`;
+  $('insResumo').innerHTML = `<b>✅ Uso do +MIX REAL — ${esc(mesLabel)}${fech ? ' (Fechamento)' : ' (Em andamento)'}.</b> A lista do +MIX de cada cliente é gravada <b>antes da visita</b>. "Usou" = o cliente comprou um produto <b>novo</b> (não comprado nos 60 dias anteriores) que já constava na lista gravada <b>antes</b> daquela compra. ${fech ? 'Mês fechado até ' + esc(D.dados_ate.split('-').reverse().join('/')) + '.' : Number((D.dados_ate || '').slice(8, 10)) <= 15 ? 'Início de mês (1ª quinzena até ' + esc(D.dados_ate.split('-').reverse().join('/')) + '): a base de conversão e de dobradinha amadurece conforme os dias avançam.' : 'Base acumulada até ' + esc(D.dados_ate.split('-').reverse().join('/')) + '.'} Vendedores com menos de 3 clientes elegíveis ficam sem % de uso.`;
   $('kpis').innerHTML = [[nf(R.clientes_com_mix), 'clientes que compraram depois de ter a lista gravada'], [nf(R.clientes_que_usaram), 'compraram produto NOVO que estava no +MIX'],
     [pc(R.clientes_com_mix ? R.clientes_que_usaram / R.clientes_com_mix * 100 : null), 'taxa de uso geral'], [nf(R.skus_mix_vendidos), 'produtos novos vendidos via +MIX']]
     .map(([v, t]) => `<div class="k"><b>${v}</b><span>${t}</span></div>`).join('');
@@ -518,8 +309,13 @@ async function carrega(mes) {
   } else {
     $('blocoAcessos').innerHTML = '';
   }
-  resumo(); filtros(); tabelaV(); window._cuboPend = true;
+  resumo(); filtros(); tabelaV(); renderEstudo(); window._cuboPend = true;
   $('defs').innerHTML = Object.entries(D.definicoes || {}).map(([k, v]) => `<b>${esc(k.replace(/_/g, ' '))}:</b> ${esc(v)}`).join('<br>');
+  const abaAtiva = (document.querySelector('section.on') || {}).id;
+  if (abaAtiva === 's-cubo') { window._cuboPend = false; filtrosCubo(); }
+  else if (abaAtiva === 's-graf') graficos();
+  else if (abaAtiva === 's-comp') { if (window._pVend) { const f = window._pVend; window._pVend = null; f(); } }
+  else if (abaAtiva === 's-quinz') quinzenas();
 }
 setTimeout(() => {
   const sm = $('selMes');
@@ -539,9 +335,10 @@ function resumo() {
   resumoExtra();
 }
 async function resumoExtra() {
-  if (!CB) { try { CB = await fetch(((mesSelecionado === '2026-10') ? 'mix_cubo_2026-10.json?v=' : 'mix_cubo.json?v=') + encodeURIComponent(D.gerado_em || '')).then((r) => r.ok ? r.json() : null); } catch (e) { CB = null; } }
+  if (!CB) { try { CB = await fetch('mix_cubo' + sufMes() + '.json?v=' + encodeURIComponent(D.gerado_em || '')).then((r) => r.ok ? r.json() : null); } catch (e) { CB = null; } }
   if (CB) { const ts = {}; CB.cli.forEach((c) => ts[c[2]] = (ts[c[2]] || 0) + 1); $('rTipo').innerHTML = '<option value="">Todos os tipos de cliente</option>' + Object.entries(ts).sort((a, b) => b[1] - a[1]).map(([t, n]) => `<option value="${esc(t)}">${esc(t)} (${nf(n)})</option>`).join(''); }
   quartis();
+  renderEstudo();
 }
 function quartis() {
   const f = $('rFil').value, s = $('rSup').value, tipo = $('rTipo').value;
@@ -557,30 +354,39 @@ function quartis() {
   const G = [0, 1, 2, 3].map((i) => V.slice(Math.floor(i * V.length / 4), Math.floor((i + 1) * V.length / 4)));
   const med = (L, k) => { const x = L.map((v) => v[k]).filter((y) => y != null && !isNaN(y)); return x.length ? x.reduce((a, b) => a + b, 0) / x.length : null; };
   $('qleg').innerHTML = `<b>${nf(V.length)} vendedores</b> no filtro, divididos em 4 grupos iguais pelo uso do +MIX: ` + G.map((L, i) => `<span><i style="background:var(--q${i + 1})"></i>${QN[i]} <span class="sub">(${pc(L[0].uso_pct)} a ${pc(L[L.length - 1].uso_pct)} · ${L.length} vend.)</span></span>`).join('');
-  const K = [
+  const emQ1 = Number((D.dados_ate || '').slice(8, 10)) <= 15;
+  const Kraw = [
     ['mix_medio', 'Mix por cliente', 'produtos diferentes que cada cliente comprou no mês', (x) => nf(x, 1), 1],
     ['faturado_por_cliente', 'R$ por cliente', 'quanto cada cliente comprou no mês', brl, 1],
     ['skus_por_pedido', 'Produtos por pedido', 'tamanho médio de cada pedido', (x) => nf(x, 1), 0],
     ['skus_novos_medio', 'Produtos novos por cliente', 'produtos que o cliente não comprava nos 60 dias antes', (x) => nf(x, 1), 0],
-    ['pct_meta_fat', '% da meta de faturamento', 'do vendedor, até ontem', pc, 1],
-    ['pct_meta_pos', '% da meta de positivação', 'do vendedor, até ontem', pc, 1],
+    ...(D.resumo && D.resumo.acessos_mix_disponivel ? [['cliques_mix_mes', 'Cliques +MIX (Admin)', 'cliques monitorados no botão +MIX do app no mês', (x) => nf(x, 1), 1]] : []),
+    ['pct_meta_fat', '% da meta de faturamento', 'do vendedor, até o corte do mês', pc, 1],
+    ['pct_meta_pos', '% da meta de positivação', 'do vendedor, até o corte do mês', pc, 1],
     ['premio_pct', 'Vendedores com prêmio', '% do grupo que já ganha prêmio no incentivo', pc, 1],
     ['liga_pts', 'Pontos na Liga', 'média do grupo', (x) => nf(x, 1), 1],
     ['dobradinha_pct', 'Dobradinha', '% dos clientes que compraram na 1ª e na 2ª quinzena', pc, 0],
     ['ja_eram_clientes_pct', 'Recompra', '% dos clientes do mês que também compraram no mês passado', pc, 0]];
   V.forEach((v) => v.premio_pct = v.premio == null ? null : v.premio ? 100 : 0);
-  $('faixasG').innerHTML = K.filter((k) => !tipo || k[4]).map(([k, t, sub, fm]) => {
+  const K = Kraw.filter((k) => {
+    if (tipo && !k[4]) return false;
+    const vals = G.map((L) => med(L, k[0]));
+    if (!vals.some((x) => x != null)) return false;
+    if (k[0] === 'dobradinha_pct' && emQ1 && vals.every((x) => !x)) return false;
+    return true;
+  });
+  $('faixasG').innerHTML = K.map(([k, t, sub, fm]) => {
     const v = G.map((L) => med(L, k)); const mx = Math.max(...v.map((x) => x || 0)) || 1;
     const a = v[0], b = v[3]; let ler = '';
     if (a != null && b != null) { const d = (b - a) / (Math.abs(a) || 1) * 100; ler = Math.abs(d) < 3 ? `<b>Igual</b> nos 4 grupos (${fm(a)} × ${fm(b)})` : `Quem usa muito: <b>${fm(b)}</b> · quem usa pouco: <b>${fm(a)}</b> → <b>${d > 0 ? '+' : ''}${nf(d, 0)}%</b>`; }
     return `<div class="smc"><h3>${t}</h3><div class="sub" style="font-size:11.5px">${sub}</div><div class="ler" style="margin-top:6px;color:var(--tx)">${ler}</div><div class="bars">${v.map((x, i) => `<div title="${QN[i]}: ${fm(x)}"><b>${fm(x)}</b><i style="height:${Math.max(2, (x || 0) / mx * 85)}%;background:var(--q${i + 1})"></i></div>`).join('')}</div><div class="qlab">${QN.map((q) => `<span>${q}</span>`).join('')}</div></div>`;
-  }).join('') + (tipo ? `<div class="leg" style="grid-column:1/-1">Com tipo de cliente escolhido, só aparecem mix e R$ por cliente (recalculados com os clientes desse tipo) e os números do vendedor inteiro (metas, prêmio, Liga).</div>` : '');
+  }).join('') + (tipo ? `<div class="leg" style="grid-column:1/-1">Com tipo de cliente escolhido, só aparecem mix e R$ por cliente (recalculados com os clientes desse tipo) e os números do vendedor inteiro (metas, prêmio, Liga).</div>` : '') + (emQ1 ? `<div class="leg" style="grid-column:1/-1">Mês ainda na 1ª quinzena (até ${esc(D.dados_ate.split('-').reverse().join('/'))}): a Dobradinha passa a aparecer a partir do dia 16.</div>` : '');
   // tabela recolhida
   $('faixas').innerHTML = `<table><thead><tr><th class="l">Média dos vendedores</th>${G.map((L, i) => `<th>${QN[i]}<br>${L.length} vend.</th>`).join('')}</tr></thead><tbody>` +
     [['uso_pct', 'Uso do +MIX', pc], ['clientes', 'Clientes (soma do grupo)', nf, 1], ...K.map((k) => [k[0], k[1], k[3]])].map(([k, t, fm, soma]) => `<tr><td class="l">${t}</td>${G.map((L) => `<td>${fm(soma ? L.reduce((a, v) => a + (v[k] || 0), 0) : med(L, k))}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
   // SIMULACAO no mesmo filtro
   if (!CB) { $('simul').innerHTML = ''; return; }
-  const totVal = CB.f.reduce((t, x) => t + x[2], 0), rsProd = totVal / CB.f.length;
+  const totVal = CB.f.reduce((t, x) => t + x[2], 0), rsProd = totVal / (CB.f.length || 1);
   const topMix = med(G[3], 'mix_medio'), topPed = med(G[3], 'skus_por_pedido');
   const Vm = V.filter((v) => v.clientes && v.mix_medio != null);
   const fatMes = Vm.reduce((t, v) => t + v.clientes * (v.faturado_por_cliente || 0), 0);
@@ -588,10 +394,70 @@ function quartis() {
   const extraMix = Vm.reduce((t, v) => t + v.clientes * Math.max(0, topMix - v.mix_medio) * rsProd, 0);
   const extraPed = tipo ? null : Vm.filter((v) => v.skus_por_pedido != null).reduce((t, v) => t + v.clientes * (v.pedidos_por_cliente || 1) * Math.max(0, topPed - v.skus_por_pedido) * rsProd, 0);
   $('simul').innerHTML = `<div class="hero">
-    <div class="k"><span>Se <b>3 em cada 10 clientes</b> comprassem <b>1 produto a mais</b> no mês (+0,3 por cliente)</span><b>+ ${brl(extra03)}</b><em>a mais por mês (+${pc(extra03 / fatMes * 100)})</em></div>
-    <div class="k"><span>Se todo vendedor abaixo vendesse <b>${nf(topMix, 1)} produtos por cliente</b>, como o grupo que usa muito</span><b>+ ${brl(extraMix)}</b><em>a mais por mês (+${pc(extraMix / fatMes * 100)})</em></div>
-    ${extraPed == null ? '' : `<div class="k"><span>Se todo vendedor abaixo fizesse pedidos de <b>${nf(topPed, 1)} produtos</b>, como o grupo que usa muito</span><b>+ ${brl(extraPed)}</b><em>a mais por mês (+${pc(extraPed / fatMes * 100)})</em></div>`}</div>
-    <div class="leg">Conta: produtos a mais × ${brl(rsProd)} (quanto um produto rende, em média, num cliente por mês). Base do filtro: ${brl(fatMes)} no mês até ontem. É simulação, não é venda; os cartões não se somam.</div>`;
+    <div class="k"><span>Se <b>3 em cada 10 clientes</b> comprassem <b>1 produto a mais</b> no mês (+0,3 por cliente)</span><b>+ ${brl(extra03)}</b><em>a mais por mês (+${pc(fatMes ? extra03 / fatMes * 100 : 0)})</em></div>
+    <div class="k"><span>Se todo vendedor abaixo vendesse <b>${nf(topMix, 1)} produtos por cliente</b>, como o grupo que usa muito</span><b>+ ${brl(extraMix)}</b><em>a mais por mês (+${pc(fatMes ? extraMix / fatMes * 100 : 0)})</em></div>
+    ${extraPed == null ? '' : `<div class="k"><span>Se todo vendedor abaixo fizesse pedidos de <b>${nf(topPed, 1)} produtos</b>, como o grupo que usa muito</span><b>+ ${brl(extraPed)}</b><em>a mais por mês (+${pc(fatMes ? extraPed / fatMes * 100 : 0)})</em></div>`}</div>
+    <div class="leg">Conta: produtos a mais × ${brl(rsProd)} (quanto um produto rende, em média, num cliente por mês). Base do filtro: ${brl(fatMes)} no mês até o corte. É simulação, não é venda; os cartões não se somam.</div>`;
+}
+function renderEstudo() {
+  const box = $('estudoConteudo'); if (!box || !D) return;
+  const R = D.resumo || {};
+  const V = [...(D.vendedores || [])].sort((a, b) => (a.skus_mix_vendidos || 0) - (b.skus_mix_vendidos || 0));
+  if (V.length < 4) { box.innerHTML = '<div class="leg">Poucos vendedores neste mês para dividir em quartis.</div>'; return; }
+  const G = [0, 1, 2, 3].map((i) => V.slice(Math.floor(i * V.length / 4), Math.floor((i + 1) * V.length / 4)));
+  const med = (L, fn) => { const a = L.map(fn).filter((y) => y != null && !isNaN(y)); return a.length ? a.reduce((s, y) => s + y, 0) / a.length : null; };
+  const fatVend = (v) => v.faturado_total != null ? v.faturado_total : Math.round((v.clientes || 0) * (v.faturado_por_cliente || 0));
+  const temPremio = V.some((v) => v.premio != null);
+  const temCliques = !!(R && R.acessos_mix_disponivel);
+  const totCliPos = V.reduce((s, v) => s + (v.clientes || 0), 0);
+  const rsProd = CB && CB.f && CB.f.length
+    ? CB.f.reduce((t, x) => t + x[2], 0) / CB.f.length
+    : (() => {
+        const fTot = V.reduce((t, v) => t + fatVend(v), 0);
+        const itTot = V.reduce((t, v) => t + (v.clientes || 0) * (v.mix_medio || 0), 0);
+        return itTot ? fTot / itTot : 0;
+      })();
+  const extra03 = totCliPos * 0.3 * rsProd;
+  const stats = G.map((L) => ({
+    n: L.length,
+    skuMin: Math.min(...L.map((v) => v.skus_mix_vendidos || 0)),
+    skuMax: Math.max(...L.map((v) => v.skus_mix_vendidos || 0)),
+    skuMed: med(L, (v) => v.skus_mix_vendidos || 0),
+    cliMed: med(L, (v) => v.clientes || 0),
+    cliqTot: L.reduce((s, v) => s + (v.cliques_mix_mes || 0), 0),
+    fatMed: med(L, fatVend),
+    metaFat: med(L, (v) => v.pct_meta_fat),
+    metaPos: med(L, (v) => v.pct_meta_pos),
+    premioPct: (() => { const h = L.filter((v) => v.premio != null); return h.length ? h.filter((v) => v.premio > 0).length / h.length * 100 : null; })(),
+    bateuMetaPct: (() => { const h = L.filter((v) => v.pct_meta_fat != null); return h.length ? h.filter((v) => v.pct_meta_fat >= 100).length / h.length * 100 : null; })(),
+    mixMed: med(L, (v) => v.mix_medio),
+    liga: med(L, (v) => v.liga_pts)
+  }));
+  const q1 = stats[0], q4 = stats[3];
+  const fatDif = q1.fatMed ? (q4.fatMed - q1.fatMed) / q1.fatMed * 100 : null;
+  const fmtK = (v) => v == null ? '—' : 'R$ ' + nf(v / 1000, 1) + 'k';
+  const cMetaColor = (p) => p == null ? 'var(--mut)' : p >= 100 ? 'var(--ok)' : p >= 70 ? 'var(--warn)' : 'var(--bad)';
+  const nomesQ = ['1º Quartil — Baixa Conversão', '2º Quartil — Conversão Média-Baixa', '3º Quartil — Conversão Média-Alta', '4º Quartil — Alta Conversão +MIX'];
+  const coresQ = ['var(--bad)', 'var(--warn)', 'var(--acc)', 'var(--ok)'];
+  const top15 = [...V].sort((a, b) => ((b.skus_mix_vendidos || 0) - (a.skus_mix_vendidos || 0)) || ((b.uso_pct || 0) - (a.uso_pct || 0))).slice(0, 15);
+  const hero1 = temPremio
+    ? `<div class="k" style="border-left:4px solid var(--ok);"><span style="font-size:11.5px; font-weight:800; text-transform:uppercase; color:var(--ok);">Vendedores com Prêmio (Q4 vs Q1)</span><b style="font-size:28px; margin:4px 0 2px;">${pc(q4.premioPct)} <span style="font-size:16px; font-weight:500; color:var(--mut);">vs ${pc(q1.premioPct)}</span></b><span style="color:var(--ok); font-weight:700;">${q4.premioPct != null && q1.premioPct != null ? (q4.premioPct - q1.premioPct >= 0 ? '+' : '') + nf(q4.premioPct - q1.premioPct, 1) + ' p.p. de chance de ganhar G1/G2' : 'comparativo entre quartis'}</span></div>`
+    : `<div class="k" style="border-left:4px solid var(--ok);"><span style="font-size:11.5px; font-weight:800; text-transform:uppercase; color:var(--ok);">% Meta Positivação (Q4 vs Q1)</span><b style="font-size:28px; margin:4px 0 2px;">${pc(q4.metaPos)} <span style="font-size:16px; font-weight:500; color:var(--mut);">vs ${pc(q1.metaPos)}</span></b><span style="color:var(--ok); font-weight:700;">${q4.metaPos != null && q1.metaPos != null ? (q4.metaPos - q1.metaPos >= 0 ? '+' : '') + nf(q4.metaPos - q1.metaPos, 1) + ' p.p. de avanço na positivação' : 'meta GEROT por quartil'}</span></div>`;
+  box.innerHTML = `<div class="insight"><b>Estudo Oficial CEVEN (${esc(nomeMesAno(D.mes))}${mesSelecionado === 'atual' ? ' · dados até ' + esc(D.dados_ate.split('-').reverse().join('/')) : ' · Fechamento'}):</b> Como a conversão real do +MIX impacta faturamento, avanço de meta e Liga. Base analisada: <b>${nf(V.length)} vendedores de Varejo</b> e <b>${nf(totCliPos)} clientes positivados</b> (<b>${nf(R.clientes_com_mix)}</b> com lista +MIX gravada antes da visita; <b>${nf(R.clientes_que_usaram)}</b> clientes converteram <b>${nf(R.skus_mix_vendidos)}</b> novos SKUs).</div>
+    <div class="kpis" style="margin-top:14px; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr));">
+      ${hero1}
+      <div class="k" style="border-left:4px solid var(--acc);"><span style="font-size:11.5px; font-weight:800; text-transform:uppercase; color:var(--acc);">Faturamento Médio / Vendedor</span><b style="font-size:28px; margin:4px 0 2px;">${fmtK(q4.fatMed)} <span style="font-size:16px; font-weight:500; color:var(--mut);">vs ${fmtK(q1.fatMed)}</span></b><span style="color:var(--acc); font-weight:700;">${fatDif == null ? 'média por vendedor' : (fatDif >= 0 ? '+' : '') + nf(fatDif, 1) + '% de faturamento médio'}</span></div>
+      <div class="k" style="border-left:4px solid var(--warn);"><span style="font-size:11.5px; font-weight:800; text-transform:uppercase; color:var(--warn);">% Meta de Faturamento</span><b style="font-size:28px; margin:4px 0 2px;">${pc(q4.metaFat)} <span style="font-size:16px; font-weight:500; color:var(--mut);">vs ${pc(q1.metaFat)}</span></b><span style="color:var(--warn); font-weight:700;">${q4.metaFat != null && q1.metaFat != null ? (q4.metaFat - q1.metaFat >= 0 ? '+' : '') + nf(q4.metaFat - q1.metaFat, 1) + ' p.p. na meta GEROT' : 'GEROT oficial'}</span></div>
+      <div class="k" style="border-left:4px solid #a855f7;"><span style="font-size:11.5px; font-weight:800; text-transform:uppercase; color:#c084fc;">Potencial (+0,3 SKU / Cliente)</span><b style="font-size:28px; margin:4px 0 2px;">+${extra03 >= 1e6 ? 'R$ ' + nf(extra03 / 1e6, 2) + ' mi' : 'R$ ' + nf(extra03 / 1000, 1) + ' mil'}<span style="font-size:16px; font-weight:500; color:var(--mut);">/mês</span></b><span style="color:#c084fc; font-weight:700;">Se 3 em 10 clientes levarem +1 item</span></div>
+    </div>
+    <h2>1. Impacto no Resultado por Volume de Conversão do +MIX (4 Quartis da Equipe)</h2>
+    <div class="box"><table><thead><tr><th class="l">Grupo de Conversão (+MIX no Mês)</th><th>SKUs Novos via +MIX</th><th>Clientes Posit.</th>${temCliques ? '<th>Cliques Admin</th>' : ''}<th>Faturado / Vend.</th><th>% Meta Fat.</th><th>% Meta Posit.</th>${temPremio ? '<th style="color:var(--ok);">Ganham Prêmio (G1/G2)</th>' : '<th>Mix Médio / Cli</th>'}<th>Pontos Liga</th></tr></thead><tbody>` +
+    stats.map((st, i) => `<tr${i === 3 ? ' style="background:rgba(34,197,94,0.07);"' : ''}><td class="l" style="font-weight:700; color:${coresQ[i]};">${nomesQ[i]} (${st.n} RCAs)</td><td>${nf(st.skuMin)} a ${nf(st.skuMax)} SKUs (méd. ${nf(st.skuMed, 1)})</td><td>${nf(st.cliMed, 1)} PDVs</td>${temCliques ? `<td>${nf(st.cliqTot)}</td>` : ''}<td><b>${brl(st.fatMed)}</b></td><td style="color:${cMetaColor(st.metaFat)}; font-weight:800;">${pc(st.metaFat)}</td><td style="color:${cMetaColor(st.metaPos)}; font-weight:800;">${pc(st.metaPos)}</td>${temPremio ? `<td style="font-weight:900; color:${coresQ[i]};">${pc(st.premioPct)}</td>` : `<td>${nf(st.mixMed, 1)}</td>`}<td>${st.liga == null ? '—' : nf(st.liga, 1) + ' pts'}</td></tr>`).join('') +
+    `</tbody></table><div class="leg">Vendedores divididos em 4 blocos iguais ordenados pelo volume real de novos SKUs recomendados pelo +MIX e convertidos no cliente.</div></div>
+    <h2>2. Top 15 Vendedores — Maior Conversão Real via +MIX (${esc(nomeMesAno(D.mes))})</h2>
+    <div class="box"><table><thead><tr><th class="l">Filial · RCA</th><th class="l">Vendedor</th><th>Clientes</th>${temCliques ? '<th>Cliques Admin</th>' : ''}<th style="color:var(--acc);">Uso +MIX (%)</th><th style="color:var(--ok);">Novos SKUs via +MIX</th><th>Mix / Cli</th><th>% Meta Fat.</th><th>% Meta Posit.</th>${temPremio ? '<th style="color:var(--warn);">Prêmio</th>' : '<th>Pontos Liga</th>'}</tr></thead><tbody>` +
+    top15.map((v) => `<tr><td class="l" style="font-weight:700;">${esc(v.filial)} · ${esc(v.rca)}</td><td class="l" style="font-weight:700;">${esc(v.nome)}</td><td>${nf(v.clientes)}</td>${temCliques ? `<td>${nf(v.cliques_mix_mes || 0)}</td>` : ''}<td style="font-weight:800; color:var(--acc);">${pc(v.uso_pct)}</td><td style="font-weight:800; color:var(--ok);">${nf(v.skus_mix_vendidos)} SKUs</td><td>${nf(v.mix_medio, 1)}</td><td style="color:${cMetaColor(v.pct_meta_fat)}; font-weight:800;">${pc(v.pct_meta_fat)}</td><td style="color:${cMetaColor(v.pct_meta_pos)}; font-weight:800;">${pc(v.pct_meta_pos)}</td>${temPremio ? `<td>${v.premio == null ? '—' : v.premio === 2 ? '<span class="chip" style="background:rgba(245,158,11,0.15); color:var(--warn);">🏆 G2</span>' : v.premio === 1 ? '<span class="chip" style="background:rgba(34,197,94,0.15); color:var(--ok);">✅ G1</span>' : '—'}</td>` : `<td>${v.liga_pts == null ? '—' : nf(v.liga_pts) + ' pts'}</td>`}</tr>`).join('') +
+    `</tbody></table></div>`;
 }
 
 function filtros() {
@@ -702,7 +568,7 @@ function comparar() {
     <div class="ctl"><select id="cAtv"><option value="">Todos os clientes</option>${ks.map((k) => `<option value="${esc(k)}">Só ${esc(k)} (${p1(a)} ${AA.get(k).n} · ${p1(b)} ${AB.get(k).n})</option>`).join('')}</select><span class="sub">filtre por tipo de cliente para comparar o mesmo perfil</span></div>
     <div class="box" id="plano"><div class="leg">carregando…</div></div><div id="prodBox"></div>`;
   // 4) DETALHES (fechados)
-  const M = [['Canal', 'canal', (x) => esc(x || '—')], ['Supervisor', 'supervisor', esc], ['Carteira (clientes)', 'carteira', nf], ['Clientes que compraram', 'clientes', nf], ['% da carteira que comprou', 'cobertura_pct', pc], ['Uso do +MIX', 'uso_pct', pc],
+  const M = [['Canal', 'canal', (x) => esc(x || '—')], ['Supervisor', 'supervisor', esc], ['Carteira (clientes)', 'carteira', nf], ['Clientes que compraram', 'clientes', nf], ['% da carteira que comprou', 'cobertura_pct', pc], ['Cliques +MIX (Admin)', 'cliques_mix_mes', nf], ['Origem +MIX', 'perfil_mix', (v) => PERFIS_MIX[v] ? PERFIS_MIX[v][0] : '—'], ['Uso do +MIX', 'uso_pct', pc],
     ['Sugestões do +MIX no mês', 'rec_total', nf], ['Produtos novos via +MIX', 'skus_mix_vendidos', nf], ['Conversão do +MIX', 'conversao_pct', pc], ['Mix por cliente', 'mix_medio', (x) => nf(x, 1)], ['Produtos por pedido', 'skus_por_pedido', (x) => nf(x, 1)], ['R$ por cliente', 'faturado_por_cliente', brl],
     ['% meta de faturamento', 'pct_meta_fat', pc], ['% meta de positivação', 'pct_meta_pos', pc], ['Prêmio no incentivo', 'premio', (v) => v == null ? '—' : v ? 'G' + v : 'não'], ['Pontos na Liga', 'liga_pts', nf], ['Pedidos por cliente no mês', 'pedidos_por_cliente', (x) => nf(x, 1)], ['Dobradinha', 'dobradinha_pct', pc], ['Recompra', 'ja_eram_clientes_pct', pc]];
   const ta = a.top_skus || [], tb = b.top_skus || [], ia = new Map(ta.map((x) => [x.c, x])), ib = new Map(tb.map((x) => [x.c, x]));
@@ -771,7 +637,7 @@ function testeClientes(c, tr) {
 // 'vendedor, esta aparecendo esse produto no +MIX para o cliente X, por que voce nao vende?'")
 let COMP = null, PROD = null; const MKS = new Map();
 async function compradores(vs) {   // cnpj -> Set(produtos comprados no mes), so dos vendedores do comparativo
-  if (!CB) { try { CB = await fetch(((mesSelecionado === '2026-10') ? 'mix_cubo_2026-10.json?v=' : 'mix_cubo.json?v=') + encodeURIComponent(D.gerado_em || '')).then((r) => r.ok ? r.json() : null); } catch (e) { CB = null; } }
+  if (!CB) { try { CB = await fetch('mix_cubo' + sufMes() + '.json?v=' + encodeURIComponent(D.gerado_em || '')).then((r) => r.ok ? r.json() : null); } catch (e) { CB = null; } }
   const m = new Map(); if (!CB) return m;
   const ks = new Set(vs.map((v) => v.filial + '|' + v.rca));
   for (const fa of CB.f) { const c = CB.cli[fa[0]]; if (!ks.has(c[0] + '|' + c[1]) || !c[3]) continue; if (!m.has(c[3])) m.set(c[3], new Set()); m.get(c[3]).add(CB.prods[fa[1]][0]); }
@@ -780,7 +646,7 @@ async function compradores(vs) {   // cnpj -> Set(produtos comprados no mes), so
 // VISITAS DO CLIENTE (22/10/2026: "ele ja visitou? quando foi? podemos ser mais informativos"): ultima visita, proxima e ultima compra
 const CLI = new Map();
 async function cliFilial(f) {
-  const pastaCli = (mesSelecionado === '2026-10') ? 'mix_cli_2026-10/' : 'mix_cli/';
+  const pastaCli = 'mix_cli' + sufMes() + '/';
   const kCli = pastaCli + f;
   if (!CLI.has(kCli)) CLI.set(kCli, fetch(pastaCli + f + '.json?v=' + encodeURIComponent(D.gerado_em || '')).then((r) => r.ok ? r.json() : null).catch(() => null));
   return CLI.get(kCli);
@@ -794,7 +660,7 @@ const diasDesde = (d) => dataOk(d) ? Math.round((Date.now() - new Date(d + 'T12:
 // No mapa: forma = situacao de compra (● comprou o produto, ■ comprou outras coisas, ▲ nao comprou nada); borda = alerta (roxa = parou, vermelha = +MIX mostra).
 const HIST = new Map();
 async function histFilial(f) {
-  const pasta = (mesSelecionado === '2026-10') ? 'mix_hist_2026-10/' : 'mix_hist/';
+  const pasta = 'mix_hist' + sufMes() + '/';
   const k = pasta + f;
   if (!HIST.has(k)) HIST.set(k, fetch(pasta + f + '.json?v=' + encodeURIComponent(D.gerado_em || '')).then((r) => r.ok ? r.json() : null).then((j) => {
     const m = new Map(); if (j && j.c) for (const [cn, s] of Object.entries(j.c)) m.set(cn, new Map(s.split(',').map((x) => { const [c, d] = x.split(':'); return [c, d ? '20' + d.slice(0, 2) + '-' + d.slice(2, 4) + '-' + d.slice(4, 6) : '']; })));
@@ -957,7 +823,7 @@ function escolheProduto(c, n) { PROD = { c: String(c), n }; desenhaMapa(); produ
 // +MIX DO CLIENTE (20/10/2026: "se eu clicar no cliente no mapa nao consigo ver o que falta ele comprar que esta no +MIX?")
 const REC = new Map();
 async function recFilial(f) {
-  const pasta = (mesSelecionado === '2026-10') ? 'mix_rec_2026-10/' : 'mix_rec/';
+  const pasta = 'mix_rec' + sufMes() + '/';
   const k = pasta + f;
   if (!REC.has(k)) REC.set(k, fetch(pasta + f + '.json?v=' + encodeURIComponent(D.gerado_em || '')).then((r) => r.ok ? r.json() : null).catch(() => null));
   return REC.get(k);
@@ -980,7 +846,7 @@ function produtos() {
 let chQ = null, QF = null;
 const FXQ = [[1, 3], [4, 7], [8, 12], [13, 20], [21, 40], [41, 99999]];
 async function quinzenas() {
-  if (!CB) { try { CB = await fetch(((mesSelecionado === '2026-10') ? 'mix_cubo_2026-10.json?v=' : 'mix_cubo.json?v=') + encodeURIComponent(D.gerado_em || '')).then((r) => r.ok ? r.json() : null); } catch (e) { CB = null; } }
+  if (!CB) { try { CB = await fetch('mix_cubo' + sufMes() + '.json?v=' + encodeURIComponent(D.gerado_em || '')).then((r) => r.ok ? r.json() : null); } catch (e) { CB = null; } }
   if (!CB || !CB.cli.length || CB.cli[0].length < 7) { $('qFx').innerHTML = '<tr><td class="l">Os filtros chegam na próxima atualização dos dados.</td></tr>'; return; }
   if (!QF) {   // um registro por cliente: mix, R$, pedidos, dobradinha, recompra
     const vk = new Map(D.vendedores.map((v) => [v.filial + '|' + v.rca, v]));
@@ -1009,19 +875,21 @@ function corrQ(L) {
 }
 function desenhaQ() {
   const f = $('qfFil').value, s = $('qfSup').value, vv = $('qfVend').value, t = $('qfTipo').value, por = $('qfPor').value;
+  const emQ1 = Number((D.dados_ate || '').slice(8, 10)) <= 15;
   const L = QF.filter((x) => (!f || x.f === f) && (!s || (x.v && x.v.supervisor === s)) && (!vv || x.f + '|' + x.rca === vv) && (!t || x.tipo === t));
   const cab = '<th>Clientes</th><th>Mix médio</th><th>Pedidos no mês</th><th>Dobradinha</th><th>Recompra</th><th>R$ por cliente</th>';
-  const lin = (x) => `<td>${nf(x.clientes)}</td><td>${nf(x.mix, 1)}</td><td class="ver">${nf(x.pedidos, 2)}</td><td>${pc(x.dob)}</td><td>${pc(x.rec)}</td><td>${brl(x.rs)}</td>`;
+  const lin = (x) => `<td>${nf(x.clientes)}</td><td>${nf(x.mix, 1)}</td><td class="ver">${nf(x.pedidos, 2)}</td><td>${emQ1 && !x.dob ? '—' : pc(x.dob)}</td><td>${pc(x.rec)}</td><td>${brl(x.rs)}</td>`;
   const FX = FXQ.map(([a, b]) => ({ faixa: b > 9999 ? `${a}+ produtos` : `${a} a ${b} produtos`, ...linhaQ(L.filter((x) => x.mix >= a && x.mix <= b)) }));
   const recorte = [f, s, vv && (D.vendedores.find((v) => v.filial + '|' + v.rca === vv) || {}).nome, t].filter(Boolean).join(' · ') || 'Varejo, 11 filiais';
   $('qFx').innerHTML = `<thead><tr><th class="l">Mix do cliente no mês</th>${cab}</tr></thead><tbody>` + FX.map((x) => `<tr><td class="l">${esc(x.faixa)}</td>${x.clientes ? lin(x) : '<td colspan="6" class="sub">sem clientes</td>'}</tr>`).join('') + `<tr style="font-weight:800"><td class="l">Total</td>${lin(linhaQ(L))}</tr></tbody>`;
-  $('qFxLeg').innerHTML = `${nf(L.length)} clientes que compraram no mês (${esc(recorte)}), separados pela quantidade de produtos diferentes. Ligação mix × pedidos: <b>${nf(corrQ(L), 2)}</b>.`;
+  $('qFxLeg').innerHTML = `${nf(L.length)} clientes que compraram no mês (${esc(recorte)}), separados pela quantidade de produtos diferentes. Ligação mix × pedidos: <b>${nf(corrQ(L), 2)}</b>.` + (emQ1 ? ` <span class="warn" style="color:var(--warn)"><b>Aviso 1ª quinzena:</b> com dados até ${esc(D.dados_ate.split('-').reverse().join('/'))}, a Dobradinha ainda não começou (conta a partir do dia 16).</span>` : '');
   const G = FX.filter((x) => x.clientes);
   if (chQ) chQ.destroy();
-  chQ = new Chart($('cQ'), { type: 'bar', data: { labels: G.map((x) => x.faixa), datasets: [{ label: 'pedidos no mês', data: G.map((x) => x.pedidos), backgroundColor: '#38bdf8', yAxisID: 'y' }, { label: 'dobradinha (%)', data: G.map((x) => x.dob), backgroundColor: '#22c55e', yAxisID: 'y2' }] },
+  const serie2 = emQ1 ? { label: 'recompra (%)', data: G.map((x) => x.rec), backgroundColor: '#22c55e', yAxisID: 'y2' } : { label: 'dobradinha (%)', data: G.map((x) => x.dob), backgroundColor: '#22c55e', yAxisID: 'y2' };
+  chQ = new Chart($('cQ'), { type: 'bar', data: { labels: G.map((x) => x.faixa), datasets: [{ label: 'pedidos no mês', data: G.map((x) => x.pedidos), backgroundColor: '#38bdf8', yAxisID: 'y' }, serie2] },
     options: { scales: { y: { position: 'left', title: { display: true, text: 'pedidos' } }, y2: { position: 'right', grid: { display: false }, title: { display: true, text: '%' } } } } });
   if (G.length >= 2) { const p0 = G[0], pN = G[G.length - 1];
-    $('qIns').innerHTML = `<div class="insight" style="margin-top:0"><b>${esc(recorte)} — resposta:</b> ${pN.pedidos > p0.pedidos ? 'sim' : 'não'}. Cliente com ${esc(p0.faixa)} faz <b>${nf(p0.pedidos, 2)}</b> pedidos no mês; com ${esc(pN.faixa)} faz <b>${nf(pN.pedidos, 2)}</b>.<br>Dobradinha vai de ${pc(p0.dob)} para ${pc(pN.dob)}; R$ por cliente de ${brl(p0.rs)} para ${brl(pN.rs)}.<br>
+    $('qIns').innerHTML = `<div class="insight" style="margin-top:0"><b>${esc(recorte)} — resposta:</b> ${pN.pedidos > p0.pedidos ? 'sim' : 'não'}. Cliente com ${esc(p0.faixa)} faz <b>${nf(p0.pedidos, 2)}</b> pedidos no mês; com ${esc(pN.faixa)} faz <b>${nf(pN.pedidos, 2)}</b>.<br>${emQ1 ? `Recompra vai de ${pc(p0.rec)} para ${pc(pN.rec)}` : `Dobradinha vai de ${pc(p0.dob)} para ${pc(pN.dob)}`}; R$ por cliente de ${brl(p0.rs)} para ${brl(pN.rs)}.<br>
       <span class="sub">Atenção: isso mostra que andam juntos, não prova qual causa qual.</span></div>`; } else $('qIns').innerHTML = '';
   // ABRIR POR filial / supervisor / vendedor / tipo de cliente
   const chave = (x) => por === 'sup' ? x.f + ' · ' + ((x.v && x.v.supervisor) || '—') : por === 'vend' ? x.f + ' · ' + ((x.v && x.v.nome) || 'RCA ' + x.rca) : por === 'tipo' ? x.tipo : x.f;
@@ -1030,7 +898,9 @@ function desenhaQ() {
   $('qPorTab').innerHTML = `<thead><tr><th class="l">${{ fil: 'Filial', sup: 'Supervisor', vend: 'Vendedor', tipo: 'Tipo de cliente' }[por]}</th>${cab}<th>Ligação mix × pedidos</th></tr></thead><tbody>` +
     linhas.map((x) => `<tr><td class="l"><b>${esc(x.k)}</b></td>${lin(x)}<td>${nf(x.c, 2)}</td></tr>`).join('') + '</tbody>';
   const Q = D.estudo_quinzenas || {};
-  $('quinz').innerHTML = `<table><tbody><tr><td class="l">Clientes que compraram nas duas quinzenas</td><td>${nf(Q.clientes_dobradinha)}</td></tr>
+  $('quinz').innerHTML = emQ1 && !(Q.clientes_dobradinha > 0)
+    ? `<div class="leg" style="margin:0">Mês ainda na <b>1ª quinzena</b> (dados até ${esc(D.dados_ate.split('-').reverse().join('/'))}). A comparação 1ª × 2ª quinzena (dobradinha e produtos novos na 2ª quinzena) fica disponível a partir do dia 16; para ver o estudo completo, selecione <b>Novembro/2026</b> ou <b>Outubro/2026</b> acima.</div>`
+    : `<table><tbody><tr><td class="l">Clientes que compraram nas duas quinzenas</td><td>${nf(Q.clientes_dobradinha)}</td></tr>
     <tr><td class="l">Produtos diferentes na 1ª quinzena (média)</td><td>${nf(Q.skus_q1_medio, 1)}</td></tr><tr><td class="l">Produtos diferentes na 2ª quinzena (média)</td><td>${nf(Q.skus_q2_medio, 1)}</td></tr>
     <tr><td class="l">… dos quais NOVOS em relação à 1ª</td><td class="ver up">${nf(Q.skus_novos_na_q2_medio, 1)} (${pc(Q.pct_q2_que_e_novo)})</td></tr><tr><td class="l">… dos quais REPETIDOS</td><td>${nf(Q.skus_repetidos_na_q2_medio, 1)}</td></tr></tbody></table><div class="leg">Este quadro é da base inteira (não segue os filtros).</div>`;
 }
@@ -1044,7 +914,7 @@ const XPROX = { filial: 'sup', sup: 'vend', vend: 'ind', ramo: 'ind', ind: 'prod
 const pill = (on) => `margin:2px;border-radius:999px;padding:6px 12px;font-weight:700;cursor:pointer;border:1px solid ${on ? 'var(--acc)' : 'var(--line)'};background:${on ? 'var(--acc)' : 'var(--card)'};color:${on ? '#04202e' : 'var(--tx)'}`;
 async function filtrosCubo() {
   $('xTab').innerHTML = '<tr><td class="l">carregando o cubo…</td></tr>';
-  if (!CB) try { CB = await fetch(((mesSelecionado === '2026-10') ? 'mix_cubo_2026-10.json?v=' : 'mix_cubo.json?v=') + encodeURIComponent(D.gerado_em || '')).then((r) => r.ok ? r.json() : null); } catch (e) { CB = null; }
+  if (!CB) try { CB = await fetch('mix_cubo' + sufMes() + '.json?v=' + encodeURIComponent(D.gerado_em || '')).then((r) => r.ok ? r.json() : null); } catch (e) { CB = null; }
   if (!CB) { $('xTab').innerHTML = '<tr><td class="l">O cubo chega na próxima atualização dos dados.</td></tr>'; $('xHeat').innerHTML = ''; return; }
   const vk = new Map(D.vendedores.map((v) => [v.filial + '|' + v.rca, v]));
   CB.vc = CB.cli.map(([f, r]) => vk.get(f + '|' + r) || { filial: f, rca: r, nome: 'RCA ' + r, supervisor: '' });
@@ -1134,7 +1004,7 @@ function pares(a) {
   if (!a) return;
   $('paresNome').textContent = a.nome;
   const L = D.vendedores.filter((v) => v.filial === a.filial && v !== a && (v.canal || '') === (a.canal || '')).map((v) => ({ v, sc: semelhanca(a, v) })).filter((x) => x.sc).sort((x, y) => y.sc.score - x.sc.score).slice(0, 12);
-  $('pares').innerHTML = '<thead><tr><th class="l">Vendedor</th><th class="l">Supervisor</th><th>Canal</th><th>Distância</th><th>Sobreposição</th><th>Carteira</th><th>Uso +MIX*</th><th>Mix/cli</th><th></th></tr></thead><tbody>' +
+  $('pares').innerHTML = '<thead><tr><th class="l">Vendedor</th><th class="l">Supervisor</th><th>Canal</th><th>Distância</th><th>Sobreposição</th><th>Carteira</th><th>Uso +MIX</th><th>Mix/cli</th><th></th></tr></thead><tbody>' +
     L.map(({ v, sc }) => `<tr><td class="l">${esc(v.nome)}</td><td class="l">${esc(v.supervisor)}</td><td>${esc(v.canal || "?")}</td><td>${nf(sc.dist, 1)} km</td><td>${pc(sc.sobre)}</td><td>${nf((v.pontos || []).length)}</td><td>${pc(v.uso_pct)}</td><td>${nf(v.mix_medio, 1)}</td>
       <td><button class="tab-btn" style="background:var(--acc);color:#04202e;border:0;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer" onclick="$('cB').value='${v.filial}|${v.rca}';comparar();window.scrollTo({top:$('compBox').offsetTop-80,behavior:'smooth'})">Comparar</button></td></tr>`).join('') + '</tbody>';
 }
@@ -1233,7 +1103,7 @@ function mapaTodos(L) {
 // ===================== +MIX NO COMPARATIVO (20/10/2026: "como encaixar nessa analise o +MIX") =====================
 const VEND = new Map();
 async function vendFilial(f) {
-  const pasta = (mesSelecionado === '2026-10') ? 'mix_vend_2026-10/' : 'mix_vend/';
+  const pasta = 'mix_vend' + sufMes() + '/';
   const k = pasta + f;
   if (!VEND.has(k)) VEND.set(k, fetch(pasta + f + '.json?v=' + encodeURIComponent(D.gerado_em || '')).then((r) => r.ok ? r.json() : null).catch(() => null));
   return VEND.get(k);
@@ -1274,7 +1144,7 @@ function blocoTeste(a, b) {
 async function rodaTeste(a, b) {
   $('btTeste').disabled = true;
   const pa = (a.pontos || []).filter((p) => p[3]), pb = (b.pontos || []).filter((p) => p[3]);
-  if (!pa.length || !pb.length) { $('stTeste').textContent = 'Os CNPJs dos clientes no mapa chegam na atualização dos dados em andamento (~17h50). Depois disso o teste funciona.'; $('btTeste').disabled = false; return; }
+  if (!pa.length || !pb.length) { $('stTeste').textContent = 'Sem CNPJs georreferenciados suficientes na carteira deste vendedor para rodar o teste.'; $('btTeste').disabled = false; return; }
   const regiaoPts = D.vendedores.filter((v) => v.filial === b.filial).flatMap((v) => (v.pontos || []).filter((p) => p[3]));
   const alvos = pb.map((p) => ({ p, d: Math.min(...pa.map((q) => kmEntre(p[0], p[1], q[0], q[1])), 999) })).filter((x) => x.d <= 3).sort((x, y) => x.d - y.d).slice(0, 20);
   if (!alvos.length) { $('stTeste').textContent = 'Nenhum cliente dos dois a menos de 3 km um do outro: não dá para testar este par.'; $('btTeste').disabled = false; return; }
