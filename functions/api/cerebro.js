@@ -3,8 +3,9 @@
 // GET ?filial=TCV            -> roda agora para a filial e grava (cerebro_dia)
 // GET ?todas=1               -> roda as 11 filiais
 // GET ?ler=1[&dia=AAAA-MM-DD][&filial=X] -> o que esta gravado (tela /cerebro)
+// GET ?previa=TBL           -> mensagens que sairiam (sem enviar)
 // GET ?avaliar=AAAA-MM-DD    -> pontaria do dia (apontados x nao apontados que terminaram abaixo do proprio normal)
-// Acesso: chave admin, chave do Evolution (agendador) ou senha da Gestao (X-Equipe-Senha, Central JOTA). Nada aqui envia mensagem.
+// Acesso: chave admin, chave do Evolution (agendador) ou senha da Gestao (X-Equipe-Senha, Central JOTA). O envio de verdade e do cerebro_envio.js (flag cerebro_envio=on), chamado pelo monitoria-piloto.
 // =========================================================================
 import { chaveAdminOk } from '../_lib/chave_admin_jota.js';
 import { chaveEvoValida } from '../_lib/chave_evo.js';
@@ -20,6 +21,8 @@ export async function onRequestGet({ request, env }) {
   if (!ok) return j({ erro: 'nao autorizado' }, 401);
   const u = new URL(request.url), p = (k) => u.searchParams.get(k);
   try {
+    // ?previa=TBL: roda sem gravar e mostra as mensagens e para quem iriam (todos acima do limiar, sem enviar nada)
+    if (p('previa')) { const r = await rodaCerebro(env, { filial: p('previa'), grava: false }); const E = await import('../_lib/monitoria/cerebro_envio.js'); return j(await E.enviaCerebro(env, r, { dry: true, todos: true })); }
     if (p('avaliar')) return j(await avaliaCerebro(env, p('avaliar')));
     if (p('ler')) {
       const dia = p('dia') || new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());

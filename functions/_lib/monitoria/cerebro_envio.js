@@ -1,0 +1,99 @@
+// =========================================================================
+// FICHA: functions/_lib/monitoria/cerebro_envio.js   (Vitorio, 08/12/2026: "amanha ja comeca cedo com os vendedores" — "todas as filiais obedecendo as prioridades")
+// O QUE E: o ENVIO do cerebro do MONITOR.IA. Quem decide quem recebe e o cerebro (cerebro.js: nota, escada e janelas); aqui so se entrega:
+//   - VENDEDOR: 1 mensagem por toque (o que caiu, o que fazer e os clientes para priorizar, com o ciclo de compra);
+//   - SUPERVISOR: 1 mensagem por toque juntando todos os vendedores dele que subiram para ele nesta rodada;
+//   - GERENTE: 1 resumo por filial (ou grupo, em TPH/MCD) com quem ja passou pelo supervisor e nao mudou.
+// Prioridade: maior nota primeiro (a cota antiban do dia e dividida com o resto do Jota; quem tem mais problema recebe antes).
+// Trava: config_flags 'cerebro_envio' = 'on' (qualquer outro valor = so monitora). Cota: cotaEnvio(manual) — passa pela pausa "so responder",
+// mas respeita o teto de pessoas/mensagens do dia (config_flags wa_teto). Registro: monitoria_envios (regra CEREBRO:<nivel>) + bot_msgs.
+// =========================================================================
+import { cotaEnvio } from '../jota/base.js';
+import R from '../../../public/regras.js';
+
+const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
+const mesmoNome = (a, b) => { const A = norm(a).split(' '), B = norm(b).split(' '); if (!A[0] || !B[0]) return false; return norm(a) === norm(b) || (A[0] === B[0] && A.length > 1 && B.length > 1 && A[1] === B[1]); };
+
+function linhaCliente(c) {
+  if (!c) return '';
+  if (c.compra_vence_hoje) return `• #${c.cliente}: compra a cada ~${c.ciclo_dias} dias e está há ${c.dias_sem_compra}${c.ticket_medio ? ` (ticket R$ ${c.ticket_medio})` : ''}`;
+  if (c.compra_em_pct_das_visitas != null) return `• #${c.cliente}: compra em ${c.compra_em_pct_das_visitas}% das visitas${c.ticket_medio ? ` (ticket R$ ${c.ticket_medio})` : ''}`;
+  return `• #${c.cliente}`;
+}
+
+function textoVendedor(v) {
+  const L = [`🧠 *${v.nome}*, olhando o seu dia até agora:`];
+  for (const s of (v.sinais || []).slice(0, 2)) L.push(`• ${s.nome}: ${s.detalhe}`);
+  if (v.incentivo) L.push('', `👉 ${v.incentivo.charAt(0).toUpperCase()}${v.incentivo.slice(1)}`);
+  if ((v.salvar || []).length) { L.push('', '*Clientes da sua rota para priorizar agora:*'); for (const c of v.salvar) L.push(linhaCliente(c)); }
+  return L.join('\n');
+}
+
+function textoSupervisor(sup, V) {
+  const L = [`🧠 *${sup}*, ${V.length === 1 ? 'um vendedor seu precisa' : `${V.length} vendedores seus precisam`} de você agora (já foram avisados e não mudou):`];
+  for (const v of V) {
+    L.push('', `*${v.nome}*`);
+    for (const s of (v.sinais || []).slice(0, 2)) L.push(`• ${s.nome}: ${s.detalhe}`);
+    if (v.salvar && v.salvar[0]) L.push(`Cliente para começar: ${linhaCliente(v.salvar[0]).slice(2)}`);
+  }
+  return L.join('\n');
+}
+
+function textoGerente(fil, V) {
+  const L = [`🧠 *${fil}*: ${V.length === 1 ? 'um vendedor segue' : `${V.length} vendedores seguem`} abaixo do próprio normal depois do aviso ao vendedor e ao supervisor:`];
+  for (const v of V) L.push(`• *${v.nome}* (sup. ${v.sup || '?'}): ${(v.sinais || []).map((s) => s.nome.toLowerCase()).join(' + ') || 'nota ' + v.nota}`);
+  return L.join('\n');
+}
+
+async function entrega(env, db, { dry, regra, papel, celular, nome, filial, rca, texto, nota, hoje }) {
+  if (dry) return { previa: true, para: nome, celular: String(celular).slice(0, 4) + '…' + String(celular).slice(-4), texto };
+  let status = 'ERRO';
+  try {
+    const cota = await cotaEnvio(env, celular, { manual: true });
+    if (!cota.ok) status = 'BLOQUEADO_COTA';
+    else {
+      const rt = await R.enviarTexto(R.evoCfg(env), celular, texto);
+      status = rt && rt.ok ? 'ENVIADO' : 'ERRO';
+      if (status === 'ENVIADO') await db.prepare("INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?, ?, 'out', ?, 'proativo_cerebro')").bind(celular, nome, texto.slice(0, 2500)).run().catch(() => {});
+    }
+  } catch (e) { status = 'ERRO'; }
+  await db.prepare('INSERT INTO monitoria_envios (regra_id, data, celular, destino_real, papel, filial, rca, modo, texto_preview, bonequinho, status, enviado_em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(regra, hoje, celular, nome, papel, filial, rca != null ? String(rca) : null, 'CEREBRO', texto.slice(0, 1800), 'nota:' + nota, status, new Date().toISOString()).run().catch(() => {});
+  return status;
+}
+
+export async function enviaCerebro(env, res, { dry = false, todos = false } = {}) {
+  const db = env.DB;
+  if (!res || !Array.isArray(res.vendedores) || !res.vendedores.length) return { pulado: 'sem leitura' };
+  const flag = await db.prepare("SELECT valor FROM config_flags WHERE chave = 'cerebro_envio'").first().catch(() => null);
+  if (!dry && (!flag || String(flag.valor || '').toLowerCase() !== 'on')) return { pulado: 'envio desligado (so monitora)' };
+  const F = res.filial, hoje = res.hoje || R.hojeSP();
+  const T = res.vendedores.filter((v) => (todos ? v.nota >= (res.limiar || 4) && v.escada && v.escada.nivel && v.escada.nivel !== 'melhorou' : v.escada && v.escada.toque_agora && v.destino)).map((v) => (todos && !v.destino ? { ...v, destino: v.escada.nivel } : v)).sort((a, b) => b.nota - a.nota);
+  if (!T.length) return { filial: F, enviados: 0 };
+  const { results: C } = await db.prepare("SELECT celular, nome, papel, filial, grupo, rca, supervisor FROM bot_contatos WHERE ativo = 1 AND COALESCE(situacao, 'ativo') = 'ativo' AND papel IN ('vendedor', 'supervisor', 'gerente') AND upper(substr(filial, 1, 3)) = ?").bind(F).all();
+  const CT = C || [];
+  const out = [];
+  // vendedores
+  for (const v of T.filter((x) => x.destino === 'vendedor')) {
+    const c = CT.find((x) => x.papel === 'vendedor' && x.rca != null && String(Number(x.rca)) === String(Number(v.rca)));
+    if (!c) { out.push({ nivel: 'vendedor', rca: v.rca, status: 'SEM_CONTATO' }); continue; }
+    out.push({ nivel: 'vendedor', rca: v.rca, status: await entrega(env, db, { dry, regra: 'CEREBRO:vendedor', papel: 'vendedor', celular: c.celular, nome: c.nome, filial: F, rca: v.rca, texto: textoVendedor(v), nota: v.nota, hoje }) });
+  }
+  // supervisores: 1 por supervisor
+  const porSup = new Map();
+  for (const v of T.filter((x) => x.destino === 'supervisor')) { const k = norm(v.sup); if (!porSup.has(k)) porSup.set(k, []); porSup.get(k).push(v); }
+  for (const [, V] of porSup) {
+    const c = CT.find((x) => x.papel === 'supervisor' && mesmoNome(x.nome, V[0].sup));
+    if (!c) { out.push({ nivel: 'supervisor', sup: V[0].sup, status: 'SEM_CONTATO' }); continue; }
+    out.push({ nivel: 'supervisor', sup: V[0].sup, vendedores: V.length, status: await entrega(env, db, { dry, regra: 'CEREBRO:supervisor', papel: 'supervisor', celular: c.celular, nome: c.nome, filial: F, rca: null, texto: textoSupervisor(c.nome, V), nota: V[0].nota, hoje }) });
+  }
+  // gerentes: 1 por filial (ou grupo)
+  const porGer = new Map();
+  for (const v of T.filter((x) => x.destino === 'gerente')) { const k = norm(v.grupo || ''); if (!porGer.has(k)) porGer.set(k, []); porGer.get(k).push(v); }
+  for (const [g, V] of porGer) {
+    const gs = CT.filter((x) => x.papel === 'gerente' && (!g || !x.grupo || norm(x.grupo) === g));
+    if (!gs.length) { out.push({ nivel: 'gerente', grupo: g || null, status: 'SEM_CONTATO' }); continue; }
+    for (const c of gs) out.push({ nivel: 'gerente', grupo: g || null, vendedores: V.length, status: await entrega(env, db, { dry, regra: 'CEREBRO:gerente', papel: 'gerente', celular: c.celular, nome: c.nome, filial: F, rca: null, texto: textoGerente(F + (g ? ' ' + g : ''), V), nota: V[0].nota, hoje }) });
+  }
+  return { filial: F, enviados: out.filter((x) => x.status === 'ENVIADO').length, out };
+}

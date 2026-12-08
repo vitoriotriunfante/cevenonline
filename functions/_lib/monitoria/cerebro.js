@@ -234,7 +234,7 @@ export async function rodaCerebro(env, { filial, grava = true } = {}) {
       if (pode) { escada.toque_agora = true; escada.ult = new Date().toISOString(); if (nivel === 'vendedor') escada.tv++; else if (nivel === 'supervisor') escada.ts++; else escada.tg++; destino = nivel; }
       escada.proximo = nivel === 'vendedor' ? `toque ${e0.tv + (escada.toque_agora ? 1 : 0)} de ${MAX_VEND} no vendedor` : nivel === 'supervisor' ? `toque ${e0.ts + (escada.toque_agora ? 1 : 0)} de ${MAX_SUP} no supervisor` : 'gerente (resumo da filial)';
     } else if (e0.tv + e0.ts > 0) { escada.nivel = 'melhorou'; escada.proximo = 'melhorou depois do aviso: reconhecer'; if (!incentivo) incentivo = 'melhorou depois do aviso: reconhecer'; }
-    out.push({ filial: F, rca: x.rca, nome: `${x.rca} - ${curto(x.g.nome)}`, sup: x.g.supervisor || null, nota, sinais: S, cadeia: cad, quebra, salvar, incentivo, destino, escada,
+    out.push({ filial: F, rca: x.rca, nome: `${x.rca} - ${curto(x.g.nome)}`, sup: x.g.supervisor || null, grupo: x.g.grupo || null, nota, sinais: S, cadeia: cad, quebra, salvar, incentivo, destino, escada,
       hoje: { rota: x.rota.length, visitas: x.visHoje, pedidos: x.convHoje, curtas: x.curtasHoje, justificativas: x.ju.length },
       normal: { dias: x.diasTrab, visitas_dia: r1(x.visDiaHist), conv_visitas: r1(x.convVisNormal), conv_rota: r1(x.convPlanNormal), curtas_pct: r1(x.curtasNormal) } });
   }

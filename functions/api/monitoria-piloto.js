@@ -23,7 +23,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
     return resp({ dia, total: (results || []).length, envios: results || [] });
   }
   // 08/12/2026: CEREBRO do MONITOR.IA (so monitora, nao envia) — a cada ciclo do agendador (15 min) le a filial e grava cerebro_dia, em segundo plano
-  if (p('filial') && waitUntil && p('hoje') !== '1') { try { const hb0 = horaBRT(); if (hb0 >= '07:00' && hb0 <= '20:30') waitUntil(import('../_lib/monitoria/cerebro.js').then((m) => m.rodaCerebro(env, { filial: p('filial') })).catch(() => null)); } catch (e) { /* nunca derruba o piloto */ } }
+  if (p('filial') && waitUntil && p('hoje') !== '1') { try { const hb0 = horaBRT(); if (hb0 >= '07:00' && hb0 <= '20:30') waitUntil(import('../_lib/monitoria/cerebro.js').then((m) => m.rodaCerebro(env, { filial: p('filial') })).then(async (r) => { const E = await import('../_lib/monitoria/cerebro_envio.js'); return E.enviaCerebro(env, r); }).catch(() => null)); } catch (e) { /* nunca derruba o piloto */ } }
   try {
     // 29/11/2026: resumo do dia aos gerentes e ao Vitorio (?resumo=1 forca; no agendador sai 18h30 BRT na chamada da ABC, a primeira do laco)
     if (p('resumo') === '1') return resp(await resumoDoDia(env, { forcar: p('forcar') === '1', sombra: p('sombra') === '1', ver: p('ver') === '1', dia: p('dia') }));
