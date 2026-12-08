@@ -15,12 +15,21 @@ main{flex:1;position:relative}iframe{position:absolute;inset:0;width:100%;height
 #login form{background:#1e293b;padding:28px;border-radius:12px;width:min(320px,90vw)}
 #login input,#login button{width:100%;padding:10px;margin-top:10px;border-radius:8px;border:1px solid #334155;font-size:16px}
 #login button{background:#22c55e;border:0;font-weight:700;cursor:pointer}#e{color:#f87171;min-height:1em;margin-top:8px}
+#inicio{position:absolute;inset:0;overflow:auto;padding:12px;display:none}#inicio.on{display:block}
+#faixa{padding:12px 14px;border-radius:10px;font-weight:700;margin-bottom:12px}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.c{background:#1e293b;border:1px solid #334155;border-left:6px solid #64748b;border-radius:10px;padding:12px 14px;cursor:pointer}
+.c.v{border-left-color:#22c55e}.c.a{border-left-color:#f59e0b}.c.r{border-left-color:#ef4444}
+.c h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;gap:8px}.c h3 small{color:#94a3b8;font-weight:400;font-size:11px}
+.n{font-size:22px;font-weight:800}.l{color:#cbd5e1;font-size:13px;margin-top:3px}.al{color:#fca5a5;font-size:13px;margin-top:6px}.pd{color:#fcd34d;font-size:13px;margin-top:4px}
+@media(max-width:600px){header{overflow-x:auto;flex-wrap:nowrap}.t{white-space:nowrap}.grade{grid-template-columns:1fr}}
 </style></head><body>
 <div id="login"><form id="f"><b>🔒 Central JOTA</b><input id="s" type="password" placeholder="Senha da Diretoria" autofocus><button>Entrar</button><div id="e"></div></form></div>
 <header id="abas"><b>Central JOTA</b><button class="t" id="sair">Sair</button></header>
-<main id="area"></main>
+<main id="area"><div id="inicio"><div id="faixa">Carregando…</div><div class="grade" id="cards"></div></div></main>
 <script>
 const ABAS = [
+  ['inicio', 'Início', null],
   ['jota', 'JOTA', '/contatos'],
   ['equipe', 'Equipe', '/gestao-equipe'],
   ['diverg', 'Divergências', '/divergencias'],
@@ -34,7 +43,8 @@ const ABAS = [
 const abas = document.getElementById('abas'), area = document.getElementById('area'), sair = document.getElementById('sair');
 function mostrar(id) {
   document.querySelectorAll('.t[data-id]').forEach(b => b.classList.toggle('on', b.dataset.id === id));
-  document.querySelectorAll('iframe').forEach(f => f.classList.remove('on'));
+  document.querySelectorAll('iframe,#inicio').forEach(f => f.classList.remove('on'));
+  if (id === 'inicio') { document.getElementById('inicio').classList.add('on'); history.replaceState(null, '', '#inicio'); carregarInicio(); return; }
   let fr = document.getElementById('f_' + id);
   if (!fr) { fr = document.createElement('iframe'); fr.id = 'f_' + id; fr.src = ABAS.find(a => a[0] === id)[2]; area.appendChild(fr); }
   fr.classList.add('on'); history.replaceState(null, '', '#' + id);
@@ -49,10 +59,88 @@ async function entrar(s) {
   if (!r.ok) return false;
   await fetch('/api/mix-login', { method: 'POST', headers: { 'X-Equipe-Senha': s } }).catch(() => {});
   guardar(s); document.getElementById('login').style.display = 'none';
-  mostrar((location.hash.slice(1) && ABAS.some(a => a[0] === location.hash.slice(1))) ? location.hash.slice(1) : 'jota');
+  mostrar((location.hash.slice(1) && ABAS.some(a => a[0] === location.hash.slice(1))) ? location.hash.slice(1) : 'inicio');
   return true;
 }
 document.getElementById('f').onsubmit = async (ev) => { ev.preventDefault(); if (!await entrar(s.value.trim())) e.textContent = 'Senha incorreta (ou muitas tentativas: aguarde 10 min).'; };
 sair.onclick = () => { ['equipe_senha', 'ceven_senha_dir', 'ceven_gestao_usuario'].forEach(k => sessionStorage.removeItem(k)); location.hash = ''; location.reload(); };
 const salva = sessionStorage.getItem('equipe_senha'); if (salva) entrar(salva);
+// ===== INICIO: painel executivo (cards). So mostra o que veio da fonte; faltou = "sem dado". =====
+const fmt = (x) => x == null ? 'sem dado' : Number(x).toLocaleString('pt-BR', { maximumFractionDigits: 0 });
+const mi = (x) => x == null ? 'sem dado' : (Math.abs(x) >= 1e6 ? 'R$ ' + (x / 1e6).toFixed(2).replace('.', ',') + ' mi' : 'R$ ' + fmt(x));
+const pc = (x) => x == null ? '—' : (x * 100).toFixed(1).replace('.', ',') + '%';
+const hm = (s) => { if (!s) return '—'; const d = new Date(String(s).includes('T') ? s : String(s).replace(' ', 'T') + 'Z'); return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }); };
+const minDesde = (s) => { if (!s) return null; const d = Date.parse(String(s).includes('T') ? s : String(s).replace(' ', 'T') + 'Z'); return (Date.now() - d) / 6e4; };
+let carregando = false;
+async function pegar(u, comSenha) { try { const r = await fetch(u, comSenha ? { headers: { 'X-Equipe-Senha': sessionStorage.getItem('equipe_senha') || '' } } : {}); return r.ok ? await r.json() : null; } catch { return null; } }
+function card(c) { return `<div class="c ${c.cor}" onclick="mostrar('${c.abre}')"><h3>${c.t}<small>${c.fonte}</small></h3>${c.linhas.join('')}${(c.alertas || []).map(a => `<div class="al">🔴 ${a}</div>`).join('')}${(c.pend || []).map(p => `<div class="pd">📌 ${p}</div>`).join('')}</div>`; }
+async function carregarInicio() {
+  if (carregando) return; carregando = true;
+  const [c, s, tv] = await Promise.all([pegar('/api/central-resumo', true), pegar('/api/saude'), pegar('/api/tv-ping')]);
+  carregando = false;
+  const C = [];
+  // 1 VENDAS (GEROT)
+  const v = c && c.vendas;
+  if (v) {
+    const al = []; if (v.pct_tend != null && v.pct_tend < 0.9) al.push('Tendência em ' + pc(v.pct_tend) + ' da meta');
+    C.push({ t: '💰 Vendas do mês', fonte: 'GEROT · ' + hm(v.atualizado_em), abre: 'sala', cor: al.length ? 'r' : 'v', alertas: al,
+      linhas: [`<div class="n">${mi(v.fat)} <span style="font-size:14px">(${pc(v.pct_meta)} da meta ${mi(v.meta)})</span></div>`,
+        `<div class="l">Tendência do GEROT: <b>${mi(v.tend)}</b> (${pc(v.pct_tend)} da meta)</div>`,
+        `<div class="l">Carteira: ${mi(v.cart)} · Captação: ${mi(v.cap)}</div>`,
+        `<div class="l">Positivação: <b>${fmt(v.pos)}</b> de ${fmt(v.metaPos)} (${pc(v.metaPos ? v.pos / v.metaPos : null)})</div>`,
+        `<div class="l">Hoje: faturado ${mi(v.fatDia)} · captação ${mi(v.capDia)} · ${fmt(v.posDia)} clientes</div>`,
+        `<div class="l">Precisa captar ${mi(v.necessidade_dia)}/dia nos ${v.dias_uteis_restantes} dias úteis que faltam</div>`,
+        v.pior && v.pior.length ? `<div class="l">Piores na tendência: ${v.pior.map(p => p.filial + ' ' + pc(p.pct_tend)).join(' · ')}</div>` : ''] });
+  } else C.push({ t: '💰 Vendas do mês', fonte: 'GEROT', abre: 'sala', cor: 'r', linhas: ['<div class="n">sem dado</div>'] });
+  // 2 PEDIDOS DO DIA (Clube)
+  if (s && s.clube) { const idade = s.clube.idade_s / 60;
+    C.push({ t: '🛒 Pedidos de hoje', fonte: 'Clube · ' + hm(s.clube.lido_em), abre: 'sala', cor: idade > 30 ? 'a' : 'v',
+      alertas: idade > 30 ? ['Dado do Clube com ' + Math.round(idade) + ' min'] : [],
+      linhas: [`<div class="n">${mi(s.clube.digitado_hoje)}</div>`, `<div class="l">${fmt(s.clube.pedidos_hoje)} pedidos · ${fmt(s.clube.rcas_lidos)} vendedores lidos</div>`,
+        `<div class="l" style="color:#94a3b8">Disciplina de rota (pedido ÷ rota planejada): em construção</div>`],
+      pend: s.clube.falhas ? ['Falhas de leitura: ' + s.clube.falhas] : [] }); }
+  // 3 JOTA
+  if (c) { const m = c.mensagens, p = c.pendencias, mudo = minDesde(m.ultima_resposta_em);
+    const al = []; if (mudo != null && mudo > 10 && s && s.horario_comercial) al.push('JOTA sem responder há ' + Math.round(mudo) + ' min');
+    const pd = []; if (p.acesso_pendente) pd.push(p.acesso_pendente + ' pedido(s) de acesso'); if (p.sugestoes_abertas) pd.push(p.sugestoes_abertas + ' sugestão(ões) em aberto' + (p.sugestoes_atencao ? ' (' + p.sugestoes_atencao + ' atenção)' : ''));
+    C.push({ t: '🤖 JOTA', fonte: 'D1 · ' + hm(m.ultima_resposta_em), abre: 'jota', cor: al.length ? 'r' : (pd.length ? 'a' : 'v'), alertas: al, pend: pd,
+      linhas: [`<div class="n">${fmt(m.dia.pessoas)} pessoas hoje</div>`, `<div class="l">Recebidas: ${fmt(m.dia.in)} hoje · ${fmt(m.semana.in)} 7 dias · ${fmt(m.mes.in)} mês</div>`,
+        `<div class="l">Enviadas: ${fmt(m.dia.out)} hoje · ${fmt(m.semana.out)} 7 dias · ${fmt(m.mes.out)} mês</div>`] });
+    // 4 ADOCAO
+    C.push({ t: '📈 Adoção (7 dias)', fonte: 'D1', abre: 'jota', cor: 'v',
+      linhas: c.adocao.map(a => `<div class="l"><b>${a.papel}</b>: ${a.usaram_7d} de ${a.ativos} usaram (${pc(a.pct)})</div>`) });
+    // 5 MONITOR.IA
+    const mo = p.monitoria_hoje || {};
+    C.push({ t: '🧠 MONITOR.IA hoje', fonte: 'D1', abre: 'monitoria', cor: (mo.BLOQUEADO_COTA ? 'a' : 'v'),
+      linhas: [`<div class="n">${fmt(mo.ENVIADO || 0)} alertas enviados</div>`, `<div class="l">Adiados (rodízio): ${fmt(mo.ADIADO_RODIZIO || 0)} · sem contato: ${fmt(mo.SEM_CONTATO || 0)} · bloqueados pela cota: ${fmt(mo.BLOQUEADO_COTA || 0)}</div>`] });
+    // 6 FILA
+    const fl = p.fila_dev || [], nf = fl.reduce((a, x) => a + x.n, 0);
+    C.push({ t: '📋 Fila de tarefas', fonte: 'D1', abre: 'meu', cor: nf ? 'a' : 'v', linhas: [`<div class="n">${nf} em aberto</div>`, ...fl.map(x => `<div class="l">${x.status}: ${x.n} (mais antiga ${String(x.mais_antiga || '').slice(0, 10)})</div>`)] });
+  } else C.push({ t: '🤖 JOTA', fonte: 'D1', abre: 'jota', cor: 'r', linhas: ['<div class="n">sem dado</div>'] });
+  // 7 FONTES / SAUDE
+  if (s) { const prob = s.problemas || [];
+    C.push({ t: '🛰️ Fontes de dados', fonte: 'Sala de Controle · ' + hm(s.gerado_em), abre: 'sala', cor: s.nivel === 'ok' ? 'v' : (s.nivel === 'atencao' ? 'a' : 'r'),
+      alertas: prob.slice(0, 4).map(x => typeof x === 'string' ? x : (x.texto || x.msg || JSON.stringify(x))),
+      linhas: [`<div class="l">GEROT: ${Math.round((s.gerot && s.gerot.idade_s || 0) / 60)} min · ${s.gerot && s.gerot.filiais_cobertas}/11 filiais</div>`,
+        `<div class="l">Clube: ${Math.round((s.clube && s.clube.idade_s || 0) / 60)} min</div>`,
+        `<div class="l">Conferência 3 fontes: ${s.accounting_gate_3way ? s.accounting_gate_3way.status : '—'}</div>`,
+        `<div class="l">Equipe: ${s.equipe ? s.equipe.total : '—'} na Gestão · Metas batem: ${s.metas && s.metas.bate ? 'sim' : 'NÃO'}</div>`] });
+    // 8 CHAMPIONS
+    if (s.lances) C.push({ t: '🏆 Champions', fonte: 'D1 · ' + (s.lances.ultimo_hora_sp || '—'), abre: 'sala', cor: 'v', linhas: [`<div class="n">${fmt(s.lances.hoje)} lances hoje</div>`, `<div class="l">${(s.lances.por_nivel || []).slice(0, 4).map(x => x.nivel + ' ' + x.n).join(' · ')}</div>`] });
+  }
+  // 9 TVs
+  if (tv && tv.tvs) { const on = tv.tvs.filter(x => x.tipo === 'tv' && (x.minutos_sem_sinal == null || x.minutos_sem_sinal < 10)), todas = tv.tvs.filter(x => x.tipo === 'tv');
+    const fora = todas.filter(x => !on.includes(x)).map(x => x.filial + (x.grupo ? '/' + x.grupo : ''));
+    C.push({ t: '📺 TVs', fonte: 'tv-ping', abre: 'sala', cor: fora.length ? 'a' : 'v', alertas: fora.length ? ['Fora: ' + fora.join(', ')] : [], linhas: [`<div class="n">${on.length} de ${todas.length} no ar</div>`] }); }
+  // 10 CUSTOS
+  C.push({ t: '💸 Custos', fonte: 'guarda-custo', abre: 'custos', cor: c && c.custos ? 'v' : 'a', linhas: ['<div class="l">R$ por serviço, projeção e volume: ainda não gravado no D1 (próximo passo)</div>'] });
+  const vermelhos = C.filter(x => x.cor === 'r').length, amarelos = C.filter(x => x.cor === 'a').length;
+  C.sort((a, b) => ({ r: 0, a: 1, v: 2 }[a.cor] - { r: 0, a: 1, v: 2 }[b.cor]));
+  const fx = document.getElementById('faixa');
+  fx.style.background = vermelhos ? '#7f1d1d' : (amarelos ? '#78350f' : '#14532d');
+  fx.textContent = (vermelhos ? `🔴 ${vermelhos} alerta(s) vermelho(s)` : (amarelos ? `🟡 ${amarelos} ponto(s) de atenção` : '🟢 Tudo em ordem')) + ' · atualizado ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  document.getElementById('cards').innerHTML = C.map(card).join('');
+}
+setInterval(() => { if (document.getElementById('inicio').classList.contains('on')) carregarInicio(); }, 60000);
+
 </script></body></html>
