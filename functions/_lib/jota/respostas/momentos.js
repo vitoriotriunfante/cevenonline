@@ -841,7 +841,8 @@ export async function respVespertinaSupervisor(B, c, Ev) {
   return [
     `🌆 *Vespertina — ${nomeSup}* (${hoje.slice(8)}/${hoje.slice(5, 7)} · 2 piores desempenhos do dia)`,
     '',
-    blocos.join('\n\n━━━━━━━━━━\n\n'),
+    // 08/12/2026 (Vitorio: "um resumo com tudo que precisa tratar em duas mensagens separadas"): cada vendedor numa mensagem (separador do bot.js)
+    blocos.join('\n⟪⟫\n'),
     '',
     `👉 _Digite o código do vendedor para abrir o detalhamento._`,
     `_Clube da Venda · ${clubeHora}_`,
