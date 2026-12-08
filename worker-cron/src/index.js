@@ -101,6 +101,15 @@ export default {
       if (dia >= 1 && dia <= 6 && h >= 7 && h <= 21 && env.MONITORIA_CRON_KEY) {
         await rodarTarefaTv(event.cron, { passos: [{ rota: '/api/cron-ceven-partner?tier=hot', ms: 90000, chaveEnv: 'MONITORIA_CRON_KEY' }] }, env);
       }
+      // AGENTE DO JOTA FAZER (08/12/2026, Vitorio: "pilotar o JOTA mesmo sem estar num computador"): todo dia, toda hora.
+      // Pega as tarefas abertas do JOTA FAZER (cada uma sai uma vez) e dispara um agente por tarefa (jota-agente.yml).
+      if (env.MONITORIA_CRON_KEY) {
+        try {
+          const r = await fetch(BASE_TV + '/api/jota-fazer-fila?pegar=1', { headers: { 'x-chave': env.MONITORIA_CRON_KEY, 'User-Agent': 'ceven-cron-trigger' }, signal: AbortSignal.timeout(20000) });
+          const j = r.ok ? await r.json() : { ids: [] };
+          for (const id of j.ids || []) { const d = await dispararWorkflow(env, 'jota-agente.yml', { modo: 'fazer', tarefa: String(id) }); console.log(`[AGENTE] T${id} status=${d.status} ${d.body}`); }
+        } catch (e) { console.log('[AGENTE][ERRO] ' + (e && e.message ? e.message : e)); }
+      }
       return;
     }
     if (event.cron === '2-59/15 * * * *') {
@@ -149,6 +158,10 @@ export default {
       // CARDS DA MATINAL (29/11/2026, sugestoes 484/545: 'ontem veio imagem, hoje so texto'): geracao garantida as 04h47 BRT (Vitorio: 'a matinal comeca 07h30... popular mais cedo, as 04'), seg-sab
       if (dia >= 1 && dia <= 6 && h === 4 && mi >= 45) {
         try { const r = await dispararWorkflow(env, 'gerot-coleta.yml', { gerar_cards: 'true' }); console.log(`[MATINAL] cards status=${r.status} ${r.body}`); } catch (e) { console.log('[MATINAL][ERRO] ' + (e && e.message ? e.message : e)); }
+      }
+      // ANALISTA DO MONITOR.IA (08/12/2026, Vitorio: "quero realmente um AGENTE trabalhando nisso"): 19h17 BRT, seg-sex, depois do dia de campo.
+      if (dia >= 1 && dia <= 5 && h === 19 && mi >= 15 && mi < 30) {
+        try { const r = await dispararWorkflow(env, 'jota-agente.yml', { modo: 'monitoria', tarefa: '' }); console.log(`[ANALISTA] status=${r.status} ${r.body}`); } catch (e) { console.log('[ANALISTA][ERRO] ' + (e && e.message ? e.message : e)); }
       }
       // AUDITORIA DO JOTA (21/11/2026, plano bloco B): o schedule do GitHub atrasava 7 h (06h30 rodava 13h54). 06h32 e 13h02 BRT, seg-sab.
       if (dia >= 1 && dia <= 6 && ((h === 6 && mi >= 30 && mi < 45) || (h === 13 && mi < 15))) {

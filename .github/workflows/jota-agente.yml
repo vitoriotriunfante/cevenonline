@@ -1,0 +1,95 @@
+# FICHA DO ARQUIVO
+# O QUE E: o AGENTE de IA do CEVEN (Claude Code na nuvem). Vitorio, 08/12/2026: "preciso conversar diretamente com a IA com o JOTA FAZER...
+#          pilotar o JOTA mesmo sem estar num computador" e "tambem precisa ter IA no MONITOR.IA".
+# MODOS:   fazer     -> uma tarefa do JOTA FAZER (id). Le a tarefa e a conversa, executa, commita em main e responde no WhatsApp do Vitorio.
+#          monitoria -> analista diario do MONITOR.IA: mede, testa e refuta hipoteses sobre conversao; registra em docs/MONITORIA_DIARIO.md.
+# QUEM DISPARA: worker-cron (a cada 5 min pega a fila do JOTA FAZER; 19h15 BRT seg-sex o analista). Tambem manual (workflow_dispatch).
+# TRAVAS:  o D1 aqui e SO LEITURA (CF_API_TOKEN do GitHub so le); gravar e so pelo site. NAO publica o site (sem token de deploy):
+#          publicar continua sendo "publica" do Vitorio. Segue o CLAUDE.md do repositorio (lido automaticamente pelo Claude Code).
+name: Agente IA (JOTA FAZER / MONITOR.IA)
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'fazer | monitoria'
+        required: true
+        default: 'fazer'
+      tarefa:
+        description: 'id da tarefa do JOTA FAZER (modo fazer)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jota-agente-${{ github.event.inputs.modo }}-${{ github.event.inputs.tarefa }}
+  cancel-in-progress: false
+
+jobs:
+  agente:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SITE: https://ceven-cftv-matrix.pages.dev
+      EVO_KEY: ${{ secrets.EVO_KEY }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: bd949e0c32a033372ff64b74521e2fe1
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      MODO: ${{ github.event.inputs.modo }}
+      TAREFA: ${{ github.event.inputs.tarefa }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Instalar Claude Code e wrangler
+        run: npm i -g @anthropic-ai/claude-code wrangler@3
+      - name: Montar o pedido
+        run: |
+          set -e
+          if [ "$MODO" = "fazer" ]; then
+            curl -fsS -H "X-Evo-Key: $EVO_KEY" "$SITE/api/jota-fazer-fila?id=$TAREFA" > /tmp/tarefa.json
+            cat > /tmp/pedido.txt <<'EOF'
+          Voce e o agente de desenvolvimento do CEVEN, acionado pelo Vitorio pelo WhatsApp ("JOTA FAZER").
+          O pedido e o contexto da conversa estao em /tmp/tarefa.json. Leia o CLAUDE.md e siga todas as regras dele.
+          - Pergunta sobre dado: responda MEDINDO no D1 (npx wrangler d1 execute ceven_noc_d1 --remote --json --command "SELECT ..."). O D1 aqui e so leitura.
+          - Conserto de codigo: faca, rode node --check nos arquivos tocados e os testes que existirem para a parte mexida. Nao publique o site.
+          - Pedido que exige decisao dele, regra nova, envio novo ou dinheiro: nao faca; explique em uma linha e marque precisa_vitorio.
+          Ao terminar escreva em /tmp/resposta.txt a resposta para o WhatsApp (portugues, curta, com numeros; no maximo 1500 caracteres;
+          se mexeu em codigo, diga o que mudou e que falta o "publica") e em /tmp/status.txt uma palavra: feita, precisa_vitorio ou em_andamento.
+          EOF
+          else
+            cat > /tmp/pedido.txt <<'EOF'
+          Voce e o ANALISTA do MONITOR.IA do CEVEN. Meta unica ate 18/12/2026: conversao de visita em pedido de 35% para 50% (Brasil, so varejo).
+          Leia o CLAUDE.md, docs/MONITORIA_DIARIO.md (seu diario; crie se nao existir) e meça no D1 (so leitura): fato_visita, monitoria_eventos,
+          monitoria_envios, jogo_envios, plano_acao_dia, bot_msgs. Trabalhe como cientista:
+          1) Conferir se rodou hoje: avisos enviados x barrados (cota), jogo, cobranca do plano. Falha = primeira linha do relatorio.
+          2) Resultado do dia: conversao por filial e por supervisor; grupo de controle x tratamento (monitoria_experimento).
+          3) Hipoteses do diario: para cada uma, o teste de hoje, o numero e o veredito (confirmada, refutada, sem dado). Proponha no maximo 2 novas, cada uma com o teste.
+          4) Ajustes recomendados (rota, conteudo do aviso, quem recebe), cada um com o numero que o justifica. Nao mude envio, regra nem cota: so recomende.
+          Nunca invente numero; sem dado = "sem dado". Acrescente o relatorio do dia no topo de docs/MONITORIA_DIARIO.md.
+          Escreva em /tmp/resposta.txt o resumo para o WhatsApp do Vitorio (no maximo 1200 caracteres, numeros primeiro) e em /tmp/status.txt: feita.
+          EOF
+          fi
+      - name: Rodar o agente
+        run: |
+          claude -p "$(cat /tmp/pedido.txt)" --permission-mode bypassPermissions --max-turns 80 > /tmp/log.txt 2>&1 || echo "agente saiu com erro" >> /tmp/log.txt
+          tail -c 3000 /tmp/log.txt
+      - name: Commitar o que mudou (regra de ouro: tudo em main)
+        run: |
+          git config user.name "Agente CEVEN"
+          git config user.email "agente-ceven@users.noreply.github.com"
+          git add -A ':!scratch' || true
+          if ! git diff --cached --quiet; then
+            git commit -m "agente($MODO): ${TAREFA:+T$TAREFA }$(head -c 60 /tmp/resposta.txt 2>/dev/null | tr '\n' ' ')"
+            git pull --rebase origin main && git push origin HEAD:main
+          fi
+      - name: Responder no WhatsApp
+        if: always()
+        run: |
+          R=$(cat /tmp/resposta.txt 2>/dev/null || echo "O agente nao terminou. Log no GitHub Actions, execucao $GITHUB_RUN_ID.")
+          S=$(tr -d '[:space:]' < /tmp/status.txt 2>/dev/null || echo em_andamento)
+          node -e 'const [id,s,r,o]=process.argv.slice(1);process.stdout.write(JSON.stringify({id:Number(id)||0,status:s,resposta:r,origem:o}))' "$TAREFA" "$S" "$R" "$( [ "$MODO" = fazer ] && echo 'JOTA FAZER' || echo 'MONITOR.IA')" > /tmp/b.json
+          curl -sS -X POST -H "Content-Type: application/json" -H "X-Evo-Key: $EVO_KEY" --data @/tmp/b.json "$SITE/api/jota-fazer-fila"

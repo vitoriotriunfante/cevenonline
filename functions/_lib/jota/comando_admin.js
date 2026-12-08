@@ -141,7 +141,7 @@ export async function respComandoAdmin(env, origin, celular, texto) {
   if (/^ACAO\b/.test(c)) return '⚡ Para criar uma ação use:\n*JOTA FAZER acao NOME dd/mm-dd/mm vendedor 10 = 3 supervisor 20 = 1*\n(hoje só o tipo "clientes que não compraram no mês"; outro tipo de ação vira tarefa de desenvolvimento: mande o texto livre.)';
   // qualquer outra coisa: tarefa de desenvolvimento
   const id = await novaTarefa(db, 'JOTA FAZER', cmd);
-  return `🛠️ Anotado como tarefa de desenvolvimento *T${id}*:\n"${cmd.slice(0, 300)}"\n\nEu pego na próxima sessão de desenvolvimento e te respondo aqui quando estiver no ar. Peça *JOTA FAZER tarefas* para ver a fila.`;
+  return `🛠️ Anotado como tarefa de desenvolvimento *T${id}*:\n"${cmd.slice(0, 300)}"\n\nO agente de IA pega em até 5 min e te responde aqui (mudança de código fica commitada; publicar continua com o seu "publica"). Peça *JOTA FAZER tarefas* para ver a fila.`;
 }
 
 /** Sinônimos aprovados (Curador): troca o termo pelo significado antes de entender a pergunta. Em memória 5 min. */
