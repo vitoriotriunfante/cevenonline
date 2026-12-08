@@ -137,8 +137,41 @@ export async function atualizaArvore(env) {
     await env.DB.batch(stmts);
     ok.push(g.sigla); gravados += rows.length;
   }
-  const canaisAtualizados = await atualizaCanais(env, 400);   // 26/10/2026: 150 -> 400 (conferencia diaria de quem existe no CEVEN fecha numa rodada)
-  return { status: falhas.length ? 'PARCIAL' : 'ATUALIZADA', filiais_ok: ok, filiais_falharam: falhas, vendedores: gravados, so_na_lista_da_adm: soAdm, lista_adm: adm ? 'ok' : 'falhou', canais_atualizados: canaisAtualizados, atualizado_em: agora };
+  const canaisAtualizados = await atualizaCanais(env, 400);
+  let sincronia = null; try { sincronia = await sincronizaGestao(env); } catch (e) { sincronia = { erro: String(e && e.message || e) }; }   // 26/10/2026: 150 -> 400 (conferencia diaria de quem existe no CEVEN fecha numa rodada)
+  return { status: falhas.length ? 'PARCIAL' : 'ATUALIZADA', filiais_ok: ok, filiais_falharam: falhas, vendedores: gravados, so_na_lista_da_adm: soAdm, lista_adm: adm ? 'ok' : 'falhou', canais_atualizados: canaisAtualizados, gestao_sincronizada: sincronia, atualizado_em: agora };
+}
+
+// ÁRVORE É DINÂMICA (Vitório, 08/12/2026: "quando vai entender que a arvore é dinamica e colocar isso para ajustar diariamente"):
+// a cada atualização da árvore, a Gestão de Equipe recebe do CEVEN o SUPERVISOR (árvore do admin/gerente) e o CANAL (area_atuacao do cadastro).
+// A Gestão continua mandando em mostra/não mostra, gerente e grupo. Conta de supervisor (sup = o próprio nome) e canal SUP/GER não mexem.
+// Toda troca vai para equipe_sync_log (quem, de onde, para onde, quando).
+export async function sincronizaGestao(env) {
+  const row = await env.DB.prepare('SELECT conteudo_json FROM config_equipe_soberana WHERE id = 1').first();
+  if (!row) return { status: 'SEM_GESTAO' };
+  const g = JSON.parse(row.conteudo_json);
+  const { results: arv } = await env.DB.prepare('SELECT filial, rca, sup_nome FROM arvore_supervisores').all();
+  const { results: cc } = await env.DB.prepare("SELECT filial, rca, canal FROM canal_ceven WHERE canal IS NOT NULL AND canal != ''").all();
+  const mA = new Map((arv || []).map((x) => [x.filial + '|' + x.rca, String(x.sup_nome || '').trim()]));
+  const mC = new Map((cc || []).map((x) => [x.filial + '|' + x.rca, String(x.canal).toUpperCase()]));
+  const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+  const trocas = [];
+  for (const k of Object.keys(g.filiais || {})) {
+    const sig = k.split('_')[0].toUpperCase();
+    for (const v of g.filiais[k] || []) {
+      const sup = mA.get(sig + '|' + v.rca);
+      if (sup && !/^SUPERVISOR \d+$/i.test(sup) && norm(sup) !== norm(v.supervisor) && norm(sup) !== norm(v.nome)) { trocas.push([sig, v.rca, v.nome, 'supervisor', v.supervisor || '', sup]); v.supervisor = sup; }
+      const c = mC.get(sig + '|' + v.rca);
+      if (c && !['SUP', 'GER', 'GERENTE'].includes(c) && c !== String(v.canal || '').toUpperCase()) { trocas.push([sig, v.rca, v.nome, 'canal', v.canal || '', c]); v.canal = c; }
+    }
+  }
+  if (!trocas.length) return { status: 'EM_DIA', trocas: 0 };
+  const agora = new Date().toISOString();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS equipe_sync_log (em TEXT, filial TEXT, rca TEXT, nome TEXT, campo TEXT, de TEXT, para TEXT)').run();
+  const st = [env.DB.prepare("UPDATE config_equipe_soberana SET conteudo_json = ?, atualizado_por = 'Árvore do CEVEN (automático)', atualizado_em = ? WHERE id = 1").bind(JSON.stringify(g), agora.replace('T', ' ').slice(0, 19))];
+  for (const t of trocas) st.push(env.DB.prepare('INSERT INTO equipe_sync_log (em, filial, rca, nome, campo, de, para) VALUES (?,?,?,?,?,?,?)').bind(agora, ...t.map(String)));
+  await env.DB.batch(st);
+  return { status: 'SINCRONIZADA', trocas: trocas.length, supervisor: trocas.filter((t) => t[3] === 'supervisor').length, canal: trocas.filter((t) => t[3] === 'canal').length };
 }
 
 // Renova só se a árvore está velha (padrão 45 min). Devolve o status.
