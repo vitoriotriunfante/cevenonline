@@ -395,10 +395,14 @@ export async function respMatinal(B, E) {
       ? `📝 Vendeu *${R$(ontPed.vlr || 0)}* em *${N(ontPed.qtd || 0)}* ped. (*${N(ontPed.pos || 0)}* positivados)` + (ontVis && ontVis.d === ontPed.d && ontVis.vp != null ? ` · 🚶 *${N(ontVis.vr || 0)} de ${N(ontVis.vp)}* visitas` : '')
       : (ontVis && ontVis.vp != null ? `🚶 Visitas (${dFmt(ontVis.d)}): *${N(ontVis.vr || 0)} de ${N(ontVis.vp)}*` : '_Sem pedidos registrados no último dia._');
     const dataOnt = (ontPed && ontPed.d) || (ontVis && ontVis.d) || '';
+    // 08/12/2026 (Jaime TBE 317 recebeu "O dia de ontem (30/11)" em 08/12): o dia mostrado e o ultimo com pedido; so e "ontem" se for o dia util anterior
+    const gapOnt = dataOnt ? Math.round((Date.parse(String(hoje).slice(0, 10) + 'T12:00:00Z') - Date.parse(String(dataOnt).slice(0, 10) + 'T12:00:00Z')) / 864e5) : 0;
+    const segunda = new Date(String(hoje).slice(0, 10) + 'T12:00:00Z').getUTCDay() === 1;
+    const rotOnt = !dataOnt || gapOnt === 1 || (segunda && gapOnt <= 3) ? 'O dia de ontem' : 'Último dia com pedido';
     return [
       `☀️ *Sua Matinal — ${x.rca} - ${titulo(x.nome)}* (${dec}/${tot} du · faltam ${falt})`,
       '',
-      `*📅 O dia de ontem${dataOnt ? ' (' + dFmt(dataOnt) + ')' : ''}:*`,
+      `*📅 ${rotOnt}${dataOnt ? ' (' + dFmt(dataOnt) + ')' : ''}:*`,
       linhaOntem,
       '',
       `*📊 Acumulado do mês:*`,
