@@ -37,6 +37,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: bd949e0c32a033372ff64b74521e2fe1
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}   # assinatura do Vitorio (sem custo extra; preferido)
       MODO: ${{ github.event.inputs.modo }}
       TAREFA: ${{ github.event.inputs.tarefa }}
     steps:
@@ -75,8 +76,8 @@ jobs:
           fi
       - name: Rodar o agente
         run: |
-          if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "Ainda falta a chave ANTHROPIC_API_KEY nos secrets do GitHub; a tarefa volta para a fila quando ela for cadastrada." > /tmp/resposta.txt
+          if [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ] && [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "Ainda falta o CLAUDE_CODE_OAUTH_TOKEN (assinatura) nos secrets do GitHub; a tarefa volta para a fila quando ela for cadastrada." > /tmp/resposta.txt
             echo precisa_vitorio > /tmp/status.txt; exit 0
           fi
           claude -p "$(cat /tmp/pedido.txt)" --permission-mode bypassPermissions --max-turns 80 > /tmp/log.txt 2>&1 || echo "agente saiu com erro" >> /tmp/log.txt
