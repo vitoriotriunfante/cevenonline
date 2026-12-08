@@ -75,9 +75,13 @@ jobs:
           fi
       - name: Rodar o agente
         run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "Ainda falta a chave ANTHROPIC_API_KEY nos secrets do GitHub; a tarefa volta para a fila quando ela for cadastrada." > /tmp/resposta.txt
+            echo precisa_vitorio > /tmp/status.txt; exit 0
+          fi
           claude -p "$(cat /tmp/pedido.txt)" --permission-mode bypassPermissions --max-turns 80 > /tmp/log.txt 2>&1 || echo "agente saiu com erro" >> /tmp/log.txt
           tail -c 3000 /tmp/log.txt
-      - name: Commitar o que mudou (regra de ouro: tudo em main)
+      - name: Commitar o que mudou (regra de ouro, tudo em main)
         run: |
           git config user.name "Agente CEVEN"
           git config user.email "agente-ceven@users.noreply.github.com"
