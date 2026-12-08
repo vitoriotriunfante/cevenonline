@@ -36,9 +36,12 @@ export async function onRequestGet({ request, env }) {
         ultima_leitura: L.reduce((a, x) => (x.em > a ? x.em : a), '') };
       // 08/12/2026: MENSAGENS (o que sairia de fato): 1 por pessoa, juntando tudo o que e dela — vendedor: a dele; supervisor: 1 com os
       //   vendedores dele que repetem; gerente: 1 por filial com o que o supervisor ja recebeu e nao mudou
-      const m = { vendedor: new Set(), supervisor: new Set(), gerente: new Set() };
-      for (const x of L) if (x.destino && m[x.destino]) m[x.destino].add(x.destino === 'vendedor' ? x.filial + '|' + x.rca : x.destino === 'supervisor' ? x.filial + '|' + (x.sup || '?') : x.filial);
-      resumo.mensagens = { vendedor: m.vendedor.size, supervisor: m.supervisor.size, gerente: m.gerente.size, total: m.vendedor.size + m.supervisor.size + m.gerente.size };
+      // ESCADA (08/12): mensagens do dia = toques. Vendedor: 1 por toque. Supervisor: 1 por toque, juntando os vendedores dele. Gerente: 1 resumo por filial.
+      const sup = new Map(), ger = new Map(); let mv = 0;
+      for (const x of L) { const e = x.escada || {}; mv += Number(e.tv) || 0; const ks = x.filial + '|' + (x.sup || '?'); sup.set(ks, Math.max(sup.get(ks) || 0, Number(e.ts) || 0)); ger.set(x.filial, Math.max(ger.get(x.filial) || 0, Number(e.tg) || 0)); }
+      const ms = [...sup.values()].reduce((a, n) => a + n, 0), mg = [...ger.values()].reduce((a, n) => a + n, 0);
+      resumo.mensagens = { vendedor: mv, supervisor: ms, gerente: mg, total: mv + ms + mg };
+      resumo.escada = L.reduce((a, x) => { const n = (x.escada || {}).nivel; if (n) a[n] = (a[n] || 0) + 1; return a; }, {});
       return j({ dia, filial: fil, resumo, vendedores: L });
     }
     if (p('todas')) { const out = {}; for (const f of FILIAIS) { try { const r = await rodaCerebro(env, { filial: f }); out[f] = { vendedores: (r.vendedores || []).length, em_risco: (r.vendedores || []).filter((x) => x.nota >= 4).length, aviso: r.aviso || r.erro_gravar || null }; } catch (e) { out[f] = { erro: String(e && e.message || e).slice(0, 150) }; } } return j(out); }

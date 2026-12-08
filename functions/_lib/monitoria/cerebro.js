@@ -25,7 +25,7 @@ const r1 = (x) => (x == null || !isFinite(x) ? null : Math.round(x * 10) / 10);
 const quartil = (arr, q) => { const a = arr.filter((x) => x != null && isFinite(x)).sort((x, y) => x - y); if (!a.length) return null; return a[Math.min(a.length - 1, Math.floor(q * (a.length - 1) + 0.5))]; };
 const curto = (n) => String(n || '').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()).split(' ').filter((w) => !/^(De|Da|Do|Dos|Das|E)$/.test(w)).slice(0, 2).join(' ');
 const DDL = `CREATE TABLE IF NOT EXISTS cerebro_dia (dia TEXT NOT NULL, filial TEXT NOT NULL, rca TEXT NOT NULL, nome TEXT, sup TEXT, nota INTEGER,
-  leitura_json TEXT, hash TEXT, em TEXT, primeiro_alerta_em TEXT, primeiro_motivo TEXT, destino TEXT, PRIMARY KEY (dia, filial, rca))`;
+  leitura_json TEXT, hash TEXT, em TEXT, primeiro_alerta_em TEXT, primeiro_motivo TEXT, destino TEXT, toques_vend INTEGER, toques_sup INTEGER, toques_ger INTEGER, ultimo_toque_em TEXT, nivel TEXT, PRIMARY KEY (dia, filial, rca))`;
 const LIMIAR = 4;   // nota a partir da qual o cerebro "teria alertado"
 
 // dias trabalhados anteriores (seg-sab com rota)
@@ -128,8 +128,17 @@ export async function rodaCerebro(env, { filial, grava = true } = {}) {
     dv: quartil(V.map((x) => x.dvValor), 0.9),
     convMed: quartil(V.map((x) => x.convVisHoje), 0.5),
   };
-  // ---- quem ja teria ido ao supervisor nos 3 dias anteriores (base da escalada ao gerente)
-  const supAntes = new Set((await todos(db, "SELECT DISTINCT rca FROM cerebro_dia WHERE filial = ? AND dia < ? AND dia >= date(?, '-4 days') AND destino IN ('supervisor', 'gerente')", F, hoje, hoje)).map((x) => String(Number(x.rca))));
+  // ---- ESCADA (08/12/2026, Vitorio: "primeiro temos que falar com o vendedor... 1, 2, 3 vezes... se nao fizer vai para o supervisor... mesma coisa com o gerente")
+  //   estado de hoje e dos dias anteriores em que o vendedor TERMINOU em risco (dia bom zera a escada)
+  try { for (const c of ['toques_vend INTEGER', 'toques_sup INTEGER', 'toques_ger INTEGER', 'ultimo_toque_em TEXT', 'nivel TEXT']) { try { await db.prepare('ALTER TABLE cerebro_dia ADD COLUMN ' + c).run(); } catch (e) { /* ja existe */ } } } catch (e) { /* sem tabela ainda */ }
+  const EST = new Map();
+  for (const r of await todos(db, "SELECT dia, rca, nota, COALESCE(toques_vend, 0) tv, COALESCE(toques_sup, 0) ts, COALESCE(toques_ger, 0) tg, ultimo_toque_em u FROM cerebro_dia WHERE filial = ? AND dia >= date(?, '-6 days') ORDER BY dia DESC", F, hoje)) {
+    const k0 = String(Number(r.rca)), e = EST.get(k0) || { tv: 0, ts: 0, tg: 0, ult: null, corta: false, tvHoje: 0, tsHoje: 0, tgHoje: 0 };
+    if (r.dia === hoje) { e.tvHoje = r.tv; e.tsHoje = r.ts; e.tgHoje = r.tg; e.ult = r.u; e.tv += r.tv; e.ts += r.ts; e.tg += r.tg; }
+    else if (!e.corta) { if (Number(r.nota) >= LIMIAR) { e.tv += r.tv; e.ts += r.ts; e.tg += r.tg; if (!e.ult) e.ult = r.u; } else e.corta = true; }
+    EST.set(k0, e);
+  }
+  const INTERVALO_MIN = 120, MAX_VEND = 3, MAX_SUP = 2, MAX_TOQUES_DIA = 2;
   // ---- 2a passada: sinais, nota, cadeia, acao
   const out = [];
   for (const x of V) {
@@ -179,13 +188,24 @@ export async function rodaCerebro(env, { filial, grava = true } = {}) {
     else if (quebra === 'visita' && x.visAteAgoraHist) incentivo = `mais ${Math.max(1, Math.ceil(x.visAteAgoraHist - x.visHoje))} visita(s) e você volta ao seu ritmo${salvar[0] ? `; comece pelo #${salvar[0].cliente}` : ''}`;
     else if (quebra === 'positivação' && Number(x.ge.mpos) > 0 && fracMes != null) incentivo = `faltam ${Math.max(0, Math.ceil(fracMes * Number(x.ge.mpos) - (Number(x.ge.pos) || 0)))} cliente(s) positivado(s) para ficar no ritmo do mês`;
     else if (!S.length && x.convVisHoje != null && x.convVisNormal != null && x.convVisHoje >= x.convVisNormal + 10) incentivo = `acima do próprio normal hoje (${r1(x.convVisHoje)}% x ${r1(x.convVisNormal)}%): reconhecer`;
-    // destino (quando ligar o envio)
-    // 08/12/2026 (Vitorio: "vai mandar 1 msg por ocorrencia? serio?"): destino = ESCALADA, nao contagem.
-    //   vendedor: em risco hoje · supervisor: o problema se repete · gerente: SO se o supervisor ja foi acionado sobre este vendedor
-    //   (em dia anterior, nos ultimos 3) e o risco continua. As mensagens sao consolidadas por pessoa (ver resumoMensagens).
-    const supAcionado = supAntes.has(x.rca);
-    const destino = nota < LIMIAR ? null : supAcionado ? 'gerente' : S.some((s) => s.criterios.repeticao) ? 'supervisor' : 'vendedor';
-    out.push({ filial: F, rca: x.rca, nome: `${x.rca} - ${curto(x.g.nome)}`, sup: x.g.supervisor || null, nota, sinais: S, cadeia: cad, quebra, salvar, incentivo, destino,
+    // ESCADA: o gerente senior da a chance a quem esta no campo antes de subir.
+    //   1) VENDEDOR: ate 3 toques (no maximo 2 por dia, 2 h entre eles para dar tempo de reagir). Melhorou (nota abaixo do limiar) = escada zera e vira reconhecimento.
+    //   2) SUPERVISOR: depois de 3 toques no vendedor sem melhora; 1 mensagem por supervisor com todos os vendedores dele nessa situacao; ate 2 toques.
+    //   3) GERENTE: depois de 2 toques no supervisor sem melhora; 1 resumo por filial.
+    //   Atalho (caso grave nao espera): ainda sem rota 2 h depois do horario dele, ou nota 9+, comeca no supervisor.
+    const e0 = EST.get(x.rca) || { tv: 0, ts: 0, tg: 0, ult: null, tvHoje: 0, tsHoje: 0, tgHoje: 0 };
+    const escada = { tv: e0.tvHoje, ts: e0.tsHoje, tg: e0.tgHoje, ult: e0.ult, nivel: null, toque_agora: false, total_vend: e0.tv, total_sup: e0.ts };
+    let destino = null;
+    if (nota >= LIMIAR) {
+      const grave = nota >= 9 || (x.prim == null && x.primNormal != null && agoraH > x.primNormal + 2);
+      const nivel = e0.ts >= MAX_SUP ? 'gerente' : (e0.tv >= MAX_VEND || grave) ? 'supervisor' : 'vendedor';
+      const toquesHoje = nivel === 'vendedor' ? e0.tvHoje : nivel === 'supervisor' ? e0.tsHoje : e0.tgHoje;
+      const pode = (!e0.ult || (Date.now() - Date.parse(e0.ult)) / 60000 >= INTERVALO_MIN) && (nivel === 'gerente' ? toquesHoje < 1 : toquesHoje < MAX_TOQUES_DIA);
+      escada.nivel = nivel;
+      if (pode) { escada.toque_agora = true; escada.ult = new Date().toISOString(); if (nivel === 'vendedor') escada.tv++; else if (nivel === 'supervisor') escada.ts++; else escada.tg++; destino = nivel; }
+      escada.proximo = nivel === 'vendedor' ? `toque ${e0.tv + (escada.toque_agora ? 1 : 0)} de ${MAX_VEND} no vendedor` : nivel === 'supervisor' ? `toque ${e0.ts + (escada.toque_agora ? 1 : 0)} de ${MAX_SUP} no supervisor` : 'gerente (resumo da filial)';
+    } else if (e0.tv + e0.ts > 0) { escada.nivel = 'melhorou'; escada.proximo = 'melhorou depois do aviso: reconhecer'; if (!incentivo) incentivo = 'melhorou depois do aviso: reconhecer'; }
+    out.push({ filial: F, rca: x.rca, nome: `${x.rca} - ${curto(x.g.nome)}`, sup: x.g.supervisor || null, nota, sinais: S, cadeia: cad, quebra, salvar, incentivo, destino, escada,
       hoje: { rota: x.rota.length, visitas: x.visHoje, pedidos: x.convHoje, curtas: x.curtasHoje, justificativas: x.ju.length },
       normal: { dias: x.diasTrab, visitas_dia: r1(x.visDiaHist), conv_visitas: r1(x.convVisNormal), conv_rota: r1(x.convPlanNormal), curtas_pct: r1(x.curtasNormal) } });
   }
@@ -197,14 +217,15 @@ export async function rodaCerebro(env, { filial, grava = true } = {}) {
       const agora = new Date().toISOString(), hhmm = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
       const st = [];
       for (const o of out) {
-        const js = JSON.stringify(o), hash = String(js.length) + ':' + o.nota + ':' + o.sinais.map((s) => s.id + s.pontos).join(',') + ':' + o.hoje.visitas + ':' + o.hoje.pedidos;
+        const js = JSON.stringify(o), hash = (o.escada.toque_agora ? 'T' + agora : '') + String(js.length) + ':' + o.nota + ':' + o.sinais.map((s) => s.id + s.pontos).join(',') + ':' + o.hoje.visitas + ':' + o.hoje.pedidos;
         const alerta = o.nota >= LIMIAR;
-        st.push(db.prepare(`INSERT INTO cerebro_dia (dia, filial, rca, nome, sup, nota, leitura_json, hash, em, primeiro_alerta_em, primeiro_motivo, destino) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+        st.push(db.prepare(`INSERT INTO cerebro_dia (dia, filial, rca, nome, sup, nota, leitura_json, hash, em, primeiro_alerta_em, primeiro_motivo, destino, toques_vend, toques_sup, toques_ger, ultimo_toque_em, nivel) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
           ON CONFLICT (dia, filial, rca) DO UPDATE SET nome = excluded.nome, sup = excluded.sup, nota = excluded.nota, leitura_json = excluded.leitura_json, hash = excluded.hash, em = excluded.em,
             primeiro_alerta_em = COALESCE(cerebro_dia.primeiro_alerta_em, excluded.primeiro_alerta_em), primeiro_motivo = COALESCE(cerebro_dia.primeiro_motivo, excluded.primeiro_motivo),
-            destino = COALESCE(excluded.destino, cerebro_dia.destino)
+            destino = COALESCE(excluded.destino, cerebro_dia.destino), toques_vend = excluded.toques_vend, toques_sup = excluded.toques_sup, toques_ger = excluded.toques_ger,
+            ultimo_toque_em = excluded.ultimo_toque_em, nivel = excluded.nivel
           WHERE cerebro_dia.hash IS NOT excluded.hash`)
-          .bind(hoje, F, o.rca, o.nome, o.sup, o.nota, js, hash, agora, alerta ? hhmm : null, alerta ? o.sinais.map((s) => s.nome).join(' + ') : null, o.destino));
+          .bind(hoje, F, o.rca, o.nome, o.sup, o.nota, js, hash, agora, alerta ? hhmm : null, alerta ? o.sinais.map((s) => s.nome).join(' + ') : null, o.destino, o.escada.tv, o.escada.ts, o.escada.tg, o.escada.ult, o.escada.nivel));
       }
       for (let i = 0; i < st.length; i += 50) await db.batch(st.slice(i, i + 50));
     } catch (e) { return { filial: F, hoje, erro_gravar: String(e && e.message || e).slice(0, 200), vendedores: out }; }
