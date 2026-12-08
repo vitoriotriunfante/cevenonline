@@ -427,6 +427,9 @@ export async function rotearIntencao(B, c, t, info) {
         const pc0 = (x) => (Number(x.m) > 0 ? Number(x.f) / Number(x.m) * 100 : null);
         G0.sort((a, b) => (pc0(b) ?? -1) - (pc0(a) ?? -1) || (Number(b.f) || 0) - (Number(a.f) || 0));
         const fat = G0.reduce((a, x) => a + (Number(x.f) || 0), 0), meta = G0.reduce((a, x) => a + (Number(x.m) || 0), 0), pend = G0.reduce((a, x) => a + (Number(x.p) || 0), 0);
+        // 08/12/2026 (Vitorio): oculto na Gestao sai da lista, mas a venda dele fica no total acima
+        let ocu0 = new Set(); try { const Eo = await carregaEscopo(B, esc); ocu0 = new Set((Eo.ocultos || []).map((v) => String(v.rca))); } catch (e) { ocu0 = new Set(); }
+        G0 = G0.filter((x) => !ocu0.has(String(x.rca)));
         const nomeE = sup0 || (rcas0 && rcas0.length) ? `Equipe ${titulo(String(c.supervisor || c.nome || '').toLowerCase()).split(' ').slice(0, 2).join(' ')} (${fil0})` : fil0;
         const L = [`👥 *Vendedores — ${nomeE}* · ${N(G0.length)}`, `Total: *${R$(fat)}* de ${R$(meta)} (${meta ? (fat / meta * 100).toFixed(1).replace('.', ',') : '—'}%) · pend. ${R$(pend)}`, '_% da meta faturada no mês (GEROT)_', ''];
         G0.forEach((x, i) => { const pp = pc0(x); L.push(`${i + 1}. ${x.rca} - ${titulo(String(x.nome || '').replace(/^\s*\d+\s*-\s*/, '').toLowerCase()).split(' ').slice(0, 2).join(' ')} — ${pp == null ? '_sem meta_' : '*' + pp.toFixed(1).replace('.', ',') + '%*'} · ${R$(x.f)}${Number(x.m) ? ' de ' + R$(x.m) : ''}${Number(x.p) ? ` · pend. ${R$(x.p)}` : ''}`); });
