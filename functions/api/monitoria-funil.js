@@ -36,23 +36,17 @@ export async function onRequestGet({ request, env }) {
     // 5) linha de base: conversao das visitas por dia (fato_visita) + frescor da fotografia
     const { results: BA } = await db.prepare(`SELECT dia, SUM(visitou) vis, SUM(CASE WHEN visitou = 1 AND converteu = 1 THEN 1 ELSE 0 END) conv, SUM(justificou) jus, SUM(just_sem_visita) jsv FROM fato_visita WHERE dia >= ? GROUP BY 1 ORDER BY 1`).bind(de).all();
     const fatoAtualizado = await db.prepare('SELECT MAX(dia) dia, MAX(gravado_em) gravado_em FROM fato_visita').first().catch(() => null);
-    // 6) placar ao vivo Tratamento x Controle (experimento dez26)
-    const { results: EXF } = await db.prepare(`SELECT e.braco, CASE WHEN f.dia >= '2026-12-02' THEN 'pos' ELSE 'pre' END fase,
-      COUNT(DISTINCT f.dia) dias, COUNT(DISTINCT f.filial||'|'||f.sup_nome) sups,
-      SUM(f.visitou) vis, SUM(CASE WHEN f.visitou = 1 AND f.converteu = 1 THEN 1 ELSE 0 END) conv
-      FROM monitoria_experimento e
-      JOIN fato_visita f ON f.filial = e.filial AND UPPER(TRIM(f.sup_nome)) = UPPER(TRIM(e.sup_nome))
-      WHERE e.periodo = 'dez26' AND f.dia >= '2026-11-26'
-      GROUP BY 1, 2`).all().catch(() => ({ results: [] }));
-    const fmtExp = (fase, braco) => {
-      const x = (EXF || []).find((r) => r.fase === fase && r.braco === braco);
-      if (!x) return null;
-      return { dias: Number(x.dias) || 0, sups: Number(x.sups) || 0, vis: Number(x.vis) || 0, conv: Number(x.conv) || 0, conv_pct: x.vis ? Math.round(x.conv / x.vis * 1000) / 10 : null };
-    };
-    const expPreT = fmtExp('pre', 'T'), expPreC = fmtExp('pre', 'C'), expPosT = fmtExp('pos', 'T'), expPosC = fmtExp('pos', 'C');
-    const didPp = expPreT?.conv_pct != null && expPreC?.conv_pct != null && expPosT?.conv_pct != null && expPosC?.conv_pct != null
-      ? Math.round(((expPosT.conv_pct - expPreT.conv_pct) - (expPosC.conv_pct - expPreC.conv_pct)) * 10) / 10 : null;
-    const experimento = { periodo: 'dez26', inicio: '2026-12-02', pre: { T: expPreT, C: expPreC }, pos: { T: expPosT, C: expPosC }, did_pp: didPp };
+    // 6) placar Tratamento x Controle (experimento dez26) — 08/12/2026: lido do laboratorio (monitoria_lab_dia, atualizado no maximo 1x/h);
+    //    antes varria 430 mil linhas da fato_visita a cada abertura, estourava o tempo e o placar voltava vazio
+    let experimento = { periodo: 'dez26', inicio: '2026-12-02', pre: { T: null, C: null }, pos: { T: null, C: null }, did_pp: null };
+    try {
+      const { atualizaLabSeVelho, analiseLab } = await import('../_lib/monitoria/laboratorio.js');
+      await atualizaLabSeVelho(db, 60);
+      const A = await analiseLab(db);
+      const fx = (x) => (x && x.vis ? { sups: x.sups, vis: x.vis, conv: x.conv, conv_pct: x.pct } : null);
+      if (!A.sem_dado) experimento = { periodo: A.periodo, inicio: A.inicio, pre: { T: fx(A.T.antes), C: fx(A.C.antes) }, pos: { T: fx(A.T.depois), C: fx(A.C.depois) }, did_pp: A.efeito_pp,
+        p_valor: A.p_valor ?? null, ic90_pp: A.ic90_pp || null, veredito: A.veredito || null, dias_uteis_para_provar: A.dias_uteis_para_provar ?? null, metodo: A.metodo || null };
+    } catch (e) { experimento.erro = String(e && e.message || e).slice(0, 200); }
     const por = new Map();
     for (const x of E || []) { const o = por.get(x.regra) || { regra: x.regra, gerados: 0, enviados: 0, barrados: 0, sombra: 0, controle: 0, so_registro: 0, horas: {} }; o.gerados += x.n; if (x.status === 'ENVIADO') { o.enviados += x.n; o.horas[x.hora] = (o.horas[x.hora] || 0) + x.n; } else if (/BLOQUEADO|ADIADO/.test(x.status)) o.barrados += x.n; else if (x.status === 'SOMBRA') o.sombra += x.n; else if (x.status === 'CONTROLE') o.controle += x.n; else if (x.status === 'SO_REGISTRO') o.so_registro += x.n; por.set(x.regra, o); }
     for (const x of RS || []) { const o = por.get(x.regra); if (o) o.responderam_2h = x.resp; }
@@ -71,8 +65,9 @@ export async function onRequestGet({ request, env }) {
     const neg = comDelta.filter((y) => y.delta <= 0); if (neg.length) conclusoes.push({ tipo: 'nao_funciona', txt: 'Sem efeito ou piora: ' + neg.map((y) => '"' + nm(y.regra) + '" (' + (y.delta > 0 ? '+' : '') + pc(y.delta) + ' p.p.)').join(', ') + '. Justificativas viraram só registro (relatório do gerente).' });
     if (env) conclusoes.push({ tipo: 'cota', txt: 'Dos ' + (env + barr) + ' alertas do piloto, ' + barr + ' (' + Math.round(barr / (env + barr) * 100) + '%) não saíram pela cota do WhatsApp ou prioridade. A cota vai para os de maior prioridade, em rodízio (quem recebeu ontem fica para depois), com reserva para o resumo gerencial.' });
     if (env) conclusoes.push({ tipo: 'resposta', txt: 'Supervisor respondeu em até 2h em ' + Math.round(resp / env * 100) + '% dos alertas, quase sempre "ok". Resposta não prova ação: o que vale é a ação no dado (check-in ou pedido do vendedor citado).' });
-    const expTxt = expPosT && expPosC
-      ? `Placar T × C (${expPosT.dias}d desde 02/12): Tratamento ${pc(expPosT.conv_pct)}% vs Controle ${pc(expPosC.conv_pct)}%${didPp != null ? ` (efeito líquido DiD: ${didPp >= 0 ? '+' : ''}${pc(didPp)} p.p.)` : ''}.`
+    const eT = experimento.pos.T, eC = experimento.pos.C, dd = experimento.did_pp;
+    const expTxt = eT && eC
+      ? `Placar desde 02/12: quem recebe alerta ${pc(eT.conv_pct)}% x controle ${pc(eC.conv_pct)}%${dd != null ? ` · efeito do alerta ${dd >= 0 ? '+' : ''}${pc(dd)} p.p.` : ''}${experimento.ic90_pp ? ` (faixa de 90%: ${pc(experimento.ic90_pp[0])} a ${pc(experimento.ic90_pp[1])}; p=${experimento.p_valor})` : ''}${experimento.veredito ? ' → ' + experimento.veredito : ''}${experimento.dias_uteis_para_provar ? `; no ritmo atual faltam ~${experimento.dias_uteis_para_provar} dias úteis para provar` : ''}.`
       : 'Daqui a ~10 dias úteis o efeito real do alerta aparece como diferença de conversão entre os dois grupos.';
     conclusoes.push({ tipo: 'experimento', txt: (EXB && EXB.length ? 'Grupo de controle sorteado (só varejo): ' + EXB.map((x) => (x.braco === 'T' ? 'recebem ' : 'controle ') + x.n).join(' · ') + '. ' : '') + expTxt });
     const kpis = { conv_atual: convAtual, meta: 50, enviados: env, barrados: barr, resp_pct: env ? Math.round(resp / env * 100) : null, melhor: comDelta[0] ? { regra: nm(comDelta[0].regra), delta: comDelta[0].delta } : null };
