@@ -13,6 +13,12 @@ export async function onRequestGet({ request, env }) {
   if (!env.EVO_URL || !env.EVO_KEY) return new Response('EVO nao configurado', { status: 503 });
   const base = String(env.EVO_URL).replace(/\/$/, ''), inst = env.EVO_INSTANCE || 'ceven-noc';
   const g = (rota) => fetch(`${base}${rota}`, { headers: { apikey: env.EVO_KEY }, signal: AbortSignal.timeout(20000) }).then(async (r) => ({ status: r.status, j: await r.json().catch(() => null) }));
+  // REINICIAR (08/12/2026, Jota "surdo" de novo as 09h25: conexao 'open' mas sem receber). So com a chave de admin; nao desloga (nao pede QR).
+  if (u.searchParams.get('reiniciar') === '1' && (await chaveAdminOk(env, request))) {
+    const r = await fetch(`${base}/instance/restart/${inst}`, { method: 'PUT', headers: { apikey: env.EVO_KEY }, signal: AbortSignal.timeout(30000) }).then(async (x) => ({ status: x.status, j: await x.json().catch(() => null) })).catch((e) => ({ status: 0, j: String(e) }));
+    const c = await g(`/instance/connectionState/${inst}`);
+    return new Response(JSON.stringify({ restart: r.status, resposta: r.j, estado: c.j }), { headers: { 'Content-Type': 'application/json' } });
+  }
   if (u.searchParams.get('webhook') === '1') {   /* le a configuracao do webhook; com &base64=1 liga o envio do audio dentro do aviso (25/10/2026) */
     const w = await g(`/webhook/find/${inst}`);
     if (u.searchParams.get('base64') === '1' && w.j && w.j.url) {
