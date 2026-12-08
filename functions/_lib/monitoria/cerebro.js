@@ -128,6 +128,8 @@ export async function rodaCerebro(env, { filial, grava = true } = {}) {
     dv: quartil(V.map((x) => x.dvValor), 0.9),
     convMed: quartil(V.map((x) => x.convVisHoje), 0.5),
   };
+  // ---- quem ja teria ido ao supervisor nos 3 dias anteriores (base da escalada ao gerente)
+  const supAntes = new Set((await todos(db, "SELECT DISTINCT rca FROM cerebro_dia WHERE filial = ? AND dia < ? AND dia >= date(?, '-4 days') AND destino IN ('supervisor', 'gerente')", F, hoje, hoje)).map((x) => String(Number(x.rca))));
   // ---- 2a passada: sinais, nota, cadeia, acao
   const out = [];
   for (const x of V) {
@@ -178,8 +180,11 @@ export async function rodaCerebro(env, { filial, grava = true } = {}) {
     else if (quebra === 'positivação' && Number(x.ge.mpos) > 0 && fracMes != null) incentivo = `faltam ${Math.max(0, Math.ceil(fracMes * Number(x.ge.mpos) - (Number(x.ge.pos) || 0)))} cliente(s) positivado(s) para ficar no ritmo do mês`;
     else if (!S.length && x.convVisHoje != null && x.convVisNormal != null && x.convVisHoje >= x.convVisNormal + 10) incentivo = `acima do próprio normal hoje (${r1(x.convVisHoje)}% x ${r1(x.convVisNormal)}%): reconhecer`;
     // destino (quando ligar o envio)
-    const maxRep = Math.max(0, ...Object.values(x.rep));
-    const destino = nota < LIMIAR ? null : maxRep >= 3 ? 'gerente' : maxRep >= 2 || S.some((s) => s.criterios.repeticao) ? 'supervisor' : 'vendedor';
+    // 08/12/2026 (Vitorio: "vai mandar 1 msg por ocorrencia? serio?"): destino = ESCALADA, nao contagem.
+    //   vendedor: em risco hoje · supervisor: o problema se repete · gerente: SO se o supervisor ja foi acionado sobre este vendedor
+    //   (em dia anterior, nos ultimos 3) e o risco continua. As mensagens sao consolidadas por pessoa (ver resumoMensagens).
+    const supAcionado = supAntes.has(x.rca);
+    const destino = nota < LIMIAR ? null : supAcionado ? 'gerente' : S.some((s) => s.criterios.repeticao) ? 'supervisor' : 'vendedor';
     out.push({ filial: F, rca: x.rca, nome: `${x.rca} - ${curto(x.g.nome)}`, sup: x.g.supervisor || null, nota, sinais: S, cadeia: cad, quebra, salvar, incentivo, destino,
       hoje: { rota: x.rota.length, visitas: x.visHoje, pedidos: x.convHoje, curtas: x.curtasHoje, justificativas: x.ju.length },
       normal: { dias: x.diasTrab, visitas_dia: r1(x.visDiaHist), conv_visitas: r1(x.convVisNormal), conv_rota: r1(x.convPlanNormal), curtas_pct: r1(x.curtasNormal) } });

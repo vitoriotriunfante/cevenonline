@@ -34,6 +34,11 @@ export async function onRequestGet({ request, env }) {
         por_sinal: L.reduce((a, x) => { for (const s of x.sinais || []) a[s.nome] = (a[s.nome] || 0) + 1; return a; }, {}),
         por_quebra: L.reduce((a, x) => { if (x.quebra) a[x.quebra] = (a[x.quebra] || 0) + 1; return a; }, {}),
         ultima_leitura: L.reduce((a, x) => (x.em > a ? x.em : a), '') };
+      // 08/12/2026: MENSAGENS (o que sairia de fato): 1 por pessoa, juntando tudo o que e dela — vendedor: a dele; supervisor: 1 com os
+      //   vendedores dele que repetem; gerente: 1 por filial com o que o supervisor ja recebeu e nao mudou
+      const m = { vendedor: new Set(), supervisor: new Set(), gerente: new Set() };
+      for (const x of L) if (x.destino && m[x.destino]) m[x.destino].add(x.destino === 'vendedor' ? x.filial + '|' + x.rca : x.destino === 'supervisor' ? x.filial + '|' + (x.sup || '?') : x.filial);
+      resumo.mensagens = { vendedor: m.vendedor.size, supervisor: m.supervisor.size, gerente: m.gerente.size, total: m.vendedor.size + m.supervisor.size + m.gerente.size };
       return j({ dia, filial: fil, resumo, vendedores: L });
     }
     if (p('todas')) { const out = {}; for (const f of FILIAIS) { try { const r = await rodaCerebro(env, { filial: f }); out[f] = { vendedores: (r.vendedores || []).length, em_risco: (r.vendedores || []).filter((x) => x.nota >= 4).length, aviso: r.aviso || r.erro_gravar || null }; } catch (e) { out[f] = { erro: String(e && e.message || e).slice(0, 150) }; } } return j(out); }

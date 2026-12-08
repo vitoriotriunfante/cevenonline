@@ -53,7 +53,7 @@
   <span class="tag" id="st"></span>
 </header>
 <main>
-  <div class="aviso">Cada sinal só conta quando bate <b>2 de 3</b> critérios: fora do normal <b>dele</b> (últimos 20 dias), pior que os <b>colegas</b> da filial hoje, e <b>repetição</b> (2+ dos últimos 5 dias). Nota = soma dos critérios. Destino quando ligar o envio: vendedor → supervisor se repetir → gerente se persistir 3+ dias.</div>
+  <div class="aviso">Cada sinal só conta quando bate <b>2 de 3</b> critérios: fora do normal <b>dele</b> (últimos 20 dias), pior que os <b>colegas</b> da filial hoje, e <b>repetição</b> (2+ dos últimos 5 dias). Nota = soma dos critérios. Quando ligar o envio: <b>1 mensagem por pessoa</b>, juntando tudo — o vendedor recebe a dele; o supervisor, 1 com os vendedores dele que repetem; o gerente, só o que o supervisor já recebeu e não mudou.</div>
   <div class="kpis" id="kpis"></div>
   <div class="chips" id="chips"></div>
   <div class="lista" id="lista"><div class="vazio">Carregando…</div></div>
@@ -82,7 +82,7 @@ function desenha() {
   const R = dados.resumo || {}, V = dados.vendedores || [];
   $('kpis').innerHTML = [
     ['Vendedores lidos', R.vendedores], ['Em risco agora', R.agora_em_risco], ['Teriam recebido alerta hoje', R.teriam_alerta],
-    ['→ vendedor', (R.por_destino || {}).vendedor || 0], ['→ supervisor', (R.por_destino || {}).supervisor || 0], ['→ gerente', (R.por_destino || {}).gerente || 0],
+    ['Mensagens que sairiam', (R.mensagens || {}).total || 0], ['→ vendedores (1 cada)', (R.mensagens || {}).vendedor || 0], ['→ supervisores (1 com a equipe)', (R.mensagens || {}).supervisor || 0], ['→ gerentes (1 por filial)', (R.mensagens || {}).gerente || 0],
   ].map(([t, v]) => `<div class="k"><b>${v ?? 0}</b><span>${t}</span></div>`).join('');
   const ps = Object.entries(R.por_sinal || {}).sort((a, b) => b[1] - a[1]), pq = Object.entries(R.por_quebra || {}).sort((a, b) => b[1] - a[1]);
   $('chips').innerHTML = ps.map(([s, n]) => `<span class="chip">${esc(s)}: ${n}</span>`).join('') + pq.map(([s, n]) => `<span class="chip">cadeia quebra em ${esc(s)}: ${n}</span>`).join('');
