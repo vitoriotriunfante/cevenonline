@@ -160,7 +160,7 @@ export async function sincronizaGestao(env) {
     const sig = k.split('_')[0].toUpperCase();
     for (const v of g.filiais[k] || []) {
       const sup = mA.get(sig + '|' + v.rca);
-      if (sup && !/^SUPERVISOR \d+$/i.test(sup) && norm(sup) !== norm(v.supervisor) && norm(sup) !== norm(v.nome)) { trocas.push([sig, v.rca, v.nome, 'supervisor', v.supervisor || '', sup]); v.supervisor = sup; }
+      if (sup && norm(sup) !== norm(v.supervisor) && norm(sup) !== norm(v.nome)) { trocas.push([sig, v.rca, v.nome, 'supervisor', v.supervisor || '', sup]); v.supervisor = sup; }
       const c = mC.get(sig + '|' + v.rca);
       if (c && !['SUP', 'GER', 'GERENTE'].includes(c) && c !== String(v.canal || '').toUpperCase()) { trocas.push([sig, v.rca, v.nome, 'canal', v.canal || '', c]); v.canal = c; }
     }
