@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cérebro do MONITOR.IA</title>
+<style>
+  :root { --bg:#0b1220; --card:#121b2e; --borda:#22304d; --tx:#e6ecf5; --mut:#8ea0bf; --v:#e5484d; --a:#f5a524; --g:#30a46c; --az:#3b82f6; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--tx); font:14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  header { padding:14px 16px; border-bottom:1px solid var(--borda); display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  h1 { font-size:18px; margin:0 12px 0 0; }
+  .tag { font-size:12px; color:var(--mut); }
+  select, button { background:var(--card); color:var(--tx); border:1px solid var(--borda); border-radius:8px; padding:7px 10px; font:inherit; }
+  button { cursor:pointer; }
+  main { padding:14px 16px 40px; max-width:1400px; margin:0 auto; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin-bottom:14px; }
+  .k { background:var(--card); border:1px solid var(--borda); border-radius:10px; padding:10px 12px; }
+  .k b { display:block; font-size:22px; }
+  .k span { color:var(--mut); font-size:12px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 14px; }
+  .chip { background:#1a2540; border:1px solid var(--borda); border-radius:999px; padding:3px 10px; font-size:12px; color:var(--mut); }
+  .lista { display:grid; gap:10px; }
+  .v { background:var(--card); border:1px solid var(--borda); border-left:5px solid var(--borda); border-radius:10px; padding:10px 12px; }
+  .v.r { border-left-color:var(--v); } .v.am { border-left-color:var(--a); } .v.ok { border-left-color:var(--g); }
+  .topo { display:flex; flex-wrap:wrap; gap:8px; align-items:baseline; justify-content:space-between; }
+  .nome { font-weight:600; }
+  .nota { font-weight:700; padding:2px 8px; border-radius:6px; background:#1a2540; }
+  .mut { color:var(--mut); font-size:12px; }
+  .cad { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+  .elo { font-size:12px; padding:3px 8px; border-radius:6px; border:1px solid var(--borda); }
+  .elo.f { border-color:var(--v); color:#ffb4b6; } .elo.t { border-color:var(--g); color:#a7f3c9; }
+  ul { margin:6px 0 0 18px; padding:0; }
+  li { margin:2px 0; }
+  .inc { margin-top:6px; color:#cfe1ff; }
+  .vazio { color:var(--mut); padding:30px 0; text-align:center; }
+  .aviso { background:#1a2540; border:1px solid var(--borda); border-radius:10px; padding:10px 12px; margin-bottom:14px; color:var(--mut); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🧠 Cérebro do MONITOR.IA</h1>
+  <span class="tag">só monitorando · nada é enviado</span>
+  <select id="fil"><option value="">Todas as filiais</option></select>
+  <select id="dia"></select>
+  <select id="filtro">
+    <option value="risco">Só em risco (nota ≥ 4)</option>
+    <option value="todos">Todos</option>
+    <option value="reconhecer">Para reconhecer</option>
+  </select>
+  <button id="rodar">Ler agora</button>
+  <button id="pont">Pontaria do dia</button>
+  <span class="tag" id="st"></span>
+</header>
+<main>
+  <div class="aviso">Cada sinal só conta quando bate <b>2 de 3</b> critérios: fora do normal <b>dele</b> (últimos 20 dias), pior que os <b>colegas</b> da filial hoje, e <b>repetição</b> (2+ dos últimos 5 dias). Nota = soma dos critérios. Destino quando ligar o envio: vendedor → supervisor se repetir → gerente se persistir 3+ dias.</div>
+  <div class="kpis" id="kpis"></div>
+  <div class="chips" id="chips"></div>
+  <div class="lista" id="lista"><div class="vazio">Carregando…</div></div>
+</main>
+<script>
+const FILIAIS = ['ABC','API','MCD','TBE','TBL','TCA','TCG','TCV','TPA','TPH','TSJ'];
+const $ = (id) => document.getElementById(id);
+const senha = sessionStorage.getItem('equipe_senha') || sessionStorage.getItem('ceven_senha_dir') || '';
+const H = { 'X-Equipe-Senha': senha };
+const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const n1 = (x) => (x == null ? '—' : String(x).replace('.', ','));
+FILIAIS.forEach((f) => $('fil').insertAdjacentHTML('beforeend', `<option>${f}</option>`));
+for (let i = 0; i < 7; i++) { const d = new Date(Date.parse(hoje + 'T12:00:00Z') - i * 864e5).toISOString().slice(0, 10); $('dia').insertAdjacentHTML('beforeend', `<option value="${d}">${d.slice(8)}/${d.slice(5, 7)}${i ? '' : ' (hoje)'}</option>`); }
+let dados = null;
+
+async function carrega() {
+  $('st').textContent = 'lendo…';
+  const q = new URLSearchParams({ ler: '1', dia: $('dia').value }); if ($('fil').value) q.set('filial', $('fil').value);
+  const r = await fetch('/api/cerebro?' + q, { headers: H });
+  if (r.status === 401) { $('lista').innerHTML = '<div class="vazio">Entre pela Central JOTA (senha da Diretoria).</div>'; $('st').textContent = ''; return; }
+  dados = await r.json(); desenha();
+  const u = dados.resumo && dados.resumo.ultima_leitura; $('st').textContent = u ? 'última leitura ' + new Date(u).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }) : 'sem leitura neste dia';
+}
+function desenha() {
+  const R = dados.resumo || {}, V = dados.vendedores || [];
+  $('kpis').innerHTML = [
+    ['Vendedores lidos', R.vendedores], ['Em risco agora', R.agora_em_risco], ['Teriam recebido alerta hoje', R.teriam_alerta],
+    ['→ vendedor', (R.por_destino || {}).vendedor || 0], ['→ supervisor', (R.por_destino || {}).supervisor || 0], ['→ gerente', (R.por_destino || {}).gerente || 0],
+  ].map(([t, v]) => `<div class="k"><b>${v ?? 0}</b><span>${t}</span></div>`).join('');
+  const ps = Object.entries(R.por_sinal || {}).sort((a, b) => b[1] - a[1]), pq = Object.entries(R.por_quebra || {}).sort((a, b) => b[1] - a[1]);
+  $('chips').innerHTML = ps.map(([s, n]) => `<span class="chip">${esc(s)}: ${n}</span>`).join('') + pq.map(([s, n]) => `<span class="chip">cadeia quebra em ${esc(s)}: ${n}</span>`).join('');
+  const f = $('filtro').value;
+  const L = V.filter((x) => f === 'todos' ? true : f === 'risco' ? x.nota >= 4 : (x.incentivo || '').includes('reconhecer'));
+  if (!L.length) { $('lista').innerHTML = '<div class="vazio">Nada neste filtro.</div>'; return; }
+  $('lista').innerHTML = L.map((x) => {
+    const cls = x.nota >= 6 ? 'r' : x.nota >= 4 ? 'am' : 'ok';
+    const cad = (x.cadeia || []).map((c) => `<span class="elo ${c.ok === false ? 'f' : c.ok ? 't' : ''}">${esc(c.elo)}: ${esc(c.txt)}</span>`).join('');
+    const sin = (x.sinais || []).map((s) => `<li><b>${esc(s.nome)}</b> (${s.pontos}/3: ${[s.criterios.normal ? 'fora do normal dele' : '', s.criterios.colegas ? 'pior que colegas' : '', s.criterios.repeticao ? 'repetição' : ''].filter(Boolean).join(', ')}) — ${esc(s.detalhe)}</li>`).join('');
+    const sal = (x.salvar || []).map((c) => `#${esc(c.cliente)} (compra em ${n1(c.compra_em_pct_das_visitas)}% das vezes${c.ticket_medio ? ', ticket R$ ' + c.ticket_medio.toLocaleString('pt-BR') : ''})`).join(' · ');
+    return `<div class="v ${cls}">
+      <div class="topo"><span class="nome">${esc(x.filial)} · ${esc(x.nome)}</span><span class="nota">nota ${x.nota}</span></div>
+      <div class="mut">sup. ${esc(x.sup || '—')} · hoje: rota ${x.hoje?.rota ?? '—'}, ${x.hoje?.visitas ?? 0} visitas, ${x.hoje?.pedidos ?? 0} com pedido, ${x.hoje?.curtas ?? 0} de até 3 min, ${x.hoje?.justificativas ?? 0} justificativas · normal (${x.normal?.dias ?? 0} dias): ${n1(x.normal?.visitas_dia)} visitas/dia, conversão ${n1(x.normal?.conv_visitas)}%</div>
+      <div class="cad">${cad}</div>
+      ${sin ? `<ul>${sin}</ul>` : ''}
+      ${sal ? `<div class="mut" style="margin-top:6px">🎯 clientes da rota ainda sem visita que mais compram com ele: ${sal}</div>` : ''}
+      ${x.incentivo ? `<div class="inc">💬 ${esc(x.incentivo)}</div>` : ''}
+      <div class="mut" style="margin-top:6px">${x.primeiro_alerta_em ? `⏱️ teria alertado às ${esc(x.primeiro_alerta_em)} (${esc(x.primeiro_motivo || '')})` : ''}${x.destino ? ` · destino: <b>${esc(x.destino)}</b>` : ''}</div>
+    </div>`;
+  }).join('');
+}
+$('rodar').onclick = async () => {
+  $('st').textContent = 'lendo as filiais (até 1 min)…';
+  const fil = $('fil').value;
+  await fetch('/api/cerebro?' + (fil ? 'filial=' + fil : 'todas=1'), { headers: H }).catch(() => null);
+  carrega();
+};
+$('pont').onclick = async () => {
+  const r = await fetch('/api/cerebro?avaliar=' + $('dia').value, { headers: H }).then((x) => x.json()).catch(() => null);
+  alert(r && r.leitura ? 'Pontaria ' + $('dia').value + ':\n' + r.leitura + '\n\n(apontados: ' + r.alertados.n + ' · não apontados: ' + r.nao_alertados.n + ')\nA pontaria fecha quando a base visita a visita do dia é gravada (à noite).' : 'Sem dado para medir a pontaria deste dia ainda.');
+};
+['fil', 'dia'].forEach((id) => $(id).onchange = carrega); $('filtro').onchange = desenha;
+carrega(); setInterval(carrega, 5 * 60e3);
+</script>
+</body>
+</html>
