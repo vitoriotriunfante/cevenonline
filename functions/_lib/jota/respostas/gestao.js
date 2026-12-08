@@ -51,7 +51,7 @@ export async function respCarteira(B, E) {
     out.push('', `*Aberto por vendedor (Faturado + Carteira pendente):*`);
     out.push(...porVend.map((item, i) => `${i + 1}. *${vn(item.v)}*: faturado ${R$(item.fat)} + pendente ${R$(item.pend)} = *${R$(item.soma)}*` + (item.meta ? ` (${pctTxt(item.pct)})` : '')));
   } else {
-    const G = [...agrupa(E.vend, (v) => (E.nacional ? v.filial : supChave(v, false)))].filter(([k]) => E.nacional || supReal(k)).map(([k, y]) => [k, y, y.meta ? (y.fat + y.pend) / y.meta * 100 : null]).sort((a, b) => (b[2] ?? -1) - (a[2] ?? -1));
+    const G = [...agrupa(E.vend.concat(E.ocultos || []), (v) => (E.nacional ? v.filial : supChave(v, false)))].filter(([k]) => E.nacional || supReal(k)).map(([k, y]) => [k, y, y.meta ? (y.fat + y.pend) / y.meta * 100 : null]).sort((a, b) => (b[2] ?? -1) - (a[2] ?? -1));
     out.push('', x.meta ? `*Ranking por (faturado + carteira) ÷ meta — ${E.nacional ? 'filiais' : 'supervisores'}:*` : `*Faturado + carteira — ${E.nacional ? 'filiais' : 'supervisores'}:*`);
     if (!x.meta) G.sort((a, b) => (b[1].fat + b[1].pend) - (a[1].fat + a[1].pend));
     out.push(...G.map(([k, y, p], i) => x.meta ? `${i + 1}. ${E.nacional ? k : nome2(k)}: ${pctTxt(p)} · fat. ${R$(y.fat)} + cart. ${R$(y.pend)} · gap ${R$(Math.max(0, y.meta - y.fat - y.pend))}` : `${i + 1}. ${E.nacional ? k : nome2(k)}: fat. ${R$(y.fat)} + cart. ${R$(y.pend)} = *${R$(y.fat + y.pend)}*`));
@@ -84,11 +84,11 @@ export function respMaiorGap(E) {
   return [`🕳️ *Maior gap para a meta — ${E.nome}* (meta − faturado − carteira)`, ...V.map(({ v, gap }, i) => `${i + 1}. ${vn(v)}${E.nacional ? ' (' + v.filial + ')' : ''} — falta *${R$(gap)}* · ${pctTxt(v.pct)} · setor/sup. ${sn(v.supervisor, v.supCod)}`), '', SUGESTAO + `sentar com ${sn(V[0] && V[0].v.supervisor, V[0].v.supCod)} sobre ${nome2(V[0] && V[0].v.nome)} hoje.`].join('\n');
 }
 export function respRankingSupervisores(E) {
-  const S = [...agrupa(E.vend, (v) => supChave(v, true))].filter(([k]) => supReal(k) && !/^VAGO/.test(k)).filter(([, x]) => x.meta > 0).sort((a, b) => (b[1].pct ?? -1) - (a[1].pct ?? -1));
+  const S = [...agrupa(E.vend.concat(E.ocultos || []), (v) => supChave(v, true))].filter(([k]) => supReal(k) && !/^VAGO/.test(k)).filter(([, x]) => x.meta > 0).sort((a, b) => (b[1].pct ?? -1) - (a[1].pct ?? -1));
   return [`👥 *Ranking dos supervisores — ${E.nome}* (% da meta: faturado + pendente)`, '*Melhores:*', ...S.slice(0, 10).map(([k, x], i) => `${i + 1}. ${supNome(k)} — ${pctTxt(x.pct)} · ${R$(x.fat)}`), '*Mais atrás:*', ...S.slice(-8).reverse().map(([k, x]) => `• ${supNome(k)} — ${pctTxt(x.pct)} · ${x.zerados} zerado(s)`)].join('\n');
 }
 export function respRankingGerentes(E) {
-  const G = [...agrupa(E.vend, (v) => v.filial + (v.grupo ? ' · ' + titulo(v.grupo) : ''))].filter(([, x]) => x.meta > 0).sort((a, b) => (b[1].pct ?? -1) - (a[1].pct ?? -1));
+  const G = [...agrupa(E.vend.concat(E.ocultos || []), (v) => v.filial + (v.grupo ? ' · ' + titulo(v.grupo) : ''))].filter(([, x]) => x.meta > 0).sort((a, b) => (b[1].pct ?? -1) - (a[1].pct ?? -1));
   return [`🧑‍💼 *Ranking dos gerentes* (% da meta: faturado + pendente; TPH, MCD e TPA por gerente)`, ...G.map(([k, x], i) => `${i + 1}. ${k}${x.V[0] && x.V[0].gerente && !k.includes('·') ? ' — ' + titulo(x.V[0].gerente) : ''}: ${pctTxt(x.pct)} · ${R$(x.fat)} · pend. ${R$(x.pend)}`)].join('\n');
 }
 export async function respComparar(B, fs) {

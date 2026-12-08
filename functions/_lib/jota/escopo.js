@@ -226,7 +226,9 @@ export async function vendedoresDaFilial(B, filial, grupo, supervisor, soRca) {
     // 12/11/2026 (TPA 1159 Vinicius Branco, liberado no Jota: "Nao achei os seus dados"): oculto/novo na arvore some das LISTAS, mas o proprio vendedor (soRca) sempre se ve
     // 21/11/2026 (Vitorio): oculto na Gestao continua nos numeros e nas listas do JOTA ('os vagos eu tiro apenas da champions via aprovacao da diretoria')
     vObj.oculto = e.mostra === false; vObj.foraGestao = !!e.foraGestao;
-    const destino = vend;
+    // 08/12/2026 (Vitorio, substitui a de 21/11): oculto na Gestao SAI das listas do JOTA (inclusive zerados) e da Champions, mas o que vender SOMA nos totais
+    // (ocultos entram nos totais via E.vend.concat(E.ocultos)). O proprio vendedor (soRca) sempre se ve.
+    const destino = vObj.oculto && !(soRca && String(soRca) === String(vObj.rca)) ? ocultos : vend;
     destino.push(vObj);
   }
   // CONFERENCIA AO VIVO DE QUEM TEM VISITA E DIGITADO ZERO (29/10/2026, Vitorio: "olha o tanto de visita que o Maico ja fez"):
