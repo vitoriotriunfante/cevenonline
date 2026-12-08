@@ -358,6 +358,26 @@ async function syncSupervisores(env, filial, dia) {
   const stmts = [];
   const porSupDia = new Map();
 
+  // 08/12/2026: o compromisso vem POR VENDEDOR (API_PARCEIRO.md bloco 7) e a tabela antiga guarda 1 por supervisor/dia
+  // (o ultimo vendedor sobrescrevia os outros). Tabela nova por vendedor, com o resultado que o supervisor registrou.
+  if (comp.length) {
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS ceven_api_compromisso_vend (dia TEXT NOT NULL, filial TEXT NOT NULL, supervisor_id TEXT NOT NULL, supervisor_nome TEXT, vendedor_id TEXT NOT NULL, vendedor_nome TEXT, positivacao REAL, eficacia REAL, faturamento REAL, hash TEXT, sincronizado_em TEXT, PRIMARY KEY (dia, filial, vendedor_id, supervisor_id))`).run();
+  }
+  for (const c of comp) {
+    const fv = normSig(c.filial || filial);
+    const sv = c.supervisor_id != null ? String(c.supervisor_id) : '';
+    const vv = String(c.vendedor_codigo ?? c.vendedor_chave ?? c.vendedor_id ?? '').trim();
+    if (!fv || !sv || !vv) continue;
+    const dv = String(c.data || dia).slice(0, 10);
+    const hv = [c.positivacao, c.eficacia, c.faturamento, c.vendedor_nome].join('|');
+    stmts.push(env.DB.prepare(
+      `INSERT INTO ceven_api_compromisso_vend (dia, filial, supervisor_id, supervisor_nome, vendedor_id, vendedor_nome, positivacao, eficacia, faturamento, hash, sincronizado_em)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)
+       ON CONFLICT (dia, filial, vendedor_id, supervisor_id) DO UPDATE SET supervisor_nome = excluded.supervisor_nome, vendedor_nome = excluded.vendedor_nome,
+         positivacao = excluded.positivacao, eficacia = excluded.eficacia, faturamento = excluded.faturamento, hash = excluded.hash, sincronizado_em = excluded.sincronizado_em
+       WHERE ceven_api_compromisso_vend.hash IS NOT excluded.hash`
+    ).bind(dv, fv, sv, s200(c.supervisor_nome, 120), vv, s200(c.vendedor_nome, 120), c.positivacao != null ? Number(c.positivacao) : null, c.eficacia != null ? Number(c.eficacia) : null, c.faturamento != null ? Number(c.faturamento) : null, hv, agora));
+  }
   for (const c of comp) {
     const f = normSig(c.filial || filial);
     const sid = c.supervisor_id != null ? String(c.supervisor_id) : (c.id != null ? String(c.id) : '');
