@@ -138,7 +138,13 @@ export async function rodaCerebro(env, { filial, grava = true } = {}) {
     else if (!e.corta) { if (Number(r.nota) >= LIMIAR) { e.tv += r.tv; e.ts += r.ts; e.tg += r.tg; if (!e.ult) e.ult = r.u; } else e.corta = true; }
     EST.set(k0, e);
   }
-  const INTERVALO_MIN = 120, MAX_VEND = 3, MAX_SUP = 2, MAX_TOQUES_DIA = 2;
+  const MAX_VEND = 3, MAX_SUP = 2;
+  // JANELAS (08/12/2026, Vitorio: "nao adianta mandar mensagem a noite... concentrar 80% dos alertas ate as 13:00"), pela hora LOCAL da filial (TCG, MCD e TCA = 1 h a menos):
+  //   antes das 8h: so le · 8h-13h: JANELA PRINCIPAL (toda nota de risco, 60 min entre toques, ate 2 toques por pessoa) ·
+  //   13h-16h: so o grave ou o de nota alta (6+), 90 min entre toques, 1 toque por pessoa · depois das 16h: nada sai (a rota acabou; o que ficou vai para o dia seguinte).
+  const horaLocal = agoraH - (['TCG', 'MCD', 'TCA'].includes(F) ? 1 : 0);
+  const janela = horaLocal < 8 ? 'antes' : horaLocal < 13 ? 'manha' : horaLocal < 16 ? 'tarde' : 'encerrada';
+  const INTERVALO_MIN = janela === 'manha' ? 60 : 90, MAX_TOQUES_DIA = janela === 'manha' ? 2 : 1;
   // ---- 2a passada: sinais, nota, cadeia, acao
   const out = [];
   for (const x of V) {
@@ -200,7 +206,9 @@ export async function rodaCerebro(env, { filial, grava = true } = {}) {
       const grave = nota >= 9 || (x.prim == null && x.primNormal != null && agoraH > x.primNormal + 2);
       const nivel = e0.ts >= MAX_SUP ? 'gerente' : (e0.tv >= MAX_VEND || grave) ? 'supervisor' : 'vendedor';
       const toquesHoje = nivel === 'vendedor' ? e0.tvHoje : nivel === 'supervisor' ? e0.tsHoje : e0.tgHoje;
-      const pode = (!e0.ult || (Date.now() - Date.parse(e0.ult)) / 60000 >= INTERVALO_MIN) && (nivel === 'gerente' ? toquesHoje < 1 : toquesHoje < MAX_TOQUES_DIA);
+      const naJanela = janela === 'manha' || (janela === 'tarde' && (grave || nota >= 6));
+      const pode = naJanela && (!e0.ult || (Date.now() - Date.parse(e0.ult)) / 60000 >= INTERVALO_MIN) && (nivel === 'gerente' ? toquesHoje < 1 : toquesHoje < MAX_TOQUES_DIA);
+      escada.janela = janela;
       escada.nivel = nivel;
       if (pode) { escada.toque_agora = true; escada.ult = new Date().toISOString(); if (nivel === 'vendedor') escada.tv++; else if (nivel === 'supervisor') escada.ts++; else escada.tg++; destino = nivel; }
       escada.proximo = nivel === 'vendedor' ? `toque ${e0.tv + (escada.toque_agora ? 1 : 0)} de ${MAX_VEND} no vendedor` : nivel === 'supervisor' ? `toque ${e0.ts + (escada.toque_agora ? 1 : 0)} de ${MAX_SUP} no supervisor` : 'gerente (resumo da filial)';
