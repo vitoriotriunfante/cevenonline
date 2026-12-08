@@ -342,7 +342,7 @@ export async function respMatinal(B, E) {
     const x = rows[0];
     const [ontPed, ontVis, Ev] = await Promise.all([
       B.env.DB.prepare("SELECT data_pedido d, COUNT(*) qtd, SUM(valor) vlr, COUNT(DISTINCT id_cliente) pos FROM pedido_status WHERE filial = ? AND rca = ? AND data_pedido < ? AND status <> 'CANCELADO' GROUP BY data_pedido ORDER BY data_pedido DESC LIMIT 1").bind(x.filial, String(x.rca), hoje).first().catch(() => null),
-      B.env.DB.prepare("SELECT data_ref d, json_extract(dashboard_json,'$.produtividade.dia.visitas_planejadas') vp, json_extract(dashboard_json,'$.produtividade.dia.visitas_realizadas') vr FROM varredura_central_rca WHERE filial_sigla = ? AND CAST(rca_codigo AS TEXT) = ? AND data_ref < ? ORDER BY data_ref DESC LIMIT 1").bind(x.filial, String(x.rca), hoje).first().catch(() => null),
+      /* 08/12/2026: visitas do ultimo dia pelo Clube da Venda (a varredura antiga do CEVEN parou) */ B.env.DB.prepare("SELECT dia d, roteiros vp, visitas_rota vr FROM clube_venda_dia WHERE filial = ? AND rca = ? AND dia < ? AND roteiros > 0 ORDER BY dia DESC LIMIT 1").bind(x.filial, String(x.rca), hoje).first().catch(() => null),
       carregaEscopo(B, { ...E, filiais: [x.filial], rca: String(x.rca) }).catch(() => null)
     ]);
     const rHoje = (rotaRes.results || []).find((r) => r.filial === x.filial && String(r.rca) === String(x.rca));

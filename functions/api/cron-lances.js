@@ -348,45 +348,24 @@ async function rechecaPedidos(env) {
   } catch (e) { return 0; }
 }
 async function carregaDevolucoes(env, t, filialDoRca) {
+  // 08/12/2026: fonte = CEVEN Partner (ceven_api_devolucoes + itens), decisao de 28/11 ("devolucao pela Partner").
+  //   A varredura antiga (varredura_central_rca.devolucoes_json) parou: em 08/12 tinha 0 linhas e a Liga ficava sem devolucao.
+  //   Mesmas regras de antes: so o mes corrente, nota de R$ 0 nao conta (bonificacao voltando), so a filial do vendedor hoje.
   const out = new Map();
   try {
-    await env.DB.prepare('CREATE TABLE IF NOT EXISTS devolucao_nota_motivo (rca TEXT NOT NULL, nota TEXT NOT NULL, nao_pediu INTEGER, motivos TEXT, resolvido_em TEXT, PRIMARY KEY (rca, nota))').run();
-    const { results } = await env.DB.prepare('SELECT rca_codigo, filial_sigla, devolucoes_json FROM varredura_central_rca WHERE data_ref = ? AND devolucoes_json IS NOT NULL').bind(t.dia).all();
-    const notas = [];
+    const ini = t.dia.slice(0, 8) + '01';
+    const { results } = await env.DB.prepare(
+      `SELECT d.filial, d.numero_nota nota, d.dia, d.vendedor_id rca, d.codigo_cliente cid, d.valor_total valor, d.motivo_principal mp, d.nao_pediu np,
+              (SELECT GROUP_CONCAT(DISTINCT UPPER(TRIM(i.motivo))) FROM ceven_api_devolucoes_itens i WHERE i.filial = d.filial AND i.numero_nota = d.numero_nota AND COALESCE(i.motivo, '') <> '') mi
+         FROM ceven_api_devolucoes d WHERE d.dia >= ? AND d.dia <= ? AND d.valor_total > 0 AND d.vendedor_id IS NOT NULL`).bind(ini, t.dia).all();
     for (const r of results || []) {
-      let lista = null; try { lista = JSON.parse(r.devolucoes_json); } catch { continue; }
-      if (!Array.isArray(lista)) continue;
-      // codigo de RCA se repete entre filiais (ex.: 1035 existe em TPA e em TBE): so vale a devolucao da filial a que o vendedor pertence hoje (07/10/2026)
-      { const fr = filialDoRca.get(String(r.rca_codigo)); if (fr && r.filial_sigla && String(fr).toUpperCase().slice(0, 3) !== String(r.filial_sigla).toUpperCase().slice(0, 3)) continue; }
-      for (const n of lista) {
-        const idade = diasDesde(String(n.data || '').slice(0, 10), t.dia);
-        if (!n.numnota || idade == null || idade < 0 || idade > +t.dia.slice(8, 10) - 1) continue; // so notas do mes corrente
-        if (!(Number(n.vl_devolvido) > 0)) continue; // nota de R$ 0 = bonificacao voltando (Vitorio, 05/10/2026): nao e devolucao de venda, nao registra
-        notas.push({ rca: String(r.rca_codigo), nota: String(n.numnota), valor: Number(n.vl_devolvido) || 0, cliente: n.nomecli || null, cid: n.codcli ? String(n.codcli) : null, data: String(n.data).slice(0, 10) });
-      }
-    }
-    const { results: ja } = await env.DB.prepare('SELECT rca, nota, nao_pediu FROM devolucao_nota_motivo').all();
-    const cache = new Map((ja || []).map((x) => [x.rca + '|' + x.nota, x.nao_pediu]));
-    const faltam = notas.filter((n) => !cache.has(n.rca + '|' + n.nota)).sort((a, b) => String(b.data).localeCompare(String(a.data))).slice(0, DEV_MAX_MOTIVOS_POR_RODADA);
-    cevenBloqueado = false;
-    for (let i = 0; i < faltam.length; i += 2) {
-      await Promise.all(faltam.slice(i, i + 2).map(async (n) => {
-        const fil = filialDoRca.get(n.rca); if (!fil) return;
-        const det = await getJson(`${CEVEN_API}/api/rca/devolucoes/${encodeURIComponent(n.nota)}?filial=${fil.toLowerCase()}1&id=${n.rca}`);
-        if (!Array.isArray(det) || !det.length) return; // sem detalhe: nao assume nada
-        const motivos = [...new Set(det.map((x) => String(x.motivo || '').trim().toUpperCase()).filter(Boolean))];
-        if (!motivos.length) return;
-        const naoPediu = motivos.some((m) => m.includes('NAO PEDIU') || m.includes('NÃO PEDIU')) ? 1 : 0;
-        await env.DB.prepare("INSERT OR REPLACE INTO devolucao_nota_motivo (rca, nota, nao_pediu, motivos, resolvido_em) VALUES (?, ?, ?, ?, datetime('now'))").bind(n.rca, n.nota, naoPediu, motivos.join(' / ').slice(0, 200)).run();
-        cache.set(n.rca + '|' + n.nota, naoPediu);
-      }));
-    }
-    const { results: mot } = await env.DB.prepare('SELECT rca, nota, motivos FROM devolucao_nota_motivo').all();
-    const motivoDe = new Map((mot || []).map((x) => [x.rca + '|' + x.nota, x.motivos]));
-    for (const n of notas) {
-      const np = cache.get(n.rca + '|' + n.nota);
-      if (np == null) continue;
-      (out.get(n.rca) || out.set(n.rca, []).get(n.rca)).push({ nota: n.nota, valor: n.valor, cliente: n.cliente, cid: n.cid, data: n.data, naoPediu: np === 1, motivos: motivoDe.get(n.rca + '|' + n.nota) || '' });
+      const rca = String(Number(r.rca)); if (!rca || rca === 'NaN') continue;
+      const fr = filialDoRca.get(rca); if (!fr) continue;
+      if (String(fr).toUpperCase().slice(0, 3) !== String(r.filial || '').toUpperCase().slice(0, 3)) continue;
+      const motivos = [...new Set([String(r.mp || '').trim().toUpperCase(), ...String(r.mi || '').split(',').map((x) => x.trim())].filter(Boolean))];
+      if (!motivos.length) continue;   // sem motivo: nao assume nada
+      const naoPediu = Number(r.np) === 1 || motivos.some((m) => m.includes('NAO PEDIU') || m.includes('NÃO PEDIU'));
+      (out.get(rca) || out.set(rca, []).get(rca)).push({ nota: String(r.nota), valor: Number(r.valor) || 0, cliente: null, cid: r.cid ? String(r.cid) : null, data: String(r.dia).slice(0, 10), naoPediu, motivos: motivos.join(' / ').slice(0, 200) });
     }
   } catch (e) { /* sem devolucao nesta rodada: nunca inventa */ }
   return out;
