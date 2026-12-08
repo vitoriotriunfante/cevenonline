@@ -85,7 +85,10 @@ export async function cotaEnvio(env, d, opts = {}) {
     await db.prepare('CREATE TABLE IF NOT EXISTS wa_cota (dia TEXT, celular TEXT, n INTEGER DEFAULT 0, PRIMARY KEY (dia, celular))').run();
     const dia = R.hojeSP();
     const tot = await db.prepare('SELECT COUNT(*) p, COALESCE(SUM(n),0) m, SUM(celular = ?) ja FROM wa_cota WHERE dia = ?').bind(d, dia).first();
-    const tetoP = Number(env.WA_TETO_PESSOAS || TETO_PESSOAS), tetoM = Number(env.WA_TETO_MSGS || TETO_MSGS);
+    // 08/12/2026 (Vitorio: "voce ta muito conservadora... podemos ir aumentando", horarios diferentes): teto lido do D1 (config_flags wa_teto =
+    // {"pessoas":N,"msgs":M}), sobe sem publicar; o analista do MONITOR.IA recomenda o passo pelo retorno do dia. Sem a flag, vale 40/300.
+    let tf = {}; try { tf = JSON.parse(((await db.prepare("SELECT valor FROM config_flags WHERE chave = 'wa_teto'").first()) || {}).valor || '{}'); } catch (e) {}
+    const tetoP = Number(tf.pessoas || env.WA_TETO_PESSOAS || TETO_PESSOAS), tetoM = Number(tf.msgs || env.WA_TETO_MSGS || TETO_MSGS);
     if ((tot.m || 0) >= tetoM) return { ok: false, erro: `teto antiban: ${tot.m} mensagens iniciadas hoje (limite ${tetoM})` };
     if (!tot.ja && (tot.p || 0) >= tetoP) return { ok: false, erro: `teto antiban: ${tot.p} pessoas abordadas hoje (limite ${tetoP})` };
     await db.prepare('INSERT INTO wa_cota (dia, celular, n) VALUES (?, ?, 1) ON CONFLICT (dia, celular) DO UPDATE SET n = n + 1').bind(dia, d).run();
