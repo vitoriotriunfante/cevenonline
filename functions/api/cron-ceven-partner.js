@@ -378,24 +378,30 @@ async function syncSupervisores(env, filial, dia) {
     porSupDia.set(`${f}|${sid}`, { f, sup: c.supervisor_nome || sid, compFez: fez, compHora: c.horario || null, retFez: 0, retTotal: 0 });
   }
 
+  // 08/12/2026: a tabela de RET estava VAZIA desde 26/11 porque a Partner manda o RET sem supervisor_id (so supervisor_nome,
+  // ver API_PARCEIRO.md bloco 7) e a linha era descartada. Chave = id quando vier, senao o nome; guarda tambem o vendedor.
+  if (ret.length) {
+    for (const c of ['vendedor_id TEXT', 'vendedor_nome TEXT']) await env.DB.prepare(`ALTER TABLE ceven_api_supervisores_ret ADD COLUMN ${c}`).run().catch(() => {});
+  }
   for (const r of ret) {
     const f = normSig(r.filial || filial);
-    const sid = r.supervisor_id != null ? String(r.supervisor_id) : '';
+    const sid = r.supervisor_id != null && r.supervisor_id !== '' ? String(r.supervisor_id) : String(r.supervisor_nome || '').trim().toUpperCase();
     const cid = r.codigo_cliente != null ? String(r.codigo_cliente) : (r.cliente_id != null ? String(r.cliente_id) : '');
     if (!f || !sid || !cid) continue;
     const dLinha = String(r.data || dia).slice(0, 10);
-    const h = [r.supervisor_nome, r.cliente_nome, r.checkin, r.checkout, r.status, r.obs].join('|');
+    const h = [r.supervisor_nome, r.cliente_nome, r.checkin, r.checkout, r.status, r.obs, r.vendedor_id].join('|');
     stmts.push(
       env.DB.prepare(
-        `INSERT INTO ceven_api_supervisores_ret (dia, filial, supervisor_id, supervisor_nome, codigo_cliente, cliente_nome, checkin, checkout, status, obs, hash, sincronizado_em)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+        `INSERT INTO ceven_api_supervisores_ret (dia, filial, supervisor_id, supervisor_nome, codigo_cliente, cliente_nome, checkin, checkout, status, obs, hash, sincronizado_em, vendedor_id, vendedor_nome)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
          ON CONFLICT (dia, filial, supervisor_id, codigo_cliente) DO UPDATE SET
            supervisor_nome = excluded.supervisor_nome, cliente_nome = excluded.cliente_nome,
+           vendedor_id = excluded.vendedor_id, vendedor_nome = excluded.vendedor_nome,
            checkin = COALESCE(excluded.checkin, ceven_api_supervisores_ret.checkin),
            checkout = COALESCE(excluded.checkout, ceven_api_supervisores_ret.checkout),
            status = excluded.status, obs = excluded.obs, hash = excluded.hash, sincronizado_em = excluded.sincronizado_em
          WHERE ceven_api_supervisores_ret.hash IS NOT excluded.hash`
-      ).bind(dLinha, f, sid, s200(r.supervisor_nome, 120), cid, s200(r.cliente_nome, 140), s200(r.checkin, 32), s200(r.checkout, 32), s200(r.status, 40), s200(r.obs, 240), h, agora)
+      ).bind(dLinha, f, sid, s200(r.supervisor_nome, 120), cid, s200(r.cliente_nome, 140), s200(r.checkin, 32), s200(r.checkout, 32), s200(r.status, 40), s200(r.obs, 240), h, agora, r.vendedor_id != null ? String(r.vendedor_id) : null, s200(r.vendedor_nome, 120))
     );
   }
 
