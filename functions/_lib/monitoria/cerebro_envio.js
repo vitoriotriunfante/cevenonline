@@ -21,19 +21,22 @@ function linhaCliente(c) {
   return `• #${c.cliente}`;
 }
 
+// na mensagem, so o que esta pior que o PROPRIO normal dele (o sinal pode ter pontuado so por colegas + repeticao)
+const sinaisDele = (v) => { const S = v.sinais || []; const d = S.filter((s) => s.criterios && s.criterios.normal); return (d.length ? d : S).slice(0, 2); };
+
 function textoVendedor(v) {
   const L = [`🧠 *${v.nome}*, olhando o seu dia até agora:`];
-  for (const s of (v.sinais || []).slice(0, 2)) L.push(`• ${s.nome}: ${s.detalhe}`);
+  for (const s of sinaisDele(v)) L.push(`• ${s.nome}: ${s.detalhe}`);
   if (v.incentivo) L.push('', `👉 ${v.incentivo.charAt(0).toUpperCase()}${v.incentivo.slice(1)}`);
   if ((v.salvar || []).length) { L.push('', '*Clientes da sua rota para priorizar agora:*'); for (const c of v.salvar) L.push(linhaCliente(c)); }
   return L.join('\n');
 }
 
 function textoSupervisor(sup, V) {
-  const L = [`🧠 *${sup}*, ${V.length === 1 ? 'um vendedor seu precisa' : `${V.length} vendedores seus precisam`} de você agora (já foram avisados e não mudou):`];
+  const L = [`🧠 *${sup}*, ${V.length === 1 ? 'um vendedor seu precisa' : `${V.length} vendedores seus precisam`} de você agora (${V.length === 1 ? 'já foi avisado' : 'já foram avisados'} e não mudou):`];
   for (const v of V) {
     L.push('', `*${v.nome}*`);
-    for (const s of (v.sinais || []).slice(0, 2)) L.push(`• ${s.nome}: ${s.detalhe}`);
+    for (const s of sinaisDele(v)) L.push(`• ${s.nome}: ${s.detalhe}`);
     if (v.salvar && v.salvar[0]) L.push(`Cliente para começar: ${linhaCliente(v.salvar[0]).slice(2)}`);
   }
   return L.join('\n');

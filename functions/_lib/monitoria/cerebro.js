@@ -173,7 +173,7 @@ export async function rodaCerebro(env, { filial, grava = true } = {}) {
       `${x.visHoje} visitas até agora; o normal dele a esta hora é ${r1(x.visAteAgoraHist)}`);
     // S2 conversao das visitas de hoje
     if (x.convVisHoje != null && x.convVisNormal != null) sinal('conversao', 'Visita não vira pedido', [x.convVisHoje < x.convVisNormal - 15, Q.conv != null && x.convVisHoje <= Q.conv, x.rep.conversao >= 2],
-      `${x.convHoje} pedidos em ${x.visHoje} visitas (${r1(x.convVisHoje)}%); normal dele ${r1(x.convVisNormal)}%, mediana da filial hoje ${r1(Q.convMed)}%`);
+      `${x.convHoje} pedido${x.convHoje === 1 ? '' : 's'} em ${x.visHoje} visitas (${r1(x.convVisHoje)}%); normal dele ${r1(x.convVisNormal)}%, mediana da filial hoje ${r1(Q.convMed)}%`);
     // S3 visitas relampago (0 a 3 min)
     if (x.curtasHoje >= 3) sinal('curtas', 'Visitas relâmpago (0 a 3 min)', [x.curtasNormal != null && x.curtasPct > x.curtasNormal + 20, Q.curtas != null && x.curtasPct > Q.curtas, x.rep.curtas >= 2],
       `${x.curtasHoje} de ${x.visHoje} visitas com até 3 min (${r1(x.curtasPct)}%); normal dele ${r1(x.curtasNormal)}%`);
@@ -211,7 +211,7 @@ export async function rodaCerebro(env, { filial, grava = true } = {}) {
     const dicaCli = (c) => !c ? '' : c.compra_vence_hoje ? `; o cliente #${c.cliente} compra a cada ~${c.ciclo_dias} dias e está há ${c.dias_sem_compra}${c.ticket_medio ? ` (ticket R$ ${c.ticket_medio})` : ''}` : c.compra_em_pct_das_visitas != null ? `; o cliente #${c.cliente} compra em ${c.compra_em_pct_das_visitas}% das vezes${c.ticket_medio ? ` (ticket R$ ${c.ticket_medio})` : ''}` : '';
     // incentivo adaptavel (conforme o elo que quebrou; so numero real)
     let incentivo = null;
-    if (quebra === 'conversão' && x.convVisNormal != null && x.visHoje) { const falta = Math.max(1, Math.ceil((x.convVisNormal / 100) * x.visHoje - x.convHoje)); incentivo = `faltam ${falta} pedido(s) para voltar ao seu normal de ${r1(x.convVisNormal)}% hoje${dicaCli(salvar[0])}`; }
+    if (quebra === 'conversão' && x.convVisNormal != null && x.visHoje) { const falta = Math.max(1, Math.ceil((x.convVisNormal / 100) * x.visHoje - x.convHoje)); incentivo = `faltam ${falta} pedido${falta === 1 ? '' : 's'} para voltar ao seu normal de ${r1(x.convVisNormal)}% hoje${dicaCli(salvar[0])}`; }
     else if (quebra === 'visita' && x.visAteAgoraHist) incentivo = `mais ${Math.max(1, Math.ceil(x.visAteAgoraHist - x.visHoje))} visita(s) e você volta ao seu ritmo${salvar[0] ? `; comece pelo #${salvar[0].cliente}` : ''}`;
     else if (quebra === 'positivação' && Number(x.ge.mpos) > 0 && fracMes != null) incentivo = `faltam ${Math.max(0, Math.ceil(fracMes * Number(x.ge.mpos) - (Number(x.ge.pos) || 0)))} cliente(s) positivado(s) para ficar no ritmo do mês`;
     else if (!S.length && x.convVisHoje != null && x.convVisNormal != null && x.convVisHoje >= x.convVisNormal + 10) incentivo = `acima do próprio normal hoje (${r1(x.convVisHoje)}% x ${r1(x.convVisNormal)}%): reconhecer`;
