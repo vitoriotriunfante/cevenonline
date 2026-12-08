@@ -12,6 +12,9 @@ const nomeCurto = (s) => titulo(String(s || '').replace(/^(CLT|PJ)\s*-?\s*/i, ''
 const J = (s) => { try { return JSON.parse(s || '{}'); } catch (e) { return {}; } };
 const mesAtual = () => hojeSP().slice(0, 7);
 const qs = (a) => a.map(() => '?').join(',');
+// 08/12/2026 (Vitorio): oculto na Gestao (mostra=false) sai das LISTAS por vendedor; o valor dele continua nos totais
+const ocultosGestao = async (db) => { const S = new Set(); try { const c = JSON.parse(((await db.prepare('SELECT conteudo_json FROM config_equipe_soberana WHERE id = 1').first()) || {}).conteudo_json || '{}'); for (const [k, L0] of Object.entries(c.filiais || {})) for (const v of L0 || []) if (v && v.mostra === false) S.add(String(k).slice(0, 3).toUpperCase() + '|' + Number(v.rca)); } catch (e) { /* sem Gestao: lista todos */ } return S; };
+const ehOculto = (S, fil, rca) => S.has(String(fil || '').slice(0, 3).toUpperCase() + '|' + Number(rca));
 const fontesG = async (db) => { try { const st = await db.prepare('SELECT posicao FROM gerot_coleta_status WHERE mes = ? ORDER BY id DESC LIMIT 1').bind(mesAtual()).first(); return st && st.posicao ? st.posicao.replace(/^Atual\s*·\s*/, 'posição ') : ''; } catch (e) { return ''; } };
 
 // ---------- DEVOLUCAO (GEROT, todas as contas: igual a tela do GEROT) ----------
@@ -174,7 +177,7 @@ _Carteira Total do GEROT · ${await fontesG(db) || 'sem hora'}_`;
       const gm = grp(B0, (r) => r.situacao.replace('Bloqueado ', '').slice(0, 3) + '. · ' + lm(r.motivo)); for (const [m, x] of gm.slice(0, 8)) L.push(`• ${m}: ${fmt(x)}`); if (gm.length > 8) L.push(`_… e mais ${gm.length - 8} motivo(s)_`);
     }
     if (papel === 'gerente' || papel === 'diretoria') { L.push('', '*Por supervisor:*'); for (const [s, x] of grp(A, (r) => supDe.get(r.filial + '|' + String(Number(r.rca))) || '_fora das equipes_')) L.push(`• ${s}: ${fmt(x)}`); }
-    if (papel !== 'vendedor') { L.push('', '*Por vendedor:*'); const gv = grp(A, (r) => `${r.rca || 'sem código'} - ${nomeCurto(String(r.vendedor || '').replace(/^\s*\d+\s*-\s*/, ''))}`); for (const [v, x] of gv.slice(0, 15)) L.push(`• ${v}: ${fmt(x)}`); if (gv.length > 15) L.push(`_… e mais ${gv.length - 15} vendedores_`); }
+    if (papel !== 'vendedor') { L.push('', '*Por vendedor:*'); const OCc = await ocultosGestao(db); const gv = grp(A.filter((r) => !ehOculto(OCc, r.filial, r.rca)), (r) => `${r.rca || 'sem código'} - ${nomeCurto(String(r.vendedor || '').replace(/^\s*\d+\s*-\s*/, ''))}`); for (const [v, x] of gv.slice(0, 15)) L.push(`• ${v}: ${fmt(x)}`); if (gv.length > 15) L.push(`_… e mais ${gv.length - 15} vendedores_`); }
     // os mais antigos travados (bloqueados; na carteira total, tambem montado/liberado parado ha 8+ dias)
     const hj = Date.parse(hojeSP() + 'T12:00:00Z'), dias = (r) => Math.round((hj - Date.parse(String(r.entrada) + 'T12:00:00Z')) / 864e5);
     const velhos = A.filter((r) => r.entrada && (ehBloq(r.situacao) || dias(r) >= 8)).sort((a, b) => String(a.entrada).localeCompare(String(b.entrada))).slice(0, 10);
@@ -219,7 +222,7 @@ export async function respQuemPediu(B, esc) {
     const pf = new Map(); for (const x of P) { const o = pf.get(x.filial) || { q: 0, n: 0, v: 0 }; o.q++; o.n += x.n; o.v += Number(x.v) || 0; pf.set(x.filial, o); }
     L.push('*Por filial:*', ...[...pf].sort((a, b) => b[1].v - a[1].v).map(([f, o]) => `• *${f}*: ${N(o.q)} vend. · ${N(o.n)} ped. · ${R$(o.v)}`), '');
   }
-  const S = P.sort((a, b) => (Number(b.v) || 0) - (Number(a.v) || 0)), lim = 40;
+  const OCq = await ocultosGestao(db); const S = P.filter((x) => !ehOculto(OCq, x.filial, x.rca)).sort((a, b) => (Number(b.v) || 0) - (Number(a.v) || 0)), lim = 40;
   L.push('*Por vendedor (maior R$ primeiro):*', ...S.slice(0, lim).map((x, i) => `${i + 1}. ${nomeV(x)} — ${N(x.n)} ped. · ${N(x.c)} cli. · *${R$(x.v)}*`));
   if (S.length > lim) L.push(`_… e mais ${S.length - lim} vendedores — peça por filial (ex.: "quem pediu TPH")._`);
   L.push('', '_Clube da Venda: pedido colocado. O valor pode mudar com corte ou bloqueio; faturado e carteira vêm do GEROT._');
@@ -310,6 +313,7 @@ export async function respVisitasClube(B, esc, por) {
   const chave = (x) => (por === 'filial' ? x.filial : por === 'supervisor' ? x.filial + '|' + (x.sup_cod || '?') : x.filial + '|' + x.rca);
   const grp = new Map(); for (const x of M) { const k = chave(x); const o = grp.get(k) || { nome: por === 'filial' ? x.filial : por === 'supervisor' ? `sup. ${x.sup_cod || '?'}${F.length > 1 ? ' (' + x.filial + ')' : ''}` : `${x.rca} - ${nomeCurto(x.nome)}${F.length > 1 ? ' (' + x.filial + ')' : ''}`, m: { r: 0, v: 0, p: 0 }, h: { r: 0, v: 0, p: 0 } }; o.m = soma([o.m, x]); grp.set(k, o); }
   for (const x of H) { const o = grp.get(chave(x)); if (o) o.h = soma([o.h, x]); }
+  if (por === 'vendedor') { const OCv = await ocultosGestao(db); for (const x of M) if (ehOculto(OCv, x.filial, x.rca)) grp.delete(chave(x)); }
   // nome do supervisor (Gestao de Equipe via escopo, se veio)
   if (por === 'supervisor' && esc.supNomes) for (const [k, o] of grp) { const nm = esc.supNomes.get(k); if (nm) o.nome = nm; }
   const L = [`🚶 *Plano de visitas — ${esc.nome}* (varejo)`, (th.r ? `*Hoje:* ${N(th.v)} visitas feitas de ${N(th.r)} planejadas (${pc(th.v, th.r)}) · ✅ com pedido na rota ${N(th.p)} → *conversão ${pc(th.p, th.v)}* das visitas feitas` : `*Hoje:* sem rota planejada no Clube da Venda${[0, 6].includes(new Date(hojeSP() + 'T12:00:00Z').getUTCDay()) ? ' (fim de semana)' : ''}.`),
@@ -454,7 +458,7 @@ export async function respDevolucaoMotivoVend(B, esc) {
   const L = [`↩️ *Devolução por motivo — ${esc.nome}* · ${mesAtual().slice(5)}/${mesAtual().slice(0, 4)}`, ...(devG != null ? [`Devolução do mês (GEROT): *${R$(devG)}*`] : []), `Total com motivo lido: *${R$(tot)}*`, '_🟥 = cartão vermelho na Liga · ⚽ = gol contra na Liga_', ''];
   for (const [m, v] of [...mot].sort((a, b) => b[1] - a[1]).slice(0, 10)) L.push(`${marca(m)} ${titulo(String(m).toLowerCase())}: *${R$(v)}* (${pc(v, tot)})`);
   if (!um) {
-    const pv = new Map(); for (const x of X) { const o = pv.get(x.rca) || { nome: `${x.rca} - ${nomeCurto(x.vendedor)}`, v: 0, m: new Map() }; o.v += Number(x.valor) || 0; o.m.set(x.motivo, (o.m.get(x.motivo) || 0) + (Number(x.valor) || 0)); pv.set(x.rca, o); }
+    const OCd = await ocultosGestao(db); const pv = new Map(); for (const x of X.filter((y) => !ehOculto(OCd, fil, y.rca))) { const o = pv.get(x.rca) || { nome: `${x.rca} - ${nomeCurto(x.vendedor)}`, v: 0, m: new Map() }; o.v += Number(x.valor) || 0; o.m.set(x.motivo, (o.m.get(x.motivo) || 0) + (Number(x.valor) || 0)); pv.set(x.rca, o); }
     L.push('', '*Por vendedor (maior motivo):*');
     const PV = [...pv.values()].sort((a, b) => b.v - a.v);
     for (const o of PV.slice(0, 12)) { const [m1, v1] = [...o.m].sort((a, b) => b[1] - a[1])[0]; L.push(`• *${o.nome}*: ${R$(o.v)} · ${marca(m1)} ${titulo(String(m1).toLowerCase())} ${R$(v1)}`); }
