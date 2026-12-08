@@ -388,7 +388,9 @@ async function syncSupervisores(env, filial, dia) {
     const sid = r.supervisor_id != null && r.supervisor_id !== '' ? String(r.supervisor_id) : String(r.supervisor_nome || '').trim().toUpperCase();
     const cid = r.codigo_cliente != null ? String(r.codigo_cliente) : (r.cliente_id != null ? String(r.cliente_id) : '');
     if (!f || !sid || !cid) continue;
-    const dLinha = String(r.data || dia).slice(0, 10);
+    // a Partner devolve TODOS os RETs desde 26/11 qualquer que seja o 'data' pedido: o dia vem do check-in (hora de Brasilia)
+    const tCk = Date.parse(r.checkin || '');
+    const dLinha = r.data ? String(r.data).slice(0, 10) : (Number.isFinite(tCk) ? new Date(tCk - 3 * 3600e3).toISOString().slice(0, 10) : dia);
     const h = [r.supervisor_nome, r.cliente_nome, r.checkin, r.checkout, r.status, r.obs, r.vendedor_id].join('|');
     stmts.push(
       env.DB.prepare(
