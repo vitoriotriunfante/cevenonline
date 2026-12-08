@@ -62,6 +62,24 @@ export async function rodaCerebro(env, { filial, grava = true } = {}) {
   const JU = await todos(db, 'SELECT CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cli, MAX(motivo) m FROM clube_justificativa WHERE dia = ? AND filial = ? GROUP BY 1, 2', hoje, F);
   const DV = await todos(db, 'SELECT CAST(CAST(vendedor_id AS INTEGER) AS TEXT) rca, codigo_cliente cli, valor_total v, nao_pediu np FROM ceven_api_devolucoes WHERE filial = ? AND dia >= ? AND valor_total > 0', F, mes + '-01');
   const GE = await todos(db, 'SELECT CAST(CAST(rca AS INTEGER) AS TEXT) rca, SUM(fat_liq) fat, SUM(meta) meta, SUM(carteira) cart, SUM(pos) pos, SUM(meta_pos) mpos FROM gerot_vendedor_mes WHERE mes = ? AND filial = ? GROUP BY 1', mes, F);
+  // RITMO DE COMPRA (08/12/2026, preditivo): para cada cliente da rota de hoje, as datas de pedido do historico (Partner, desde mai-ago/2026).
+  // Intervalo mediano entre compras = o ciclo dele; se os dias desde a ultima compra ja passaram do ciclo (e nao mais que 2,5x, senao e outro caso),
+  // a compra "vence" hoje: entra primeiro na lista de clientes a salvar. So historico real; menos de 3 pedidos = sem ritmo.
+  let RIT = new Map();
+  try {
+    const RP = await todos(db, `SELECT r.cli, GROUP_CONCAT(DISTINCT h.dia) ds, ROUND(AVG(h.valor)) tk FROM (SELECT DISTINCT CAST(codigo_cliente AS TEXT) cli, cnpj FROM ceven_api_rota WHERE dia = ? AND filial = ? AND cnpj IS NOT NULL) r
+      JOIN cliente_pedido_hist h ON h.filial = ? AND h.cnpj = r.cnpj AND h.dia < ? AND h.dia >= date(?, '-210 days') GROUP BY 1`, hoje, F, F, hoje, hoje);
+    const t0 = Date.parse(hoje + 'T12:00:00Z');
+    for (const r of RP) {
+      const ds = String(r.ds || '').split(',').filter(Boolean).sort();
+      if (ds.length < 3) continue;
+      const iv = []; for (let i = 1; i < ds.length; i++) iv.push((Date.parse(ds[i] + 'T12:00:00Z') - Date.parse(ds[i - 1] + 'T12:00:00Z')) / 864e5);
+      iv.sort((a, b) => a - b);
+      const ciclo = iv[Math.floor(iv.length / 2)];
+      const desde = Math.round((t0 - Date.parse(ds.at(-1) + 'T12:00:00Z')) / 864e5);
+      RIT.set(String(Number(r.cli)), { ciclo: Math.round(ciclo), desde, pedidos: ds.length, tk: Number(r.tk) || null, vence: ciclo > 0 && desde >= ciclo && desde <= ciclo * 2.5 });
+    }
+  } catch (e) { RIT = new Map(); }
   const k = (x) => String(Number(x));
   const by = (A, f) => { const M = new Map(); for (const x of A) { const key = f(x); (M.get(key) || M.set(key, []).get(key)).push(x); } return M; };
   const Hm = by(H, (x) => k(x.rca)), HDm = by(HD, (x) => k(x.rca)), CLm = by(CL, (x) => k(x.rca));
@@ -185,12 +203,15 @@ export async function rodaCerebro(env, { filial, grava = true } = {}) {
     const quebra = (cad.find((c) => c.ok === false) || {}).elo || null;
     // clientes a salvar: da rota de hoje, ainda sem visita, que mais compram com ele (historico real)
     const visitados = new Set(x.ck.map((c) => String(c.cli)));
-    const salvar = x.rota.filter((c) => !visitados.has(String(c.cli))).map((c) => { const h = x.histCli.get(String(c.cli)) || {}; const p = Number(h.v) ? Number(h.c) / Number(h.v) : null; return { cli: String(c.cli), prob: p, tk: Number(h.tk) || null, valor: p != null && h.tk ? p * Number(h.tk) : 0, dsc: h.dsc ?? null }; })
-      .filter((c) => c.prob > 0).sort((a, b) => (b.valor - a.valor) || (b.prob - a.prob)).slice(0, 3)
-      .map((c) => ({ cliente: c.cli, compra_em_pct_das_visitas: r1(c.prob * 100), ticket_medio: c.tk ? Math.round(c.tk) : null, dias_sem_compra: c.dsc }));
+    // ordem: primeiro quem tem a compra vencendo hoje pelo proprio ciclo (preditivo), depois quem mais compra quando visitado
+    const salvar = x.rota.filter((c) => !visitados.has(String(c.cli))).map((c) => { const h = x.histCli.get(String(c.cli)) || {}; const p = Number(h.v) ? Number(h.c) / Number(h.v) : null; const rt = RIT.get(k(c.cli)) || null; const tk = Number(h.tk) || (rt && rt.tk) || null; return { cli: String(c.cli), prob: p, tk, valor: (p != null && tk ? p * tk : 0), dsc: h.dsc ?? (rt ? rt.desde : null), rt }; })
+      .filter((c) => c.prob > 0 || (c.rt && c.rt.vence)).sort((a, b) => ((b.rt && b.rt.vence ? 1 : 0) - (a.rt && a.rt.vence ? 1 : 0)) || ((b.valor || (b.rt && b.rt.tk) || 0) - (a.valor || (a.rt && a.rt.tk) || 0)) || ((b.prob || 0) - (a.prob || 0))).slice(0, 3)
+      .map((c) => ({ cliente: c.cli, compra_em_pct_das_visitas: c.prob != null ? r1(c.prob * 100) : null, ticket_medio: c.tk ? Math.round(c.tk) : null, dias_sem_compra: c.dsc,
+        ciclo_dias: c.rt ? c.rt.ciclo : null, compra_vence_hoje: !!(c.rt && c.rt.vence) }));
+    const dicaCli = (c) => !c ? '' : c.compra_vence_hoje ? `; o cliente #${c.cliente} compra a cada ~${c.ciclo_dias} dias e está há ${c.dias_sem_compra}${c.ticket_medio ? ` (ticket R$ ${c.ticket_medio})` : ''}` : c.compra_em_pct_das_visitas != null ? `; o cliente #${c.cliente} compra em ${c.compra_em_pct_das_visitas}% das vezes${c.ticket_medio ? ` (ticket R$ ${c.ticket_medio})` : ''}` : '';
     // incentivo adaptavel (conforme o elo que quebrou; so numero real)
     let incentivo = null;
-    if (quebra === 'conversão' && x.convVisNormal != null && x.visHoje) { const falta = Math.max(1, Math.ceil((x.convVisNormal / 100) * x.visHoje - x.convHoje)); incentivo = `faltam ${falta} pedido(s) para voltar ao seu normal de ${r1(x.convVisNormal)}% hoje${salvar[0] ? `; o cliente #${salvar[0].cliente} compra em ${salvar[0].compra_em_pct_das_visitas}% das vezes${salvar[0].ticket_medio ? ` (ticket R$ ${salvar[0].ticket_medio})` : ''}` : ''}`; }
+    if (quebra === 'conversão' && x.convVisNormal != null && x.visHoje) { const falta = Math.max(1, Math.ceil((x.convVisNormal / 100) * x.visHoje - x.convHoje)); incentivo = `faltam ${falta} pedido(s) para voltar ao seu normal de ${r1(x.convVisNormal)}% hoje${dicaCli(salvar[0])}`; }
     else if (quebra === 'visita' && x.visAteAgoraHist) incentivo = `mais ${Math.max(1, Math.ceil(x.visAteAgoraHist - x.visHoje))} visita(s) e você volta ao seu ritmo${salvar[0] ? `; comece pelo #${salvar[0].cliente}` : ''}`;
     else if (quebra === 'positivação' && Number(x.ge.mpos) > 0 && fracMes != null) incentivo = `faltam ${Math.max(0, Math.ceil(fracMes * Number(x.ge.mpos) - (Number(x.ge.pos) || 0)))} cliente(s) positivado(s) para ficar no ritmo do mês`;
     else if (!S.length && x.convVisHoje != null && x.convVisNormal != null && x.convVisHoje >= x.convVisNormal + 10) incentivo = `acima do próprio normal hoje (${r1(x.convVisHoje)}% x ${r1(x.convVisNormal)}%): reconhecer`;
