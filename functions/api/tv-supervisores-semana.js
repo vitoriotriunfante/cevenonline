@@ -68,6 +68,10 @@ async function semCache({ request, env }) {
 
   const estadoDia = (data) => (FERIADOS.includes(data) ? 'feriado' : data > hoje ? 'futuro' : 'passado');
   const ativos = await supervisoresAtivos(env);
+  // 09/12/2026: o RET do CEVEN admin (matriz-ret) vinha vazio para quase todos; a Partner (Locomotiva) manda o RET com check-in de cada visita
+  // (D1 ceven_api_supervisores_ret, desde 26/11). Rota feita no dia = qualquer um dos dois.
+  const retP = new Set();
+  try { const q = await env.DB.prepare('SELECT DISTINCT dia, filial, supervisor_nome n FROM ceven_api_supervisores_ret WHERE dia >= ? AND dia <= ?').bind(dias[0], dias[4]).all(); for (const x of q.results || []) retP.add(x.dia + '|' + x.filial + '|' + limpa(x.n).toUpperCase()); } catch (e) { /* sem a tabela: so o CEVEN */ }
   const porFilial = {};
   for (const s of comp.supervisores || []) {
     const sig = String(s.filial || '').replace(/1$/, '').toUpperCase();
@@ -83,7 +87,7 @@ async function semCache({ request, env }) {
       dias: dias.map((data, i) => {
         const e = estadoDia(data);
         if (e === 'feriado' || e === 'futuro') return { data, estado: e, comp: null, ret: null };
-        return { data, estado: 'passado', comp: feitoNoDia(s, i), ret: feitoNoDia(r, i) };
+        return { data, estado: 'passado', comp: feitoNoDia(s, i), ret: feitoNoDia(r, i) || retP.has(data + '|' + sig + '|' + String(nome).toUpperCase().trim()) };
       })
     });
   }
