@@ -212,9 +212,9 @@ export default {
       if (dia >= 1 && dia <= 5 && !FERIADOS_NACIONAIS.has(dataSp) && env.MONITORIA_CRON_KEY && ((h === 13 && mi < 15) || ((h === 18 || h === 21) && mi >= 30 && mi < 45))) {
         await rodarTarefaTv(event.cron, { passos: [{ rota: '/api/cron-ceven-admin?so=fato', ms: 120000, chaveEnv: 'MONITORIA_CRON_KEY' }] }, env);
       }
-      // MONITOR.IA PILOTO (21/11/2026): seg-sex 09h-20h BRT, UMA filial por chamada (65 supervisores numa chamada estourava a CPU, erro 1102).
+      // MONITOR.IA PILOTO (21/11/2026): seg-sex 07h-20h BRT (09/12/2026: era 09h; o CEREBRO le desde 07h e avisa desde 08h), UMA filial por chamada (65 supervisores numa chamada estourava a CPU, erro 1102).
       // O site decide a janela pela hora local da filial e se ENVIA (liberacao propria monitoria_liberada_ate) ou so GRAVA (sombra).
-      if (dia >= 1 && dia <= 5 && !FERIADOS_NACIONAIS.has(dataSp) && h >= 9 && h <= 20 && env.MONITORIA_CRON_KEY) {
+      if (dia >= 1 && dia <= 5 && !FERIADOS_NACIONAIS.has(dataSp) && h >= 7 && h <= 20 && env.MONITORIA_CRON_KEY) {
         for (const f of ['ABC', 'API', 'MCD', 'TBE', 'TBL', 'TCA', 'TCG', 'TCV', 'TPA', 'TPH', 'TSJ']) {
           await rodarTarefaTv(event.cron, { passos: [{ rota: '/api/monitoria-piloto?filial=' + f, ms: 60000, chaveEnv: 'MONITORIA_CRON_KEY' }] }, env);
         }
