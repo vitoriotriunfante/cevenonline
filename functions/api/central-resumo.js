@@ -28,7 +28,8 @@ export async function onRequestGet({ request, env }) {
     q(`SELECT COALESCE(c.papel,'') papel, COUNT(DISTINCT m.celular) n FROM bot_msgs m JOIN bot_contatos c ON c.celular = m.celular
        WHERE m.direcao = 'in' AND m.quando >= ? GROUP BY 1`, d7),
     q(`SELECT COALESCE(situacao,'') s, COUNT(*) n FROM bot_sugestoes GROUP BY 1`),
-    q(`SELECT status, COUNT(*) n FROM monitoria_eventos WHERE dia = ? GROUP BY status`, hoje),
+    // 09/12/2026: o card lia monitoria_eventos (so os eventos) e mostrava 0 com o cerebro enviando; agora le os ENVIOS de todas as regras
+    q(`SELECT CASE WHEN regra_id LIKE 'CEREBRO:%' THEN 'CEREBRO' ELSE status END status, COUNT(*) n FROM monitoria_envios WHERE data = ? AND status = 'ENVIADO' GROUP BY 1 UNION ALL SELECT status, COUNT(*) FROM monitoria_envios WHERE data = ? AND status <> 'ENVIADO' GROUP BY 1`, hoje, hoje),
     q(`SELECT status, COUNT(*) n, MIN(criado_em) mais_antiga FROM jota_dev_tarefas WHERE status NOT IN ('feita') AND status NOT LIKE 'arquivada%' GROUP BY status`),
   ]);
 

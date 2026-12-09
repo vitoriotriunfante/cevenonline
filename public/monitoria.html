@@ -323,6 +323,8 @@ async function carregar() {
 }
 
 carregar();
+// 09/12/2026: atualiza sozinha a cada 2 min (so com a aba visivel e sem campo em edicao)
+setInterval(() => { const a = document.activeElement; if (document.visibilityState === "visible" && !(a && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) carregar(); }, 120000);
 </script>
 </body>
 </html>

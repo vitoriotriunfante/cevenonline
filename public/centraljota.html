@@ -113,7 +113,7 @@ async function carregarInicio() {
     // 5 MONITOR.IA
     const mo = p.monitoria_hoje || {};
     C.push({ t: '🧠 MONITOR.IA hoje', fonte: 'D1', abre: 'monitoria', cor: (mo.BLOQUEADO_COTA ? 'a' : 'v'),
-      linhas: [`<div class="n">${fmt(mo.ENVIADO || 0)} alertas enviados</div>`, `<div class="l">Adiados (rodízio): ${fmt(mo.ADIADO_RODIZIO || 0)} · sem contato: ${fmt(mo.SEM_CONTATO || 0)} · bloqueados pela cota: ${fmt(mo.BLOQUEADO_COTA || 0)}</div>`] });
+      linhas: [`<div class="n">${fmt((mo.ENVIADO || 0) + (mo.CEREBRO || 0))} mensagens enviadas</div>`, `<div class="l">Cérebro: ${fmt(mo.CEREBRO || 0)} · foco/alertas: ${fmt(mo.ENVIADO || 0)}</div>`, `<div class="l">Sem contato: ${fmt(mo.SEM_CONTATO || 0)} · parados na cota: ${fmt((mo.BLOQUEADO_COTA || 0) + (mo.COTA_PAPEL || 0))} · erro: ${fmt(mo.ERRO || 0)}</div>`] });
     // 6 FILA
     const fl = p.fila_dev || [], nf = fl.reduce((a, x) => a + x.n, 0);
     C.push({ t: '📋 Fila de tarefas', fonte: 'D1', abre: 'meu', cor: nf ? 'a' : 'v', linhas: [`<div class="n">${nf} em aberto</div>`, ...fl.map(x => `<div class="l">${x.status}: ${x.n} (mais antiga ${String(x.mais_antiga || '').slice(0, 10)})</div>`)] });
