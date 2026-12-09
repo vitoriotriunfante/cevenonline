@@ -1,0 +1,112 @@
+# Estudo: o que influencia a venda (MONITOR.IA)
+
+> Pedido do Vitório (09/12/2026): "quero algo da NASA... não quero pressa". O corte raso de 09/12 (11 indicadores do Campo x % da meta) fica só como ponto de partida, na seção 7.
+> Este documento é o **plano vivo** do estudo: o método, o que já foi feito e os resultados. Fontes de cada dado: [CATALOGO_DADOS.md](CATALOGO_DADOS.md).
+
+## 1. A pergunta
+
+O que um vendedor faz (ou deixa de fazer) que **move** o resultado dele? E quanto cada coisa vale em R$, em clientes positivados e em mix?
+
+São três perguntas diferentes, e cada uma pede um tipo de resposta:
+
+| Pergunta | Resposta que serve | Uso |
+|---|---|---|
+| Quem bate meta é diferente em quê? | **associação** entre vendedores | retrato, ranking |
+| Quando o **mesmo** vendedor melhora X, o resultado dele melhora? | **efeito dentro do vendedor** (ele contra ele mesmo) | o que cobrar de cada um |
+| O que acontece hoje antecipa o resultado de amanhã ou do mês? | **previsão** (indicador de hoje → resultado depois) | alerta do cérebro antes do problema |
+
+O corte de 09/12 respondeu só a primeira, e de forma rasa: comparou vendedores diferentes, entre filiais com metas e realidades diferentes.
+
+## 2. O que vamos explicar (resultados)
+
+Medidos no mês e no dia, sempre por vendedor:
+
+- **Faturamento:** % da meta de faturamento e R$ líquido (GEROT).
+- **Positivação:** % da meta de positivação e clientes distintos com faturamento.
+- **Mix:** indústrias e SKUs por cliente, % das metas por indústria (JBP).
+- **Recompra:** % dos clientes com a compra vencendo que compraram (ciclo de cada cliente).
+- **Qualidade:** devolução em R$ e nº de clientes; margem.
+
+## 3. Os candidatos a influência (inventário)
+
+Cada família vira um conjunto de indicadores por vendedor-mês e, quando houver dado diário, por vendedor-dia. O período disponível limita o que dá para usar em cada nível.
+
+| Família | Indicadores | Fonte (tabela) | Desde |
+|---|---|---|---|
+| Campo | eficiência, eficácia, 1º check-in, último checkout, tempo de visita, tempo de rota, hora do 1º pedido, pedidos após 18h, venda captada, venda sem visita, cobertura de PDV, carteira visitada | `gerot_campo_mes` | ago/2026 |
+| Base de PDVs | nº de clientes na carteira, ativos, novos, inativos, cadastros | `gerot_cliven_carteira`, `gerot_cadastro_clientes`, `clube_carteira_cliente` | ago/2026 |
+| Metas (as 4) | faturamento (R$), positivação, meta de clientes (Pos + Captação), meta ideal de captação; tamanho da meta contra M-1, 3M, A-1 e bench jul/25 — CONFIRMAR com o Vitório quais são as 4 | `gerot_vendedor_mes` (campo dados: ~80 indicadores por vendedor-mês), `gerot_metas_pna` | nov/2025 |
+| Metas das indústrias | % por indústria, nº de indústrias batidas | `gerot_jbp_sku`, `gerot_batalha_carrinho` | ago/2026 |
+| Mix do cliente | indústrias e SKUs por cliente, concentração, profundidade | `gerot_cliente_forn_mes`, `ceven_api_hist_cliente_forn_mes` | mai–ago/2026 |
+| Mix do vendedor | indústrias/SKUs vendidos no total, amplitude do portfólio | idem | idem |
+| Recorrência | ciclo de compra de cada cliente, % comprando no ciclo, clientes "sumidos" | `cliente_pedido_hist`, `gerot_recorrencia_clientes`, `gerot_rfv_clientes` | mai/2026 |
+| Venda na visita x fora | pedido no dia da visita, venda sem visita, cliente comprou fora da rota | `fato_visita`, `gerot_campo_mes` | nov/2026 |
+| Horário de lançamento | hora do 1º e do último pedido, distribuição no dia, concentração no fim do dia | `clube_pedido`, `gerot_horario`, `gerot_pedido_entrada` | nov/2026 |
+| Justificativas | nº, motivo, justificativa em cliente que costuma comprar, justificativa de 0 min | `clube_justificativa` | set/2026 |
+| Champions | gols, cartões, pênaltis, impedimentos, pedido na rota | `tv_lances` | set/2026 |
+| Devolução | R$, nº, motivo, "não pediu" | `gerot_devolucao_motivo_vend`, `ceven_api_devolucoes` | ago/2026 |
+| Margem | margem, curva de negociação | `gerot_dre_mes`, `gerot_curva_neg_margem` | ago/2026 |
+| Supervisão | compromisso feito, RET do supervisor com o vendedor, alertas recebidos | `ceven_api_compromisso_vend`, `ceven_api_supervisores_ret`, `monitoria_envios` | nov/2026 |
+| Uso do JOTA | perguntas feitas, plano recebido | `bot_msgs` | out/2026 |
+
+## 4. Método
+
+1. **Base de análise no D1** (feature store), gerada por script versionado e descrita no catálogo:
+   - `analise_vendedor_mes`: 1 linha por vendedor-mês, todas as famílias acima, ago/2026 em diante.
+   - `analise_vendedor_dia`: 1 linha por vendedor-dia, o que é diário, nov/2026 em diante.
+   - `analise_cliente_visita`: 1 linha por cliente-visita, para "o que faz a visita virar pedido".
+
+   Cada coluna com nome, unidade, fonte e regra de cálculo num dicionário.
+
+2. **Higiene antes de qualquer conclusão:**
+   - Tirar quem não tem rota ou meta, os vagos e os ocultos fora das médias.
+   - Comparar dentro da filial, porque realidades e metas diferem.
+   - Separar o indicador que é o próprio resultado. Cobertura de PDV e positivação contam a mesma coisa, então não vale dizer que uma explica a outra.
+
+3. **Três análises, uma para cada pergunta da seção 1:**
+   - **Associação:** correlação por ordem, dentro da filial, com intervalo de confiança.
+   - **Efeito dentro do vendedor:** cada vendedor contra a própria média (efeito fixo de vendedor e de mês). Responde "quando ele melhora X, o resultado dele melhora?".
+   - **Previsão:** modelo de árvores (gradient boosting). Indicadores da semana ou do mês **anterior** preveem o resultado **seguinte**. Validação por tempo: treina no passado e testa no mês seguinte, nunca misturando. A importância de cada indicador é medida por permutação: embaralho o indicador e vejo quanto a previsão piora.
+
+4. **Interações:** cobertura vale mais em carteira grande? Eficácia vale mais com mix alto? Horário importa em filial de capital? O modelo de árvores mostra isso; confirmo com cortes simples.
+
+5. **De número para R$:** cada efeito traduzido em quanto vale um passo, por exemplo "+10 pontos de cobertura = +R$ X por mês e +Y clientes". Isso vira a pontuação mista e o incentivo do cérebro.
+
+6. **Prova:** o que sair daqui é testado no campo, com o experimento sorteado (tratamento x controle) do MONITOR.IA, antes de virar regra.
+
+## 5. Limites conhecidos
+
+- **Histórico curto:** mensal de ago a nov (4 meses fechados, ~450 vendedores) e diário só desde 12/11. Dá para efeito dentro do vendedor no mensal e previsão no diário. Sazonalidade anual só em 2027.
+- **Mudanças de equipe:** a troca de supervisor em 08/12 (62 trocas) muda a comparação por equipe; o estudo usa a árvore de cada mês.
+- Indicador com menos de 70% de cobertura nos vendedores entra marcado, e não pesa na conclusão.
+
+## 6. Andamento
+
+| Etapa | Situação |
+|---|---|
+| Inventário das fontes (seção 3) | feito em 09/12 |
+| `analise_vendedor_mes` + dicionário | a fazer |
+| `analise_vendedor_dia` | a fazer |
+| `analise_cliente_visita` | a fazer |
+| Associação dentro da filial | a fazer |
+| Efeito dentro do vendedor | a fazer |
+| Previsão com validação por tempo | a fazer |
+| Tradução em R$ e pontuação | a fazer |
+| Teste no experimento | a fazer |
+
+## 7. Corte inicial (09/12/2026, raso: só associação entre vendedores, 11 indicadores do Campo)
+
+1.784 vendedor-mês (ago–nov). Correlação por ordem com % da meta de faturamento e de positivação:
+
+| Indicador | Faturamento | Positivação |
+|---|---|---|
+| Cobertura de PDV | 0,40 | 0,64 (mede quase o mesmo que a positivação) |
+| Eficácia | 0,25 | 0,41 |
+| Carteira visitada | 0,19 | 0,11 |
+| Eficiência | 0,17 | 0,11 |
+| Pedidos após 18h | 0,15 | 0,14 |
+| Hora do 1º pedido | −0,11 | −0,19 |
+| Tempo de rota, 1º check-in, último checkout, tempo de visita | 0,04 a 0,08 | ≈ 0,1 |
+| % venda sem visita | 0,00 | −0,06 |
+
+Não serve para decidir nada sozinho: compara vendedores de filiais diferentes e não separa causa de coincidência.
