@@ -176,3 +176,15 @@ O nome é **aprendizado de máquina** (machine learning) com ciclo fechado:
 4. **Reaprende** com o resultado e troca o peso dos sinais que não funcionam.
 
 Métodos de dependência não linear e saneamento (vindos da conversa com o Gemini) entram na fase de análise: Chatterjee ξ, dCor, MIC, HSIC; base de cada PDV pelas últimas 5 visitas com `shift(1)` (sem vazamento); tempo de negociação líquido do nº de itens; saneamento das justificativas antes de tudo; segmentar AS / Varejo / CNAE (paradoxo de Simpson); separar converter (sim/não) de volume; SHAP para explicar.
+
+## 10. Um sistema só (Vitório, 09/12/2026: "isso E aquilo, tudo é um contexto")
+
+Uma única base por vendedor (dia e mês), gravada no D1, alimenta tudo:
+
+- **Ficha do vendedor** (clique no nome): visitas, rota e cobertura, justificativas (e seguidas), recorrência, clientes há mais de 30 dias sem compra, as 4 metas e todos os indicadores do GEROT, metas das indústrias, horário dos pedidos, venda no dia da visita e fora dela, devolução, bloqueados e crédito, prospects, Liga, uso do JOTA e do +MIX, RET e compromisso do supervisor, planos de ação.
+- **Estudo**: lê a mesma base e diz o que separa os bons dos fracos.
+- **Cérebro**: lê a mesma base, avisa vendedor → supervisor → gerente.
+- **Flag do Vitório + plano de ação obrigatório via JOTA**: gravado, com prazo; vira gabarito do aprendizado de máquina.
+- **Medição**: antes e depois contra vendedores parecidos sem plano; placar na Central.
+
+Ordem: (1) base por vendedor; (2) ficha + filtros na aba Estudos; (3) flag e plano de ação; (4) análises do estudo; (5) cérebro passa a ler a base.
