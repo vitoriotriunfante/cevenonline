@@ -349,3 +349,49 @@ Leitura:
 | dez (parcial) | nenhum | 260 | 24,6% | 19,0% | 19,2% |
 
 Leitura: quem recebe o +MIX pelo JOTA fatura e positiva mais (nov +9 pts de fat, +6 de pos; dez +6 e +11), mas a sugestão vendida não é consistentemente maior (nov −2,6 pts; dez +5,2). Entre vendedores, não causal. Desde 09/12 o cérebro leva 3 produtos do +MIX em cada cliente que manda priorizar, e há grupo de comparação (10% sem aviso, 10 a 23/12): a medição causal sai em 24/12.
+
+## 17. Horário x ordem da rota e modelo por visita (09/12/2026)
+
+### Horário: é a hora ou é o cliente que fica para a tarde?
+
+Mesmo **cliente** visitado em horas diferentes (clientes com 2+ visitas e pelo menos 2 h de diferença), desvio da média do próprio cliente:
+
+| Check-in | Visitas | Pontos vs média do cliente |
+|---|---|---|
+| até 8h | 458 | +1,2 |
+| 9h | 465 | +3,5 |
+| 10h | 491 | +2,6 |
+| 11h–13h | 942 | −1,1 a −1,5 |
+| 14h | 423 | +0,2 |
+| 15h | 365 | −2,3 |
+| 16h | 298 | −2,8 |
+| 17h+ | 214 | −2,7 |
+
+**Leitura:** com o mesmo cliente, o fim da tarde custa só ~3 pontos (contra −12,8 na comparação por vendedor). **A maior parte da queda do fim do dia é QUAIS clientes ficam para a tarde** (os mais difíceis, ou os que sobraram), não o relógio. A cobrança certa não é "comece cedo", é "não empurre os clientes difíceis para o fim do dia".
+
+### Modelo por visita (todos os fatores juntos, dentro do vendedor)
+
+Regressão linear com efeito fixo do vendedor, 25.184 visitas com check-in, 381 vendedores, compra média 30,5%. Cada número = pontos de probabilidade de compra com os outros fatores fixos (± = faixa de 95%). Script: `scripts/estudo_modelo_visita.mjs`.
+
+| Fator | Pontos | ± |
+|---|---|---|
+| Visita com menos de 5 min | **−18,8** | 1,3 |
+| Cliente comprou há pouco (< metade do ciclo) | **−12,3** | 1,6 |
+| Check-in 15h ou depois | −6,1 | 1,3 |
+| Sem compra em 90 dias | −4,6 | 1,9 |
+| Compra vencendo (0,9 a 1,5 ciclo) | +2,9 | 1,5 |
+| Cada quinzena comprada nos 90 dias (0 a 6) | **+5,9** por quinzena | 0,4 |
+| Justificativas seguidas antes | +0,3 | 0,8 (sem efeito) |
+
+**Leitura:**
+- O que mais pesa é **o histórico do cliente** (quinzenas compradas: um cliente de 6 quinzenas compra ~35 pontos mais que um de 0) e **a visita relâmpago** (−19).
+- "Compra vencendo" perde força quando entram as quinzenas (de +12 para +3): parte do efeito era "cliente que compra sempre".
+- Justificativas seguidas **não preveem** a próxima compra, uma vez descontado o resto. Continuam valendo pela cláusula pétrea (a visita não se negocia), não como sinal de venda.
+
+### Revisão crítica (2ª rodada) — o que ainda pode estar errado
+
+1. **Visita < 5 min tem causa reversa parcial**: quem não vai comprar encerra rápido. O sinal serve para alertar (passou e não vendeu), não para afirmar que ficar mais tempo causa venda. Teste definitivo só com experimento.
+2. **Base curta**: visitas com check-in só desde 18/11 (15 dias). Efeitos de dia da semana e de mês (início x fim) ainda não separados.
+3. **Linear para um evento 0/1**: os pontos são médias; para previsão individual, o próximo passo é regressão logística ou árvore (GBM) com explicação por fator (SHAP), validada em dias que o modelo não viu.
+4. **Seleção**: só entram visitas com check-in. Cliente que o vendedor nem visitou (o pior caso) fica fora deste modelo — já coberto em §15 (sem check-in = −8,1).
+5. **Uplift do aviso**: só o grupo de comparação (10 a 23/12) diz quanto o cérebro muda a venda. Até lá, "melhorou depois do aviso" é associação.
