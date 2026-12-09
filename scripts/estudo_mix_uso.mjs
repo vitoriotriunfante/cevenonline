@@ -6,7 +6,7 @@ const W = process.env.WJS; if (!W) throw new Error('defina WJS');
 const q = (c) => JSON.parse(execFileSync(process.execPath, [W, 'd1', 'execute', 'ceven_noc_d1', '--remote', '--json', '--command', c], { encoding: 'utf8', maxBuffer: 1e8 }))[0].results;
 const k = (f, r) => f + '|' + Number(r);
 const app = new Map(); for (const r of q("SELECT substr(dia,1,7) m, filial, rca, SUM(qtd_mix) n FROM ceven_admin_acessos_mix_dia WHERE dia>='2026-10-01' GROUP BY 1,2,3")) app.set(r.m + '|' + k(r.filial, r.rca), r.n);
-const jota = new Map(); for (const r of q("SELECT substr(x.quando,1,7) m, upper(substr(c.filial,1,3)) f, c.rca r, COUNT(*) n FROM bot_msgs x JOIN bot_contatos c ON c.celular=x.celular WHERE x.direcao='in' AND x.quando>='2026-10-01' AND c.rca IS NOT NULL AND lower(x.texto) LIKE '%mix%' GROUP BY 1,2,3")) jota.set(r.m + '|' + k(r.f, r.r), r.n);
+const jota = new Map(); for (const r of q("SELECT substr(x.quando,1,7) m, upper(substr(c.filial,1,3)) f, c.rca r, COUNT(*) n FROM bot_msgs x JOIN bot_contatos c ON c.celular=x.celular WHERE x.quando>='2026-10-01' AND c.rca IS NOT NULL AND ((x.direcao='in' AND lower(x.texto) LIKE '%mix%') OR (x.direcao='out' AND x.texto LIKE '%🧺%')) GROUP BY 1,2,3")) jota.set(r.m + '|' + k(r.f, r.r), r.n);
 const met = new Map(); for (const r of q("SELECT mes, filial, rca, pct_fat_cap f, pct_pos p, mix_sku_cli mx, canal FROM analise_vendedor_mes WHERE mes>='2026-10'")) met.set(r.mes + '|' + k(r.filial, r.rca), r);
 const L = [];
 for (const [m, arq] of [['2026-10', 'public/dados_mix_2026-10.json'], ['2026-11', 'public/dados_mix_2026-11.json'], ['2026-12', 'public/dados_mix.json']]) {

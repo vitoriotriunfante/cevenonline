@@ -14,11 +14,16 @@ import R from '../../../public/regras.js';
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
 const mesmoNome = (a, b) => { const A = norm(a).split(' '), B = norm(b).split(' '); if (!A[0] || !B[0]) return false; return norm(a) === norm(b) || (A[0] === B[0] && A.length > 1 && B.length > 1 && A[1] === B[1]); };
 
+const tt = (s) => String(s || '').toLowerCase().replace(/(^|s)S/g, (x) => x.toUpperCase());
+// 09/12/2026 (Vitorio: "o importante e vender o que esta na sugestao"): 3 produtos do +MIX do cliente (public/mix_rec/FIL.json)
+const mixDe = (c) => (c && c.mix && c.mix.length ? `
+   🧺 +MIX: ${c.mix.slice(0, 3).map((p) => `${tt(p[1])} (cód. ${p[0]})`).join(' · ')}` : '');
 function linhaCliente(c) {
   if (!c) return '';
-  if (c.compra_vence_hoje) return `• #${c.cliente}: compra a cada ~${c.ciclo_dias} dias e está há ${c.dias_sem_compra}${c.ticket_medio ? ` (ticket R$ ${c.ticket_medio})` : ''}`;
-  if (c.compra_em_pct_das_visitas != null) return `• #${c.cliente}: compra em ${c.compra_em_pct_das_visitas}% das visitas${c.ticket_medio ? ` (ticket R$ ${c.ticket_medio})` : ''}`;
-  return `• #${c.cliente}`;
+  const nm = c.nome ? `${tt(c.nome).slice(0, 32)} ` : '';
+  if (c.compra_vence_hoje) return `• ${nm}#${c.cliente}: compra a cada ~${c.ciclo_dias} dias e está há ${c.dias_sem_compra}${c.ticket_medio ? ` (ticket R$ ${c.ticket_medio})` : ''}` + mixDe(c);
+  if (c.compra_em_pct_das_visitas != null) return `• ${nm}#${c.cliente}: compra em ${c.compra_em_pct_das_visitas}% das visitas${c.ticket_medio ? ` (ticket R$ ${c.ticket_medio})` : ''}` + mixDe(c);
+  return `• ${nm}#${c.cliente}` + mixDe(c);
 }
 
 // na mensagem, so o que esta pior que o PROPRIO normal dele (o sinal pode ter pontuado so por colegas + repeticao)
@@ -94,9 +99,24 @@ export async function enviaCerebro(env, res, { dry = false, todos = false } = {}
   if (!dry && (!flag || String(flag.valor || '').toLowerCase() !== 'on')) return { pulado: 'envio desligado (so monitora)' };
   const F = res.filial, hoje = res.hoje || R.hojeSP();
   const T = res.vendedores.filter((v) => (todos ? v.nota >= (res.limiar || 4) && v.escada && v.escada.nivel && v.escada.nivel !== 'melhorou' : v.escada && v.escada.toque_agora && v.destino)).map((v) => (todos && !v.destino ? { ...v, destino: v.escada.nivel } : v)).sort((a, b) => b.nota - a.nota);
-  if (!T.length) return { filial: F, enviados: 0 };
+  // GRUPO DE COMPARACAO (Vitorio, 09/12/2026: "quero os 6 agora"): 10% dos vendedores, sorteio fixo por filial+rca, ficam SEM aviso
+  // (nem para o vendedor, nem no resumo do supervisor/gerente) de 10/12 a 23/12/2026. A leitura (cerebro_dia) continua; o envio vira CONTROLE.
+  const hsh = (s) => { let x = 2166136261; for (const ch of s) { x ^= ch.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; } return x; };
+  const controle = (rca) => hoje >= '2026-12-10' && hoje <= '2026-12-23' && hsh('ctl-dez26|' + F + '|' + Number(rca)) % 10 === 0;
+  for (const v of T.filter((x) => controle(x.rca))) {
+    if (!dry) await db.prepare('INSERT INTO monitoria_envios (regra_id, data, celular, destino_real, papel, filial, rca, modo, texto_preview, bonequinho, status, enviado_em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind('CEREBRO:' + (v.destino || 'vendedor'), hoje, '-', v.nome, v.destino || 'vendedor', F, String(v.rca), 'CEREBRO', 'grupo de comparacao: sem aviso', 'nota:' + v.nota, 'CONTROLE', new Date().toISOString()).run().catch(() => {});
+  }
+  const T0 = T.length; for (let i = T.length - 1; i >= 0; i--) if (controle(T[i].rca)) T.splice(i, 1);
+  if (!T.length) return { filial: F, enviados: 0, controle: T0 };
   const { results: C } = await db.prepare("SELECT celular, nome, papel, filial, grupo, rca, supervisor FROM bot_contatos WHERE ativo = 1 AND COALESCE(situacao, 'ativo') = 'ativo' AND papel IN ('vendedor', 'supervisor', 'gerente') AND upper(substr(filial, 1, 3)) = ?").bind(F).all();
   const CT = C || [];
+  // +MIX de cada cliente a priorizar (mesma lista do /mix e do JOTA)
+  try {
+    const rq = env.ASSETS ? await env.ASSETS.fetch(new Request('https://x/mix_rec/' + F + '.json')) : null;
+    const MR = rq && rq.ok ? ((await rq.json()).clientes || {}) : {};
+    for (const v of T) for (const c of v.salvar || []) if (c.cnpj && MR[c.cnpj]) c.mix = MR[c.cnpj].rec || [];
+  } catch (e) { /* sem +MIX: segue sem a linha */ }
   const out = [];
   // vendedores
   for (const v of T.filter((x) => x.destino === 'vendedor')) {

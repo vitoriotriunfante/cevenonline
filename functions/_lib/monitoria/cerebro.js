@@ -56,7 +56,7 @@ export async function rodaCerebro(env, { filial, grava = true } = {}) {
   const CL = await todos(db, `SELECT rca, cliente, COUNT(*) v, SUM(converteu) c, AVG(CASE WHEN converteu = 1 THEN COALESCE(NULLIF(valor_clube, 0), NULLIF(valor_ceven, 0)) END) tk, MAX(dias_sem_compra) dsc
     FROM fato_visita WHERE filial = ? AND dia >= date(?, '-60 days') AND dia < ? GROUP BY 1, 2`, F, hoje, hoje);
   // ---- ao vivo (hoje)
-  const RO = await todos(db, 'SELECT CAST(vendedor_id AS TEXT) rca, CAST(codigo_cliente AS TEXT) cli, MAX(data_ultima_compra) ult, MAX(fantasia) nome FROM ceven_api_rota WHERE dia = ? AND filial = ? GROUP BY 1, 2', hoje, F);
+  const RO = await todos(db, 'SELECT CAST(vendedor_id AS TEXT) rca, CAST(codigo_cliente AS TEXT) cli, MAX(data_ultima_compra) ult, MAX(fantasia) nome, MAX(cnpj) cnpj FROM ceven_api_rota WHERE dia = ? AND filial = ? GROUP BY 1, 2', hoje, F);
   const CK = await todos(db, "SELECT CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cli, MIN(CASE WHEN tipo = 'CHECKIN' THEN data_hora END) ci, MAX(CASE WHEN tipo = 'CHECKOUT' THEN data_hora END) co, MAX(COALESCE(NULLIF(fantasia, ''), razao)) nome FROM clube_checkin WHERE dia = ? AND filial = ? GROUP BY 1, 2", hoje, F);
   const PE = await todos(db, 'SELECT CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cli, MIN(data_inicial) h, SUM(total) v FROM clube_pedido WHERE dia = ? AND filial = ? GROUP BY 1, 2', hoje, F);
   const JU = await todos(db, 'SELECT CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cli, MAX(motivo) m, MAX(dias_sem_comprar) dsc FROM clube_justificativa WHERE dia = ? AND filial = ? GROUP BY 1, 2', hoje, F);
@@ -212,9 +212,9 @@ export async function rodaCerebro(env, { filial, grava = true } = {}) {
     // clientes a salvar: da rota de hoje, ainda sem visita, que mais compram com ele (historico real)
     const visitados = new Set(x.ck.map((c) => String(c.cli)));
     // ordem: primeiro quem tem a compra vencendo hoje pelo proprio ciclo (preditivo), depois quem mais compra quando visitado
-    const salvar = x.rota.filter((c) => !visitados.has(String(c.cli))).map((c) => { const h = x.histCli.get(String(c.cli)) || {}; const p = Number(h.v) ? Number(h.c) / Number(h.v) : null; const rt = RIT.get(k(c.cli)) || null; const tk = Number(h.tk) || (rt && rt.tk) || null; return { cli: String(c.cli), prob: p, tk, valor: (p != null && tk ? p * tk : 0), dsc: h.dsc ?? (rt ? rt.desde : null), rt }; })
+    const salvar = x.rota.filter((c) => !visitados.has(String(c.cli))).map((c) => { const h = x.histCli.get(String(c.cli)) || {}; const p = Number(h.v) ? Number(h.c) / Number(h.v) : null; const rt = RIT.get(k(c.cli)) || null; const tk = Number(h.tk) || (rt && rt.tk) || null; return { cli: String(c.cli), nome: c.nome || null, cnpj: c.cnpj ? String(c.cnpj).replace(/D/g, '') : null, prob: p, tk, valor: (p != null && tk ? p * tk : 0), dsc: h.dsc ?? (rt ? rt.desde : null), rt }; })
       .filter((c) => c.prob > 0 || (c.rt && c.rt.vence)).sort((a, b) => ((b.rt && b.rt.vence ? 1 : 0) - (a.rt && a.rt.vence ? 1 : 0)) || ((b.valor || (b.rt && b.rt.tk) || 0) - (a.valor || (a.rt && a.rt.tk) || 0)) || ((b.prob || 0) - (a.prob || 0))).slice(0, 3)
-      .map((c) => ({ cliente: c.cli, compra_em_pct_das_visitas: c.prob != null ? r1(c.prob * 100) : null, ticket_medio: c.tk ? Math.round(c.tk) : null, dias_sem_compra: c.dsc,
+      .map((c) => ({ cliente: c.cli, nome: c.nome, cnpj: c.cnpj, compra_em_pct_das_visitas: c.prob != null ? r1(c.prob * 100) : null, ticket_medio: c.tk ? Math.round(c.tk) : null, dias_sem_compra: c.dsc,
         ciclo_dias: c.rt ? c.rt.ciclo : null, compra_vence_hoje: !!(c.rt && c.rt.vence) }));
     const dicaCli = (c) => !c ? '' : c.compra_vence_hoje ? `; o cliente #${c.cliente} compra a cada ~${c.ciclo_dias} dias e está há ${c.dias_sem_compra}${c.ticket_medio ? ` (ticket R$ ${c.ticket_medio})` : ''}` : c.compra_em_pct_das_visitas != null ? `; o cliente #${c.cliente} compra em ${c.compra_em_pct_das_visitas}% das vezes${c.ticket_medio ? ` (ticket R$ ${c.ticket_medio})` : ''}` : '';
     // incentivo adaptavel (conforme o elo que quebrou; so numero real)

@@ -338,3 +338,14 @@ Leitura:
 - **Mesmo sem abrir, 25% dos clientes compram algo novo da lista** — a lista acerta o que o cliente ia comprar. Por isso "sugestão vendida" sozinha não prova uso: o efeito do +MIX é a diferença sobre esses 25%.
 - Quem pede pelo JOTA vende +2 a +7 pontos da sugestão acima de quem não usa e fatura mais (nov 117,6% x 98,9%), mas são 15 vendedores e entre vendedores (pode ser perfil). Ressalva: o pedido pelo JOTA foi contado pela palavra "mix" na mensagem; pedidos por número do menu podem ficar de fora.
 - Próximo: adoção (cérebro cobrar a lista do +MIX com os clientes da rota) e medir a diferença sobre a base de 25%.
+
+**Atualização 09/12 (pedido pelo número do menu):** contando também as respostas do JOTA que entregaram a lista do +MIX (🧺), e não só a palavra "mix" digitada:
+
+| Mês | Grupo | Vendedores | Sugestão vendida | Fat | Pos |
+|---|---|---|---|---|---|
+| nov | só JOTA | 37 | 22,9% | 107,8% | 95,5% |
+| nov | nenhum | 231 | 25,5% | 98,7% | 89,4% |
+| dez (parcial) | só JOTA | 21 | 29,8% | 24,9% | 30,2% |
+| dez (parcial) | nenhum | 260 | 24,6% | 19,0% | 19,2% |
+
+Leitura: quem recebe o +MIX pelo JOTA fatura e positiva mais (nov +9 pts de fat, +6 de pos; dez +6 e +11), mas a sugestão vendida não é consistentemente maior (nov −2,6 pts; dez +5,2). Entre vendedores, não causal. Desde 09/12 o cérebro leva 3 produtos do +MIX em cada cliente que manda priorizar, e há grupo de comparação (10% sem aviso, 10 a 23/12): a medição causal sai em 24/12.

@@ -655,6 +655,13 @@ export async function respostaInterna(B, c, texto, anteriores) {
         }
         // 28/11/2026 (Vitorio): RV/comissao/premiacao saiu do menu -> Premiacao no app do CEVEN (antes do tema, senao 'como estou' pega)
         if (/COMISS|SALARI|\bRMV\b|\bRV\b|\bGANHOS?\b|REMUNERA|HOLERITE|PREMIACAO/.test(t)) return rvComMetas(B, c);   // 29/11/2026 Vitorio: 'grana e complicado... coloca as metas como estao e recomenda olhar no CEVEN'
+        // 09/12/2026 (Joseanne TCA 408: "como esta as minha positivacoes?" recebia o resumo inteiro; Vitorio: "foi isso que a vendedora perguntou?"):
+        // so positivacao = a linha da positivacao + quem falta positivar (curva), sem faturamento, liga, mix etc.
+        if (/POSITIV/.test(t) && !/META|COTA|FATUR|VENDI|VENDA|RESULTADO|NUMEROS|DESEMPENHO|COMO ESTOU|INDUSTRI|MARCA|RECORR|MES PASSADO|ANTERIOR|\bMIX\b/.test(t)) {
+          const res = String(await interno('como esta o ' + eu)), lp = (res.match(/^👥 .*$/m) || [])[0];
+          const cv = String(await interno(`curva negativa do ${eu}`)).replace(/\n*📌 \*Quer detalhar\?\*[\s\S]*$/, '').replace(/\n*\*0\* Voltar ao menu.*$/s, '');
+          return [lp ? `${lp.replace(/^👥 Positivação:/, '👥 *Sua positivação no mês:*')}` : null, cv].filter(Boolean).join('\n\n') + rodape(4);
+        }
         const k = temaDoTexto(t);
         if (k) return abre(k, null);
         if (!t || /^\W*(?:(?:\d+|MEN\d+)[.\s-]+)?(MENUS?|OPCOES|OPCAO|AJUDA|HELP|OI|OLA|BOM DIA+|BOA TA?RD[ER]+|BOA RA+RDE+|BOA NOITE+|E AI|FALA+(?: PRA MIM)?)\W*(JOTA)?\W*$/.test(tOrig)) return respMenuVendedor(c);
@@ -1987,6 +1994,8 @@ _Devolução do mês no GEROT (${E.nome}): *${R$(tot)}*. Os motivos acima cobrem
       }
       return respSupervisor(E, pessoa.alvo) + amb;
     }
+    // 09/12/2026 (Joseanne TCA 408: "como esta as minha positivacoes?" recebia o resumo inteiro): pediu positivacao = so a positivacao dele
+    if (/POSITIV/.test(t) && !/INDUSTRI|MARCA|FORNECED|RECORR|MES PASSADO|ANTERIOR|EQUIPE|TIME/.test(t)) { const r = await respPositivacao(B, { ...E, vend: [pessoa.alvo] }); if (r) return r + amb; }
     return (await respVendedor(B, E, pessoa.alvo)) + amb;
   }
   if (/VISITAD\w* SEM COMPRA|VISITOU E NAO COMPR|30 DIAS SEM COMPRA/.test(t)) { const { respVisitadosSemCompra } = await import('./respostas/rota.js'); return respVisitadosSemCompra(E, B); }
