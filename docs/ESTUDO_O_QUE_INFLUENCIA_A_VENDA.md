@@ -17,15 +17,27 @@ São três perguntas diferentes, e cada uma pede um tipo de resposta:
 
 O corte de 09/12 respondeu só a primeira, e de forma rasa: comparou vendedores diferentes, entre filiais com metas e realidades diferentes.
 
-## 2. O que vamos explicar (resultados)
+## 2. O que vamos explicar (resultados) = as 4 metas da RV do vendedor
 
-Medidos no mês e no dia, sempre por vendedor:
+As 4 metas do vendedor Varejo (regra oficial em [simulador_rv/REGRAS_MODELO_ATUAL_E_ANALISE.md](../simulador_rv/REGRAS_MODELO_ATUAL_E_ANALISE.md)):
 
-- **Faturamento:** % da meta de faturamento e R$ líquido (GEROT).
-- **Positivação:** % da meta de positivação e clientes distintos com faturamento.
-- **Mix:** indústrias e SKUs por cliente, % das metas por indústria (JBP).
-- **Recompra:** % dos clientes com a compra vencendo que compraram (ciclo de cada cliente).
-- **Qualidade:** devolução em R$ e nº de clientes; margem.
+| Meta | Peso na RV | Realizado | Meta | Fonte |
+|---|---|---|---|---|
+| **Faturamento** | 40% (gatilho 85%) | faturado líquido | Meta (R$) | `gerot_vendedor_mes` |
+| **Positivação** | 30% (independente) | clientes distintos com faturado | Meta de positivação (nunca "Meta clientes") | `gerot_vendedor_mes` |
+| **Recorrência** | 20% (meta = 80% da lista GEROT) | positivados da pasta | meta da pasta | `gerot_recorrencia_pasta` (só nov/2026 em diante) |
+| **Mix** | 10% | SKU por cliente | **não existe no D1** (só set/2026 no SQLite local) | `gerot_vendedor_mes` (realizado) |
+
+Por isso o estudo explica **cada meta separadamente** e também o **R$ de RV** que o vendedor teria pela regra atual (motor do simulador_rv). Mix entra pelo realizado e pela evolução, porque a meta não existe. Recorrência no mensal só tem nov e dez; no diário, o ciclo de compra de cada cliente (`cliente_pedido_hist`) cobre de mai–ago em diante.
+
+**Margem: fora do estudo** (Vitório, 09/12/2026: "esquece margem").
+
+**Cuidados herdados do simulador_rv (já medidos lá):**
+- Ago–Out: colunas promovidas (`meta`, `fat_liq`, `meta_pos`) vêm NULL; ler `COALESCE(col, json_extract(dados, '$."Meta (R$)"'))`.
+- Ignorar linhas sintéticas com `|` no rca (~360 por mês em ago–out).
+- Escopo: Varejo CLT (VJ e PET VJ), sem PJ, interno ou promotor.
+- TBE e TCG são mono-Mondelez, com regra própria: analisar à parte.
+- 14 carteiras (TPA, MCD e TPH divididas por gerente): comparar dentro da carteira.
 
 ## 3. Os candidatos a influência (inventário)
 
@@ -36,7 +48,7 @@ Cada família vira um conjunto de indicadores por vendedor-mês e, quando houver
 | Campo | eficiência, eficácia, 1º check-in, último checkout, tempo de visita, tempo de rota, hora do 1º pedido, pedidos após 18h, venda captada, venda sem visita, cobertura de PDV, carteira visitada | `gerot_campo_mes` | ago/2026 |
 | Base de PDVs | nº de clientes na carteira, ativos, novos, inativos, cadastros | `gerot_cliven_carteira`, `gerot_cadastro_clientes`, `clube_carteira_cliente` | ago/2026 |
 | Metas (as 4) | faturamento (R$), positivação, meta de clientes (Pos + Captação), meta ideal de captação; tamanho da meta contra M-1, 3M, A-1 e bench jul/25 — CONFIRMAR com o Vitório quais são as 4 | `gerot_vendedor_mes` (campo dados: ~80 indicadores por vendedor-mês), `gerot_metas_pna` | nov/2025 |
-| Metas das indústrias | % por indústria, nº de indústrias batidas | `gerot_jbp_sku`, `gerot_batalha_carrinho` | ago/2026 |
+| Metas das indústrias (aceleradores/Top 5) | % por indústria, nº de indústrias batidas | `gerot_jbp_sku`, `gerot_batalha_carrinho` | ago/2026 |
 | Mix do cliente | indústrias e SKUs por cliente, concentração, profundidade | `gerot_cliente_forn_mes`, `ceven_api_hist_cliente_forn_mes` | mai–ago/2026 |
 | Mix do vendedor | indústrias/SKUs vendidos no total, amplitude do portfólio | idem | idem |
 | Recorrência | ciclo de compra de cada cliente, % comprando no ciclo, clientes "sumidos" | `cliente_pedido_hist`, `gerot_recorrencia_clientes`, `gerot_rfv_clientes` | mai/2026 |
@@ -45,7 +57,6 @@ Cada família vira um conjunto de indicadores por vendedor-mês e, quando houver
 | Justificativas | nº, motivo, justificativa em cliente que costuma comprar, justificativa de 0 min | `clube_justificativa` | set/2026 |
 | Champions | gols, cartões, pênaltis, impedimentos, pedido na rota | `tv_lances` | set/2026 |
 | Devolução | R$, nº, motivo, "não pediu" | `gerot_devolucao_motivo_vend`, `ceven_api_devolucoes` | ago/2026 |
-| Margem | margem, curva de negociação | `gerot_dre_mes`, `gerot_curva_neg_margem` | ago/2026 |
 | Supervisão | compromisso feito, RET do supervisor com o vendedor, alertas recebidos | `ceven_api_compromisso_vend`, `ceven_api_supervisores_ret`, `monitoria_envios` | nov/2026 |
 | Uso do JOTA | perguntas feitas, plano recebido | `bot_msgs` | out/2026 |
 
