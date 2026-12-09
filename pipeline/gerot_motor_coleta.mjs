@@ -1134,6 +1134,15 @@ async function processarMes(mes, { cubo, motor, meta }, tiers, posicao, loteId) 
   const eVnd = indexarExtrair(motor.extrair({ mes, ate }, ['fi', 'su', 've', 'fo']), ['fi', 'su', 've', 'fo'], H);
   const eDia = indexarExtrair(motor.extrair({ mes, ate }, ['fi', 'dia']), ['fi', 'dia'], H);
 
+  // TRAVA (09/12/2026): pedir um mes que o cubo nao tem (ex.: 2026-07) devolvia o mes ATUAL e gravava com o rotulo do mes pedido
+  // (407 mil linhas falsas em 08/12). Mes passado sem nenhum dia dele no cubo = nao grava nada.
+  {
+    const [aa, mm] = mes.split('-');
+    const temDia = [...((eDia && eDia.map) || new Map()).keys()].some((k) => { const s = String(k); return s.includes(mes) || s.includes(`/${mm}/${aa}`) || s.includes(`${mm}/${aa}`); });
+    const mesAtual = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 7);
+    if (!temDia && mes < mesAtual) { log(`AVISO ${mes}: o GEROT nao tem dias deste mes no cubo; nada gravado (trava contra copia do mes atual)`); return; }
+  }
+
   const { filtroFil, filtroVend, diaFilter } = detectarFiltros(motor, H, mes, ate, calcBr, eFil, eDia);
 
   // Meta positivacao
