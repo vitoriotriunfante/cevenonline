@@ -151,6 +151,11 @@ export default {
       if ((h === 1 || h === 3) && mi < 15 && env.MONITORIA_CRON_KEY) {
         await rodarTarefaTv(event.cron, { passos: [{ rota: '/api/cron-ceven-admin?so=noite', ms: 280000, chaveEnv: 'MONITORIA_CRON_KEY' }] }, env);
       }
+      // BASES DO ESTUDO DO MONITOR.IA (09/12/2026: saem do PC - premissa online): 02h02 BRT todo dia, depois da varredura da 01h.
+      // analise_cliente_visita (ontem e ontem-7, por filial) + analise_vendedor_mes (mes atual e anterior). Consultas normais com pausa (nunca import).
+      if (h === 2 && mi < 15 && env.MONITORIA_CRON_KEY) {
+        await rodarTarefaTv(event.cron, { passos: [{ rota: '/api/estudo-bases', ms: 280000, chaveEnv: 'MONITORIA_CRON_KEY' }] }, env);
+      }
       // reserva fixa de seguranca nos horarios-chave (00h47, 06h47, 14h47, 20h47 BRT) caso a sonda falhe
       if (dia >= 1 && dia <= 6 && [0, 6, 14, 20].includes(h) && mi >= 45) {
         try { const r = await dispararWorkflow(env, 'gerot-coleta.yml', {}); console.log(`[GEROT] gerot-coleta.yml status=${r.status} ${r.body}`); } catch (e) { console.log('[GEROT][ERRO] ' + (e && e.message ? e.message : e)); }
