@@ -183,6 +183,7 @@ async function semCache({ env, request }) {
         await Promise.all(velhas.slice(i, i + 12).map(async (l) => {
           try {
             const x = await fetch(CEVEN_BASE + '/api/filiais/' + l.filial.toLowerCase() + '1/representante/' + l.codigo, { headers: { 'User-Agent': 'Mozilla/5.0', 'X-App-Secret': CEVEN_APP_SECRET }, signal: AbortSignal.timeout(6000) });
+            if (!x.ok) return;   // 09/12/2026: recusa/limite do CEVEN gravava canal em branco por cima (204 vendedores sem canal; AS aparecendo no Varejo)
             let canal = '';
             try { const j = await x.json(); canal = String(j.area_atuacao || '').toUpperCase(); } catch { /* corpo vazio: o CEVEN nao tem cadastro desse codigo */ }
             mapa.set(l.filial + '|' + l.codigo, { canal, em: Date.now() });
