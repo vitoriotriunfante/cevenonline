@@ -3,6 +3,34 @@
 > Pedido do Vitório (09/12/2026): "quero algo da NASA... não quero pressa". O corte raso de 09/12 (11 indicadores do Campo x % da meta) fica só como ponto de partida, na seção 7.
 > Este documento é o **plano vivo** do estudo: o método, o que já foi feito e os resultados. Fontes de cada dado: [CATALOGO_DADOS.md](CATALOGO_DADOS.md).
 
+## 0. Para que serve (o sistema de acompanhamento)
+
+Descobrir **o que os vendedores de sucesso já fazem**, para ajudar quem não faz a fazer, **antes** de o mês se perder:
+
+1. **Vendedor:** recebe, antecipado, o que os melhores da carteira dele fazem e ele não está fazendo, com o cliente e o R$ em jogo.
+2. **Supervisor:** vê o mesmo que o vendedor recebeu e é cobrado por acompanhar (o cérebro mede se ele agiu e se o vendedor mudou).
+3. **Gerente:** enxerga tudo, filial e supervisores, e quem não reage.
+
+É o ciclo que as empresas de vendas de ponta usam: **descobrir o comportamento que gera resultado → dizer ao vendedor o que fazer agora (prescrição) → acompanhar a execução em cascata → medir se mudou → aprender de novo**.
+
+### As quatro camadas de análise
+
+| Camada | Pergunta | Como |
+|---|---|---|
+| Descritiva | o que aconteceu? | painéis, metas, ranking (o que já existe) |
+| Diagnóstica | por que aconteceu? | o que separa os melhores, dentro da mesma carteira; efeito dentro do próprio vendedor |
+| Preditiva | o que vai acontecer? | quem vai fechar o mês abaixo do gatilho, qual cliente vai comprar, qual vai sumir |
+| Prescritiva | o que fazer agora, e quanto vale? | a "próxima melhor ação" para cada vendedor e cliente, priorizada pelo R$ e pela chance de dar certo |
+
+### O que há de mais moderno e entra no estudo
+
+- **Uplift / efeito causal (causal ML):** não basta prever quem vai comprar; mede **quem compra por causa da ação** (visita, oferta, mensagem). Separa o cliente que compraria de qualquer jeito do que só compra se o vendedor agir. É o que evita gastar esforço onde não muda nada.
+- **Double machine learning e efeito fixo do vendedor:** estimam o efeito de cada comportamento tirando o que é sorte, carteira ou filial.
+- **Análise de sobrevivência (tempo até a recompra e até o cliente sumir):** o ciclo de compra de cada cliente vira uma curva de risco, não uma média.
+- **Modelos de árvores com explicação (gradient boosting + SHAP):** previsão com o porquê de cada caso ("este vendedor está em risco por cobertura baixa e 3 clientes do ciclo vencidos").
+- **Next Best Action + bandits:** o sistema testa variações de mensagem e de ação e aprende sozinho qual funciona melhor para cada perfil, ajustando todo dia (aprendizado por reforço leve).
+- **Experimento sorteado (tratamento x controle):** a prova final de que a ação muda o resultado, já montado no laboratório do MONITOR.IA.
+
 ## 1. A pergunta
 
 O que um vendedor faz (ou deixa de fazer) que **move** o resultado dele? E quanto cada coisa vale em R$, em clientes positivados e em mix?
