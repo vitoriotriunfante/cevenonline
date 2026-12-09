@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS analise_cliente_visita (
 
 INSERT OR REPLACE INTO analise_cliente_visita
 SELECT r.dia, r.filial, r.rca, r.cliente, r.cnpj, r.dia_semana, r.recorrencia, r.cidade,
-  (pd.n>0), pd.valor, pd.itens, pd.skus, (pd.n>0 AND instr(','||pd.vends||',', ','||r.rca||',')=0),
+  COALESCE(pd.n>0,0), pd.valor, pd.itens, pd.skus, COALESCE(pd.n>0 AND instr(','||pd.vends||',', ','||r.rca||',')=0,0),
   (SELECT count(*)>0 FROM cliente_pedido_hist h WHERE h.cnpj=r.cnpj AND h.filial=r.filial AND h.dia>r.dia AND h.dia<=date(r.dia,'+7 day')),
   (j.motivo IS NOT NULL), j.motivo, substr(j.data_hora,12,5),
   (v.checkin_horario IS NOT NULL), v.checkin_horario,

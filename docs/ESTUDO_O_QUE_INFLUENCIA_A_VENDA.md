@@ -213,3 +213,29 @@ Ressalvas abertas: canal é o de hoje (falta histórico mensal); pessoa pelo nom
 - Correlação de "uso do +MIX" (abrir a lista) com resultado ≈ 0: o que conta é converter a sugestão, não abrir.
 
 Esses viram variáveis da base (quinzenas compradas, venda fora de rota no fechamento, densidade da carteira, conversão do +MIX, posição na Champions) e são testados com efeito fixo do vendedor: ver se o MESMO vendedor melhora no mês em que faz mais disso.
+
+## 13. Primeiros achados por visita (18/11 a 01/12, 47 mil visitas planejadas, Varejo + AS)
+
+Base `analise_cliente_visita`: cada cliente na rota do dia, com o histórico ANTERIOR ao dia. Descritivo (ainda sem controlar vendedor/filial).
+
+**Ciclo de compra do cliente decide a visita:**
+
+| Momento do cliente | Visitas | Comprou no dia | Ticket |
+|---|---|---|---|
+| Sem compra nos 90 dias | 11.322 | 7,9% | R$ 796 |
+| Só 1 compra | 5.071 | 19,7% | R$ 520 |
+| Cedo (< metade do ciclo) | 6.353 | 18,3% | R$ 2.306 |
+| Quase vencendo | 6.976 | 29,4% | R$ 1.019 |
+| **Vence (0,9 a 1,5 ciclo)** | 7.399 | **40,8%** | R$ 1.211 |
+| Atrasado (até 3 ciclos) | 6.007 | 42,8% | R$ 1.604 |
+| Muito atrasado | 4.149 | 31,3% | R$ 2.493 |
+
+**Frequência (quinzenas com compra nos 90 dias) puxa conversão e mix:** 1 quinzena 20,1% e 6,5 SKUs; 4 quinzenas 34,2% e 8,1; 6 quinzenas 48,3% e 9,9 SKUs.
+
+**Justificativas seguidas derrubam a compra:** nenhuma antes 26,5% compram no dia; 1 seguida 22,7%; 2 ou 3 seguidas 16,9%. Contando a semana seguinte, 33% (não é venda perdida só adiada).
+
+**Recorrência da rota:** Quinzenal 27,6% compram na visita; Semanal 16,3%; 28 dias 19,1%; 21 dias 14,7%.
+
+**Justificou hoje → comprou nos 7 dias:** 15,7% (contra 19,4% de quem não justificou e não comprou no dia).
+
+Cuidados: descritivo; clientes atrasados também são clientes maiores (ticket maior); falta controlar vendedor, filial e canal (AS x Varejo) — próximo passo.
