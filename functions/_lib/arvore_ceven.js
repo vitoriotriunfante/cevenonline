@@ -79,12 +79,18 @@ export async function atualizaCanais(env, limite = 150) {
     const { results } = await env.DB.prepare("SELECT a.filial AS filial, a.rca AS rca FROM arvore_supervisores a LEFT JOIN canal_ceven c ON c.filial = a.filial AND c.rca = a.rca WHERE c.em IS NULL OR c.existe IS NULL OR c.em < ? ORDER BY COALESCE(c.em, 0) LIMIT ?").bind(Date.now() - 24 * 3600e3, limite).all();
     const lista = results || [];
     const diag = { lidos: lista.length, gravados: 0, status: {}, erros: 0 };   // 09/12/2026: canal parou de gravar desde 21/11 sem erro visivel; registra o porque
-    for (let i = 0; i < lista.length; i += 10) {
-      await Promise.all(lista.slice(i, i + 10).map(async (v) => {
+    // 09/12/2026: na rodada das 20h59 UTC o CEVEN devolveu 503 para as 400 consultas (10 em paralelo). Agora 3 por vez, pausa de 300 ms,
+    // e para a rodada depois de 15 recusas seguidas (tenta de novo na proxima); grava de onde saiu a chamada (colo) para separar bloqueio de pais x excesso.
+    try { const tr = await (await fetch('https://www.cloudflare.com/cdn-cgi/trace', { signal: AbortSignal.timeout(3000) })).text(); diag.colo = (tr.match(/colo=(\w+)/) || [])[1] || null; diag.loc = (tr.match(/loc=(\w+)/) || [])[1] || null; } catch { /* sem trace */ }
+    let recusas = 0;
+    for (let i = 0; i < lista.length && recusas < 15; i += 3) {
+      if (i) await new Promise((r) => setTimeout(r, 300));
+      await Promise.all(lista.slice(i, i + 3).map(async (v) => {
         try {
           const x = await fetch(`${CEVEN}/api/filiais/${String(v.filial).toLowerCase()}1/representante/${v.rca}`, { headers: { 'User-Agent': 'Mozilla/5.0', 'X-App-Secret': CEVEN_APP_SECRET }, signal: AbortSignal.timeout(6000) });
           diag.status[x.status] = (diag.status[x.status] || 0) + 1;
-          if (!x.ok) return;
+          if (!x.ok) { recusas++; return; }
+          recusas = 0;
           const txt = await x.text(); let canal = '', existe = 0;
           try { const j = JSON.parse(txt); if (j && (j.id != null || j.nome || j.name || j.area_atuacao)) existe = 1; canal = String((j && j.area_atuacao) || '').toUpperCase(); } catch { /* corpo vazio = codigo sem representante no CEVEN */ }
           await env.DB.prepare('INSERT OR REPLACE INTO canal_ceven (filial, rca, canal, em, existe) VALUES (?, ?, ?, ?, ?)').bind(v.filial, String(v.rca), canal, Date.now(), existe).run();
@@ -92,7 +98,7 @@ export async function atualizaCanais(env, limite = 150) {
         } catch (e) { diag.erros++; diag.ultimo_erro = String((e && e.message) || e).slice(0, 120); }
       }));
     }
-    try { diag.em = new Date().toISOString(); diag.colo = (globalThis.__colo || null); await env.DB.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('canal_ceven_ultima', ?)").bind(JSON.stringify(diag)).run(); } catch { /* so diagnostico */ }
+    try { diag.em = new Date().toISOString(); await env.DB.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('canal_ceven_ultima', ?)").bind(JSON.stringify(diag)).run(); } catch { /* so diagnostico */ }
     return lista.length;
   } catch { return 0; }
 }
