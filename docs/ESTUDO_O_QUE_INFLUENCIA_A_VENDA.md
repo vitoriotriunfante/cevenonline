@@ -270,19 +270,20 @@ Check-in existe em ~68% das visitas planejadas (CEVEN Partner, desde 30/11).
 |---|---|
 | Visita com check-in | +2,5 |
 | Cliente da rota sem check-in | −8,1 |
-| Check-in até 8h | +7 a +9 |
-| Check-in 9h–11h | ~0 |
-| Check-in 12h–13h | −3 a −6 |
-| Check-in 14h | −11,6 |
-| Check-in 15h em diante | −18 a −23 |
+| Check-in até 8h | +2,4 |
+| Check-in 9h–11h | +2,8 a +3,0 |
+| Check-in 12h–14h | −0,3 a −1,7 |
+| Check-in 15h | −3,6 |
+| Check-in 16h | −6,6 |
+| Check-in 17h em diante | −12,8 |
 | Visita < 5 min | −12,3 |
 | 10–20 min | +9,4 |
 | 20–40 min | +18,0 |
 | 40 min ou mais | +19,5 |
 
 **Leitura honesta:**
-- **Começar cedo** é o sinal de comportamento mais limpo: o mesmo vendedor converte 7 a 9 pontos a mais nos clientes que visita até as 8h e perde 12 a 23 pontos depois das 14h. Parte pode ser a ordem da rota (melhores clientes primeiro) — testar fixando o cliente.
+- **CORREÇÃO 09/12/2026:** a primeira versão desta tabela deslocou o horário 3 horas (tratou a hora do check-in como UTC, mas o Clube já grava na hora local). Refeito com a hora certa, mesma base (todas as visitas com check-in, desvio da média do próprio vendedor). **O efeito da manhã é pequeno (+2 a +3 pontos até 11h); o que derruba é o fim do dia: −3,6 às 15h, −6,6 às 16h, −12,8 a partir das 17h.** O sinal útil não é "começar às 7h", é "não deixar cliente para o fim da tarde". Parte pode ser a ordem da rota (melhores clientes primeiro) — testar fixando o cliente.
 - **Tempo de visita** tem causa reversa: tirar pedido demora. Não dá para dizer "fique mais tempo" sem separar; o sinal útil é a visita de menos de 5 min (passou e não vendeu).
-- Horário em UTC−3 (MT/MS é uma hora a menos).
+- Horário = hora local gravada pelo Clube da Venda.
 
-Ação candidata para o cérebro: avisar o supervisor quando o vendedor não fez o 1º check-in até ~8h30, e quando tem muitas visitas < 5 min.
+Ação candidata para o cérebro: avisar o supervisor quando o vendedor ainda tem muitos clientes da rota sem visita depois das 15h, e quando tem muitas visitas < 5 min.
