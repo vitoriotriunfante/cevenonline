@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estudo — Vendedores</title>
+<!-- 09/12/2026 (Vitorio): filtros por filial/supervisor/vendedor, ficha completa ao clicar, flag de prioridade (treino humano)
+     e plano de acao obrigatorio pelo JOTA ao supervisor e gerente, com medicao antes x depois. Le /api/estudo-vendedores. -->
+<style>
+  :root { --bg:#0b1220; --card:#121b2e; --borda:#22304d; --tx:#e6ecf5; --mut:#8ea0bf; --az:#3b82f6; --g:#30a46c; --a:#f5a524; --v:#e5484d; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--tx); font:14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  header { position:sticky; top:0; z-index:2; background:var(--bg); border-bottom:1px solid var(--borda); padding:10px 14px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  header h1 { font-size:17px; margin:0 8px 0 0; }
+  select, button, textarea, input { background:var(--card); color:var(--tx); border:1px solid var(--borda); border-radius:8px; padding:6px 9px; font:inherit; }
+  button { cursor:pointer; } button.pri { background:var(--az); border-color:var(--az); }
+  a { color:#8ab4ff; }
+  .mut { color:var(--mut); font-size:12.5px; }
+  main { padding:12px; display:grid; grid-template-columns:minmax(0, 1.1fr) minmax(0, 1fr); gap:12px; }
+  @media (max-width:900px) { main { grid-template-columns:1fr; } }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { border-bottom:1px solid var(--borda); padding:5px 6px; text-align:right; white-space:nowrap; }
+  th { position:sticky; top:0; background:var(--card); cursor:pointer; }
+  td.l, th.l { text-align:left; white-space:normal; }
+  tr.r:hover { background:#18243d; cursor:pointer; } tr.sel { background:#1d2d4d; }
+  .box { background:var(--card); border:1px solid var(--borda); border-radius:10px; padding:10px 12px; margin-bottom:10px; }
+  .box h3 { margin:0 0 6px; font-size:14.5px; }
+  .ruim { color:var(--v); } .ok { color:var(--g); } .med { color:var(--a); }
+  .wrap { max-height:calc(100vh - 80px); overflow:auto; }
+  textarea { width:100%; min-height:80px; }
+  .kpis { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; } .kpis div { background:var(--bg); border-radius:8px; padding:6px; text-align:center; } .kpis b { display:block; font-size:17px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>👥 Estudo — Vendedores</h1>
+  <select id="mes"></select>
+  <select id="fil"><option value="">Todas as filiais</option></select>
+  <select id="sup"><option value="">Todos os supervisores</option></select>
+  <input id="busca" placeholder="vendedor ou código" size="16">
+  <label class="mut"><input type="checkbox" id="soPri"> só prioridade</label>
+  <a href="/estudo" class="mut">← estudos</a>
+  <span id="info" class="mut"></span>
+</header>
+<main>
+  <div class="wrap"><table id="tab"></table></div>
+  <div class="wrap" id="ficha"><div class="box mut">Clique em um vendedor para ver o diagnóstico completo.</div></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const senha = (() => { try { return sessionStorage.getItem('equipe_senha') || ''; } catch (e) { return ''; } })();
+const api = (u, o = {}) => fetch(u, { ...o, headers: { ...(o.headers || {}), 'X-Equipe-Senha': senha, 'Content-Type': 'application/json' }, cache: 'no-store' }).then((r) => r.json());
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pc = (v) => v == null ? '—' : Math.round(v * 100) + '%';   // a base guarda fracao (1 = 100%)
+const cor = (v) => v == null ? '' : v >= 1 ? 'ok' : v >= 0.85 ? 'med' : 'ruim';
+const rs = (v) => v == null ? '—' : 'R$ ' + Math.round(v).toLocaleString('pt-BR');
+let D = null, ord = 'pct_fat', asc = true, aberto = null;
+
+async function carrega() {
+  const q = new URLSearchParams({ lista: 1 }); if ($('mes').value) q.set('mes', $('mes').value); if ($('fil').value) q.set('filial', $('fil').value);
+  D = await api('/api/estudo-vendedores?' + q);
+  if (D.erro) { $('tab').innerHTML = '<tr><td class="l">Entre pela Central JOTA (senha da Diretoria).</td></tr>'; return; }
+  if (!$('mes').options.length) { $('mes').innerHTML = D.meses.map((m) => `<option>${m}</option>`).join(''); const fs = [...new Set(D.vendedores.map((v) => v.filial))].sort(); $('fil').innerHTML += fs.map((f) => `<option>${f}</option>`).join(''); }
+  const sv = $('sup').value; $('sup').innerHTML = '<option value="">Todos os supervisores</option>' + D.supervisores.filter((s) => !$('fil').value || s.filial === $('fil').value).map((s) => `<option value="${esc(s.sup_cod)}">${esc(s.filial)} · sup ${esc(s.sup_cod)}</option>`).join(''); $('sup').value = sv;
+  desenha();
+}
+function desenha() {
+  const b = $('busca').value.trim().toUpperCase();
+  let L = D.vendedores.filter((v) => (!$('sup').value || String(v.sup_cod) === $('sup').value) && (!$('soPri').checked || v.prioridade) && (!b || String(v.vendedor || '').toUpperCase().includes(b) || String(v.rca) === b));
+  L.sort((x, y) => { const a = x[ord] ?? -1e9, c = y[ord] ?? -1e9; return (a > c ? 1 : a < c ? -1 : 0) * (asc ? 1 : -1); });
+  $('info').textContent = `${L.length} vendedores · ${L.filter((v) => v.prioridade).length} prioridade · ${D.mes}${L.some((v) => !v.mes_fechado) ? ' (mês aberto)' : ''}`;
+  const C = [['', 'prioridade'], ['Vendedor', 'vendedor', 'l'], ['Fil', 'filial', 'l'], ['Canal', 'canal', 'l'], ['Fat', 'pct_fat'], ['Pos', 'pct_pos'], ['Recomp', 'pct_rec'], ['Mix', 'mix_sku_cli'], ['Eficácia', 'eficacia_pct'], ['Justif', 'justif_n'], ['+MIX d', 'mix_app_dias'], ['JOTA d', 'jota_dias']];
+  $('tab').innerHTML = '<tr>' + C.map(([t, k, l]) => `<th class="${l || ''}" data-k="${k}">${t}${ord === k ? (asc ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>' +
+    L.map((v) => `<tr class="r${aberto === v.filial + '-' + Number(v.rca) ? ' sel' : ''}" data-id="${v.filial}-${Number(v.rca)}"><td>${v.prioridade ? '🚩' : ''}${v.planos ? '📋' : ''}</td><td class="l">${Number(v.rca)} - ${esc(v.vendedor)}</td><td class="l">${v.filial}</td><td class="l">${esc(v.canal)}</td>
+      <td class="${cor(v.pct_fat)}">${pc(v.pct_fat)}</td><td class="${cor(v.pct_pos)}">${pc(v.pct_pos)}</td><td class="${cor(v.pct_rec)}">${pc(v.pct_rec)}</td><td>${v.mix_sku_cli != null ? Number(v.mix_sku_cli).toFixed(1) : '—'}</td><td>${pc(v.eficacia_pct)}</td><td>${v.justif_n ?? '—'}</td><td>${v.mix_app_dias ?? '—'}</td><td>${v.jota_dias ?? '—'}</td></tr>`).join('');
+  $('tab').querySelectorAll('th').forEach((th) => th.onclick = () => { if (ord === th.dataset.k) asc = !asc; else { ord = th.dataset.k; asc = true; } desenha(); });
+  $('tab').querySelectorAll('tr.r').forEach((tr) => tr.onclick = () => ficha(tr.dataset.id));
+}
+async function ficha(id) {
+  aberto = id; desenha(); $('ficha').innerHTML = '<div class="box mut">Carregando…</div>';
+  const f = await api('/api/estudo-vendedores?ficha=' + id);
+  if (f.erro) { $('ficha').innerHTML = `<div class="box">${esc(f.erro)}</div>`; return; }
+  const m = f.meses[f.meses.length - 1] || {}, g = f.gestao || {}, v = f.visitas60 || {};
+  const H = [];
+  H.push(`<div class="box"><h3>${f.rca} - ${esc(g.nome || m.vendedor)} · ${f.filial}</h3><div class="mut">Supervisor: ${esc(g.supervisor || m.sup_cod || '—')} · canal ${esc(g.canal || m.canal || '—')}${g.grupo ? ' · ' + esc(g.grupo) : ''}</div>
+    <div style="margin-top:8px"><label><input type="checkbox" id="fPri" ${f.flag && f.flag.prioridade ? 'checked' : ''}> 🚩 Prioridade</label> <input id="fMot" size="34" placeholder="por quê (sua experiência)" value="${esc(f.flag ? f.flag.motivo : '')}"> <button id="fGrava">Gravar</button></div></div>`);
+  H.push(`<div class="box"><h3>4 metas do RV — ${esc(m.mes || '')}</h3><div class="kpis"><div>Faturamento<b class="${cor(m.pct_fat)}">${pc(m.pct_fat)}</b><span class="mut">${rs(m.fat_liq)} / ${rs(m.meta_fat)}</span></div><div>Positivação<b class="${cor(m.pct_pos)}">${pc(m.pct_pos)}</b><span class="mut">${m.pos ?? '—'} / ${m.meta_pos ?? '—'}</span></div><div>Recompra<b class="${cor(m.pct_rec)}">${pc(m.pct_rec)}</b><span class="mut">${m.rec_positivados ?? '—'} / ${m.rec_meta ?? '—'}</span></div><div>Mix SKU/cli<b>${m.mix_sku_cli != null ? Number(m.mix_sku_cli).toFixed(1) : '—'}</b><span class="mut">ticket ${rs(m.ticket)}</span></div></div></div>`);
+  H.push(`<div class="box"><h3>Evolução mês a mês</h3><table><tr><th class="l">Mês</th><th>Fat</th><th>Pos</th><th>Recomp</th><th>Eficácia</th><th>Eficiência</th><th>Devol</th><th>Justif</th><th>Lances</th><th>+MIX d</th><th>JOTA d</th></tr>${f.meses.map((x) => `<tr><td class="l">${x.mes}</td><td class="${cor(x.pct_fat)}">${pc(x.pct_fat)}</td><td class="${cor(x.pct_pos)}">${pc(x.pct_pos)}</td><td class="${cor(x.pct_rec)}">${pc(x.pct_rec)}</td><td>${pc(x.eficacia_pct)}</td><td>${pc(x.eficiencia_pct)}</td><td>${x.devol_pct != null ? (100 * x.devol_pct).toFixed(1) + '%' : '—'}</td><td>${x.justif_n ?? '—'}</td><td>${x.lances_n ?? '—'}</td><td>${x.mix_app_dias ?? '—'}</td><td>${x.jota_dias ?? '—'}</td></tr>`).join('')}</table>
+    <div class="mut">GEROT do último mês: check-in ${esc(m.hora_checkin || '—')} · 1º pedido ${esc(m.hora_ped1 || '—')} · visita ${m.min_visita != null ? Math.round(m.min_visita) + ' min' : '—'} · rota ${m.min_rota != null ? Math.round(m.min_rota) + ' min' : '—'} · pedidos até 18h ${pc(m.pct_ped18)} · sem visita ${pc(m.pct_sem_visita)} · cobertura PDV ${pc(m.cobertura_pdv_pct)} · carteira visitada ${pc(m.carteira_visitada_pct)} · cortes ${rs(m.cortes_rs)}</div></div>`);
+  const conv = v.rota ? Math.round(100 * v.compr / v.rota) : null;
+  H.push(`<div class="box"><h3>Visitas — últimos 60 dias (${esc(v.d0 || '')} a ${esc(v.d1 || '')})</h3><div class="kpis"><div>Na rota<b>${v.rota ?? '—'}</b></div><div>Compraram<b>${conv != null ? conv + '%' : '—'}</b></div><div>Check-in<b>${v.rota ? Math.round(100 * v.visitou / v.rota) + '%' : '—'}</b></div><div>Justificou<b>${v.rota ? Math.round(100 * v.justif / v.rota) + '%' : '—'}</b></div></div>
+    <div class="mut" style="margin-top:6px">Visita média ${v.min_med != null ? Math.round(v.min_med) + ' min' : '—'} · ${v.curtas ?? 0} visitas com menos de 5 min (no estudo, visita curta = −12 pontos de compra)</div>
+    <table style="margin-top:6px"><tr><th class="l">Hora do check-in</th>${f.por_hora.map((h) => `<th>${h.h}h</th>`).join('')}</tr><tr><td class="l">visitas</td>${f.por_hora.map((h) => `<td>${h.n}</td>`).join('')}</tr><tr><td class="l">% compraram</td>${f.por_hora.map((h) => `<td class="${h.c / h.n >= .5 ? 'ok' : h.c / h.n >= .3 ? 'med' : 'ruim'}">${Math.round(100 * h.c / h.n)}%</td>`).join('')}</tr></table>
+    <div class="mut">Motivos de justificativa: ${f.motivos.map((x) => `${esc(x.motivo)} (${x.n})`).join(' · ') || '—'}</div></div>`);
+  H.push(`<div class="box"><h3>⚠️ Justificativas seguidas (${f.justif_seguidas.length})</h3><div class="mut">A visita não se negocia: cliente justificado 2+ vezes seguidas.</div>${f.justif_seguidas.map((c) => `#${esc(c.cliente)} (${c.jseg}x, última na rota ${esc(c.ult_rota)})`).join(' · ') || '<span class="mut">nenhum</span>'}</div>`);
+  H.push(`<div class="box"><h3>Mais de 30 dias sem compra: ${f.sem_compra_30_n} de ${f.carteira_rota_n} clientes da rota</h3><div class="mut">Ordenado pelo ticket médio (90 dias). "sem pedido" = não comprou nos 60 dias da base.</div>${f.sem_compra_30.map((c) => `#${esc(c.cliente)} ${c.dias_sem_compra != null ? c.dias_sem_compra + 'd' : 'sem pedido'}${c.vmed ? ' · ' + rs(c.vmed) : ''}`).join(' · ') || '—'}</div>`);
+  H.push(`<div class="box"><h3>Cérebro (MONITOR.IA) — 30 dias</h3>${f.cerebro.map((c) => `${esc(c.data)} ${esc(c.papel)} ${esc(c.status)}`).join(' · ') || '<span class="mut">nenhum toque</span>'}</div>`);
+  H.push(`<div class="box"><h3>📋 Plano de ação</h3>${f.planos.map((p) => `<div style="border-top:1px solid var(--borda);padding:6px 0"><b>#${p.n}</b> <span class="mut">${esc(String(p.criado_em).slice(0, 10))} · prazo ${esc(p.prazo || '—')} · ${esc(p.status)}</span><br>${esc(p.texto)}<br><span class="mut">Enviado: ${esc(p.enviado_para)}</span><br>
+      Antes (${esc(p.mes_base || '—')}): fat ${pc(p.pct_fat_base)} · pos ${pc(p.pct_pos_base)} · rec ${pc(p.pct_rec_base)} → Depois: ${p.depois ? `(${p.depois.mes}) fat <span class="${cor(p.depois.pct_fat)}">${pc(p.depois.pct_fat)}</span> · pos ${pc(p.depois.pct_pos)} · rec ${pc(p.depois.pct_rec)}` : '<span class="mut">aguardando o próximo mês</span>'}
+      ${p.status === 'aberto' ? `<br><button data-fecha="${p.n}">Fechar</button>` : `<br><span class="mut">${esc(p.resultado || '')}</span>`}</div>`).join('')}
+    <textarea id="pTxt" placeholder="O que o supervisor e o gerente têm que fazer com esse vendedor (obrigatório)"></textarea>
+    Prazo <input type="date" id="pPrazo"> <label><input type="checkbox" id="pEnv" checked> enviar pelo JOTA ao supervisor e gerente</label> <button class="pri" id="pGrava">Registrar plano</button></div>`);
+  $('ficha').innerHTML = H.join('');
+  $('fGrava').onclick = async () => { const r = await api('/api/estudo-vendedores', { method: 'POST', body: JSON.stringify({ acao: 'flag', filial: f.filial, rca: f.rca, prioridade: $('fPri').checked, motivo: $('fMot').value }) }); if (r.ok) { await carrega(); ficha(id); } else alert(r.erro); };
+  $('pGrava').onclick = async () => { const t = $('pTxt').value.trim(); if (!t) return alert('Escreva o plano.'); if ($('pEnv').checked && !confirm('Enviar agora pelo JOTA ao supervisor e gerente?')) return; $('pGrava').disabled = true; const r = await api('/api/estudo-vendedores', { method: 'POST', body: JSON.stringify({ acao: 'plano', filial: f.filial, rca: f.rca, texto: t, prazo: $('pPrazo').value, enviar: $('pEnv').checked }) }); if (r.ok) { alert('Registrado. ' + r.enviado_para); await carrega(); ficha(id); } else { $('pGrava').disabled = false; alert(r.erro); } };
+  $('ficha').querySelectorAll('[data-fecha]').forEach((b) => b.onclick = async () => { const res = prompt('Resultado do plano (o que aconteceu)?'); if (res == null) return; await api('/api/estudo-vendedores', { method: 'POST', body: JSON.stringify({ acao: 'plano_status', n: b.dataset.fecha, status: 'fechado', resultado: res }) }); ficha(id); });
+}
+$('mes').onchange = carrega; $('fil').onchange = carrega; $('sup').onchange = desenha; $('busca').oninput = desenha; $('soPri').onchange = desenha;
+carrega();
+</script>
+</body>
+</html>
