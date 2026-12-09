@@ -196,5 +196,7 @@
     "fonte": "GEROT",
     "uso": "4ª meta da RV (20%). Só nov/2026 em diante; vendedor com 2 pastas usa a do supervisor atual. Regras: simulador_rv/"
   },
-  "analise_vendedor_mes": "BASE DO ESTUDO: vendedor x mes (ago/2026+) com 4 metas, GEROT, campo, recorrencia, justificativas, pedidos, Liga, +MIX, JOTA. Gerada por scripts/analise_vendedor_mes.sql; visao de modelo analise_vendedor_mes_modelo."
+  "analise_vendedor_mes": "BASE DO ESTUDO: vendedor x mes (ago/2026+) com 4 metas, GEROT, campo, recorrencia, justificativas, pedidos, Liga, +MIX, JOTA. Gerada por scripts/analise_vendedor_mes.sql; visao de modelo analise_vendedor_mes_modelo.",
+  "estudo_flags": "Flag de prioridade da Diretoria por vendedor (treino humano do MONITOR.IA). Fonte: aba Vendedores do Estudo (/estudo-vendedores). Uso: ranking e cerebro.",
+  "estudo_planos": "Plano de acao obrigatorio por vendedor: texto, prazo, para quem foi enviado pelo JOTA, % das metas no mes base e depois (medicao). Fonte: /estudo-vendedores."
 }

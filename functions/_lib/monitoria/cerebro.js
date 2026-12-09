@@ -56,10 +56,10 @@ export async function rodaCerebro(env, { filial, grava = true } = {}) {
   const CL = await todos(db, `SELECT rca, cliente, COUNT(*) v, SUM(converteu) c, AVG(CASE WHEN converteu = 1 THEN COALESCE(NULLIF(valor_clube, 0), NULLIF(valor_ceven, 0)) END) tk, MAX(dias_sem_compra) dsc
     FROM fato_visita WHERE filial = ? AND dia >= date(?, '-60 days') AND dia < ? GROUP BY 1, 2`, F, hoje, hoje);
   // ---- ao vivo (hoje)
-  const RO = await todos(db, 'SELECT CAST(vendedor_id AS TEXT) rca, CAST(codigo_cliente AS TEXT) cli, MAX(data_ultima_compra) ult FROM ceven_api_rota WHERE dia = ? AND filial = ? GROUP BY 1, 2', hoje, F);
-  const CK = await todos(db, "SELECT CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cli, MIN(CASE WHEN tipo = 'CHECKIN' THEN data_hora END) ci, MAX(CASE WHEN tipo = 'CHECKOUT' THEN data_hora END) co FROM clube_checkin WHERE dia = ? AND filial = ? GROUP BY 1, 2", hoje, F);
+  const RO = await todos(db, 'SELECT CAST(vendedor_id AS TEXT) rca, CAST(codigo_cliente AS TEXT) cli, MAX(data_ultima_compra) ult, MAX(fantasia) nome FROM ceven_api_rota WHERE dia = ? AND filial = ? GROUP BY 1, 2', hoje, F);
+  const CK = await todos(db, "SELECT CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cli, MIN(CASE WHEN tipo = 'CHECKIN' THEN data_hora END) ci, MAX(CASE WHEN tipo = 'CHECKOUT' THEN data_hora END) co, MAX(COALESCE(NULLIF(fantasia, ''), razao)) nome FROM clube_checkin WHERE dia = ? AND filial = ? GROUP BY 1, 2", hoje, F);
   const PE = await todos(db, 'SELECT CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cli, MIN(data_inicial) h, SUM(total) v FROM clube_pedido WHERE dia = ? AND filial = ? GROUP BY 1, 2', hoje, F);
-  const JU = await todos(db, 'SELECT CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cli, MAX(motivo) m FROM clube_justificativa WHERE dia = ? AND filial = ? GROUP BY 1, 2', hoje, F);
+  const JU = await todos(db, 'SELECT CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cli, MAX(motivo) m, MAX(dias_sem_comprar) dsc FROM clube_justificativa WHERE dia = ? AND filial = ? GROUP BY 1, 2', hoje, F);
   const DV = await todos(db, 'SELECT CAST(CAST(vendedor_id AS INTEGER) AS TEXT) rca, codigo_cliente cli, valor_total v, nao_pediu np FROM ceven_api_devolucoes WHERE filial = ? AND dia >= ? AND valor_total > 0', F, mes + '-01');
   const GE = await todos(db, 'SELECT CAST(CAST(rca AS INTEGER) AS TEXT) rca, SUM(fat_liq) fat, SUM(meta) meta, SUM(carteira) cart, SUM(pos) pos, SUM(meta_pos) mpos FROM gerot_vendedor_mes WHERE mes = ? AND filial = ? GROUP BY 1', mes, F);
   // RITMO DE COMPRA (08/12/2026, preditivo): para cada cliente da rota de hoje, as datas de pedido do historico (Partner, desde mai-ago/2026).
@@ -243,7 +243,21 @@ export async function rodaCerebro(env, { filial, grava = true } = {}) {
       escada.proximo = nivel === 'vendedor' ? `toque ${e0.tv + (escada.toque_agora ? 1 : 0)} de ${MAX_VEND} no vendedor` : nivel === 'supervisor' ? `toque ${e0.ts + (escada.toque_agora ? 1 : 0)} de ${MAX_SUP} no supervisor` : 'gerente (resumo da filial)';
     } else if (e0.tv + e0.ts > 0) { escada.nivel = 'melhorou'; escada.proximo = 'melhorou depois do aviso: reconhecer'; if (!incentivo) incentivo = 'melhorou depois do aviso: reconhecer'; }
     const justifSeg = (x.rota || []).map((c) => ({ cliente: String(c.cli), vezes: seguidas(c.cli, c.ult) })).filter((c) => c.vezes >= 2).sort((a, b) => b.vezes - a.vezes);
-    out.push({ filial: F, rca: x.rca, nome: `${x.rca} - ${curto(x.g.nome)}`, sup: x.g.supervisor || null, grupo: x.g.grupo || null, nota, sinais: S, cadeia: cad, quebra, salvar, incentivo, destino, escada, justif_seguidas: justifSeg,
+    // 09/12/2026 (Vitorio: "pq nao disse quais os clientes? que hrs foi o check-in e check-out... quanto tempo sem venda? qual a justificativa? justificou ja quantas vezes?"):
+    // cada visita de hoje, uma linha por cliente, na ordem do check-in.
+    const rotaM = new Map((x.rota || []).map((c) => [k(c.cli), c]));
+    const juM = new Map((x.ju || []).map((j) => [k(j.cli), j.m])), jdM = new Map((x.ju || []).map((j) => [k(j.cli), j.dsc]));
+    const pedM = new Map((x.ped || []).map((p) => [k(p.cli), Number(p.v) || 0]));
+    const hm = (s) => (s ? String(s).slice(11, 16) : null);
+    const visitas = (x.ck || []).slice().sort((a, b) => String(a.ci).localeCompare(String(b.ci))).map((c) => {
+      const kc = k(c.cli), r = rotaM.get(kc) || {}, rt = RIT.get(kc);
+      const u = String(r.ult || '').slice(0, 10);
+      const dsc = rt ? rt.desde : jdM.get(kc) != null ? Number(jdM.get(kc)) : (/^\d{4}-\d{2}-\d{2}$/.test(u) ? Math.round((Date.parse(hoje) - Date.parse(u)) / 864e5) : null);
+      const m = c.co ? minEntre(c.ci, c.co) : null;
+      return { cliente: kc, nome: r.nome || c.nome || null, ci: hm(c.ci), co: hm(c.co), min: m != null && m >= 0 ? Math.round(m) : null, vendeu: pedM.has(kc), valor: pedM.get(kc) || 0,
+        motivo: juM.get(kc) || null, dias_sem_compra: dsc, seguidas: juM.get(kc) ? 1 + seguidas(c.cli, r.ult) : seguidas(c.cli, r.ult) };
+    });
+    out.push({ filial: F, rca: x.rca, nome: `${x.rca} - ${curto(x.g.nome)}`, sup: x.g.supervisor || null, grupo: x.g.grupo || null, nota, sinais: S, cadeia: cad, quebra, salvar, incentivo, destino, escada, justif_seguidas: justifSeg, visitas,
       hoje: { rota: x.rota.length, visitas: x.visHoje, pedidos: x.convHoje, curtas: x.curtasHoje, justificativas: x.ju.length },
       normal: { dias: x.diasTrab, visitas_dia: r1(x.visDiaHist), conv_visitas: r1(x.convVisNormal), conv_rota: r1(x.convPlanNormal), curtas_pct: r1(x.curtasNormal) } });
   }

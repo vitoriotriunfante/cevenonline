@@ -28,7 +28,22 @@ function textoVendedor(v) {
   const L = [`🧠 *${v.nome}*, olhando o seu dia até agora:`];
   for (const s of sinaisDele(v)) L.push(`• ${s.nome}: ${s.detalhe}`);
   if (v.incentivo) L.push('', `👉 ${v.incentivo.charAt(0).toUpperCase()}${v.incentivo.slice(1)}`);
+  // 09/12/2026 (Vitorio): cada visita do dia com cliente, check-in/out, tempo, dias sem compra, justificativa e quantas vezes seguidas
+  const VS = v.visitas || [];
+  if (VS.length) {
+    L.push('', `*Suas visitas de hoje (${VS.length}):*`);
+    for (const x of VS.slice(0, 20)) {
+      const nm = x.nome ? String(x.nome).toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()).slice(0, 32) : 'Cliente';
+      const tempo = x.ci ? `${x.ci}–${x.co || '…'}${x.min != null ? ` (${x.min} min)` : ''}` : '';
+      const res = x.vendeu ? `✅ vendeu R$ ${Math.round(x.valor).toLocaleString('pt-BR')}` : x.motivo ? `❌ ${String(x.motivo).toLowerCase()}` : '❌ sem pedido e sem justificativa';
+      const dsc = x.dias_sem_compra != null ? ` · ${x.dias_sem_compra}d sem compra` : '';
+      const seg = !x.vendeu && x.seguidas >= 2 ? ` · ⚠️ ${x.seguidas}ª vez seguida` : '';
+      L.push(`• ${nm} (#${x.cliente}) ${tempo} · ${res}${dsc}${seg}`);
+    }
+    if (VS.length > 20) L.push(`… e mais ${VS.length - 20}`);
+  }
   if ((v.salvar || []).length) { L.push('', '*Clientes da sua rota para priorizar agora:*'); for (const c of v.salvar) L.push(linhaCliente(c)); }
+  if (VS.some((x) => !x.vendeu)) L.push('', '🎙️ *Me responda aqui, por escrito ou por áudio: por que esses clientes não compraram hoje?* Eu registro e passo para o seu supervisor.');
   return L.join('\n');
 }
 
