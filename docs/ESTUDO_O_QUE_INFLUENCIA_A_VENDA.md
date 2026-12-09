@@ -236,6 +236,6 @@ Base `analise_cliente_visita`: cada cliente na rota do dia, com o histórico ANT
 
 **Recorrência da rota:** Quinzenal 27,6% compram na visita; Semanal 16,3%; 28 dias 19,1%; 21 dias 14,7%.
 
-**Justificou hoje → comprou nos 7 dias:** 15,7% (contra 19,4% de quem não justificou e não comprou no dia).
+**Justificou hoje → comprou nos 7 dias:** 15,7% compraram nos 7 dias seguintes (quem não justificou: 19,4%).
 
 Cuidados: descritivo; clientes atrasados também são clientes maiores (ticket maior); falta controlar vendedor, filial e canal (AS x Varejo) — próximo passo.

@@ -16,7 +16,7 @@ for (const d of dias) {
   for (const f of fils) {
     const c = ins.split(':DIA').join(d).replace(`WHERE r.dia='${d}'`, `WHERE r.dia='${d}' AND r.filial='${f}'`);
     for (let t = 1; t <= 3; t++) { try { const r = q(c); tot += (r.meta && r.meta.changes) || 0; break; } catch (e) { console.log(d, f, 'tentativa', t, String(e.stdout || e.message).slice(-120).replace(/s+/g, ' ')); await espera(15000 * t); } }
-    await espera(4000);
+    await espera(10000);
   }
   const j = q("SELECT sum(direcao='in') i, sum(direcao='out') o FROM bot_msgs WHERE quando>=datetime('now','-10 minutes')").results[0];
   console.log(d, 'linhas', tot, '| JOTA 10min in/out', j.i, j.o);
