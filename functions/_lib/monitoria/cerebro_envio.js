@@ -14,7 +14,7 @@ import R from '../../../public/regras.js';
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
 const mesmoNome = (a, b) => { const A = norm(a).split(' '), B = norm(b).split(' '); if (!A[0] || !B[0]) return false; return norm(a) === norm(b) || (A[0] === B[0] && A.length > 1 && B.length > 1 && A[1] === B[1]); };
 
-const tt = (s) => String(s || '').toLowerCase().replace(/(^|s)S/g, (x) => x.toUpperCase());
+const tt = (s) => String(s || '').toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase());
 // 09/12/2026 (Vitorio: "o importante e vender o que esta na sugestao"): 3 produtos do +MIX do cliente (public/mix_rec/FIL.json)
 const mixDe = (c) => (c && c.mix && c.mix.length ? `
    🧺 +MIX: ${c.mix.slice(0, 3).map((p) => `${tt(p[1])} (cód. ${p[0]})`).join(' · ')}` : '');
@@ -113,8 +113,11 @@ export async function enviaCerebro(env, res, { dry = false, todos = false } = {}
   const CT = C || [];
   // +MIX de cada cliente a priorizar (mesma lista do /mix e do JOTA)
   try {
-    const rq = env.ASSETS ? await env.ASSETS.fetch(new Request('https://x/mix_rec/' + F + '.json')) : null;
-    const MR = rq && rq.ok ? ((await rq.json()).clientes || {}) : {};
+    // mesma fonte do JOTA (respOferecer): GitHub atualizado pelo +MIX; o arquivo publicado no site e so reserva
+    const { gh } = await import('../jota/fontes.js');
+    let txt = await gh('public/mix_rec/' + F + '.json').catch(() => null);
+    if (!txt && env.ASSETS) { const rq = await env.ASSETS.fetch(new Request('https://x/mix_rec/' + F + '.json')); txt = rq.ok ? await rq.text() : null; }
+    const MR = txt ? (JSON.parse(txt).clientes || {}) : {};
     for (const v of T) for (const c of v.salvar || []) if (c.cnpj && MR[c.cnpj]) c.mix = MR[c.cnpj].rec || [];
   } catch (e) { /* sem +MIX: segue sem a linha */ }
   const out = [];
