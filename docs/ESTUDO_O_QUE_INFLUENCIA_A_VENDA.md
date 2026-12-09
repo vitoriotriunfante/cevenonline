@@ -317,3 +317,24 @@ Mediana: **53% do valor vendido é fora da rota do dia**. Quartis dos vendedores
 Leitura: vender fora da rota **não** está associado a resultado pior (o quartil que mais vende fora tem o melhor faturamento). Comparação entre vendedores (não intra), então pode ser perfil de carteira. Cuidado: "fora da rota" aqui inclui cliente da rota de outro dia que comprou por telefone/antecipou. A cobrança de rota continua (cláusula pétrea), mas o fora da rota não deve ser tratado como desvio.
 
 Próximo: retomar a adoção do +MIX (cérebro pode cobrar quem parou de usar) e medir de novo em janeiro com grupo de comparação.
+
+### 16b. +MIX medido pelos dois caminhos (09/12/2026, Vitorio: "o importante e vender o que esta na sugestao"; "tem que usar os dois")
+
+Uso = abriu o +MIX no app (cliques, Admin) **ou** pediu "+mix" ao JOTA. Resultado = % dos clientes que compraram produto NOVO da lista (uso_pct do /mix). Varejo. Script: `scripts/estudo_mix_uso.mjs`.
+
+| Mês | Grupo | Vendedores | Sugestão vendida | Fat | Pos |
+|---|---|---|---|---|---|
+| nov | só JOTA | 15 | 27,2% | 117,6% | 97,9% |
+| nov | só app | 2 | 20,6% | 108,6% | 73,8% |
+| nov | app e JOTA | 1 | 8,7% | 150,0% | 109,3% |
+| nov | nenhum | 253 | 24,9% | 98,9% | 89,8% |
+| out | só app | 4 | 30,7% | 133,5% | 238,1% |
+| out | nenhum | 268 | 28,2% | 106,3% | 96,6% |
+| dez (parcial) | só JOTA | 4 | 32,3% | 17,2% | 19,4% |
+| dez (parcial) | nenhum | 277 | 25,1% | 19,5% | 20,1% |
+
+Leitura:
+- **Quase ninguém usa nenhum dos dois** (nov: 18 de 271 vendedores de varejo).
+- **Mesmo sem abrir, 25% dos clientes compram algo novo da lista** — a lista acerta o que o cliente ia comprar. Por isso "sugestão vendida" sozinha não prova uso: o efeito do +MIX é a diferença sobre esses 25%.
+- Quem pede pelo JOTA vende +2 a +7 pontos da sugestão acima de quem não usa e fatura mais (nov 117,6% x 98,9%), mas são 15 vendedores e entre vendedores (pode ser perfil). Ressalva: o pedido pelo JOTA foi contado pela palavra "mix" na mensagem; pedidos por número do menu podem ficar de fora.
+- Próximo: adoção (cérebro cobrar a lista do +MIX com os clientes da rota) e medir a diferença sobre a base de 25%.
