@@ -824,6 +824,22 @@ export async function respVespertinaSupervisor(B, c, Ev) {
     let semLista = [];
     try { const r = await semCompraNaRota(B, x.v); semLista = (r && r.sem) || []; } catch (e) { semLista = []; }
     const alvos = semLista.slice(0, 3).map((s) => `${limpaNomeCli(s.c && (s.c.nome_cliente || s.c.razao_social)) || 'Cliente'} (#${s.c && s.c.id_cliente})`);
+    // 09/12/2026 (Vitorio: "tem que mostrar as justificativas, quanto tempo sem venda de cada cliente... e tudo mais"):
+    // cada justificativa de hoje com cliente, motivo, dias sem compra e quantas vezes seguidas; depois os clientes da rota que ainda nao compraram, com os dias.
+    let jus = [];
+    if (B && B.env && B.env.DB) {
+      jus = await B.env.DB.prepare("SELECT CAST(cliente AS TEXT) cli, MAX(COALESCE(NULLIF(fantasia, ''), razao)) nome, MAX(motivo) motivo, MAX(dias_sem_comprar) dsc, MIN(data_hora) h FROM clube_justificativa WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) = ? GROUP BY 1 ORDER BY h").bind(hoje, fil, Number(x.v.rca)).all().then((r) => r.results || []).catch(() => []);
+      if (jus.length) {
+        const ids = jus.map((j) => String(Number(j.cli)));
+        const S = await B.env.DB.prepare(`SELECT CAST(cliente AS INTEGER) cli, GROUP_CONCAT(DISTINCT dia) ds FROM clube_justificativa WHERE filial = ? AND dia >= date(?, '-60 days') AND dia < ? AND motivo <> 'PEDIDO A DIGITAR' AND CAST(cliente AS INTEGER) IN (${ids.join(',')}) GROUP BY 1`).bind(fil, hoje, hoje).all().then((r) => r.results || []).catch(() => []);
+        const SM = new Map(S.map((r) => [String(r.cli), String(r.ds || '').split(',').filter(Boolean)]));
+        const ultS = new Map(semLista.map((s) => [String(Number(s.c && s.c.id_cliente)), s.u]));
+        for (const j of jus) { const u = ultS.get(String(Number(j.cli))); j.seg = /PEDIDO A DIGITAR/i.test(String(j.motivo || '')) ? 0 : 1 + (SM.get(String(Number(j.cli))) || []).filter((d) => !u || d > u).length; }
+      }
+    }
+    const jusTxt = jus.map((j) => `• ${(/^[0\s]*$/.test(String(j.nome || '')) ? '' : limpaNomeCli(j.nome)) || 'Cliente'} (#${Number(j.cli)}) — ${String(j.motivo || '').toLowerCase()} · ${j.dsc != null ? N(j.dsc) + 'd sem compra' : 'sem histórico'}${j.seg >= 2 ? ` · ⚠️ ${j.seg}ª seguida` : ''}`);
+    const jusIds = new Set(jus.map((j) => String(Number(j.cli))));
+    const semTxt = semLista.filter((s) => !jusIds.has(String(Number(s.c && s.c.id_cliente)))).map((s) => `• ${limpaNomeCli(s.c && (s.c.nome_cliente || s.c.razao_social)) || 'Cliente'} (#${s.c && s.c.id_cliente}) — ${s.dias == null ? 'sem histórico' : N(s.dias) + 'd sem compra'}`);
     const visTxt = x.visP ? `${N(x.visF)} de ${N(x.visP)} visitas (${x.visF ? `conversão ${pc(x.ped, x.visF)} das realizadas` : 'sem visita iniciada'})` : `${N(x.visF)} visita(s) registrada(s)`;
     const acao = x.dig === 0 && x.visF === 0
       ? `Ligar agora para destravar a rota${alvos[0] ? ` começando por ${alvos[0]}` : ''}.`
@@ -835,7 +851,10 @@ export async function respVespertinaSupervisor(B, c, Ev) {
       `💰 Hoje: *${R$(x.dig)}* em *${N(x.ped)}* ${x.ped === 1 ? 'pedido' : 'pedidos'}` + (x.pctMes != null ? ` · mês ${pc(x.pctMes, 1)}` : ''),
       `🚶 Rota: ${visTxt}` + (x.just ? ` · ${N(x.just)} ${x.just === 1 ? 'justificativa' : 'justificativas'}` : ''),
       ...(alvos.length ? [`🎯 *Atacar:* ${alvos.join(' · ')}`] : []),
-      `👉 *Ação:* ${acao}`,
+      ...(jusTxt.length ? ['', `📝 *Justificativas de hoje (${jusTxt.length}):*`, ...jusTxt.slice(0, 25), ...(jusTxt.length > 25 ? [`… e mais ${jusTxt.length - 25}`] : [])] : []),
+      ...(semTxt.length ? ['', `⏳ *Na rota sem compra no mês (${semTxt.length}):*`, ...semTxt.slice(0, 20), ...(semTxt.length > 20 ? [`… e mais ${semTxt.length - 20}`] : [])] : []),
+      '',
+      `👉 *Ação:* ${acao}` + (jus.some((j) => j.seg >= 2) ? ` E cobrar visita de verdade nos ${jus.filter((j) => j.seg >= 2).length} clientes com justificativa seguida (⚠️): a visita não se negocia.` : ''),
     ].join('\n'));
   }
   return [

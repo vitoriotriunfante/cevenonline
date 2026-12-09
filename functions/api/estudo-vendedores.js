@@ -119,7 +119,7 @@ export async function onRequest({ request, env }) {
     const vis = await db.prepare(`SELECT COUNT(*) rota, SUM(COALESCE(comprou_dia,0)) compr, SUM(checkin) visitou, SUM(justificou) justif, AVG(min_visita) min_med,
       SUM(CASE WHEN min_visita < 5 THEN 1 ELSE 0 END) curtas, MIN(dia) d0, MAX(dia) d1
       FROM analise_cliente_visita WHERE filial = ? AND CAST(rca AS INTEGER) = ? AND dia >= date('now', '-60 days')`).bind(F, rca).first().catch(() => null);
-    const hora = await all(db, `SELECT (CAST(substr(hora_checkin, 12, 2) AS INTEGER) + 21) % 24 h, COUNT(*) n, SUM(COALESCE(comprou_dia,0)) c
+    const hora = await all(db, `SELECT CAST(substr(hora_checkin, 12, 2) AS INTEGER) h, COUNT(*) n, SUM(COALESCE(comprou_dia,0)) c
       FROM analise_cliente_visita WHERE filial = ? AND CAST(rca AS INTEGER) = ? AND dia >= date('now', '-60 days') AND hora_checkin IS NOT NULL GROUP BY 1 ORDER BY 1`, F, rca).catch(() => []);
     const motivos = await all(db, `SELECT motivo, COUNT(*) n FROM clube_justificativa WHERE filial = ? AND CAST(rca AS INTEGER) = ? AND dia >= date('now', '-60 days') GROUP BY 1 ORDER BY 2 DESC LIMIT 8`, F, rca).catch(() => []);
     // clientes da carteira com justificativas seguidas e +30 dias sem compra (ultima visita de cada cliente nos 60 dias)
