@@ -287,3 +287,33 @@ Check-in existe em ~68% das visitas planejadas (CEVEN Partner, desde 30/11).
 - Horário = hora local gravada pelo Clube da Venda.
 
 Ação candidata para o cérebro: avisar o supervisor quando o vendedor ainda tem muitos clientes da rota sem visita depois das 15h, e quando tem muitas visitas < 5 min.
+
+## 16. +MIX e venda fora da rota (09/12/2026)
+
+### +MIX (uso do app, `ceven_admin_acessos_mix_dia`)
+
+**O uso despencou:** vendedores que abriram o +MIX no mês: ago 96 · set 30 · out 17 · nov 11 · dez 5. Antes de medir efeito, o problema é adoção.
+
+Mesmo vendedor, meses com uso x sem uso, descontado o efeito do mês (set–nov, base do modelo, 13 vendedores que alternaram):
+
+| | Meses | Faturamento (pts) | Positivação (pts) | Mix SKU/cliente |
+|---|---|---|---|---|
+| Sem uso | 25 | −3,6 | +0,5 | −0,33 |
+| Com uso | 14 | +6,4 | −0,9 | +0,59 |
+
+Leitura: no mês em que usa, o mesmo vendedor tem **+0,9 SKU por cliente e +10 pontos de faturamento**. Amostra pequena (13 vendedores); sem descontar o mês o sinal se inverte, porque o uso se concentrou em agosto (mês fraco para todos) — por isso o desconto do mês é obrigatório. Não dá para medir por visita: a base de visitas começa em 18/11, quando quase ninguém usava mais.
+
+### Venda fora da rota (pedidos de 18 a 30/11 em clientes que não estavam na rota daquele dia)
+
+Mediana: **53% do valor vendido é fora da rota do dia**. Quartis dos vendedores de varejo (nov, ≥ 20 pedidos):
+
+| Quartil | % fora da rota | Faturamento nov | Positivação nov |
+|---|---|---|---|
+| 1 | 1–35% | 97,0% | 90,3% |
+| 2 | 35–53% | 99,4% | 90,1% |
+| 3 | 53–70% | 102,0% | 85,9% |
+| 4 | 71–100% | 104,6% | 93,5% |
+
+Leitura: vender fora da rota **não** está associado a resultado pior (o quartil que mais vende fora tem o melhor faturamento). Comparação entre vendedores (não intra), então pode ser perfil de carteira. Cuidado: "fora da rota" aqui inclui cliente da rota de outro dia que comprou por telefone/antecipou. A cobrança de rota continua (cláusula pétrea), mas o fora da rota não deve ser tratado como desvio.
+
+Próximo: retomar a adoção do +MIX (cérebro pode cobrar quem parou de usar) e medir de novo em janeiro com grupo de comparação.
