@@ -261,3 +261,28 @@ Pontos percentuais acima/abaixo da conversão média DO PRÓPRIO vendedor — ti
 - Recorrência da rota não explica conversão; não mexer nela por isso.
 
 Ainda falta: o que o vendedor FAZ (tempo de visita, horário do check-in, conversão do +MIX, venda fora da rota) — com check-in só a partir de 30/11.
+
+## 15. O que o vendedor faz: check-in, horário e tempo de visita (Varejo, 30/11 a 09/12, mesmo vendedor contra ele mesmo)
+
+Check-in existe em ~68% das visitas planejadas (CEVEN Partner, desde 30/11).
+
+| Ação | Pontos vs média do próprio vendedor |
+|---|---|
+| Visita com check-in | +2,5 |
+| Cliente da rota sem check-in | −8,1 |
+| Check-in até 8h | +7 a +9 |
+| Check-in 9h–11h | ~0 |
+| Check-in 12h–13h | −3 a −6 |
+| Check-in 14h | −11,6 |
+| Check-in 15h em diante | −18 a −23 |
+| Visita < 5 min | −12,3 |
+| 10–20 min | +9,4 |
+| 20–40 min | +18,0 |
+| 40 min ou mais | +19,5 |
+
+**Leitura honesta:**
+- **Começar cedo** é o sinal de comportamento mais limpo: o mesmo vendedor converte 7 a 9 pontos a mais nos clientes que visita até as 8h e perde 12 a 23 pontos depois das 14h. Parte pode ser a ordem da rota (melhores clientes primeiro) — testar fixando o cliente.
+- **Tempo de visita** tem causa reversa: tirar pedido demora. Não dá para dizer "fique mais tempo" sem separar; o sinal útil é a visita de menos de 5 min (passou e não vendeu).
+- Horário em UTC−3 (MT/MS é uma hora a menos).
+
+Ação candidata para o cérebro: avisar o supervisor quando o vendedor não fez o 1º check-in até ~8h30, e quando tem muitas visitas < 5 min.
