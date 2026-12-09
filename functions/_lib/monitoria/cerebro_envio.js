@@ -38,6 +38,7 @@ function textoSupervisor(sup, V) {
     L.push('', `*${v.nome}*`);
     for (const s of sinaisDele(v)) L.push(`• ${s.nome}: ${s.detalhe}`);
     if (v.salvar && v.salvar[0]) L.push(`Cliente para começar: ${linhaCliente(v.salvar[0]).slice(2)}`);
+    if (v.justif_seguidas && v.justif_seguidas.length) L.push(`Justificativas seguidas na rota de hoje: ${v.justif_seguidas.slice(0, 5).map((c) => `#${c.cliente} (${c.vezes}x)`).join(', ')}${v.justif_seguidas.length > 5 ? ` e mais ${v.justif_seguidas.length - 5}` : ''}. A visita não se negocia: acompanhe esses clientes.`);
   }
   return L.join('\n');
 }

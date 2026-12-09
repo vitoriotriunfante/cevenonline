@@ -80,6 +80,14 @@ export async function rodaCerebro(env, { filial, grava = true } = {}) {
       RIT.set(String(Number(r.cli)), { ciclo: Math.round(ciclo), desde, pedidos: ds.length, tk: Number(r.tk) || null, vence: ciclo > 0 && desde >= ciclo && desde <= ciclo * 2.5 });
     }
   } catch (e) { RIT = new Map(); }
+  // JUSTIFICATIVAS SEGUIDAS (09/12/2026, Vitorio: "nao abro mao da visita... se tem justificativas seguidas do mesmo cliente preciso saber"):
+  // dias com justificativa (fora 'PEDIDO A DIGITAR') nos ultimos 60 dias, por cliente; conta so os dias DEPOIS da ultima compra (data da rota do CEVEN).
+  let JSEG = new Map();
+  try {
+    const JS = await todos(db, "SELECT CAST(cliente AS TEXT) cli, GROUP_CONCAT(DISTINCT dia) ds FROM clube_justificativa WHERE filial = ? AND dia >= date(?, '-60 days') AND dia < ? AND motivo <> 'PEDIDO A DIGITAR' GROUP BY 1", F, hoje, hoje);
+    JSEG = new Map(JS.map((r) => [String(Number(r.cli)), String(r.ds || '').split(',').filter(Boolean)]));
+  } catch (e) { JSEG = new Map(); }
+  const seguidas = (cli, ult) => { const ds = JSEG.get(String(Number(cli))) || []; const u = String(ult || '').slice(0, 10); return ds.filter((d) => !u || d > u).length; };
   const k = (x) => String(Number(x));
   const by = (A, f) => { const M = new Map(); for (const x of A) { const key = f(x); (M.get(key) || M.set(key, []).get(key)).push(x); } return M; };
   const Hm = by(H, (x) => k(x.rca)), HDm = by(HD, (x) => k(x.rca)), CLm = by(CL, (x) => k(x.rca));
@@ -234,7 +242,8 @@ export async function rodaCerebro(env, { filial, grava = true } = {}) {
       if (pode) { escada.toque_agora = true; escada.ult = new Date().toISOString(); if (nivel === 'vendedor') escada.tv++; else if (nivel === 'supervisor') escada.ts++; else escada.tg++; destino = nivel; }
       escada.proximo = nivel === 'vendedor' ? `toque ${e0.tv + (escada.toque_agora ? 1 : 0)} de ${MAX_VEND} no vendedor` : nivel === 'supervisor' ? `toque ${e0.ts + (escada.toque_agora ? 1 : 0)} de ${MAX_SUP} no supervisor` : 'gerente (resumo da filial)';
     } else if (e0.tv + e0.ts > 0) { escada.nivel = 'melhorou'; escada.proximo = 'melhorou depois do aviso: reconhecer'; if (!incentivo) incentivo = 'melhorou depois do aviso: reconhecer'; }
-    out.push({ filial: F, rca: x.rca, nome: `${x.rca} - ${curto(x.g.nome)}`, sup: x.g.supervisor || null, grupo: x.g.grupo || null, nota, sinais: S, cadeia: cad, quebra, salvar, incentivo, destino, escada,
+    const justifSeg = (x.rota || []).map((c) => ({ cliente: String(c.cli), vezes: seguidas(c.cli, c.ult) })).filter((c) => c.vezes >= 2).sort((a, b) => b.vezes - a.vezes);
+    out.push({ filial: F, rca: x.rca, nome: `${x.rca} - ${curto(x.g.nome)}`, sup: x.g.supervisor || null, grupo: x.g.grupo || null, nota, sinais: S, cadeia: cad, quebra, salvar, incentivo, destino, escada, justif_seguidas: justifSeg,
       hoje: { rota: x.rota.length, visitas: x.visHoje, pedidos: x.convHoje, curtas: x.curtasHoje, justificativas: x.ju.length },
       normal: { dias: x.diasTrab, visitas_dia: r1(x.visDiaHist), conv_visitas: r1(x.convVisNormal), conv_rota: r1(x.convPlanNormal), curtas_pct: r1(x.curtasNormal) } });
   }
