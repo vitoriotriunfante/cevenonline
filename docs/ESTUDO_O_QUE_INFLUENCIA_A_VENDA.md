@@ -198,3 +198,18 @@ Revisão independente: **apta com ressalvas**. Corrigido: linhas sem meta/fatura
 Na visão de modelo: ago 215 vendedores, set 235, out 240, nov 245. Bateram faturamento: 75 / 139 / 175 / 151. Positivação: 49 / 57 / 110 / 87. Recorrência (desde set): 78 / 59 / 37.
 
 Ressalvas abertas: canal é o de hoje (falta histórico mensal); pessoa pelo nome (Gestão de Equipe ainda não ligada); ~45 vendedores/mês ago–out com faturamento e sem pedido no histórico; amostra pequena (~1.000 vendedor-mês): conclusões fortes só no nível cliente-visita (próximo passo), e efeito de aviso só com grupo de comparação registrado.
+
+## 12. O que já foi estudado antes e entra como hipótese a testar
+
+**Apresentação CEVEN (Reunião de Gerentes, 18/09–out/2026):**
+- Frequência quinzenal: só 26% dos clientes compram nas duas quinzenas; quem compra nas duas tem 20,7 SKUs contra 10,5 (mix quase dobra).
+- Venda fora da rota no fechamento canibaliza: dos 5.577 clientes antecipados em 28–30/09, 90,5% zeraram na data oficial de outubro.
+- Densidade da carteira: só 16 vendedores (5,2%) têm 200 clientes ou mais; média de 111 na carteira e 43 positivados.
+- Drop size 9,5 SKUs e ticket R$ 800 (out); novos clientes: 18–21% dos cadastrados compram no mês.
+
+**Estudo +MIX e dinheiro das ferramentas (out/2026, 300 vendedores):**
+- Quartil que mais converte +MIX: 112,7% da meta de faturamento e R$ 1.775 de dinheiro no mês; quartil que menos converte: 96,3% e R$ 1.137.
+- Champions: 25% melhores 117% fat / 113,6% pos (R$ 2.120); 25% piores 91,7% / 76% (R$ 1.104).
+- Correlação de "uso do +MIX" (abrir a lista) com resultado ≈ 0: o que conta é converter a sugestão, não abrir.
+
+Esses viram variáveis da base (quinzenas compradas, venda fora de rota no fechamento, densidade da carteira, conversão do +MIX, posição na Champions) e são testados com efeito fixo do vendedor: ver se o MESMO vendedor melhora no mês em que faz mais disso.
