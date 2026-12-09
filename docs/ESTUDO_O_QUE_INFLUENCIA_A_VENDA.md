@@ -149,3 +149,30 @@ Cada família vira um conjunto de indicadores por vendedor-mês e, quando houver
 | % venda sem visita | 0,00 | −0,06 |
 
 Não serve para decidir nada sozinho: compara vendedores de filiais diferentes e não separa causa de coincidência.
+
+## 8. Cláusula pétrea: a visita não se negocia (Vitório, 09/12/2026)
+
+Nenhuma conclusão do estudo pode recomendar visitar menos. O estudo mede **o que fazer melhor dentro da visita**, nunca se ela vale.
+
+**Justificativas seguidas do mesmo cliente** (≥2 dias com justificativa desde o último pedido, últimos 45 dias, medido em 09/12):
+
+| Seguidas | Clientes |
+|---|---|
+| 2 | 9.597 |
+| 3 | 1.737 |
+| 4 ou mais | 766 |
+
+Por filial: TPH 2.660 · TPA 1.902 · TSJ 1.310 · TBE 1.073 · API 1.055 · TBL 1.001 · MCD 928 · ABC 865 · TCV 579 · TCG 365 · TCA 360.
+Motivo mais recente mais comum: responsável pela compra ausente (4.894), cliente sem interesse (2.492), não deu tempo de visitar (802), pedido anterior não entregue (570).
+
+Vira sinal do cérebro: 2 seguidas → vendedor; 3 → supervisor; 4+ → gerente.
+
+## 9. Aprendizado de máquina: claro, medido e melhorando
+
+O nome é **aprendizado de máquina** (machine learning) com ciclo fechado:
+1. **Prevê** (ex.: cliente com chance de não comprar hoje).
+2. **Age** (o cérebro avisa vendedor → supervisor → gerente).
+3. **Mede todo dia**: pontaria (acertou quem ia mal?), efeito do aviso (avisados x não avisados; uplift) e quem melhorou depois do toque.
+4. **Reaprende** com o resultado e troca o peso dos sinais que não funcionam.
+
+Métodos de dependência não linear e saneamento (vindos da conversa com o Gemini) entram na fase de análise: Chatterjee ξ, dCor, MIC, HSIC; base de cada PDV pelas últimas 5 visitas com `shift(1)` (sem vazamento); tempo de negociação líquido do nº de itens; saneamento das justificativas antes de tudo; segmentar AS / Varejo / CNAE (paradoxo de Simpson); separar converter (sim/não) de volume; SHAP para explicar.
