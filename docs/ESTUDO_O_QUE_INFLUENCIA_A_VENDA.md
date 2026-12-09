@@ -239,3 +239,25 @@ Base `analise_cliente_visita`: cada cliente na rota do dia, com o histórico ANT
 **Justificou hoje → comprou nos 7 dias:** 15,7% compraram nos 7 dias seguintes (quem não justificou: 19,4%).
 
 Cuidados: descritivo; clientes atrasados também são clientes maiores (ticket maior); falta controlar vendedor, filial e canal (AS x Varejo) — próximo passo.
+
+## 14. Mesmo vendedor contra ele mesmo (18/11 a 09/12, ~80 mil visitas; vendedores com 50+ visitas)
+
+Pontos percentuais acima/abaixo da conversão média DO PRÓPRIO vendedor — tira o efeito "vendedor bom / carteira boa".
+
+| Sinal | Varejo | AS | Leitura |
+|---|---|---|---|
+| Compra vencendo (0,9–1,5 ciclo) | **+12,2** | +5,7 | real: visitar no dia do ciclo converte mais |
+| Atrasado (até 3 ciclos) | **+14,2** | +6,8 | real |
+| Comprou cedo (< meio ciclo) | −8,3 | −2,1 | real |
+| Sem compra nos 90 dias | −12,1 | −9,9 | real |
+| 6 quinzenas compradas nos 90 dias | **+21,2** | +7,3 | real: frequência gera frequência |
+| 1 quinzena | −4,6 | −4,1 | real |
+| 2–3 justificativas seguidas | −1,3 a −2,4 | −4,2 a −4,7 | **fraco no Varejo**: a queda bruta (30% → 18%) vem mais de QUAIS vendedores justificam muito do que do cliente |
+| Recorrência da rota (semanal x quinzenal) | ~0 | ~0 | **sem efeito**: a diferença bruta era composição de vendedor |
+
+**O que isso muda:**
+- O cérebro já usa o ciclo ("compra vence hoje") e agora tem a medida: +12 a +14 pontos no Varejo.
+- Justificativas seguidas são sinal de **vendedor** (cobrança do supervisor), mais do que de cliente perdido — reforça a cláusula pétrea da visita.
+- Recorrência da rota não explica conversão; não mexer nela por isso.
+
+Ainda falta: o que o vendedor FAZ (tempo de visita, horário do check-in, conversão do +MIX, venda fora da rota) — com check-in só a partir de 30/11.
