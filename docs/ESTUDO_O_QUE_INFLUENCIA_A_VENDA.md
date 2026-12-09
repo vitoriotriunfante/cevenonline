@@ -188,3 +188,13 @@ Uma única base por vendedor (dia e mês), gravada no D1, alimenta tudo:
 - **Medição**: antes e depois contra vendedores parecidos sem plano; placar na Central.
 
 Ordem: (1) base por vendedor; (2) ficha + filtros na aba Estudos; (3) flag e plano de ação; (4) análises do estudo; (5) cérebro passa a ler a base.
+
+## 11. Base por vendedor: construída e revisada (09/12/2026)
+
+Tabela `analise_vendedor_mes` (ago–dez/2026, todos os vendedores) e visão `analise_vendedor_mes_modelo` (só Varejo VJ/PET VJ, ativo, meta ≥ R$10 mil, mês fechado, sem TBE/TCG). Script: `scripts/analise_vendedor_mes.sql`.
+
+Revisão independente: **apta com ressalvas**. Corrigido: linhas sem meta/faturamento fora; escalas 0–1; % fat travado em 0–150%; alvos "bateu" das metas; mês do vendedor anterior (LAG) sem vazamento; justificativas antes de nov = sem dado (não zero).
+
+Na visão de modelo: ago 215 vendedores, set 235, out 240, nov 245. Bateram faturamento: 75 / 139 / 175 / 151. Positivação: 49 / 57 / 110 / 87. Recorrência (desde set): 78 / 59 / 37.
+
+Ressalvas abertas: canal é o de hoje (falta histórico mensal); pessoa pelo nome (Gestão de Equipe ainda não ligada); ~45 vendedores/mês ago–out com faturamento e sem pedido no histórico; amostra pequena (~1.000 vendedor-mês): conclusões fortes só no nível cliente-visita (próximo passo), e efeito de aviso só com grupo de comparação registrado.
