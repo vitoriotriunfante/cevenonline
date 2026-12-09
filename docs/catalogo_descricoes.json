@@ -195,5 +195,6 @@
     "o_que": "Recorrência da RV (lista/pasta GEROT): objetivo, meta (80%), positivados, faturado, PDVs a faturar, por vendedor/supervisor/filial",
     "fonte": "GEROT",
     "uso": "4ª meta da RV (20%). Só nov/2026 em diante; vendedor com 2 pastas usa a do supervisor atual. Regras: simulador_rv/"
-  }
+  },
+  "analise_vendedor_mes": "BASE DO ESTUDO: vendedor x mes (ago/2026+) com 4 metas, GEROT, campo, recorrencia, justificativas, pedidos, Liga, +MIX, JOTA. Gerada por scripts/analise_vendedor_mes.sql; visao de modelo analise_vendedor_mes_modelo."
 }
