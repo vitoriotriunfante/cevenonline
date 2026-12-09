@@ -19,6 +19,7 @@ Este repositório tem **dois projetos independentes** que compartilham os mesmos
 
 1. **Antes de afirmar qualquer coisa sobre de onde vem um dado, quem chama o CEVEN ou onde algo é gravado:** rodar `node scripts/mapa_dados.mjs` e ler `docs/MAPA_DADOS_GERADO.md` (gerado do código) + `docs/BASE_UNICA.md` (plano e decisões). Medir no D1 de produção quando a pergunta for sobre ritmo/volume. Nunca de cabeça.
 2. **Meta:** só `functions/api/cron-varredura-central.js` fala com o CEVEN; tudo é gravado no **D1**; TV, Matriz, celular, WhatsApp, Liga, JOTA e +MIX leem só do D1.
+2b. **O QUE JÁ ESTÁ POPULADO (Vitorio, 09/12/2026: "não tem uma merda de uma arquitetura? ... estamos parecendo amadores"):** `docs/CATALOGO_DADOS.md` lista as 211 tabelas do D1 com linhas, período coberto, filiais e o que cada uma é (gerado por `node scripts/catalogo_d1.mjs`; descrições em `docs/catalogo_descricoes.json`). **Ler no início de toda sessão e antes de dizer que um dado não existe ou de propor coletar algo.** Criou ou passou a popular uma tabela: descrever no JSON e rodar o script na mesma sessão.
 3. **Trava:** `testes/rodar_testes.mjs` (roda antes de toda publicação) falha se aparecer arquivo NOVO chamando o CEVEN ou banco NOVO fora do D1. A base `docs/mapa_dados_base.json` só encolhe; nunca acrescentar sem o Vitório pedir.
 
 ## 🧭 O QUE O CEVEN TEM — OLHAR ANTES DE AFIRMAR (Vitório, 02/11/2026)
