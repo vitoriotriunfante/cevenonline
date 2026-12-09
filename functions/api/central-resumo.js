@@ -64,6 +64,9 @@ export async function onRequestGet({ request, env }) {
   const adocao = ['gerente', 'supervisor', 'vendedor'].map((p) => { const u = (uso7.find((x) => x.papel === p) || {}).n || 0; return { papel: p, usaram_7d: u, ativos: ativos[p] || 0, pct: ativos[p] ? u / ativos[p] : null }; });
 
   const cnt = (arr, k, v) => (arr.find((x) => x[k] === v) || {}).n || 0;
+  // 09/12/2026: placar dos planos de acao (aba Vendedores do estudo)
+  let planos = null;
+  try { planos = await env.DB.prepare("SELECT COUNT(*) n, SUM(status = 'aberto') ab, SUM(status = 'vencido') ve, SUM(status = 'fechado') fe, (SELECT COUNT(*) FROM estudo_flags WHERE prioridade = 1) pri FROM estudo_planos").first(); } catch (e) { planos = null; }
   let custos = null;
   try {
     const T = (await env.DB.prepare("SELECT data_ref d, SUM(total_chamadas) ch, SUM(total_linhas_lidas) li FROM d1_telemetria_rotas WHERE data_ref >= date('now', '-7 days') GROUP BY 1 ORDER BY 1 DESC").all()).results || [];
@@ -82,6 +85,7 @@ export async function onRequestGet({ request, env }) {
       monitoria_hoje: Object.fromEntries(mon.map((x) => [x.status, x.n])),
       fila_dev: fila,
     },
+    planos,
     custos,   // 09/12/2026: leituras/chamadas do D1 por dia (d1_telemetria_rotas); R$ da fatura nao e gravado
   }), { headers: H });
 }

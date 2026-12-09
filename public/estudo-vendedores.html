@@ -97,7 +97,7 @@ async function ficha(id) {
   H.push(`<div class="box"><h3>Cérebro (MONITOR.IA) — 30 dias</h3>${f.cerebro.map((c) => `${esc(c.data)} ${esc(c.papel)} ${esc(c.status)}`).join(' · ') || '<span class="mut">nenhum toque</span>'}</div>`);
   H.push(`<div class="box"><h3>📋 Plano de ação</h3>${f.planos.map((p) => `<div style="border-top:1px solid var(--borda);padding:6px 0"><b>#${p.n}</b> <span class="mut">${esc(String(p.criado_em).slice(0, 10))} · prazo ${esc(p.prazo || '—')} · ${esc(p.status)}</span><br>${esc(p.texto)}<br><span class="mut">Enviado: ${esc(p.enviado_para)}</span><br>
       Antes (${esc(p.mes_base || '—')}): fat ${pc(p.pct_fat_base)} · pos ${pc(p.pct_pos_base)} · rec ${pc(p.pct_rec_base)} → Depois: ${p.depois ? `(${p.depois.mes}) fat <span class="${cor(p.depois.pct_fat)}">${pc(p.depois.pct_fat)}</span> · pos ${pc(p.depois.pct_pos)} · rec ${pc(p.depois.pct_rec)}` : '<span class="mut">aguardando o próximo mês</span>'}
-      ${p.status === 'aberto' ? `<br><button data-fecha="${p.n}">Fechar</button>` : `<br><span class="mut">${esc(p.resultado || '')}</span>`}</div>`).join('')}
+      ${p.status !== 'fechado' ? `<br><button data-fecha="${p.n}">Fechar</button>` : `<br><span class="mut">${esc(p.resultado || '')}</span>`}</div>`).join('')}
     <textarea id="pTxt" placeholder="O que o supervisor e o gerente têm que fazer com esse vendedor (obrigatório)"></textarea>
     Prazo <input type="date" id="pPrazo"> <label><input type="checkbox" id="pEnv" checked> enviar pelo JOTA ao supervisor e gerente</label> <button class="pri" id="pGrava">Registrar plano</button></div>`);
   $('ficha').innerHTML = H.join('');

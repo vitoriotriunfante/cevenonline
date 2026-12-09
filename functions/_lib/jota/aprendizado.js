@@ -207,5 +207,33 @@ export async function executarCuradoriaAprendizado(env, opcoes = {}) {
     }
   }
 
+  // 09/12/2026 (Vitorio): relatorio do CEREBRO no fim do dia, sozinho — avisados, quem melhorou depois do aviso, respostas dos vendedores, planos de acao
+  if (opcoes.enviar !== false) {
+    try {
+      const cb = await db.prepare("SELECT COUNT(*) av, SUM(nivel = 'melhorou') mel, SUM(COALESCE(toques_vend,0) > 0) tv, SUM(COALESCE(toques_sup,0) > 0) ts, SUM(COALESCE(toques_ger,0) > 0) tg FROM cerebro_dia WHERE dia = ? AND COALESCE(toques_vend,0)+COALESCE(toques_sup,0)+COALESCE(toques_ger,0) > 0").bind(hoje).first();
+      // planos de acao com prazo vencido e ainda abertos: viram 'vencido' e entram no relatorio (cobranca)
+      const venc = (await db.prepare("SELECT n, filial, rca, vendedor, prazo FROM estudo_planos WHERE status = 'aberto' AND prazo IS NOT NULL AND prazo <> '' AND prazo < ?").bind(hoje).all().catch(() => ({ results: [] }))).results || [];
+      for (const p of venc) await db.prepare("UPDATE estudo_planos SET status = 'vencido' WHERE n = ?").bind(p.n).run().catch(() => {});
+      if ((cb && cb.av) || venc.length) {
+        const fil = (await db.prepare("SELECT filial, COUNT(*) av, SUM(nivel = 'melhorou') mel FROM cerebro_dia WHERE dia = ? AND COALESCE(toques_vend,0)+COALESCE(toques_sup,0)+COALESCE(toques_ger,0) > 0 GROUP BY 1 ORDER BY 2 DESC").bind(hoje).all()).results || [];
+        const ctl = await db.prepare("SELECT COUNT(DISTINCT filial || rca) n FROM monitoria_envios WHERE data = ? AND status = 'CONTROLE'").bind(hoje).first().catch(() => null);
+        const rsp = await db.prepare('SELECT COUNT(*) n, SUM(audio) a FROM cerebro_respostas WHERE dia = ?').bind(hoje).first().catch(() => null);
+        const pl = await db.prepare("SELECT COUNT(*) n, SUM(status = 'aberto') ab FROM estudo_planos").first().catch(() => null);
+        if (!cb || !cb.av) { cb.av = cb.av || 0; }
+        const txt = [`🧠 *CÉREBRO — fim do dia (${hoje.split('-').reverse().join('/')})*`, '',
+          `Avisados: *${cb.av}* vendedores (${cb.tv} direto, ${cb.ts} pelo supervisor, ${cb.tg} pelo gerente)`,
+          `Melhoraram no mesmo dia depois do aviso: *${cb.mel || 0}* (${cb.av ? Math.round(100 * (cb.mel || 0) / cb.av) : 0}%)`,
+          ...(ctl && ctl.n ? [`Grupo de comparação (sem aviso): ${ctl.n} vendedores hoje`] : []),
+          `Vendedores que responderam por que não venderam: *${(rsp && rsp.n) || 0}*${rsp && rsp.a ? ` (${rsp.a} por áudio)` : ''}`,
+          ...(pl && pl.n ? [`Planos de ação: ${pl.n} registrados, ${pl.ab || 0} abertos`] : []),
+          ...(venc.length ? ['', `⏰ *Planos de ação com prazo vencido (${venc.length}):*`, ...venc.map((p) => `• ${p.filial} ${p.rca} - ${p.vendedor || ''} (prazo ${String(p.prazo).split('-').reverse().join('/')})`)] : []),
+          '', '*Por filial (avisados · melhoraram):*', ...fil.map((x) => `• ${x.filial}: ${x.av} · ${x.mel || 0}`),
+          '', '_Detalhe na Central › MONITOR.IA (gráficos) e › Vendedores (estudo)._'].join('\n');
+        const cfg = R.evoCfg(env);
+        for (const num of NUMEROS_VITORIO) await R.enviarTexto(cfg, num, txt).catch(() => null);
+      }
+    } catch (e) { /* relatorio do cerebro nao derruba o curador */ }
+  }
+
   return { ok: true, hoje, totalSinais, gravados, enviados, sugestoes_sem_tratamento: pend ? pend.n : null, itens };
 }

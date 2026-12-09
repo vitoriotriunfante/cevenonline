@@ -150,6 +150,7 @@ async function carregarInicio() {
     const fora = todas.filter(x => !on.includes(x)).map(x => x.filial + (x.grupo ? '/' + x.grupo : ''));
     C.push({ t: '📺 TVs', fonte: 'tv-ping', abre: 'sala', cor: fora.length ? 'a' : 'v', alertas: fora.length ? ['Fora: ' + fora.join(', ')] : [], linhas: [`<div class="n">${on.length} de ${todas.length} no ar</div>`] }); }
   // 10 CUSTOS
+  { const p = (c && c.planos) || {}; C.push({ t: '📋 Planos de ação', fonte: 'estudo', abre: 'estudovend', cor: p.ve ? 'r' : 'v', alertas: p.ve ? [`${p.ve} com prazo vencido`] : [], linhas: [`<div class="n">${p.ab || 0} abertos</div>`, `<div class="l">${p.n || 0} registrados · ${p.fe || 0} fechados · 🚩 ${p.pri || 0} vendedores prioridade</div>`] }); }
   { const cu = c && c.custos, h = cu && cu.dias[0], o = cu && cu.dias[1], mi = (v) => (Number(v || 0) / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi';
     C.push({ t: '💸 Custos (D1)', fonte: 'telemetria', abre: 'custos', cor: h ? 'v' : 'a', linhas: h ? [`<div class="n">${mi(h.li)} linhas lidas hoje</div>`, `<div class="l">${Number(h.ch).toLocaleString('pt-BR')} chamadas${o ? ` · ontem ${mi(o.li)} lidas` : ''}</div>`, ...(cu.top || []).map((x) => `<div class="l">${x.rota}: ${mi(x.li)}</div>`)] : ['<div class="l">sem telemetria hoje</div>'] }); }
   const vermelhos = C.filter(x => x.cor === 'r').length, amarelos = C.filter(x => x.cor === 'a').length;
