@@ -50,8 +50,14 @@ function textoGerente(fil, V) {
 
 async function entrega(env, db, { dry, regra, papel, celular, nome, filial, rca, texto, nota, hoje }) {
   if (dry) return { previa: true, para: nome, celular: String(celular).slice(0, 4) + '…' + String(celular).slice(-4), texto };
+  // DIVISAO DA COTA (Vitorio, 09/12/2026: '80% vendedores 15% supervisor e 5% gerente'): pessoas distintas por papel no dia, sobre o teto de pessoas (wa_teto)
+  const P = { vendedor: 0.80, supervisor: 0.15, gerente: 0.05 }[papel] || 0;
+  let tf = {}; try { tf = JSON.parse(((await db.prepare("SELECT valor FROM config_flags WHERE chave = 'wa_teto'").first()) || {}).valor || '{}'); } catch (e) {}
+  const capPapel = Math.max(1, Math.floor(Number(tf.pessoas || 40) * P));
+  const ja = await db.prepare("SELECT COUNT(DISTINCT celular) n, SUM(celular = ?) eu FROM monitoria_envios WHERE data = ? AND regra_id = ? AND status = 'ENVIADO'").bind(celular, hoje, regra).first().catch(() => ({ n: 0 }));
   let status = 'ERRO';
-  try {
+  if (!(ja && ja.eu) && ja && Number(ja.n) >= capPapel) status = 'COTA_PAPEL';
+  else try {
     const cota = await cotaEnvio(env, celular, { manual: true });
     if (!cota.ok) status = 'BLOQUEADO_COTA';
     else {
