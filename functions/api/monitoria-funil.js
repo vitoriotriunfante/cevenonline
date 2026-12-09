@@ -70,7 +70,14 @@ export async function onRequestGet({ request, env }) {
       ? `Placar desde 02/12: quem recebe alerta ${pc(eT.conv_pct)}% x controle ${pc(eC.conv_pct)}%${dd != null ? ` · efeito do alerta ${dd >= 0 ? '+' : ''}${pc(dd)} p.p.` : ''}${experimento.ic90_pp ? ` (faixa de 90%: ${pc(experimento.ic90_pp[0])} a ${pc(experimento.ic90_pp[1])}; p=${experimento.p_valor})` : ''}${experimento.veredito ? ' → ' + experimento.veredito : ''}${experimento.dias_uteis_para_provar ? `; no ritmo atual faltam ~${experimento.dias_uteis_para_provar} dias úteis para provar` : ''}.`
       : 'Daqui a ~10 dias úteis o efeito real do alerta aparece como diferença de conversão entre os dois grupos.';
     conclusoes.push({ tipo: 'experimento', txt: (EXB && EXB.length ? 'Grupo de controle sorteado (só varejo): ' + EXB.map((x) => (x.braco === 'T' ? 'recebem ' : 'controle ') + x.n).join(' · ') + '. ' : '') + expTxt });
+    // 09/12/2026 (Vitorio): o CEREBRO no funil — vendedores avisados e quantos melhoraram no mesmo dia (cerebro_dia.nivel = 'melhorou'), por dia
+    let cerebro = [];
+    try {
+      cerebro = (await db.prepare("SELECT dia, COUNT(*) avisados, SUM(nivel = 'melhorou') melhorou FROM cerebro_dia WHERE dia >= ? AND COALESCE(toques_vend,0)+COALESCE(toques_sup,0)+COALESCE(toques_ger,0) > 0 GROUP BY 1 ORDER BY 1").bind(de).all()).results || [];
+      const tA = cerebro.reduce((a1, x) => a1 + x.avisados, 0), tM = cerebro.reduce((a1, x) => a1 + (x.melhorou || 0), 0);
+      if (tA) conclusoes.unshift({ tipo: 'cerebro', txt: `Cérebro: ${tA} vendedores avisados (${cerebro.map((x) => x.dia.slice(8) + '/' + x.dia.slice(5, 7) + ' ' + x.avisados).join(' · ')}); ${tM} (${Math.round(tM / tA * 100)}%) melhoraram no mesmo dia depois do aviso. Grupo de comparação (10% sem aviso) de 10 a 23/12.` });
+    } catch (e) { /* sem cerebro_dia */ }
     const kpis = { conv_atual: convAtual, meta: 50, enviados: env, barrados: barr, resp_pct: env ? Math.round(resp / env * 100) : null, melhor: comDelta[0] ? { regra: nm(comDelta[0].regra), delta: comDelta[0].delta } : null };
-    return j({ de, dias, kpis, fato_atualizado: fatoAtualizado, experimento, conclusoes, regras: [...por.values()].filter((r) => r.enviados > 0 || r.alertas_com_vendedor > 0 || r.controle > 0 || r.so_registro > 0).sort((a, b) => (b.enviados || b.gerados) - (a.enviados || a.gerados)), eventos: EV || [], base: (BA || []).map((x) => ({ ...x, conv_pct: x.vis ? Math.round(x.conv / x.vis * 1000) / 10 : null })), aviso: 'Descritivo até completar ~10 dias úteis do experimento T × C.' });
+    return j({ de, dias, kpis, cerebro, fato_atualizado: fatoAtualizado, experimento, conclusoes, regras: [...por.values()].filter((r) => r.enviados > 0 || r.alertas_com_vendedor > 0 || r.controle > 0 || r.so_registro > 0).sort((a, b) => (b.enviados || b.gerados) - (a.enviados || a.gerados)), eventos: EV || [], base: (BA || []).map((x) => ({ ...x, conv_pct: x.vis ? Math.round(x.conv / x.vis * 1000) / 10 : null })), aviso: 'Descritivo até completar ~10 dias úteis do experimento T × C.' });
   } catch (e) { return j({ erro: String(e.message || e).slice(0, 200) }, 500); }
 }

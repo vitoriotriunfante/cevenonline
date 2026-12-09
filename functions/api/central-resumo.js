@@ -64,6 +64,12 @@ export async function onRequestGet({ request, env }) {
   const adocao = ['gerente', 'supervisor', 'vendedor'].map((p) => { const u = (uso7.find((x) => x.papel === p) || {}).n || 0; return { papel: p, usaram_7d: u, ativos: ativos[p] || 0, pct: ativos[p] ? u / ativos[p] : null }; });
 
   const cnt = (arr, k, v) => (arr.find((x) => x[k] === v) || {}).n || 0;
+  let custos = null;
+  try {
+    const T = (await env.DB.prepare("SELECT data_ref d, SUM(total_chamadas) ch, SUM(total_linhas_lidas) li FROM d1_telemetria_rotas WHERE data_ref >= date('now', '-7 days') GROUP BY 1 ORDER BY 1 DESC").all()).results || [];
+    const top = (await env.DB.prepare("SELECT rota, SUM(total_linhas_lidas) li FROM d1_telemetria_rotas WHERE data_ref = date('now') GROUP BY 1 ORDER BY 2 DESC LIMIT 3").all()).results || [];
+    if (T.length) custos = { dias: T, top };
+  } catch (e) { custos = null; }
   return new Response(JSON.stringify({
     gerado_em: new Date().toISOString(), hoje,
     vendas,
@@ -76,6 +82,6 @@ export async function onRequestGet({ request, env }) {
       monitoria_hoje: Object.fromEntries(mon.map((x) => [x.status, x.n])),
       fila_dev: fila,
     },
-    custos: null, // ainda nao gravado no D1 (guarda-custo calcula fora); a tela mostra "sem dado"
+    custos,   // 09/12/2026: leituras/chamadas do D1 por dia (d1_telemetria_rotas); R$ da fatura nao e gravado
   }), { headers: H });
 }

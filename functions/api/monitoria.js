@@ -29,7 +29,8 @@ export async function onRequestGet({ env }) {
     const { results: est } = await db.prepare("SELECT substr(regra_id, 8) janela, status, COUNT(*) n, SUM(CASE WHEN acao_pos_alerta IS NOT NULL THEN 1 ELSE 0 END) acao FROM monitoria_envios WHERE regra_id LIKE 'PILOTO:%' AND data >= date('now', '-30 days') GROUP BY 1, 2").all();
     piloto = { janelas: JANELAS, publico: await fl('monitoria_publico'), rampa: await fl('monitoria_rampa'), liberada_ate: await fl('monitoria_liberada_ate'), envios_30d: est || [] };
   } catch (e) { piloto = { erro: String(e && e.message || e).slice(0, 120) }; }
-  return resp({ ok: true, regras, envios: envios.results || [], eventos: eventos.results || [], roi, piloto });
+  const cerebro_envio = ((await db.prepare("SELECT valor FROM config_flags WHERE chave = 'cerebro_envio'").first().catch(() => null)) || {}).valor || null;   // 09/12/2026: selo da tela
+  return resp({ ok: true, regras, envios: envios.results || [], eventos: eventos.results || [], roi, piloto, cerebro_envio });
 }
 
 export async function onRequestPost({ request, env }) {

@@ -259,10 +259,28 @@ async function carregarFunil() {
     const fa = d.fato_atualizado || {}, exp = d.experimento || {};
     const fatoTxt = fa.dia ? ` · fato_visita até <b>${fa.dia.split('-').reverse().join('/')}</b>${fa.gravado_em ? ' (' + new Date(fa.gravado_em).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }) + ')' : ''}` : '';
     const expCard = exp.pos && exp.pos.T && exp.pos.C ? `<div style="margin:10px 0;padding:8px 12px;border-radius:8px;background:rgba(255,255,255,.04);font-size:13px"><b>🧪 Experimento T × C (desde 02/12 · ${exp.pos.T.dias}d medidos):</b> Tratamento <b>${pc(exp.pos.T.conv_pct)}</b> (${n(exp.pos.T.conv)}/${n(exp.pos.T.vis)}) × Controle <b>${pc(exp.pos.C.conv_pct)}</b> (${n(exp.pos.C.conv)}/${n(exp.pos.C.vis)})${exp.pre && exp.pre.T && exp.pre.C ? ` · Pré-sorteio: ${pc(exp.pre.T.conv_pct)} × ${pc(exp.pre.C.conv_pct)}` : ''}${exp.did_pp != null ? ` · <b>DiD líquido: ${exp.did_pp >= 0 ? '+' : ''}${String(exp.did_pp).replace('.', ',')} p.p.</b>` : ''}</div>` : '';
-    el.innerHTML = '<div style="font-size:14px;line-height:1.45;margin-bottom:12px"><b>O que os números dizem</b>' + fatoTxt + concl + '</div>' + expCard + '<details><summary style="cursor:pointer;color:var(--mut)">Tabela completa por alerta</summary><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:right"><thead><tr style="color:var(--mut)"><th style="text-align:left">Alerta</th><th>Enviados</th><th>Barrados</th><th>Controle</th><th>Só reg.</th><th>Resp. 2h</th><th>Com vendedor</th><th>Ação 24h</th><th>Conv. dia</th><th>Conv. D+1</th><th>Δ p.p.</th></tr></thead><tbody>' + linhas + '</tbody></table></div></details>'
+    el.innerHTML = '<div style="font-size:14px;line-height:1.45;margin-bottom:12px"><b>O que os números dizem</b>' + fatoTxt + concl + '</div>' + graficos(d) + expCard + '<details><summary style="cursor:pointer;color:var(--mut)">Tabela completa por alerta</summary><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:right"><thead><tr style="color:var(--mut)"><th style="text-align:left">Alerta</th><th>Enviados</th><th>Barrados</th><th>Controle</th><th>Só reg.</th><th>Resp. 2h</th><th>Com vendedor</th><th>Ação 24h</th><th>Conv. dia</th><th>Conv. D+1</th><th>Δ p.p.</th></tr></thead><tbody>' + linhas + '</tbody></table></div></details>'
       + '<div style="margin-top:10px;font-size:13px"><b>Linha de base — conversão das visitas por dia (visitou e teve pedido):</b><br>' + base + '</div>'
       + '<div style="margin-top:8px;font-size:12px;color:var(--mut)">' + d.aviso + ' Ação no dado = check-in ou pedido do vendedor citado no dia seguinte. Fonte: fato_visita (Clube + CEVEN, atualizada 13h, 18h30, 21h30 e madrugada).</div>';
   } catch (e) { el.textContent = 'Funil indisponível agora.'; }
+}
+
+// 09/12/2026 (Vitorio: "graficos..."): barras simples (funcionam no celular) — cerebro por dia (avisados x melhoraram) e avisos por hora do dia
+function graficos(d) {
+  const C = (d && d.cerebro) || [], H = {};
+  for (const r of (d && d.regras) || []) for (const [h, n] of Object.entries(r.horas || {})) H[h] = (H[h] || 0) + n;
+  const barra = (v, max, cor) => '<div style="height:10px;border-radius:4px;background:' + cor + ';width:' + Math.max(2, Math.round(100 * v / (max || 1))) + '%"></div>';
+  let s = '';
+  if (C.length) {
+    const mx = Math.max(...C.map((x) => x.avisados));
+    s += '<div style="margin:10px 0"><b>🧠 Cérebro por dia — avisados x melhoraram no mesmo dia</b>' + C.map((x) => '<div style="display:grid;grid-template-columns:52px 1fr 110px;gap:6px;align-items:center;font-size:12.5px;margin:3px 0"><span>' + x.dia.slice(8) + '/' + x.dia.slice(5, 7) + '</span><div>' + barra(x.avisados, mx, '#3b82f6') + '<div style="height:3px"></div>' + barra(x.melhorou || 0, mx, '#30a46c') + '</div><span>' + x.avisados + ' · <b style="color:#30a46c">' + (x.melhorou || 0) + '</b> (' + Math.round(100 * (x.melhorou || 0) / (x.avisados || 1)) + '%)</span></div>').join('') + '<div style="font-size:11.5px;opacity:.7">azul = avisados · verde = melhoraram</div></div>';
+  }
+  const hs = Object.keys(H).map(Number).sort((a1, b1) => a1 - b1);
+  if (hs.length) {
+    const mx = Math.max(...hs.map((h) => H[h])), tot = hs.reduce((a1, h) => a1 + H[h], 0), ate13 = hs.filter((h) => h < 13).reduce((a1, h) => a1 + H[h], 0);
+    s += '<div style="margin:10px 0"><b>⏰ Avisos enviados por hora</b> <span style="font-size:12px;opacity:.75">(' + Math.round(100 * ate13 / (tot || 1)) + '% até 13h · meta 80%)</span><div style="display:flex;align-items:flex-end;gap:3px;height:90px;margin-top:6px">' + hs.map((h) => '<div title="' + H[h] + '" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><span style="font-size:10px">' + H[h] + '</span><div style="width:100%;background:' + (h < 13 ? '#3b82f6' : '#f5a524') + ';border-radius:3px 3px 0 0;height:' + Math.max(3, Math.round(70 * H[h] / mx)) + 'px"></div><span style="font-size:10px">' + h + 'h</span></div>').join('') + '</div></div>';
+  }
+  return s;
 }
 async function carregar() {
   carregarFunil();
@@ -275,10 +293,12 @@ async function carregar() {
   const envios = d.envios || [];
   const roi = d.roi || { casos_abertos: 0, casos_recuperados: 0, casos_expirados: 0, taxa_resolucao_pct: 0, valor_em_risco_aberto: 0, valor_recuperado_total: 0, por_filial: [], recentes: [] };
   const brl = (v) => 'R$ ' + Math.round(Number(v || 0)).toLocaleString('pt-BR');
-  const temProd = regras.some((x) => x.ativo === 1 && x.modo === 'PRODUCAO');
+  // 09/12/2026: o CEREBRO envia de verdade desde 08/12 (regra CEREBRO:* em monitoria_envios); o selo de simulacao valia so para as regras antigas
+  const cerebroEnvia = envios.some((x) => /^CEREBRO/.test(String(x.regra_id || x.regra || '')) && x.status === 'ENVIADO') || d.cerebro_envio === 'on';
+  const temProd = cerebroEnvia || regras.some((x) => x.ativo === 1 && x.modo === 'PRODUCAO');
   const badge = document.getElementById('badgeModo');
   if (badge) {
-    badge.textContent = temProd ? 'PRODUÇÃO ATIVA' : 'MODO SEGURO · SIMULACAO_VITORIO';
+    badge.textContent = cerebroEnvia ? 'CÉREBRO ENVIANDO' : temProd ? 'PRODUÇÃO ATIVA' : 'MODO SEGURO · SIMULACAO_VITORIO';
     badge.className = temProd ? 'pill ok' : 'pill warn';
   }
   const waHtml = (txt) => String(txt || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>');
