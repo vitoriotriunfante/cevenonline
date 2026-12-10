@@ -77,7 +77,12 @@ async function entrega(env, db, { dry, regra, papel, celular, nome, filial, rca,
   const capPapel = Math.max(1, Math.floor(Number(tf.pessoas || 40) * P));
   const ja = await db.prepare("SELECT COUNT(DISTINCT celular) n, SUM(celular = ?) eu FROM monitoria_envios WHERE data = ? AND regra_id = ? AND status = 'ENVIADO'").bind(celular, hoje, regra).first().catch(() => ({ n: 0 }));
   let status = 'ERRO';
-  if (!(ja && ja.eu) && ja && Number(ja.n) >= capPapel) status = 'COTA_PAPEL';
+  // 1 POR PESSOA POR DIA (Vitorio, 10/12/2026: 'mandou basicamente a mesma msg as 10 depois as 11... o cara vai bloquear a gente'): parceiro, nao cobrador
+  if (ja && Number(ja.eu) > 0) return 'JA_RECEBEU_HOJE';
+  // o registro em monitoria_envios ja falhou calado (10/12 11h05): confere tambem a conversa
+  const jb = await db.prepare("SELECT 1 x FROM bot_msgs WHERE celular = ? AND direcao = 'out' AND tipo = 'proativo_cerebro' AND quando >= ? LIMIT 1").bind(celular, hoje + ' 03:00:00').first().catch(() => null);
+  if (jb) return 'JA_RECEBEU_HOJE';
+  if (ja && Number(ja.n) >= capPapel) status = 'COTA_PAPEL';
   else try {
     const cota = await cotaEnvio(env, celular, { manual: true });
     if (!cota.ok) status = 'BLOQUEADO_COTA';
