@@ -877,5 +877,20 @@ secao('14. Base unica (26/10/2026): nenhum arquivo NOVO chamando o CEVEN e nenhu
   spawnSync(process.execPath, [join(RAIZ, 'scripts', 'mapa_dados.mjs')]);   // regera docs/MAPA_DADOS_GERADO.md a cada publicacao
 }
 
+secao('19. Trava unica do WhatsApp (10/12/2026: numero restrito por excesso): todo envio passa por R.evolution com cfg de R.evoCfg');
+{
+  const fora = [], cfgMao = [];
+  const anda = (d) => { for (const n of readdirSync(join(RAIZ, d))) { const p = d + '/' + n; if (statSync(join(RAIZ, p)).isDirectory()) anda(p); else if (/\.(m?js)$/.test(n)) {
+    const s = ler(p);
+    if (/fetch\([^)]*\/message\/send/.test(s)) fora.push(p);
+    if (/\{\s*url:\s*env\.EVO_URL/.test(s)) cfgMao.push(p);
+  } } };
+  anda('functions');
+  const rg = ler('public/regras.js');
+  ok(!fora.length, 'nenhum fetch direto para /message/send fora de public/regras.js' + (fora.length ? ': ' + fora.join(', ') : ''));
+  ok(!cfgMao.length, 'nenhum cfg do Evolution montado a mao (sem db = sem trava)' + (cfgMao.length ? ': ' + cfgMao.join(', ') : ''));
+  ok(rg.includes("chave = 'wa_trava_total'") && rg.includes('db: env.DB') && rg.includes('vendedor: 0.80, supervisor: 0.15, gerente: 0.05'), 'trava wa_trava_total no evolution() com cota 80/15/5 e evoCfg levando o DB');
+}
+
 console.log(`\nRESULTADO: ${total - falhas} de ${total} verificacoes OK` + (falhas ? ` | ${falhas} FALHARAM` : ''));
 process.exit(falhas ? 1 : 0);
