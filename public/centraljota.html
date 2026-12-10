@@ -195,11 +195,11 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); inst
 // CONVERSE COMIGO (Vitorio, 10/12/2026: WhatsApp do JOTA restrito -> conversar pela Central e mandar a resposta pelo WhatsApp do celular)
 document.body.insertAdjacentHTML('beforeend', `<div id="conv"><div class="cx">
   <div class="tp"><b>💬 Converse com o JOTA</b><button class="t" id="cvFecha">✕ Fechar</button></div>
-  <div id="cvQuem"><input id="cvBusca" placeholder="Quem está perguntando? (nome, celular ou código do vendedor)" autocomplete="off"><div id="cvLista" hidden></div><div id="cvSel">Escolha a pessoa: o JOTA responde com o que ELA enxerga (filial, equipe, carteira).</div></div>
+  <div id="cvQuem" hidden><input id="cvBusca" placeholder="Quem está perguntando? (nome, celular ou código do vendedor)" autocomplete="off"><div id="cvLista" hidden></div><div id="cvSel">Escolha a pessoa: o JOTA responde com o que ELA enxerga (filial, equipe, carteira).</div></div>
   <div id="cvMsgs"></div>
   <form id="cvForm"><textarea id="cvTxt" placeholder="Digite a pergunta (ex.: como estou hoje?)"></textarea><button>Enviar</button></form>
 </div></div>`);
-const cv = { quem: null, ant: [] }, $ = (id) => document.getElementById(id);
+const cv = { quem: { celular: '', nome: 'você', papel: 'diretoria' }, ant: [] }, $ = (id) => document.getElementById(id);
 const hdr = () => ({ 'Content-Type': 'application/json', 'X-Equipe-Senha': sessionStorage.getItem('equipe_senha') || '' });
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 $('convBtn').onclick = () => { $('conv').classList.add('on'); (cv.quem ? $('cvTxt') : $('cvBusca')).focus(); };
@@ -227,14 +227,14 @@ $('cvForm').onsubmit = async (e) => {
   const M = $('cvMsgs'); $('cvTxt').value = '';
   M.insertAdjacentHTML('beforeend', `<div class="bq">${esc(p)}</div>`);
   const b = document.createElement('div'); b.className = 'br'; b.textContent = '⏳ O JOTA está pensando…'; M.appendChild(b); M.scrollTop = M.scrollHeight;
-  const r = await fetch('/api/jota-conversa', { method: 'POST', headers: hdr(), body: JSON.stringify({ celular: cv.quem.celular, pergunta: p, anteriores: cv.ant }) }).then((x) => x.json()).catch(() => ({ erro: 'sem conexão' }));
+  const r = await fetch('/api/jota-conversa', { method: 'POST', headers: hdr(), body: JSON.stringify({ celular: cv.quem.celular || undefined, pergunta: p, anteriores: cv.ant }) }).then((x) => x.json()).catch(() => ({ erro: 'sem conexão' }));
   cv.ant.push(p);
   if (!r.resposta) { b.textContent = '⚠️ ' + (r.erro || 'sem resposta'); return; }
   b.textContent = r.resposta;
   const ac = document.createElement('div'); ac.className = 'ac';
   const c1 = document.createElement('button'); c1.textContent = '📋 Copiar'; c1.onclick = () => copiar(r.resposta, c1);
-  const c2 = document.createElement('button'); c2.className = 'wa'; c2.textContent = '📲 Enviar no WhatsApp de ' + String(cv.quem.nome || '').split(' ')[0];
-  const cel = String(cv.quem.celular || '').replace(/\D/g, ''); c2.onclick = () => window.open('https://wa.me/' + cel + '?text=' + encodeURIComponent(r.resposta), '_blank');
+  const c2 = document.createElement('button'); c2.className = 'wa'; c2.textContent = cv.quem.celular ? '📲 Enviar no WhatsApp de ' + String(cv.quem.nome || '').split(' ')[0] : '📲 Enviar pelo WhatsApp';
+  const cel = String(cv.quem.celular || '').replace(/\D/g, ''); c2.onclick = () => window.open('https://wa.me/' + (cel ? cel : '') + '?text=' + encodeURIComponent(r.resposta), '_blank');
   ac.append(c1, c2); b.appendChild(ac); M.scrollTop = M.scrollHeight;
 };
 </script></body></html>

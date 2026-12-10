@@ -32,7 +32,11 @@ export async function onRequestPost({ request, env }) {
   const b = await request.json().catch(() => ({}));
   const pergunta = String(b.pergunta || '').trim().slice(0, 1000);
   if (!pergunta) return j({ erro: 'pergunta vazia' }, 400);
-  const c = await env.DB.prepare('SELECT * FROM bot_contatos WHERE celular = ? AND ativo = 1').bind(String(b.celular || '')).first().catch(() => null);
+  // A PRINCIPIO SO COM O VITORIO (10/12/2026: 'a principio ele vai simular uma conversa apenas comigo'): sem celular escolhido, responde como o
+  // primeiro numero de jota_admins (o dele). A escolha de outra pessoa fica no codigo, mas a tela nao oferece.
+  let cel = String(b.celular || '');
+  if (!cel) cel = String(((await env.DB.prepare("SELECT valor FROM config_flags WHERE chave = 'jota_admins'").first().catch(() => null)) || {}).valor || '554187525605').split(',')[0].replace(/\D/g, '');
+  const c = await env.DB.prepare('SELECT * FROM bot_contatos WHERE celular = ? AND ativo = 1').bind(cel).first().catch(() => null);
   if (!c || !c.papel) return j({ erro: 'escolha a pessoa (contato ativo do JOTA)' }, 400);
   const { respostaPronta, respondeIA } = await import('../_lib/jota/entende.js');
   const { criaBase } = await import('../_lib/jota/fontes.js');
