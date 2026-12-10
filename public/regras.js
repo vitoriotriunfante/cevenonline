@@ -39,6 +39,19 @@
   async function evolution(cfg, caminho, corpo, ms) {
     const base = String(cfg && cfg.url || '').replace(/\/$/, '');
     if (!base || !cfg.key) return { ok: false, status: 0, erro: 'Evolution não configurada' };
+    // TRAVA TOTAL (10/12/2026: WhatsApp restringiu o numero do JOTA por excesso de mensagens automaticas; Vitorio: 'precisamos respeitar os envios automaticos').
+    // Ponto unico por onde TODO envio passa: com config_flags 'wa_trava_total' = 'on', so sai mensagem para quem escreveu ao JOTA nas ultimas 24 h (resposta)
+    // ou para o Vitorio. Sem conseguir ler a trava: na duvida, nao envia.
+    if (cfg.db && /^\/message\//.test(caminho) && !/sendReaction|sendPresence/.test(caminho)) {
+      try {
+        const num = String((corpo && corpo.number) || '').replace(/\D/g, ''), fim = num.slice(-8);
+        const tv = await cfg.db.prepare("SELECT valor FROM config_flags WHERE chave = 'wa_trava_total'").first();
+        if (tv && String(tv.valor).toLowerCase() === 'on' && fim !== '87525605') {
+          const escreveu = fim.length === 8 ? await cfg.db.prepare("SELECT 1 x FROM bot_msgs WHERE direcao = 'in' AND quando > datetime('now', '-24 hours') AND substr(celular, -8) = ? LIMIT 1").bind(fim).first() : null;
+          if (!escreveu) return { ok: false, status: 0, erro: 'trava total: so resposta (restricao do WhatsApp)' };
+        }
+      } catch (e) { return { ok: false, status: 0, erro: 'trava total: sem ler a trava, nao envia' }; }
+    }
     try {
       const r = await fetch(`${base}${caminho}/${cfg.instancia || 'ceven-noc'}`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.key }, body: JSON.stringify(corpo), signal: AbortSignal.timeout(ms || 20000) });
       let j = null; try { j = await r.json(); } catch (e) {}
@@ -55,7 +68,7 @@
       return { ok: r.ok, status: r.status, resposta: j };
     } catch (e) { return { ok: false, status: 0, erro: String(e && e.message || e) }; }
   }
-  const evoCfg = (env) => ({ url: env.EVO_URL, key: env.EVO_KEY, instancia: env.EVO_INSTANCE || 'ceven-noc' });
+  const evoCfg = (env) => ({ url: env.EVO_URL, key: env.EVO_KEY, instancia: env.EVO_INSTANCE || 'ceven-noc', db: env.DB || null });
 
   // ANTIBAN: Spintax simples — resolve {Olá|Oi|Bom dia}
   function resolverSpintax(t) {
