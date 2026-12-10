@@ -88,7 +88,7 @@ async function entrega(env, db, { dry, regra, papel, celular, nome, filial, rca,
     }
   } catch (e) { status = 'ERRO'; }
   await db.prepare('INSERT INTO monitoria_envios (regra_id, data, celular, destino_real, papel, filial, rca, modo, texto_preview, bonequinho, status, enviado_em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-    .bind(regra, hoje, celular, nome, papel, filial, rca != null ? String(rca) : null, 'CEREBRO', texto.slice(0, 1800), 'nota:' + nota, status, new Date().toISOString()).run().catch(() => {});
+    .bind(regra, hoje, celular, nome, papel, filial, rca != null ? String(rca) : null, 'CEREBRO', texto.length > 1800 ? texto.slice(0, 1500) + '\n…\n' + texto.slice(-290) : texto, 'nota:' + nota, status, new Date().toISOString()).run().catch(() => {});
   return status;
 }
 

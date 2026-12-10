@@ -16,8 +16,9 @@ export async function capturaResposta(env, c, cel, texto, audio) {
   const db = env.DB;
   if (!db || !c || c.papel !== 'vendedor' || !texto) return null;
   const t = String(texto).trim();
-  if (!audio && (t.length < 12 || /^\d+$/.test(t) || /^(menu|hoje|oi|ola|bom dia|boa tarde|boa noite|ok|obrigad)/i.test(t))) return null;
-  const env0 = await db.prepare("SELECT enviado_em, filial, rca FROM monitoria_envios WHERE celular = ? AND regra_id = 'CEREBRO:vendedor' AND status = 'ENVIADO' AND enviado_em >= ? ORDER BY enviado_em DESC LIMIT 1")
+  // 10/12/2026: agradecimento, "vamos atras", pergunta ao JOTA (com ?) ou item do menu nao sao resposta
+  if (!audio && (t.length < 12 || /^\d+$/.test(t) || /\?/.test(t) || /^(menu|hoje|oi|ola|bom dia|boa tarde|boa noite|ok|blz|beleza|valeu|vamos|bora|curva|sugest|meus? lances|liga|mix|meta|positiv|fatur|como estou)/i.test(t) || /obrigad|valeu|tmj/i.test(t))) return null;
+  const env0 = await db.prepare("SELECT enviado_em, filial, rca FROM monitoria_envios WHERE celular = ? AND regra_id = 'CEREBRO:vendedor' AND status = 'ENVIADO' AND texto_preview LIKE '%Me responda%' AND enviado_em >= ? ORDER BY enviado_em DESC LIMIT 1")
     .bind(cel, new Date(Date.now() - 4 * 3600e3).toISOString()).first().catch(() => null);
   if (!env0) return null;
   await db.prepare(DDL).run();

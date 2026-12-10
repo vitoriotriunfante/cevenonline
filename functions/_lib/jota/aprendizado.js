@@ -112,6 +112,7 @@ export async function executarCuradoriaAprendizado(env, opcoes = {}) {
   if (!db) return { ok: false, erro: 'DB indisponivel' };
   await garantirTabelaAprendizados(db);
   const hoje = hojeSP();
+  await relatorioCerebro(env, hoje, opcoes);
 
   const [negativos, sugestoes, semResp] = await Promise.all([
     db.prepare(
@@ -207,8 +208,14 @@ export async function executarCuradoriaAprendizado(env, opcoes = {}) {
     }
   }
 
-  // 09/12/2026 (Vitorio): relatorio do CEREBRO no fim do dia, sozinho — avisados, quem melhorou depois do aviso, respostas dos vendedores, planos de acao
-  if (opcoes.enviar !== false) {
+  return { ok: true, hoje, totalSinais, gravados, enviados, sugestoes_sem_tratamento: pend ? pend.n : null, itens };
+}
+
+// 09/12/2026 (Vitorio): relatorio do CEREBRO no fim do dia, sozinho — avisados, quem melhorou depois do aviso, respostas dos vendedores, planos de acao
+// 10/12/2026: separado do curador (o curador retornava cedo quando nao havia sugestao e o relatorio nao saia); roda ANTES dele
+export async function relatorioCerebro(env, hoje, opcoes = {}) {
+  const db = env && env.DB;
+  if (db && opcoes.enviar !== false) {
     try {
       const cb = await db.prepare("SELECT COUNT(*) av, SUM(nivel = 'melhorou') mel, SUM(COALESCE(toques_vend,0) > 0) tv, SUM(COALESCE(toques_sup,0) > 0) ts, SUM(COALESCE(toques_ger,0) > 0) tg FROM cerebro_dia WHERE dia = ? AND COALESCE(toques_vend,0)+COALESCE(toques_sup,0)+COALESCE(toques_ger,0) > 0").bind(hoje).first();
       // planos de acao com prazo vencido e ainda abertos: viram 'vencido' e entram no relatorio (cobranca)
@@ -234,6 +241,4 @@ export async function executarCuradoriaAprendizado(env, opcoes = {}) {
       }
     } catch (e) { /* relatorio do cerebro nao derruba o curador */ }
   }
-
-  return { ok: true, hoje, totalSinais, gravados, enviados, sugestoes_sem_tratamento: pend ? pend.n : null, itens };
 }
