@@ -72,6 +72,7 @@ const api = async (u, o = {}) => {   // 10/12/2026 (revisao QA): nunca fica pres
 };
 const msgErro = (e) => e === 'nao autorizado' ? 'Entre pela Central JOTA (senha da Diretoria).' : e;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pcIV = (v) => v == null ? '—' : (Math.round(Number(v) * 10) / 10).toLocaleString('pt-BR') + '%';   // IV do GEROT ja vem em %
 const pc = (v) => v == null ? '—' : Math.round(v * 100) + '%';   // a base guarda fracao (1 = 100%)
 const cor = (v) => v == null ? '' : v >= 1 ? 'ok' : v >= 0.85 ? 'med' : 'ruim';
 const cs = (s) => s == null ? '' : s >= 70 ? 'ok' : s >= 50 ? 'med' : 'ruim';
@@ -150,7 +151,7 @@ function pinta() {
   const conv = v.rota ? Math.round(100 * v.compr / v.rota) : null, nCI = (fu.ci_comprou || 0) + (fu.ci_justif || 0) + (fu.ci_nada || 0);
   const ultF = f.focos && f.focos.length ? f.focos : [];
   const cards = [
-    ['iv', '📊 IVs do GEROT', f.iv.vendedor.length ? `${f.iv.vendedor.length} meses` : 'sem dado', `eficácia ${pc((f.iv.vendedor.slice(-1)[0] || {}).eficacia_pct)} · carteira visitada ${pc((f.iv.vendedor.slice(-1)[0] || {}).carteira_visitada_pct)}`],
+    ['iv', '📊 IVs do GEROT', f.iv.vendedor.length ? `${f.iv.vendedor.length} meses` : 'sem dado', `eficácia ${pcIV((f.iv.vendedor.slice(-1)[0] || {}).eficacia_pct)} · carteira visitada ${pcIV((f.iv.vendedor.slice(-1)[0] || {}).carteira_visitada_pct)}`],
     ['evol', '📈 Evolução mês a mês', `${f.meses.length} ${f.meses.length === 1 ? 'mês' : 'meses'}`, f.meses.length < 4 ? `base do estudo desde ago/2026; ele aparece a partir de ${mesBR((f.meses[0] || {}).mes)}` : 'fat, pos, recompra, eficácia…'],
     ['vis', '🚶 Visitas (60 dias)', `${conv ?? '—'}% compraram`, `${v.rota ?? 0} clientes na rota · check-in em ${nCI} · <b class="ruim">${fu.sci_justif || 0} justificados sem check-in</b>`],
     ['jseg', '⚠️ Justificativas seguidas', `${f.justif_seguidas.length} clientes`, 'clientes justificados 2+ vezes seguidas'],
