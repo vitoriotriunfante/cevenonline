@@ -281,7 +281,7 @@ async function carrega(mes) {
   for (const u of [urlBase + '?t=' + Date.now()]) {
     try { const r = await fetch(u, { cache: 'no-store' }); if (r.ok) { D = await r.json(); break; } } catch (e) {}
   }
-  if (!D || !D.mes) { $('sub').textContent = 'Ainda sem dados para este mês. Volte em alguns minutos.'; return; }   // 10/12/2026: resposta sem mes = sem dados
+  if (!D || !D.mes || !D.resumo || !Array.isArray(D.vendedores)) { D = null; $('sub').textContent = 'Ainda sem dados para este mês. Volte em alguns minutos.'; return; }   // 10/12/2026: resposta sem mes = sem dados
   const optAtual = $('selMes') && $('selMes').querySelector('option[value="atual"]');
   if (optAtual && D.mes && mesSelecionado === 'atual') {
     const [ano, mm] = String(D.mes).split('-');
@@ -327,6 +327,7 @@ setTimeout(() => {
 // Com "tipo de cliente" escolhido, mix e R$ por cliente sao recalculados so com os clientes daquele tipo (cubo); metas, premio e Liga sao do vendedor inteiro.
 const QN = ['usam pouco', 'usam médio-baixo', 'usam médio-alto', 'usam muito'];
 function resumo() {
+  if (!D) return;
   const fs = [...new Set(D.vendedores.map((v) => v.filial))].sort();
   $('rFil').innerHTML = '<option value="">Todas as filiais</option>' + fs.map((f) => `<option>${f}</option>`).join('');
   const sups = () => { const f = $('rFil').value; $('rSup').innerHTML = '<option value="">Todos os supervisores</option>' + [...new Set(D.vendedores.filter((v) => !f || v.filial === f).map((v) => v.supervisor).filter(Boolean))].sort().map((s) => `<option>${esc(s)}</option>`).join(''); };
@@ -341,6 +342,7 @@ async function resumoExtra() {
   renderEstudo();
 }
 function quartis() {
+  if (!D) return;
   const f = $('rFil').value, s = $('rSup').value, tipo = $('rTipo').value;
   let V = D.vendedores.filter((v) => v.uso_pct != null && (!f || v.filial === f) && (!s || v.supervisor === s)).map((v) => ({ ...v }));
   // por tipo de cliente: recalcula mix, R$ e clientes do vendedor so com os clientes daquele tipo
@@ -461,6 +463,7 @@ function renderEstudo() {
 }
 
 function filtros() {
+  if (!D) return;
   const fs = [...new Set(D.vendedores.map((v) => v.filial))].sort();
   for (const id of ['fFil', 'gFil']) $(id).innerHTML = '<option value="">Todas as filiais</option>' + fs.map((f) => `<option>${f}</option>`).join('');
   $('cFilial').innerHTML = fs.map((f) => `<option>${f}</option>`).join('');

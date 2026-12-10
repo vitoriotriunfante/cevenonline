@@ -70,9 +70,11 @@ $('niveis').querySelectorAll('button').forEach((b) => b.onclick = () => { nivel 
 
 async function carrega() {
   $('info').textContent = 'carregando…';
-  D = await api('/api/estudo-justificativas?dias=' + $('dias').value);
-  if (D.erro) { $('kpi').textContent = msgErro(D.erro); return; }
-  if (!Array.isArray(D.rota) || !Array.isArray(D.mot)) { $('kpi').textContent = 'Os dados chegaram incompletos. Tente de novo em instantes.'; return; }   // 10/12/2026
+  const novo = await api('/api/estudo-justificativas?dias=' + $('dias').value);
+  // 10/12/2026 (QA B1): se falhar, volta o periodo para o que esta na tela; nunca mostrar numero de outro periodo com o rotulo novo
+  const falha = novo.erro ? msgErro(novo.erro) : (!Array.isArray(novo.rota) || !Array.isArray(novo.mot)) ? 'Os dados chegaram incompletos. Tente de novo em instantes.' : '';
+  if (falha) { if (D && window.__diasOk) { $('dias').value = window.__diasOk; $('info').textContent = '⚠️ ' + falha + ' Continuo mostrando o período anterior.'; } else { D = null; $('kpi').textContent = falha; $('info').textContent = ''; } return; }
+  D = novo; window.__diasOk = $('dias').value;
   const fs = [...new Set(D.rota.map((x) => x.filial))].sort(), fv = $('fil').value;
   $('fil').innerHTML = '<option value="">Brasil (11 filiais)</option>' + fs.map((f) => `<option>${f}</option>`).join(''); $('fil').value = fv;
   const ms = {}; for (const m of D.mot) ms[m.motivo] = (ms[m.motivo] || 0) + m.n; const mv = $('mot').value;
@@ -86,6 +88,7 @@ function chaveDe(f, rca) {
     supervisor: [f + '|' + (s.cod || '?'), `${f} · ${s.cod ? s.cod + ' - ' : ''}${tt(s.nome || 'sem supervisor')}`], vendedor: [k, `${f} · ${rca} - ${(D.vend[k] || {}).v ? tt(D.vend[k].v) : '(sem nome na Gestão)'}`] };
 }
 function desenha() {
+  if (!D || !Array.isArray(D.rota)) return;
   $('niveis').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.n === nivel));
   const F = $('fil').value, M = $('mot').value;
   const okF = (x) => (!F || x.filial === F) && (!foco || foco.test(x));
@@ -130,11 +133,14 @@ function padroes(okF) {
   const F = $('fil').value, sel = (x) => !F || x.filial === F;
   const dw = {}; for (const x of D.dow) { if (!sel(x)) continue; const a = dw[x.dow] = dw[x.dow] || { n: 0, ju: 0 }; a.n += x.n; a.ju += x.ju; }
   const NOM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  const SEQ = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'];   // ordem da semana, nunca alfabetica
+  const pos = (d) => isNaN(Number(d)) ? SEQ.indexOf(String(d).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().slice(0, 3)) : Number(d);
+  const ordDia = (a, b) => pos(a) - pos(b);
   const hr = {}; for (const x of D.hora) { if (!sel(x) || x.h == null) continue; hr[x.h] = (hr[x.h] || 0) + x.n; }
   const hmx = Math.max(1, ...Object.values(hr)), htot = Object.values(hr).reduce((a, b) => a + b, 0);
   const di = {}; for (const x of D.diario) { if (!sel(x)) continue; const a = di[x.dia] = di[x.dia] || { n: 0, ju: 0, jsc: 0 }; a.n += x.n; a.ju += x.ju; a.jsc += x.jsc; }
   $('padroes').innerHTML = `<h3>Padrões</h3>
-    <b>Dia da semana</b> <span class="mut">(% dos clientes da rota justificados)</span><table><tr>${Object.keys(dw).sort().map((d) => `<th>${NOM[d] || d}</th>`).join('')}</tr><tr>${Object.keys(dw).sort().map((d) => `<td>${pf(P(dw[d].ju, dw[d].n))}</td>`).join('')}</tr></table>
+    <b>Dia da semana</b> <span class="mut">(% dos clientes da rota justificados)</span><table><tr>${Object.keys(dw).sort(ordDia).map((d) => `<th>${NOM[d] || d}</th>`).join('')}</tr><tr>${Object.keys(dw).sort(ordDia).map((d) => `<td>${pf(P(dw[d].ju, dw[d].n))}</td>`).join('')}</tr></table>
     <b>Hora em que a justificativa foi lançada</b> <span class="mut">(muita justificativa no fim do dia = lançada sem visitar)</span>
     <table>${Object.keys(hr).sort((a, b) => a - b).map((h) => `<tr><td class="l" style="width:50px">${h}h</td><td class="l"><span class="bar" style="width:${Math.round(220 * hr[h] / hmx)}px;${h >= 17 ? 'background:var(--v)' : ''}"></span> ${pf(P(hr[h], htot))}</td></tr>`).join('')}</table>
     <b>Dia a dia</b><table><tr><th class="l">Dia</th><th>Na rota</th><th>% justificou</th><th>Sem check-in</th></tr>${Object.keys(di).sort().reverse().map((d) => `<tr><td class="l">${d.slice(8)}/${d.slice(5, 7)}</td><td>${N(di[d].n)}</td><td>${pf(P(di[d].ju, di[d].n))}</td><td>${pf(P(di[d].jsc, di[d].ju))}</td></tr>`).join('')}</table>`;

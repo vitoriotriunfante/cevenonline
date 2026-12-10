@@ -151,6 +151,9 @@ async function postMonitoria(body) {
 }
 
 async function salvarModo(id, modo) {
+  if (!confirm('Mudar a regra ' + id + ' para ' + modo + '?' + (modo === 'PRODUCAO' ? '
+
+PRODUÇÃO manda WhatsApp de verdade para a equipe.' : ''))) { carregar(); return; }
   const res = await postMonitoria({ acao: 'config', id, modo, ativo: modo !== 'OFF' });
   if (res && res.ok) {
     toast(`Regra ${id} atualizada para ${modo}`);
@@ -160,6 +163,7 @@ async function salvarModo(id, modo) {
 
 async function testarRegra(id) {
   const cel = document.getElementById('celTeste').value;
+  if (!confirm('Mandar o teste da regra ' + id + ' por WhatsApp para ' + cel + '?')) return;
   toast(`Disparando teste ${id} para ${cel}...`);
   const res = await postMonitoria({ acao: 'simular', enviarVitorio: true, celularVitorio: cel, regras: [id] });
   if (res && res.ok) {
@@ -170,6 +174,7 @@ async function testarRegra(id) {
 
 async function simular(enviar) {
   const cel = document.getElementById('celTeste').value;
+  if (enviar && !confirm('Mandar a amostra V1/S2/G1 por WhatsApp para ' + cel + '?')) return;
   const body = enviar
     ? { acao: 'simular', enviarVitorio: true, celularVitorio: cel, regras: ['V1', 'S2', 'G1'], limiteEnvios: 3 }
     : { acao: 'simular' };
@@ -183,6 +188,7 @@ async function simular(enviar) {
 
 async function detectar(enviar) {
   const cel = document.getElementById('celTeste').value;
+  if (enviar && !confirm('Detectar e MANDAR os alertas de tempo real por WhatsApp para ' + cel + '?')) return;
   toast(enviar ? `Detectando e enviando alertas tempo real para ${cel}...` : 'Varrendo D1 para eventos em tempo real...');
   const res = await postMonitoria({ acao: 'detectar', enviarVitorio: !!enviar, celularVitorio: cel });
   if (res && res.ok) {
@@ -239,8 +245,10 @@ async function carregarFunil() {
     const k = chaveSalva();
     const r = await fetch('/api/monitoria-funil?dias=30', { cache: 'no-store', headers: senha ? { 'X-Equipe-Senha': senha } : (k ? { 'x-chave': k } : {}) });
     if (r.status === 401) { el.textContent = 'Entre na Central com a senha (ou clique em Chave) para ver o funil.'; return; }
+    if (!r.ok) { el.textContent = 'Funil indisponível agora (servidor respondeu ' + r.status + '). Tente de novo em 1 minuto.'; return; }
     const d = await r.json();
     if (d.erro) { el.textContent = 'Funil indisponível: ' + d.erro; return; }
+    if (!Array.isArray(d.regras) || !Array.isArray(d.base)) { el.textContent = 'Funil veio incompleto; sem dado agora.'; return; }
     // 01/12/2026: os 4 numeros do topo agora sao os que importam (o 'R$ 1.969 volume pos-alerta' era o placar de 1 bloqueio destravado, nao o efeito do MONITOR.IA)
     const K0 = d.kpis || {}, kp = document.getElementById('kpis');
     window.__kpiFunil = true; if (kp) kp.innerHTML = [
@@ -275,7 +283,7 @@ function graficos(d) {
     const mx = Math.max(...C.map((x) => x.avisados));
     s += '<div style="margin:10px 0"><b>🧠 Cérebro por dia — avisados x melhoraram no mesmo dia</b>' + C.map((x) => '<div style="display:grid;grid-template-columns:52px 1fr 110px;gap:6px;align-items:center;font-size:12.5px;margin:3px 0"><span>' + x.dia.slice(8) + '/' + x.dia.slice(5, 7) + '</span><div>' + barra(x.avisados, mx, '#3b82f6') + '<div style="height:3px"></div>' + barra(x.melhorou || 0, mx, '#30a46c') + '</div><span>' + x.avisados + ' · <b style="color:#30a46c">' + (x.melhorou || 0) + '</b> (' + Math.round(100 * (x.melhorou || 0) / (x.avisados || 1)) + '%)</span></div>').join('') + '<div style="font-size:11.5px;opacity:.7">azul = avisados · verde = melhoraram</div></div>';
   }
-  const hs = Object.keys(H).map(Number).sort((a1, b1) => a1 - b1);
+  const hs = Object.keys(H).map(Number).filter((h) => Number.isFinite(h)).sort((a1, b1) => a1 - b1);
   if (hs.length) {
     const mx = Math.max(...hs.map((h) => H[h])), tot = hs.reduce((a1, h) => a1 + H[h], 0), ate13 = hs.filter((h) => h < 13).reduce((a1, h) => a1 + H[h], 0);
     s += '<div style="margin:10px 0"><b>⏰ Avisos enviados por hora</b> <span style="font-size:12px;opacity:.75">(' + Math.round(100 * ate13 / (tot || 1)) + '% até 13h · meta 80%)</span><div style="display:flex;align-items:flex-end;gap:3px;height:90px;margin-top:6px">' + hs.map((h) => '<div title="' + H[h] + '" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><span style="font-size:10px">' + H[h] + '</span><div style="width:100%;background:' + (h < 13 ? '#3b82f6' : '#f5a524') + ';border-radius:3px 3px 0 0;height:' + Math.max(3, Math.round(70 * H[h] / mx)) + 'px"></div><span style="font-size:10px">' + h + 'h</span></div>').join('') + '</div></div>';
@@ -292,8 +300,9 @@ async function carregar() {
   const o1 = regras.filter((x) => x.onda === 1);
   const o2 = regras.filter((x) => x.onda === 2);
   const envios = d.envios || [];
-  const roi = d.roi || { casos_abertos: 0, casos_recuperados: 0, casos_expirados: 0, taxa_resolucao_pct: 0, valor_em_risco_aberto: 0, valor_recuperado_total: 0, por_filial: [], recentes: [] };
-  const brl = (v) => 'R$ ' + Math.round(Number(v || 0)).toLocaleString('pt-BR');
+  const semRoi = !d.roi;   // sem resposta = 'sem dado', nunca R$ 0
+  const roi = d.roi || { por_filial: [], recentes: [] };
+  const brl = (v) => v == null || isNaN(Number(v)) ? 'sem dado' : 'R$ ' + Math.round(Number(v)).toLocaleString('pt-BR');
   // 09/12/2026: o CEREBRO envia de verdade desde 08/12 (regra CEREBRO:* em monitoria_envios); o selo de simulacao valia so para as regras antigas
   const cerebroEnvia = envios.some((x) => /^CEREBRO/.test(String(x.regra_id || x.regra || '')) && x.status === 'ENVIADO') || d.cerebro_envio === 'on';
   const temProd = cerebroEnvia || regras.some((x) => x.ativo === 1 && x.modo === 'PRODUCAO');
@@ -306,7 +315,7 @@ async function carregar() {
 
   if (!window.__kpiFunil) document.getElementById('kpis').innerHTML = [
     { lbl: 'Volume Pós-Alerta (30d)', val: brl(roi.valor_recuperado_total) },
-    { lbl: 'Alertas Resolvidos', val: `${roi.taxa_resolucao_pct}% (${roi.casos_recuperados}/${roi.casos_abertos + roi.casos_recuperados + (roi.casos_expirados || 0)})${roi.tempo_medio_min != null ? ` · ${roi.tempo_medio_min}m` : ''}` },
+    { lbl: 'Alertas Resolvidos', val: semRoi ? 'sem dado' : `${roi.taxa_resolucao_pct}% (${roi.casos_recuperados}/${roi.casos_abertos + roi.casos_recuperados + (roi.casos_expirados || 0)})${roi.tempo_medio_min != null ? ` · ${roi.tempo_medio_min}m` : ''}` },
     { lbl: 'Em Aberto Hoje', val: brl(roi.valor_em_risco_aberto) },
     { lbl: 'Alertas no ar (piloto)', val: `${(d.piloto && d.piloto.janelas ? d.piloto.janelas.length : 0)} horários` }
   ].map((k) => `<div class="kpi"><div class="lbl">${k.lbl}</div><div class="val">${k.val}</div></div>`).join('');

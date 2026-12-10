@@ -88,17 +88,20 @@ $('presets').querySelectorAll('button').forEach((b) => b.onclick = () => { prese
 
 async function carrega() {
   const q = new URLSearchParams({ lista: 1 }); if ($('mes').value) q.set('mes', $('mes').value); if ($('fil').value) q.set('filial', $('fil').value);
-  D = await api('/api/estudo-vendedores?' + q);
-  if (D.erro) { $('tab').innerHTML = '<tr><td class="l">' + esc(msgErro(D.erro)) + '</td></tr>'; return; }
-  if (!Array.isArray(D.vendedores) || !Array.isArray(D.meses)) { $('tab').innerHTML = '<tr><td class="l">Os dados chegaram incompletos. Tente de novo em instantes.</td></tr>'; return; }
+  const novo = await api('/api/estudo-vendedores?' + q);
+  // 10/12/2026 (QA B2/B3): falha nao derruba a tela; mantem a lista anterior e oferece tentar de novo
+  const falha = novo.erro ? msgErro(novo.erro) : (!Array.isArray(novo.vendedores) || !Array.isArray(novo.meses)) ? 'Os dados chegaram incompletos.' : '';
+  if (falha) { const bt = ' <button onclick="carrega()">Tentar de novo</button>'; if (D && Array.isArray(D.vendedores)) { $('info').innerHTML = '⚠️ ' + esc(falha) + ' Mostrando a lista anterior.' + bt; } else { D = null; $('tab').innerHTML = '<tr><td class="l">' + esc(falha) + bt + '</td></tr>'; } return; }
+  D = novo;
   if (!$('mes').options.length) { $('mes').innerHTML = D.meses.map((m) => `<option value="${m}">${mesBR(m)}</option>`).join(''); const fs = [...new Set(D.vendedores.map((v) => v.filial))].sort(); $('fil').innerHTML += fs.map((f) => `<option>${f}</option>`).join(''); }
-  const sv = $('sup').value; $('sup').innerHTML = '<option value="">Todos os supervisores</option>' + D.supervisores.filter((s) => !$('fil').value || s.filial === $('fil').value).map((s) => `<option value="${esc(s.sup_cod)}">${esc(s.filial)} · ${esc(s.sup_cod)}${s.sup_nome ? ' - ' + esc(tt(s.sup_nome)) : ''}</option>`).join(''); $('sup').value = sv;
+  const sv = $('sup').value; $('sup').innerHTML = '<option value="">Todos os supervisores</option>' + D.supervisores.filter((s) => !$('fil').value || s.filial === $('fil').value).map((s) => `<option value="${esc(s.filial + '|' + s.sup_cod)}">${esc(s.filial)} · ${esc(s.sup_cod)}${s.sup_nome ? ' - ' + esc(tt(s.sup_nome)) : ''}</option>`).join(''); $('sup').value = sv;
   desenha();
   const h = location.hash.slice(1); if (h && /^[A-Z]{3}-\d+$/.test(h) && !aberto) ficha(h);
 }
 function filtrados() {
+  if (!D || !Array.isArray(D.vendedores)) return [];
   const b = $('busca').value.trim().toUpperCase();
-  let L = D.vendedores.filter((v) => (!$('sup').value || String(v.sup_cod) === $('sup').value) && (!b || String(v.vendedor || '').toUpperCase().includes(b) || String(Number(v.rca)) === b));
+  let L = D.vendedores.filter((v) => (!$('sup').value || v.filial + '|' + v.sup_cod === $('sup').value) && (!b || String(v.vendedor || '').toUpperCase().includes(b) || String(Number(v.rca)) === b));
   if (preset === 'pri') L = L.filter((v) => v.prioridade);
   if (preset === 'planos') L = L.filter((v) => v.planos);
   if (preset === 'semci') L = L.filter((v) => v.jsc_pct != null);

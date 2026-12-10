@@ -83,8 +83,8 @@ function desenha() {
   const R = dados.resumo || {}, V = dados.vendedores || [];
   $('kpis').innerHTML = [
     ['Vendedores lidos', R.vendedores], ['Em risco agora', R.agora_em_risco], ['Teriam recebido alerta hoje', R.teriam_alerta],
-    ['Mensagens que sairiam', (R.mensagens || {}).total || 0], ['→ vendedores (1 cada)', (R.mensagens || {}).vendedor || 0], ['→ supervisores (1 com a equipe)', (R.mensagens || {}).supervisor || 0], ['→ gerentes (1 por filial)', (R.mensagens || {}).gerente || 0],
-  ].map(([t, v]) => `<div class="k"><b>${v ?? 0}</b><span>${t}</span></div>`).join('');
+    ['Mensagens que sairiam', (R.mensagens || {}).total], ['→ vendedores (1 cada)', (R.mensagens || {}).vendedor], ['→ supervisores (1 com a equipe)', (R.mensagens || {}).supervisor], ['→ gerentes (1 por filial)', (R.mensagens || {}).gerente || 0],
+  ].map(([t, v]) => `<div class="k"><b>${v ?? 'sem dado'}</b><span>${t}</span></div>`).join('');
   const ps = Object.entries(R.por_sinal || {}).sort((a, b) => b[1] - a[1]), pq = Object.entries(R.por_quebra || {}).sort((a, b) => b[1] - a[1]);
   $('chips').innerHTML = ps.map(([s, n]) => `<span class="chip">${esc(s)}: ${n}</span>`).join('') + pq.map(([s, n]) => `<span class="chip">cadeia quebra em ${esc(s)}: ${n}</span>`).join('');
   const f = $('filtro').value;
@@ -109,7 +109,12 @@ function desenha() {
 $('rodar').onclick = async () => {
   $('st').textContent = 'lendo as filiais (até 1 min)…';
   const fil = $('fil').value;
-  await fetch('/api/cerebro?' + (fil ? 'filial=' + fil : 'todas=1'), { headers: H }).catch(() => null);
+  const hr = Number(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo', hour: 'numeric', hour12: false }));
+  if (!fil && hr >= 7 && hr < 19 && !confirm('Ler as 11 filiais agora pesa o banco em horário comercial (pode deixar telas e o JOTA lentos). Ler mesmo assim?
+
+Dica: escolha uma filial para ler só ela.')) { $('st').textContent = 'leitura cancelada'; return; }
+  const r = await fetch('/api/cerebro?' + (fil ? 'filial=' + fil : 'todas=1'), { headers: H }).catch(() => null);
+  if (!r || !r.ok) { $('st').textContent = '⚠️ a leitura falhou (' + (r ? 'servidor ' + r.status : 'sem conexão') + '); mostrando a última leitura gravada'; carrega(); return; }
   carrega();
 };
 $('pont').onclick = async () => {
