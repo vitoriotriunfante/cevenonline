@@ -7,84 +7,129 @@
 <!-- Central JOTA (Vitório, 08/12/2026): um link só, uma senha só. Uso: Vitório + a analista.
      Etapa 1 = casca: as telas de hoje entram em iframe, sem reescrever nada. -->
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,sans-serif;background:#0f172a;color:#e2e8f0;height:100vh;display:flex;flex-direction:column}
-header{display:flex;align-items:center;gap:6px;padding:6px 10px;background:#111827;border-bottom:1px solid #1f2937;flex-wrap:wrap}
-header b{margin-right:10px;color:#22c55e}
-.t{background:#1e293b;color:#cbd5e1;border:1px solid #334155;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:14px}
-.t.on{background:#22c55e;color:#0f172a;font-weight:700;border-color:#22c55e}
-#sair{margin-left:auto}
-main{flex:1;position:relative}iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;display:none}iframe.on{display:block}
-#login{position:fixed;inset:0;display:grid;place-items:center;background:#0f172a;z-index:9}
-#login form{background:#1e293b;padding:28px;border-radius:12px;width:min(320px,90vw)}
-#login input,#login button{width:100%;padding:10px;margin-top:10px;border-radius:8px;border:1px solid #334155;font-size:16px}
-#login button{background:#22c55e;border:0;font-weight:700;cursor:pointer}#e{color:#f87171;min-height:1em;margin-top:8px}
-#inicio{position:absolute;inset:0;overflow:auto;padding:12px;display:none}#inicio.on{display:block}
-#faixa{padding:12px 14px;border-radius:10px;font-weight:700;margin-bottom:12px}
-.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
-.c{background:#1e293b;border:1px solid #334155;border-left:6px solid #64748b;border-radius:10px;padding:12px 14px;cursor:pointer}
-.c.v{border-left-color:#22c55e}button.c{width:100%;text-align:left;color:inherit;font:inherit;display:block}button.c:focus-visible{outline:3px solid #fcd34d;outline-offset:2px}.c.a{border-left-color:#f59e0b}.c.r{border-left-color:#ef4444}
-.c h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;gap:8px}.c h3 small{color:#94a3b8;font-weight:400;font-size:11px}
-.n{font-size:22px;font-weight:800}.l{color:#cbd5e1;font-size:13px;margin-top:3px}.al{color:#fca5a5;font-size:13px;margin-top:6px}.pd{color:#fcd34d;font-size:13px;margin-top:4px}
-#menuBtn{display:none}
-/* CELULAR (Vitorio, 10/12/2026: 'deixar todas as telas da central reformuladas e mobile responsive'): abas viram menu ☰ */
-@media(max-width:760px){header{flex-wrap:wrap;gap:6px}header b{margin-right:auto}#menuBtn{display:inline-block;font-weight:700}
-  header .t[data-id]{display:none}header.aberto .t[data-id]{display:block;width:100%;text-align:left;padding:12px 14px;font-size:16px}
-  header.aberto{max-height:100vh;overflow:auto}.grade{grid-template-columns:1fr}#inicio{padding:8px}.n{font-size:20px}
-  #convBtn{font-size:17px;padding:14px}}
-#convBtn{display:block;width:100%;margin:0 0 12px;padding:16px;border:0;border-radius:12px;background:linear-gradient(90deg,#22c55e,#16a34a);color:#052e16;font-size:19px;font-weight:800;cursor:pointer;text-align:left}
-#convBtn small{display:block;font-size:13px;font-weight:500;color:#064e3b}
-#conv{position:fixed;inset:0;background:rgba(2,6,23,.75);z-index:8;display:none;align-items:stretch;justify-content:center}#conv.on{display:flex}
-#conv .cx{background:#0f172a;border:1px solid #334155;width:min(760px,100vw);display:flex;flex-direction:column;height:100%}
-#conv .tp{display:flex;gap:8px;align-items:center;padding:10px;border-bottom:1px solid #1f2937;flex-wrap:wrap}
-#conv .tp b{color:#22c55e;flex:1}
-#conv input,#conv textarea{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:10px;font-size:16px;font-family:inherit}
-#cvQuem{padding:10px;border-bottom:1px solid #1f2937;position:relative}#cvBusca{width:100%}
-#cvLista{position:absolute;left:10px;right:10px;top:54px;background:#1e293b;border:1px solid #334155;border-radius:8px;max-height:50vh;overflow:auto;z-index:2}
-#cvLista div{padding:10px;cursor:pointer;border-bottom:1px solid #334155}#cvLista div:hover{background:#334155}
-#cvSel{color:#fcd34d;font-size:14px;margin-top:6px}
-#cvMsgs{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
-.bq,.br{max-width:92%;padding:10px 12px;border-radius:10px;white-space:pre-wrap;word-wrap:break-word;font-size:15px;line-height:1.4}
-.bq{align-self:flex-end;background:#14532d}.br{align-self:flex-start;background:#1e293b;border:1px solid #334155}
-.ac{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.ac button{background:#334155;color:#e2e8f0;border:0;border-radius:8px;padding:8px 12px;font-size:14px;cursor:pointer}.ac .wa{background:#16a34a;color:#fff;font-weight:700}
-#cvForm{display:flex;gap:8px;padding:10px;border-top:1px solid #1f2937}#cvTxt{flex:1;resize:none;height:56px}
-#cvForm button{background:#22c55e;border:0;border-radius:8px;padding:0 18px;font-weight:800;font-size:16px;cursor:pointer}
-</style></head><body>
-<div id="login"><form id="f"><b>🔒 Central JOTA</b><input id="s" type="password" placeholder="Senha da Diretoria" autofocus><button>Entrar</button><div id="e"></div></form></div>
-<header id="abas"><b>Central JOTA</b><button class="t" id="sair">Sair</button></header>
-<main id="area"><div id="inicio"><button id="convBtn">💬 Converse comigo — pergunte ao JOTA aqui<small>Funciona mesmo com o WhatsApp do JOTA fora: a resposta sai aqui, pronta para copiar ou mandar pelo seu WhatsApp</small></button><div id="faixa">Carregando…</div><div class="grade" id="cards"></div></div></main>
-<script>
-const ABAS = [
-  ['inicio', 'Início', null],
-  ['jota', 'JOTA', '/contatos'],
-  ['equipe', 'Equipe', '/gestao-equipe'],
-  ['diverg', 'Divergências', '/divergencias'],
-  ['monitoria', 'MONITOR.IA', '/monitoria'],
-  ['cerebro', 'Cérebro', '/cerebro'],
-  ['estudo', 'Estudos', '/estudo'],
-  ['estudovend', 'Vendedores (estudo)', '/estudo-vendedores'],   // 09/12/2026: ficha do vendedor, flag de prioridade e plano de acao   // 09/12/2026: estudos do MONITOR.IA para analise e critica
-  ['mix', '+MIX', '/mix'],
-  ['sup', 'Supervisores', '/supervisores'],
-  ['sala', 'Sala de Controle', '/saude'],
-  ['custos', 'Custos', '/custos-d1'],
-  ['meu', 'Meu JOTA', '/meu-jota'],
-  ['justif', 'Justificativas', '/justificativas'],   // 10/12/2026: por filial/gerente/supervisor/vendedor/motivo e padroes
-];
-const abas = document.getElementById('abas'), area = document.getElementById('area'), sair = document.getElementById('sair');
-function mostrar(id) {
-  document.querySelectorAll('.t[data-id]').forEach(b => b.classList.toggle('on', b.dataset.id === id));
-  document.querySelectorAll('iframe,#inicio').forEach(f => f.classList.remove('on'));
-  if (id === 'inicio') { document.getElementById('inicio').classList.add('on'); history.replaceState(null, '', '#inicio'); carregarInicio(); return; }
-  let fr = document.getElementById('f_' + id);
-  if (!fr) { fr = document.createElement('iframe'); fr.id = 'f_' + id; fr.src = ABAS.find(a => a[0] === id)[2]; fr.onload = () => { fr._carregou = Date.now(); vigia(fr); }; area.appendChild(fr); }
-  fr.classList.add('on'); history.replaceState(null, '', '#' + id);
+/* ===== JOTA DS na casca (10/12/2026, Onda 1 da revisao): tokens de cor com tema escuro e claro; vermelho #c8102e = marca/navegacao;
+   verde/amarelo/vermelho de status SO para status. Tema: localStorage 'cj_tema' (escuro|claro), botao no topo. ===== */
+:root{--bg:#0b1220;--sup:#111a2e;--card:#172238;--card2:#1e2b45;--borda:#2b3a57;--txt:#e8edf5;--mut:#9fb0c8;--marca:#c8102e;--marca2:#e3263f;--marcaTxt:#fff;
+  --ok:#22c55e;--at:#f59e0b;--ruim:#f87171;--okF:rgba(34,197,94,.14);--atF:rgba(245,158,11,.16);--ruimF:rgba(248,113,113,.16);--foco:#fcd34d;--sombra:0 6px 18px rgba(0,0,0,.25)}
+[data-tema=claro]{--bg:#f3f5f8;--sup:#ffffff;--card:#ffffff;--card2:#f6f8fb;--borda:#d6dce5;--txt:#111827;--mut:#5c6470;--marca:#c8102e;--marca2:#a50d26;
+  --ok:#15803d;--at:#b45309;--ruim:#c03030;--okF:#e8f6ee;--atF:#fdf2e3;--ruimF:#fbe9e9;--foco:#1d4ed8;--sombra:0 4px 14px rgba(15,23,42,.08)}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);height:100vh;height:100dvh;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}
+button{font:inherit}:focus-visible{outline:3px solid var(--foco);outline-offset:2px}
+header{display:flex;align-items:center;gap:6px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:var(--sup);border-bottom:1px solid var(--borda);flex-wrap:wrap}
+.marca{display:flex;align-items:center;gap:8px;margin-right:10px;font-weight:800;color:var(--txt);font-size:16px;white-space:nowrap}
+.marca img{width:30px;height:30px;border-radius:50%;object-fit:cover;object-position:50% 8%;background:var(--marca)}
+.marca span{color:var(--marca2)}[data-tema=claro] .marca span{color:var(--marca)}
+.t{background:transparent;color:var(--mut);border:1px solid transparent;border-radius:8px;padding:7px 10px;cursor:pointer;font-size:14px;min-height:36px}
+.t:hover{background:var(--card2);color:var(--txt)}.t.on{background:var(--marca);color:var(--marcaTxt);font-weight:700}
+.sep{width:1px;height:22px;background:var(--borda);margin:0 4px}
+#sair,#tema{margin-left:0;border-color:var(--borda);color:var(--txt)}#tema{margin-left:auto}
+main{flex:1;position:relative;min-height:0}iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg);display:none}iframe.on{display:block}
+#login{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:9}
+#login form{background:var(--card);padding:28px;border-radius:16px;width:min(340px,90vw);border:1px solid var(--borda);box-shadow:var(--sombra);text-align:center}
+#login form img{width:96px;height:96px;border-radius:50%;object-fit:cover;object-position:50% 6%;background:var(--marca);margin-bottom:8px}
+#login input,#login button{width:100%;padding:12px;margin-top:10px;border-radius:10px;border:1px solid var(--borda);font-size:16px;background:var(--card2);color:var(--txt)}
+#login button{background:var(--marca);color:#fff;border:0;font-weight:800;cursor:pointer;min-height:48px}#e{color:var(--ruim);min-height:1em;margin-top:8px}
+#inicio{position:absolute;inset:0;overflow:auto;padding:14px;display:none}#inicio.on{display:block}
+#faixa{padding:12px 14px;border-radius:12px;font-weight:700;margin-bottom:12px;border:1px solid var(--borda);background:var(--card)}
+#faixa.r{background:var(--ruimF);border-color:var(--ruim);color:var(--txt)}#faixa.a{background:var(--atF);border-color:var(--at)}#faixa.v{background:var(--okF);border-color:var(--ok)}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.c{background:var(--card);border:1px solid var(--borda);border-left:6px solid var(--borda);border-radius:12px;padding:12px 14px;cursor:pointer;box-shadow:var(--sombra)}
+button.c{width:100%;text-align:left;color:inherit;display:block}
+.c.v{border-left-color:var(--ok)}.c.a{border-left-color:var(--at)}.c.r{border-left-color:var(--ruim)}
+.c h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;gap:8px}.c h3 small{color:var(--mut);font-weight:500;font-size:12px;white-space:nowrap}
+.n{font-size:24px;font-weight:800}.l{color:var(--txt);opacity:.88;font-size:14px;margin-top:4px;line-height:1.35}.al{color:var(--ruim);font-size:14px;margin-top:6px;font-weight:600}.pd{color:var(--at);font-size:14px;margin-top:4px}
+#convBtn{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 16px;border:0;border-radius:14px;background:linear-gradient(100deg,var(--marca),#8f0a20);color:#fff;font-size:18px;font-weight:800;cursor:pointer;text-align:left;box-shadow:var(--sombra)}
+#convBtn img{width:58px;height:58px;border-radius:50%;object-fit:cover;object-position:50% 6%;background:#fff2;flex:none}
+#convBtn small{display:block;font-size:13px;font-weight:500;color:#ffe4e8;margin-top:2px}
+#conv{position:fixed;inset:0;background:rgba(2,6,23,.6);z-index:8;display:none;align-items:stretch;justify-content:center}#conv.on{display:flex}
+#conv .cx{background:var(--bg);border:1px solid var(--borda);width:min(760px,100vw);display:flex;flex-direction:column;height:100%}
+#conv .tp{display:flex;gap:8px;align-items:center;padding:10px;padding-top:max(10px,env(safe-area-inset-top));border-bottom:1px solid var(--borda);flex-wrap:wrap;background:var(--sup)}
+#conv .tp b{color:var(--txt);flex:1}#conv .tp b small{color:var(--at)!important}
+#conv input,#conv textarea{background:var(--card2);color:var(--txt);border:1px solid var(--borda);border-radius:10px;padding:10px;font-size:16px;font-family:inherit}
+#cvQuem{padding:10px;border-bottom:1px solid var(--borda);position:relative}#cvBusca{width:100%}
+#cvLista{position:absolute;left:10px;right:10px;top:54px;background:var(--card);border:1px solid var(--borda);border-radius:8px;max-height:50vh;overflow:auto;z-index:2}
+#cvLista div{padding:12px;cursor:pointer;border-bottom:1px solid var(--borda)}#cvSel{color:var(--at);font-size:14px;margin-top:6px}
+#cvMsgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.bq,.br{max-width:92%;padding:10px 12px;border-radius:12px;white-space:pre-wrap;word-wrap:break-word;font-size:15px;line-height:1.45}
+.bq{align-self:flex-end;background:var(--marca);color:#fff}.br{align-self:flex-start;background:var(--card);border:1px solid var(--borda)}
+.ac{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.ac button{background:var(--card2);color:var(--txt);border:1px solid var(--borda);border-radius:10px;padding:10px 14px;font-size:14px;cursor:pointer;min-height:44px}.ac .wa{background:#15803d;color:#fff;border-color:#15803d;font-weight:700}
+#cvForm{display:flex;gap:8px;padding:10px;padding-bottom:max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--borda);background:var(--sup)}#cvTxt{flex:1;resize:none;height:56px}
+#cvForm button{background:var(--marca);color:#fff;border:0;border-radius:10px;padding:0 18px;font-weight:800;font-size:16px;cursor:pointer;min-height:48px}
+/* barra de baixo e folha de grupo (so celular) */
+#barra{display:none}#folha{position:fixed;inset:0;z-index:7;display:none;background:rgba(2,6,23,.5)}#folha.on{display:block}
+#folha .fx{position:absolute;left:0;right:0;bottom:0;background:var(--sup);border-radius:18px 18px 0 0;padding:10px 12px calc(76px + env(safe-area-inset-bottom));border-top:1px solid var(--borda);box-shadow:var(--sombra)}
+#folha h4{margin:6px 6px 10px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+#folha button{display:flex;justify-content:space-between;width:100%;text-align:left;background:var(--card);color:var(--txt);border:1px solid var(--borda);border-radius:12px;padding:14px;margin-bottom:8px;font-size:16px;min-height:52px;cursor:pointer}
+#folha button small{color:var(--mut);font-size:13px;margin-left:10px;text-align:right}
+@media(max-width:760px){
+  header{flex-wrap:nowrap}header .t[data-id],header .sep{display:none}.marca{margin-right:auto}
+  #barra{display:grid;grid-template-columns:repeat(5,1fr);position:relative;z-index:8;background:var(--sup);border-top:1px solid var(--borda);padding-bottom:env(safe-area-inset-bottom)}
+  #barra button{background:none;border:0;color:var(--mut);padding:8px 2px 7px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;cursor:pointer}
+  #barra button i{font-style:normal;font-size:21px;line-height:1}#barra button.on{color:var(--marca2)}[data-tema=claro] #barra button.on{color:var(--marca)}
+  #barra button.on i{filter:none}.grade{grid-template-columns:1fr}#inicio{padding:10px}.n{font-size:22px}#convBtn{font-size:17px}
 }
-function marcaMenu(id) { const a = ABAS.find(x => x[0] === id); const m = document.getElementById('menuBtn'); if (m && a) m.textContent = '☰ ' + a[1]; abas.classList.remove('aberto'); }
+</style></head><body>
+<div id="login"><form id="f"><img src="/jota/figurinhas/01_oi_eu_sou_o_jota.webp" alt="JOTA"><div style="font-weight:800;font-size:20px">Central JOTA</div><input id="s" type="password" placeholder="Senha da Diretoria" autofocus><button>Entrar</button><div id="e"></div></form></div>
+<header id="abas"><div class="marca"><img src="/app-jota/icone-192.png" alt="">Central <span>JOTA</span></div><button class="t" id="tema" aria-label="Trocar tema">☀️</button><button class="t" id="sair">Sair</button></header>
+<main id="area"><div id="inicio"><button id="convBtn"><img src="/jota/figurinhas/02_conta_comigo.webp" alt=""><span>💬 Converse comigo<small>Funciona mesmo com o WhatsApp do JOTA fora: a resposta sai aqui, pronta para copiar ou mandar pelo seu WhatsApp</small></span></button><div id="faixa">Carregando…</div><div class="grade" id="cards"></div></div></main><nav id="barra" aria-label="Navegação"></nav><div id="folha"><div class="fx"></div></div>
+<script>
+// ABAS (10/12/2026, decisao do Vitorio apos a revisao: nomes de tarefa + 5 grupos; no celular, barra embaixo)
+// [id, nome, url, grupo, descricao curta]
+const ABAS = [
+  ['inicio', 'Início', null, 'inicio', ''],
+  ['jota', 'Conversas', '/contatos', 'conversar', 'conversas do JOTA, contatos e sugestões'],
+  ['meu', 'Minhas mensagens', '/meu-jota', 'conversar', 'suas conversas com o JOTA e a fila de tarefas'],
+  ['estudovend', 'Vendedores', '/estudo-vendedores', 'pessoas', 'ficha, nota, prioridade e plano de ação'],
+  ['sup', 'Supervisores', '/supervisores', 'pessoas', 'compromisso matinal e rota da semana'],
+  ['justif', 'Justificativas', '/justificativas', 'pessoas', 'por filial, gerente, supervisor, vendedor e motivo'],
+  ['mix', '+MIX', '/mix', 'pessoas', 'uso da lista de produtos novos'],
+  ['equipe', 'Equipe', '/gestao-equipe', 'pessoas', 'quem é quem: filial, supervisor, aparece na TV'],
+  ['diverg', 'Divergências', '/divergencias', 'pessoas', 'cadastro do CEVEN x Gestão de Equipe'],
+  ['monitoria', 'Alertas', '/monitoria', 'alertas', 'o que o JOTA avisou e o que virou ação'],
+  ['cerebro', 'Regras dos alertas', '/cerebro', 'alertas', 'quem está fora do próprio normal hoje'],
+  ['estudo', 'Estudos', '/estudo', 'alertas', 'o que influencia a venda: método e resultados'],
+  ['sala', 'Saúde dos dados', '/saude', 'sistema', 'fontes no ar, conferência e filiais'],
+  ['custos', 'Custos', '/custos-d1', 'sistema', 'leituras do banco por tela'],
+];
+const GRUPOS = [['inicio', 'Início', '🏠'], ['conversar', 'Conversar', '💬'], ['pessoas', 'Pessoas', '👥'], ['alertas', 'Alertas', '🔔'], ['sistema', 'Mais', '⚙️']];
+const abas = document.getElementById('abas'), area = document.getElementById('area'), sair = document.getElementById('sair');
+const valida = (id) => ABAS.some(a => a[0] === id) ? id : 'inicio';
+function mostrar(id, semHistorico) {
+  id = valida(id);
+  document.querySelectorAll('.t[data-id]').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+  const g = (ABAS.find(a => a[0] === id) || [])[3];
+  document.querySelectorAll('#barra button').forEach(b => b.classList.toggle('on', b.dataset.g === g));
+  document.querySelectorAll('iframe,#inicio').forEach(f => f.classList.remove('on'));
+  // VOLTAR do celular (revisao UX: o voltar fechava o app): cada troca de tela entra no historico
+  if (!semHistorico && location.hash.slice(1) !== id) history.pushState({ id }, '', '#' + id);
+  fecharFolha();
+  if (id === 'inicio') { document.getElementById('inicio').classList.add('on'); carregarInicio(); return; }
+  let fr = document.getElementById('f_' + id);
+  if (!fr) { fr = document.createElement('iframe'); fr.id = 'f_' + id; fr.title = ABAS.find(a => a[0] === id)[1]; fr.src = ABAS.find(a => a[0] === id)[2]; fr.onload = () => { fr._carregou = Date.now(); vigia(fr); }; area.appendChild(fr); }
+  fr.classList.add('on');
+  // no maximo 4 telas vivas na memoria (revisao mobile: 13 iframes com timers rodando)
+  const vivos = [...area.querySelectorAll('iframe')].sort((a, b) => (b._usado || 0) - (a._usado || 0)); fr._usado = Date.now();
+  vivos.filter(x => x !== fr).slice(3).forEach(x => x.remove());
+}
+window.addEventListener('popstate', () => mostrar(location.hash.slice(1) || 'inicio', true));
+function marcaMenu() { /* mantido por compatibilidade: o destaque agora sai de mostrar() */ }
+// folha do grupo (celular): toque em Pessoas/Alertas/... abre a lista das telas do grupo
+function abrirFolha(g) {
+  const itens = ABAS.filter(a => a[3] === g), f = document.getElementById('folha');
+  if (itens.length === 1) { mostrar(itens[0][0]); return; }
+  const nomeG = (GRUPOS.find(x => x[0] === g) || [])[1] || '';
+  f.querySelector('.fx').innerHTML = `<h4>${nomeG}</h4>` + (g === 'conversar' ? `<button data-conv="1"><b>💬 Converse comigo</b><small>pergunte ao JOTA aqui</small></button>` : '') + itens.map(a => `<button data-id="${a[0]}"><b>${a[1]}</b><small>${a[4]}</small></button>`).join('');
+  f.querySelectorAll('[data-id]').forEach(b => b.onclick = () => mostrar(b.dataset.id));
+  const cv = f.querySelector('[data-conv]'); if (cv) cv.onclick = () => { fecharFolha(); document.getElementById('convBtn').click(); };
+  f.classList.add('on');
+}
+function fecharFolha() { const f = document.getElementById('folha'); if (f) f.classList.remove('on'); }
 // 09/12/2026 (Vitorio: "sem atualizacao e por ai vai"): a aba aberta se atualiza sozinha a cada 2 min, so quando ninguem mexeu nela
-// no ultimo 1,5 min e nao ha campo em edicao (Equipe, planos e comentarios nao perdem o que esta sendo digitado). Mostra a hora da ultima atualizacao.
+// no ultimo 1,5 min e nao ha campo em edicao (Equipe, planos e comentarios nao perdem o que esta sendo digitado).
 const mexeu = {};
 function vigia(fr) {
-  // celular (Vitorio, 09/12: "todos os outros links estao horriveis"): tabela rola dentro da propria caixa, nada estoura a largura
-  try { const d = fr.contentDocument, st = d.createElement('style'); st.textContent = '@media (max-width:760px){html,body{max-width:100vw;overflow-x:hidden}table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}img,canvas,svg,iframe{max-width:100%!important;height:auto}pre{white-space:pre-wrap}}'; d.head.appendChild(st); } catch (e) {}
+  try { const d = fr.contentDocument, st = d.createElement('style'); st.textContent = '@media (max-width:760px){html,body{max-width:100vw;overflow-x:hidden}table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}img,canvas,svg,iframe{max-width:100%!important;height:auto}pre{white-space:pre-wrap}}'; d.head.appendChild(st); d.documentElement.dataset.tema = tema(); } catch (e) {}
   try { const d = fr.contentDocument; ['click', 'keydown', 'input', 'scroll', 'touchstart'].forEach((ev) => d.addEventListener(ev, () => { mexeu[fr.id] = Date.now(); }, true)); } catch (e) { /* outra origem: sem vigia */ }
 }
 setInterval(() => {
@@ -93,9 +138,27 @@ setInterval(() => {
   try { const d = fr.contentDocument, a = d && d.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) return; if (d && [...d.querySelectorAll('textarea,input[type=text]')].some((x) => x.value && x.dataset.sujo)) return; } catch (e) {}
   try { fr.contentWindow.location.reload(); } catch (e) { fr.src = fr.src; }
 }, 120000);
-ABAS.forEach(([id, nome]) => { const b = document.createElement('button'); b.className = 't'; b.dataset.id = id; b.textContent = nome; b.onclick = () => { mostrar(id); marcaMenu(id); }; abas.insertBefore(b, sair); });
-{ const m = document.createElement('button'); m.id = 'menuBtn'; m.className = 't'; m.textContent = '☰ Menu'; m.onclick = () => abas.classList.toggle('aberto'); abas.insertBefore(m, abas.querySelector('.t[data-id]'));
-  setTimeout(() => marcaMenu((location.hash.slice(1) && ABAS.some(a => a[0] === location.hash.slice(1))) ? location.hash.slice(1) : 'inicio'), 0); }
+// abas do computador, agrupadas
+{ let gAnt = null;
+  ABAS.forEach(([id, nome, , g, desc]) => {
+    if (gAnt && g !== gAnt) { const s = document.createElement('span'); s.className = 'sep'; abas.insertBefore(s, document.getElementById('tema')); }
+    gAnt = g; const b = document.createElement('button'); b.className = 't'; b.dataset.id = id; b.textContent = nome; b.title = desc || nome; b.onclick = () => mostrar(id); abas.insertBefore(b, document.getElementById('tema'));
+  });
+  const barra = document.getElementById('barra');
+  barra.innerHTML = GRUPOS.map(([g, n, ic]) => `<button data-g="${g}" aria-label="${n}"><i>${ic}</i>${n}</button>`).join('');
+  barra.querySelectorAll('button').forEach(b => b.onclick = () => b.dataset.g === 'inicio' ? mostrar('inicio') : abrirFolha(b.dataset.g));
+  document.getElementById('folha').onclick = (ev) => { if (ev.target.id === 'folha') fecharFolha(); };
+}
+// TEMA escuro/claro (decisao do Vitorio 10/12/2026: os dois, com botao)
+function tema() { try { return localStorage.getItem('cj_tema') || 'escuro'; } catch (e) { return 'escuro'; } }
+function aplicaTema() {
+  const t = tema(); document.documentElement.dataset.tema = t;
+  const b = document.getElementById('tema'); if (b) b.textContent = t === 'claro' ? '🌙' : '☀️'; if (b) b.title = t === 'claro' ? 'Usar tema escuro' : 'Usar tema claro';
+  document.querySelector('meta[name=theme-color]').content = t === 'claro' ? '#ffffff' : '#111a2e';
+  document.querySelectorAll('iframe').forEach(fr => { try { fr.contentDocument.documentElement.dataset.tema = t; } catch (e) {} });
+}
+document.getElementById('tema').onclick = () => { try { localStorage.setItem('cj_tema', tema() === 'claro' ? 'escuro' : 'claro'); } catch (e) {} aplicaTema(); };
+aplicaTema();
 function guardar(s) { // a mesma senha que cada tela pedia: grava nos lugares onde elas já procuram
   sessionStorage.setItem('equipe_senha', s); sessionStorage.setItem('ceven_senha_dir', s);
   sessionStorage.setItem('ceven_gestao_usuario', JSON.stringify({ perfil: 'DIRETORIA', nome: 'Vitório Neto (Diretoria)', isDiretoria: true }));
@@ -106,7 +169,7 @@ async function entrar(s) {
   if (!r.ok) return false;
   await fetch('/api/mix-login', { method: 'POST', headers: { 'X-Equipe-Senha': s } }).catch(() => {});
   guardar(s); document.getElementById('login').style.display = 'none';
-  mostrar((location.hash.slice(1) && ABAS.some(a => a[0] === location.hash.slice(1))) ? location.hash.slice(1) : 'inicio');
+  mostrar(location.hash.slice(1) || 'inicio', true);
   return true;
 }
 document.getElementById('f').onsubmit = async (ev) => { ev.preventDefault(); const ok = await entrar(s.value.trim()); if (ok === 'rede') e.textContent = 'Sem conexão com o servidor. Confira a internet e tente de novo.'; else if (!ok) e.textContent = 'Senha incorreta (ou muitas tentativas: aguarde 10 min).'; };
@@ -190,7 +253,7 @@ async function carregarInicio() {
   const vermelhos = C.filter(x => x.cor === 'r').length, amarelos = C.filter(x => x.cor === 'a').length;
   const ORD = { r: 0, a: 1, v: 2, n: 3 }; C.sort((a, b) => (ORD[a.cor] ?? 3) - (ORD[b.cor] ?? 3));
   const fx = document.getElementById('faixa');
-  fx.style.background = vermelhos ? '#7f1d1d' : (amarelos ? '#78350f' : '#14532d');
+  fx.className = vermelhos ? 'r' : (amarelos ? 'a' : 'v');
   const nomes = (k) => C.filter(x => x.cor === k).map(x => x.t.replace(/^\S+\s/, '')).join(' · ');
   fx.textContent = (vermelhos ? `🔴 Ação agora: ${nomes('r')}` : (amarelos ? `🟡 Atenção: ${nomes('a')}` : '🟢 Tudo em ordem')) + ' · atualizado ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   document.getElementById('cards').innerHTML = C.map(card).join('');
