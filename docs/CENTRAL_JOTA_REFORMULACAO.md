@@ -42,3 +42,11 @@ faz e valida... tudo pensando em UI/UX, qualidade das informações e usabilidad
 | 12 | Custos | — |
 | 13 | Meu JOTA | — |
 | 14 | Justificativas | — |
+
+## Decisões do Vitório (10/12/2026, após revisão dos 12 especialistas + gerente sênior)
+Plano completo: docs/revisao_central/GERENTE_SENIOR.md (Ondas 0–3).
+1. **Tema:** os dois (escuro e claro), com botão para a pessoa escolher; destaque = vermelho do JOTA #c8102e.
+2. **Celular:** barra fixa embaixo (Início, Conversar, Pessoas, Alertas, Mais) no lugar do ☰.
+3. **Abas:** nomes de tarefa aprovados (JOTA→Conversas, MONITOR.IA→Alertas, Cérebro→Regras dos alertas, Sala de Controle→Saúde dos dados, Meu JOTA→Minhas mensagens) e 5 grupos (Início / Conversar / Pessoas / Alertas e planos / Sistema).
+4. **Voz do JOTA no WhatsApp:** junto com a Central (não em trilha separada): tirar "A diretoria acompanha", "❌" ao lado do nome e tom de ordem; criar o parabéns quando o foco é cumprido. Nada sai enquanto wa_trava_total = 'on'.
+5. Pendente: login por perfil antes de abrir para gerentes (recomendação: sim) e o significado de "TMF".
