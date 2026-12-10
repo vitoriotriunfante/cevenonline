@@ -108,20 +108,23 @@ function desenhar() {
     if (!l.length) continue;
     cards += '<h2 class="fil"><span>' + sig + '</span><b>' + todos.filter(pend).length + ' pendente(s) de ' + todos.length + '</b></h2>' + supCardsHtml(l);
   }
-  $('kpis').innerHTML = '<div class="kpi"><span>Supervisores</span><b>' + tot + '</b></div><div class="kpi ' + (pnd ? 'bad' : 'ok') + '"><span>Pendentes hoje</span><b>' + pnd + '</b></div><div class="kpi ok"><span>Fizeram o compromisso</span><b>' + comp + '</b></div><div class="kpi ok"><span>Iniciaram a rota (RET)</span><b>' + ret + '</b></div>';
-  $('hojeTot').textContent = pnd + ' pendente(s) de ' + tot;
+  // 10/12/2026 (revisao): sem nenhuma filial lida = 'sem dado' (antes: 0 verde); leitura parcial avisa quantas filiais entraram
+  const lidas = siglas.filter((x) => DIA[x]).length, sd = '<b style="color:var(--mut)">sem dado</b>', cob = lidas && lidas < siglas.length ? '<div style="font-size:12px;color:#fbbf24">' + lidas + ' de ' + siglas.length + ' filiais</div>' : '';
+  $('kpis').innerHTML = !lidas ? '<div class="kpi"><span>Supervisores</span>' + sd + '</div><div class="kpi"><span>Pendentes hoje</span>' + sd + '</div><div class="kpi"><span>Fizeram o compromisso</span>' + sd + '</div><div class="kpi"><span>Iniciaram a rota (RET)</span>' + sd + '</div>'
+    : '<div class="kpi"><span>Supervisores</span><b>' + tot + '</b>' + cob + '</div><div class="kpi ' + (pnd ? 'bad' : 'ok') + '"><span>Pendentes hoje</span><b>' + pnd + '</b>' + cob + '</div><div class="kpi"><span>Fizeram o compromisso</span><b>' + comp + '</b>' + cob + '</div><div class="kpi"><span>Iniciaram a rota (RET)</span><b>' + ret + '</b>' + cob + '</div>';
+  $('hojeTot').textContent = lidas ? pnd + ' pendente(s) de ' + tot : 'sem dado';
   $('cards').innerHTML = cards || '<div class="vazio fil">Nenhum supervisor para este filtro.</div>';
   if (SEMANA) {
     const lista = siglas.flatMap((sig) => ((SEMANA.filiais && SEMANA.filiais[sig]) || []).filter((x) => dentro(x.nome)).map((x) => ({...x, filial: siglas.length > 1 ? sig : ''})));
     $('semana').innerHTML = lista.length ? supSemanaHtml(lista, SEMANA) : '<div class="vazio">Sem supervisores para este filtro.</div>';
-    const d = SEMANA.dias; $('lblSemana').textContent = d[0].slice(8, 10) + '/' + d[0].slice(5, 7) + ' a ' + d[4].slice(8, 10) + '/' + d[4].slice(5, 7);
+    const d = SEMANA.dias || []; if (d.length >= 5) $('lblSemana').textContent = d[0].slice(8, 10) + '/' + d[0].slice(5, 7) + ' a ' + d[4].slice(8, 10) + '/' + d[4].slice(5, 7);
   } else $('semana').innerHTML = ERRO_SEMANA ? '<div class="erro">' + esc(ERRO_SEMANA) + '</div>' : '<div class="vazio">Consultando…</div>';
   $('bPend').classList.toggle('on', soPend);
 }
 async function tudo() {
   $('status').textContent = 'atualizando…'; $('semana').innerHTML = '<div class="vazio">Consultando…</div>';
   await Promise.all([carregarDia(), carregarSemana()]);
-  desenhar(); $('status').textContent = 'atualizado às ' + sp() + (Object.keys(DIA_ERRO).length || ERRO_SEMANA ? ' · falha ao consultar o CEVEN' : '');
+  desenhar(); $('status').textContent = 'atualizado às ' + sp() + (Object.keys(DIA_ERRO).length || ERRO_SEMANA ? ' · falha ao consultar os dados' : '');
 }
 $('fFilial').onchange = () => { try { localStorage.setItem('sup_filial', $('fFilial').value); } catch {} desenhar(); };
 $('fBusca').oninput = desenhar;

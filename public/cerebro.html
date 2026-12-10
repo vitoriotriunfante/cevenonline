@@ -73,9 +73,10 @@ let dados = null;
 async function carrega() {
   $('st').textContent = 'lendo…';
   const q = new URLSearchParams({ ler: '1', dia: $('dia').value }); if ($('fil').value) q.set('filial', $('fil').value);
-  const r = await fetch('/api/cerebro?' + q, { headers: H });
+  let r = null; try { r = await fetch('/api/cerebro?' + q, { headers: H }); } catch (e) { $('lista').innerHTML = '<div class="vazio">Sem conexão com o servidor. Confira a internet e tente de novo.</div>'; $('st').textContent = ''; return; }   // 10/12/2026
   if (r.status === 401) { $('lista').innerHTML = '<div class="vazio">Entre pela Central JOTA (senha da Diretoria).</div>'; $('st').textContent = ''; return; }
-  dados = await r.json(); desenha();
+  if (!r.ok) { $('lista').innerHTML = '<div class="vazio">Não consegui carregar agora (servidor respondeu ' + r.status + '). Tente de novo.</div>'; $('st').textContent = ''; return; }
+  dados = await r.json().catch(() => ({})); desenha();
   const u = dados.resumo && dados.resumo.ultima_leitura; $('st').textContent = u ? 'última leitura ' + new Date(u).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }) : 'sem leitura neste dia';
 }
 function desenha() {

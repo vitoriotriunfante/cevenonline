@@ -892,5 +892,13 @@ secao('19. Trava unica do WhatsApp (10/12/2026: numero restrito por excesso): to
   ok(rg.includes("chave = 'wa_trava_total'") && rg.includes('db: env.DB') && rg.includes('vendedor: 0.80, supervisor: 0.15, gerente: 0.05'), 'trava wa_trava_total no evolution() com cota 80/15/5 e evoCfg levando o DB');
 }
 
+secao('20. Telas da Central sem NaN/undefined/null e sem travar (resposta vazia, erro 500, sem rede) — testes/telas_sem_nan.mjs');
+{
+  const r = spawnSync(process.execPath, [join(RAIZ, 'testes', 'telas_sem_nan.mjs')], { encoding: 'utf8', timeout: 280000 });
+  const linhas = (r.stdout || '').split(/\r?\n/);
+  if (r.status === 2) ok(true, 'pulado: jsdom nao instalado nesta maquina (' + (linhas[0] || '') + ')');
+  else ok(r.status === 0, (linhas.filter((l) => /FALHOU|TELAS:/.test(l)).join(' | ') || (r.stderr || '').slice(0, 300)));
+}
+
 console.log(`\nRESULTADO: ${total - falhas} de ${total} verificacoes OK` + (falhas ? ` | ${falhas} FALHARAM` : ''));
 process.exit(falhas ? 1 : 0);

@@ -61,7 +61,16 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const senha = (() => { try { return sessionStorage.getItem('equipe_senha') || ''; } catch (e) { return ''; } })();
-const api = (u, o = {}) => fetch(u, { ...o, headers: { ...(o.headers || {}), 'X-Equipe-Senha': senha, 'Content-Type': 'application/json' }, cache: 'no-store' }).then((r) => r.json());
+const api = async (u, o = {}) => {   // 10/12/2026 (revisao QA): nunca fica preso em 'carregando'; sempre devolve { erro } legivel
+  try {
+    const r = await fetch(u, { ...o, headers: { ...(o.headers || {}), 'X-Equipe-Senha': senha, 'Content-Type': 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(45000) });
+    if (r.status === 401) return { erro: 'nao autorizado' };
+    let j = null; try { j = await r.json(); } catch (e) {}
+    if (!r.ok) return { erro: (j && j.erro) || ('Não consegui carregar agora (servidor respondeu ' + r.status + '). Tente de novo em instantes.') };
+    return j || { erro: 'Não consegui carregar agora (resposta vazia). Tente de novo em instantes.' };
+  } catch (e) { return { erro: e && e.name === 'TimeoutError' ? 'Demorou demais para carregar. Tente de novo.' : 'Sem conexão com o servidor. Confira a internet e tente de novo.' }; }
+};
+const msgErro = (e) => e === 'nao autorizado' ? 'Entre pela Central JOTA (senha da Diretoria).' : e;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pc = (v) => v == null ? '—' : Math.round(v * 100) + '%';   // a base guarda fracao (1 = 100%)
 const cor = (v) => v == null ? '' : v >= 1 ? 'ok' : v >= 0.85 ? 'med' : 'ruim';
@@ -79,7 +88,8 @@ $('presets').querySelectorAll('button').forEach((b) => b.onclick = () => { prese
 async function carrega() {
   const q = new URLSearchParams({ lista: 1 }); if ($('mes').value) q.set('mes', $('mes').value); if ($('fil').value) q.set('filial', $('fil').value);
   D = await api('/api/estudo-vendedores?' + q);
-  if (D.erro) { $('tab').innerHTML = '<tr><td class="l">Entre pela Central JOTA (senha da Diretoria).</td></tr>'; return; }
+  if (D.erro) { $('tab').innerHTML = '<tr><td class="l">' + esc(msgErro(D.erro)) + '</td></tr>'; return; }
+  if (!Array.isArray(D.vendedores) || !Array.isArray(D.meses)) { $('tab').innerHTML = '<tr><td class="l">Os dados chegaram incompletos. Tente de novo em instantes.</td></tr>'; return; }
   if (!$('mes').options.length) { $('mes').innerHTML = D.meses.map((m) => `<option value="${m}">${mesBR(m)}</option>`).join(''); const fs = [...new Set(D.vendedores.map((v) => v.filial))].sort(); $('fil').innerHTML += fs.map((f) => `<option>${f}</option>`).join(''); }
   const sv = $('sup').value; $('sup').innerHTML = '<option value="">Todos os supervisores</option>' + D.supervisores.filter((s) => !$('fil').value || s.filial === $('fil').value).map((s) => `<option value="${esc(s.sup_cod)}">${esc(s.filial)} · ${esc(s.sup_cod)}${s.sup_nome ? ' - ' + esc(tt(s.sup_nome)) : ''}</option>`).join(''); $('sup').value = sv;
   desenha();
@@ -117,7 +127,7 @@ async function ficha(id) {
   aberto = id; $('main').className = 'ficha'; history.replaceState(null, '', '#' + id); desenha();
   $('ficha').innerHTML = '<div class="box mut">Carregando…</div>';
   F = await api('/api/estudo-vendedores?ficha=' + id);
-  if (F.erro) { $('ficha').innerHTML = `<div class="box">${esc(F.erro)}</div>`; return; }
+  if (F.erro) { $('ficha').innerHTML = `<div class="box">${esc(msgErro(F.erro))}</div>`; return; }
   pinta();
 }
 function pinta() {
@@ -144,7 +154,7 @@ function pinta() {
     ['evol', '📈 Evolução mês a mês', `${f.meses.length} ${f.meses.length === 1 ? 'mês' : 'meses'}`, f.meses.length < 4 ? `base do estudo desde ago/2026; ele aparece a partir de ${mesBR((f.meses[0] || {}).mes)}` : 'fat, pos, recompra, eficácia…'],
     ['vis', '🚶 Visitas (60 dias)', `${conv ?? '—'}% compraram`, `${v.rota ?? 0} clientes na rota · check-in em ${nCI} · <b class="ruim">${fu.sci_justif || 0} justificados sem check-in</b>`],
     ['jseg', '⚠️ Justificativas seguidas', `${f.justif_seguidas.length} clientes`, 'clientes justificados 2+ vezes seguidas'],
-    ['sem30', '⏳ +30 dias sem compra', `${f.sem_compra_30_n} de ${f.carteira_rota_n}`, 'clientes da rota, pelo ticket'],
+    ['sem30', '⏳ +30 dias sem compra', `${f.sem_compra_30_n} de ${f.carteira_rota_n}`, 'clientes da rota, pelo ticket' + (f.sem_historico_n ? ` · ${f.sem_historico_n} sem histórico de compra` : '')],
     ['cer', '🧠 Cérebro e focos', `${f.cerebro.length} envios · ${ultF.length} focos`, ultF.length ? `focos cumpridos: ${ultF.filter((x) => x.cumpriu).length} de ${ultF.filter((x) => x.avaliado_em).length} avaliados` : 'mensagens enviadas e resultado'],
     ['plano', '📋 Plano de ação', `${f.planos.filter((p) => p.status === 'aberto').length} aberto(s)`, `${f.planos.length} no total`],
   ];

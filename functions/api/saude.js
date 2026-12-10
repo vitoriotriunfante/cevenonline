@@ -203,11 +203,12 @@ export async function onRequestGet({ env, request }) {
     return {
       filial: f,
       rcas: rcaCntPorFil.get(f) || 0,
-      meta_fat: g ? Math.round(g.meta || 0) : 0,
-      faturado: g ? Math.round(g.fat || 0) : 0,
-      pendente: g ? Math.round(g.cart || 0) : 0,
-      meta_pos: g ? Math.round(g.metaPos || 0) : 0,
-      positivados: g ? Math.round(g.pos || 0) : 0,
+      // 10/12/2026 (revisao QA): filial sem GEROT = null ("sem dado"), nunca R$ 0 somado no total
+      meta_fat: g && g.meta != null ? Math.round(g.meta) : null,
+      faturado: g && g.fat != null ? Math.round(g.fat) : null,
+      pendente: g && g.cart != null ? Math.round(g.cart) : null,
+      meta_pos: g && g.metaPos != null ? Math.round(g.metaPos) : null,
+      positivados: g && g.pos != null ? Math.round(g.pos) : null,
       digitado_hoje: Math.round(digPorFil.get(f) || 0),
       tmf_dias: g && g.tmf != null ? Number(g.tmf) : null,
       em_gerot: g ? g.em : null

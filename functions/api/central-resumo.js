@@ -22,11 +22,11 @@ export async function onRequestGet({ request, env }) {
 
   const [fil, msgs, contatos, uso7, sug, mon, fila] = await Promise.all([
     q(`SELECT filial, dados, em FROM gerot_filial_mes WHERE mes = ?`, mes),
-    q(`SELECT CASE WHEN substr(quando,1,10) = ? THEN 'dia' WHEN substr(quando,1,10) >= ? THEN 'semana' ELSE 'mes' END p, direcao, COUNT(*) n, COUNT(DISTINCT celular) pessoas
-       FROM bot_msgs WHERE quando >= ? GROUP BY p, direcao`, hoje, d7, mes + '-01'),
+    q(`SELECT CASE WHEN date(quando, '-3 hours') = ? THEN 'dia' WHEN date(quando, '-3 hours') >= ? THEN 'semana' ELSE 'mes' END p, direcao, COUNT(*) n, COUNT(DISTINCT celular) pessoas
+       FROM bot_msgs WHERE quando >= ? GROUP BY p, direcao`, hoje, d7, mes + '-01 03:00:00'),   // 10/12/2026: quando e UTC; dia/semana/mes contados no horario de Brasilia
     q(`SELECT COALESCE(papel,'') papel, COALESCE(situacao,'') situacao, COUNT(*) n FROM bot_contatos GROUP BY 1, 2`),
     q(`SELECT COALESCE(c.papel,'') papel, COUNT(DISTINCT m.celular) n FROM bot_msgs m JOIN bot_contatos c ON c.celular = m.celular
-       WHERE m.direcao = 'in' AND m.quando >= ? GROUP BY 1`, d7),
+       WHERE m.direcao = 'in' AND m.quando >= ? GROUP BY 1`, d7 + ' 03:00:00'),
     q(`SELECT COALESCE(situacao,'') s, COUNT(*) n FROM bot_sugestoes GROUP BY 1`),
     // 09/12/2026: o card lia monitoria_eventos (so os eventos) e mostrava 0 com o cerebro enviando; agora le os ENVIOS de todas as regras
     q(`SELECT CASE WHEN regra_id LIKE 'CEREBRO:%' THEN 'CEREBRO' ELSE status END status, COUNT(*) n FROM monitoria_envios WHERE data = ? AND status = 'ENVIADO' GROUP BY 1 UNION ALL SELECT status, COUNT(*) FROM monitoria_envios WHERE data = ? AND status <> 'ENVIADO' GROUP BY 1`, hoje, hoje),
@@ -49,7 +49,8 @@ export async function onRequestGet({ request, env }) {
     pct_meta: tot.meta ? tot.fat / tot.meta : null, pct_tend: tot.meta && tot.tend != null ? tot.tend / tot.meta : null,
     necessidade_dia: tot.meta != null && du.restantes > 0 ? Math.max(0, tot.meta - (tot.cap || 0)) / du.restantes : null,
     dias_uteis_restantes: du.restantes,
-    pior: porFilial.filter((x) => x.meta).map((x) => ({ filial: x.filial, pct_tend: x.tend / x.meta })).sort((a, b) => a.pct_tend - b.pct_tend).slice(0, 3),
+    filiais_tend: porFilial.filter((x) => x.tend != null).length,   // 10/12/2026 (revisao QA): filial sem tendencia nao vira 0%
+    pior: porFilial.filter((x) => x.meta && x.tend != null).map((x) => ({ filial: x.filial, pct_tend: x.tend / x.meta })).sort((a, b) => a.pct_tend - b.pct_tend).slice(0, 3),
   } : null;
 
   // EVOLUTION / JOTA — mensagens recebidas (in) e enviadas (out), acumulado

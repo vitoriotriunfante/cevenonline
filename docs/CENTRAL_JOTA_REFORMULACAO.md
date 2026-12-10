@@ -28,7 +28,7 @@ faz e valida... tudo pensando em UI/UX, qualidade das informações e usabilidad
 | # | Tela | Estado |
 |---|------|--------|
 | 0 | Casca (menu de abas, login, app instalável) | ✅ 10/12: menu ☰ no celular, PWA, print 390 px conferido |
-| 1 | Início (+ Converse comigo) | ✅ 10/12: estado real do WhatsApp + modo da trava no card JOTA; faixa diz QUAIS cards estão vermelhos; linha "em construção" removida; planos com hora; conversa com negrito na tela; print 390 px conferido. Falta: validar no site após publicar |
+| 1 | Início (+ Converse comigo) | ✅ 10/12 (Onda 0 feita: dado sem 0, fuso SP, cards botão, sem travar): estado real do WhatsApp + modo da trava no card JOTA; faixa diz QUAIS cards estão vermelhos; linha "em construção" removida; planos com hora; conversa com negrito na tela; print 390 px conferido. Falta: validar no site após publicar |
 | 2 | JOTA (/contatos) | — |
 | 3 | Equipe (/gestao-equipe) | — |
 | 4 | Divergências | — |

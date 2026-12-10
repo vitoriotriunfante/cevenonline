@@ -112,13 +112,14 @@ function render(d) {
   h += quadroTVs();
 
   h += '<div class="sec">Filiais (Consolidado GEROT + Clube Hoje)</div><table><thead><tr><th>Filial</th><th>RCAs Gestão</th><th>Meta Fat.</th><th>Faturado GEROT</th><th>% Meta</th><th>Carteira Pend.</th><th>Positivação / Meta</th><th>Digitado Clube</th><th>TMF (dias)</th></tr></thead><tbody>';
-  let T = { rcas: 0, meta: 0, fat: 0, pend: 0, pos: 0, pmeta: 0, dig: 0 };
+  let T = { rcas: 0, meta: 0, fat: 0, pend: 0, pos: 0, pmeta: 0, dig: 0, cob: 0 };
   for (const f of d.filiais || []) {
-    const pct = f.meta_fat ? (f.faturado / f.meta_fat) * 100 : null;
+    const pct = f.meta_fat && f.faturado != null ? (f.faturado / f.meta_fat) * 100 : null;
+    if (f.meta_fat != null || f.faturado != null) T.cob++;   // 10/12/2026: cobertura do total (filial sem GEROT nao vira R$ 0 escondido)
     T.rcas += f.rcas || 0; T.meta += f.meta_fat || 0; T.fat += f.faturado || 0; T.pend += f.pendente || 0; T.pos += f.positivados || 0; T.pmeta += f.meta_pos || 0; T.dig += f.digitado_hoje || 0;
     h += `<tr><td><b>${f.filial}</b></td><td>${nf(f.rcas)}</td><td>${brl(f.meta_fat)}</td><td>${brl(f.faturado)}</td><td>${pct == null ? '—' : pct.toFixed(1).replace('.', ',') + '%'}<div class="barra"><i style="width:${Math.min(100, pct || 0)}%"></i></div></td><td>${brl(f.pendente)}</td><td>${nf(f.positivados)} / ${nf(f.meta_pos)}</td><td>${brl(f.digitado_hoje)}</td><td>${f.tmf_dias == null ? '—' : Number(f.tmf_dias).toFixed(2).replace('.', ',')}</td></tr>`;
   }
-  h += `<tr class="tot"><td>TOTAL</td><td>${nf(T.rcas)}</td><td>${brl(T.meta)}</td><td>${brl(T.fat)}</td><td>${T.meta ? ((T.fat / T.meta) * 100).toFixed(1).replace('.', ',') + '%' : '—'}</td><td>${brl(T.pend)}</td><td>${nf(T.pos)} / ${nf(T.pmeta)}</td><td>${brl(T.dig)}</td><td></td></tr></tbody></table>`;
+  h += `<tr class="tot"><td>TOTAL${T.cob < (d.filiais || []).length ? `<div style="font-size:12px;color:#fbbf24;font-weight:600">${T.cob} de ${(d.filiais || []).length} filiais com GEROT</div>` : ''}</td><td>${nf(T.rcas)}</td><td>${brl(T.meta)}</td><td>${brl(T.fat)}</td><td>${T.meta ? ((T.fat / T.meta) * 100).toFixed(1).replace('.', ',') + '%' : '—'}</td><td>${brl(T.pend)}</td><td>${nf(T.pos)} / ${nf(T.pmeta)}</td><td>${brl(T.dig)}</td><td></td></tr></tbody></table>`;
 
   h += '<div class="sec">CEVEN (legado desligado)</div><div class="grid">';
   h += card('Motor CEVEN', 'DESLIGADO', 'Substituído integralmente pelo GEROT + Clube da Venda', 'desligado');

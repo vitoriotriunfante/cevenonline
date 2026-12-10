@@ -42,7 +42,16 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const senha = (() => { try { return sessionStorage.getItem('equipe_senha') || ''; } catch (e) { return ''; } })();
-const api = (u, o = {}) => fetch(u, { ...o, headers: { ...(o.headers || {}), 'X-Equipe-Senha': senha, 'Content-Type': 'application/json' }, cache: 'no-store' }).then((r) => r.json());
+const api = async (u, o = {}) => {   // 10/12/2026 (revisao QA): nunca fica preso em 'carregando'; sempre devolve { erro } legivel
+  try {
+    const r = await fetch(u, { ...o, headers: { ...(o.headers || {}), 'X-Equipe-Senha': senha, 'Content-Type': 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(45000) });
+    if (r.status === 401) return { erro: 'nao autorizado' };
+    let j = null; try { j = await r.json(); } catch (e) {}
+    if (!r.ok) return { erro: (j && j.erro) || ('Não consegui carregar agora (servidor respondeu ' + r.status + '). Tente de novo em instantes.') };
+    return j || { erro: 'Não consegui carregar agora (resposta vazia). Tente de novo em instantes.' };
+  } catch (e) { return { erro: e && e.name === 'TimeoutError' ? 'Demorou demais para carregar. Tente de novo.' : 'Sem conexão com o servidor. Confira a internet e tente de novo.' }; }
+};
+const msgErro = (e) => e === 'nao autorizado' ? 'Entre pela Central JOTA (senha da Diretoria).' : e;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // markdown simples: titulos, tabelas, listas, citacao, negrito, italico, codigo, links
 function inl(s) {
@@ -75,7 +84,8 @@ function md2html(md) {
 let atual = null;
 async function abre(id) {
   const d = await api('/api/estudo?id=' + encodeURIComponent(id));
-  if (d.erro) { $('doc').textContent = d.erro === 'nao autorizado' ? 'Entre pela Central JOTA (senha da Diretoria).' : d.erro; return; }
+  if (d.erro) { $('doc').textContent = msgErro(d.erro); return; }
+  if (!d.md || !Array.isArray(d.comentarios)) { $('doc').textContent = 'Os dados chegaram incompletos. Tente de novo em instantes.'; return; }
   atual = d; $('info').textContent = `versão ${d.versao} · ${d.comentarios.length} comentário(s)`;
   const partes = md2html(d.md), html = []; let secao = '(início)';
   const caixa = (s) => {
@@ -97,7 +107,8 @@ async function abre(id) {
 }
 (async () => {
   const l = await api('/api/estudo?lista=1');
-  if (l.erro) { $('doc').textContent = 'Entre pela Central JOTA (senha da Diretoria).'; return; }
+  if (l.erro) { $('doc').textContent = msgErro(l.erro); return; }
+  if (!Array.isArray(l.estudos)) { $('doc').textContent = 'Os dados chegaram incompletos. Tente de novo em instantes.'; return; }
   if (!l.estudos.length) { $('doc').textContent = 'Nenhum estudo publicado ainda.'; return; }
   $('sel').innerHTML = l.estudos.map((e) => `<option value="${esc(e.id)}">${esc(e.titulo)}${e.abertos ? ` (${e.abertos} em aberto)` : ''}</option>`).join('');
   $('sel').onchange = () => abre($('sel').value);

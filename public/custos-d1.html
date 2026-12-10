@@ -92,8 +92,8 @@
         const d = await r.json();
         if (!d || d.erro) return;
 
-        document.getElementById('valChamadas').textContent = (d.resumo?.total_chamadas || 0).toLocaleString('pt-BR');
-        document.getElementById('valLinhas').textContent = (d.resumo?.total_linhas_lidas || 0).toLocaleString('pt-BR');
+        document.getElementById('valChamadas').textContent = (d.resumo?.total_chamadas == null ? 'sem dado' : Number(d.resumo.total_chamadas).toLocaleString('pt-BR'));
+        document.getElementById('valLinhas').textContent = (d.resumo?.total_linhas_lidas == null ? 'sem dado' : Number(d.resumo.total_linhas_lidas).toLocaleString('pt-BR'));
 
         let totalLances = 0;
         let vendsSet = new Set();
@@ -110,9 +110,9 @@
           tbRotas.innerHTML = d.por_rota.map(r => `
             <tr>
               <td style="font-family: monospace; color: #38bdf8;">${r.rota}</td>
-              <td class="num">${(r.chamadas || 0).toLocaleString('pt-BR')}</td>
-              <td class="num" style="font-weight: bold;">${(r.linhas_lidas || 0).toLocaleString('pt-BR')}</td>
-              <td class="num">${r.media_ms || 0} ms</td>
+              <td class="num">${r.chamadas == null ? '—' : Number(r.chamadas).toLocaleString('pt-BR')}</td>
+              <td class="num" style="font-weight: bold;">${r.linhas_lidas == null ? '—' : Number(r.linhas_lidas).toLocaleString('pt-BR')}</td>
+              <td class="num">${r.media_ms == null ? '—' : r.media_ms + ' ms'}</td>
               <td style="color: #94a3b8; font-size: 12px;">${r.ultimo_acesso ? r.ultimo_acesso.slice(11, 19) : '-'}</td>
             </tr>
           `).join('');

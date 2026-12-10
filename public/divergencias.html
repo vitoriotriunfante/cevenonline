@@ -49,8 +49,8 @@
 <script>
 const $ = (id) => document.getElementById(id);
 let PEND = {};
-const brl = (x) => 'R$ ' + (Number(x) || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-const nv = (x) => (Number(x) || 0).toLocaleString('pt-BR');
+const brl = (x) => (x == null || x === '' || !isFinite(Number(x))) ? '<span style="color:var(--mut)">sem dado</span>' : 'R$ ' + Number(x).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const nv = (x) => (x == null || x === '' || !isFinite(Number(x))) ? '<span style="color:var(--mut)">sem dado</span>' : Number(x).toLocaleString('pt-BR');   // 10/12/2026: vazio nunca vira 0
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function tabela(cols, linhas, vazio) {
   if (!linhas.length) return `<div class="vazio">${vazio}</div>`;
@@ -62,6 +62,7 @@ async function carrega() {
   let d;
   try { d = await (await fetch('/api/divergencias', {cache: 'no-store'})).json(); } catch { $('corpo').textContent = 'Não consegui ler os dados agora.'; return; }
   if (d.erro) { $('corpo').textContent = 'Erro: ' + d.erro; return; }
+  if (!d.resumo) { $('corpo').textContent = 'Os dados chegaram incompletos. Tente de novo em instantes.'; return; }   // 10/12/2026: resposta incompleta nao trava a tela
   const r = d.resumo;
   const ar = d.arvore || {}; // antes dos quadradinhos: eles tambem usam
   $('chips').innerHTML = [

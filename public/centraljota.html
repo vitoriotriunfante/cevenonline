@@ -22,7 +22,7 @@ main{flex:1;position:relative}iframe{position:absolute;inset:0;width:100%;height
 #faixa{padding:12px 14px;border-radius:10px;font-weight:700;margin-bottom:12px}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .c{background:#1e293b;border:1px solid #334155;border-left:6px solid #64748b;border-radius:10px;padding:12px 14px;cursor:pointer}
-.c.v{border-left-color:#22c55e}.c.a{border-left-color:#f59e0b}.c.r{border-left-color:#ef4444}
+.c.v{border-left-color:#22c55e}button.c{width:100%;text-align:left;color:inherit;font:inherit;display:block}button.c:focus-visible{outline:3px solid #fcd34d;outline-offset:2px}.c.a{border-left-color:#f59e0b}.c.r{border-left-color:#ef4444}
 .c h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;gap:8px}.c h3 small{color:#94a3b8;font-weight:400;font-size:11px}
 .n{font-size:22px;font-weight:800}.l{color:#cbd5e1;font-size:13px;margin-top:3px}.al{color:#fca5a5;font-size:13px;margin-top:6px}.pd{color:#fcd34d;font-size:13px;margin-top:4px}
 #menuBtn{display:none}
@@ -101,14 +101,15 @@ function guardar(s) { // a mesma senha que cada tela pedia: grava nos lugares on
   sessionStorage.setItem('ceven_gestao_usuario', JSON.stringify({ perfil: 'DIRETORIA', nome: 'Vitório Neto (Diretoria)', isDiretoria: true }));
 }
 async function entrar(s) {
-  const r = await fetch('/api/equipe-login', { method: 'POST', headers: { 'X-Equipe-Senha': s } });
+  // 10/12/2026 (teste sem rede): falha de internet nao trava o login; avisa em vez de dizer 'senha incorreta'
+  let r = null; try { r = await fetch('/api/equipe-login', { method: 'POST', headers: { 'X-Equipe-Senha': s } }); } catch (x) { return 'rede'; }
   if (!r.ok) return false;
   await fetch('/api/mix-login', { method: 'POST', headers: { 'X-Equipe-Senha': s } }).catch(() => {});
   guardar(s); document.getElementById('login').style.display = 'none';
   mostrar((location.hash.slice(1) && ABAS.some(a => a[0] === location.hash.slice(1))) ? location.hash.slice(1) : 'inicio');
   return true;
 }
-document.getElementById('f').onsubmit = async (ev) => { ev.preventDefault(); if (!await entrar(s.value.trim())) e.textContent = 'Senha incorreta (ou muitas tentativas: aguarde 10 min).'; };
+document.getElementById('f').onsubmit = async (ev) => { ev.preventDefault(); const ok = await entrar(s.value.trim()); if (ok === 'rede') e.textContent = 'Sem conexão com o servidor. Confira a internet e tente de novo.'; else if (!ok) e.textContent = 'Senha incorreta (ou muitas tentativas: aguarde 10 min).'; };
 sair.onclick = () => { ['equipe_senha', 'ceven_senha_dir', 'ceven_gestao_usuario'].forEach(k => sessionStorage.removeItem(k)); location.hash = ''; location.reload(); };
 const salva = sessionStorage.getItem('equipe_senha'); if (salva) entrar(salva);
 // ===== INICIO: painel executivo (cards). So mostra o que veio da fonte; faltou = "sem dado". =====
@@ -119,7 +120,7 @@ const hm = (s) => { if (!s) return '—'; const d = new Date(String(s).includes(
 const minDesde = (s) => { if (!s) return null; const d = Date.parse(String(s).includes('T') ? s : String(s).replace(' ', 'T') + 'Z'); return (Date.now() - d) / 6e4; };
 let carregando = false;
 async function pegar(u, comSenha) { try { const r = await fetch(u, comSenha ? { headers: { 'X-Equipe-Senha': sessionStorage.getItem('equipe_senha') || '' } } : {}); return r.ok ? await r.json() : null; } catch { return null; } }
-function card(c) { return `<div class="c ${c.cor}" onclick="mostrar('${c.abre}')"><h3>${c.t}<small>${c.fonte}</small></h3>${c.linhas.join('')}${(c.alertas || []).map(a => `<div class="al">🔴 ${a}</div>`).join('')}${(c.pend || []).map(p => `<div class="pd">📌 ${p}</div>`).join('')}</div>`; }
+function card(c) { const est = { r: 'Ação agora', a: 'Atenção', v: 'No ritmo', n: '' }[c.cor] || ''; return `<button type="button" class="c ${c.cor}" aria-label="${est ? est + ': ' : ''}${String(c.t).replace(/"/g, '')}" onclick="mostrar('${c.abre}');marcaMenu('${c.abre}')"><h3>${c.t}<small>${c.fonte}</small></h3>${c.linhas.join('')}${(c.alertas || []).map(a => `<div class="al">🔴 ${a}</div>`).join('')}${(c.pend || []).map(p => `<div class="pd">📌 ${p}</div>`).join('')}</button>`; }
 async function carregarInicio() {
   if (carregando) return; carregando = true;
   const [c, s, tv] = await Promise.all([pegar('/api/central-resumo', true), pegar('/api/saude'), pegar('/api/tv-ping')]);
@@ -146,7 +147,7 @@ async function carregarInicio() {
 ],
       pend: s.clube.falhas ? ['Falhas de leitura: ' + s.clube.falhas] : [] }); }
   // 3 JOTA
-  if (c) { const m = c.mensagens, p = c.pendencias, mudo = minDesde(m.ultima_resposta_em);
+  if (c && c.mensagens && c.mensagens.dia && c.pendencias) { const m = c.mensagens, p = c.pendencias, mudo = minDesde(m.ultima_resposta_em);
     // 10/12/2026: estado REAL do WhatsApp (Evolution) e modo da trava de envios
     const wa = c.wa || {}, waOk = wa.estado === 'open', TRV = { on: 'só responde (nada proativo)', cota: 'cota 80/15/5', off: 'sem trava' };
     const al = [];
@@ -157,8 +158,8 @@ async function carregarInicio() {
       linhas: [`<div class="l">WhatsApp: <b style="color:${waOk ? '#4ade80' : '#f87171'}">${waOk ? 'conectado' : 'desconectado'}</b> · envios: ${TRV[String(wa.trava || '').toLowerCase()] || (wa.trava || '—')}</div>`, `<div class="n">${fmt(m.dia.pessoas)} pessoas hoje</div>`, `<div class="l">Recebidas: ${fmt(m.dia.in)} hoje · ${fmt(m.semana.in)} 7 dias · ${fmt(m.mes.in)} mês</div>`,
         `<div class="l">Enviadas: ${fmt(m.dia.out)} hoje · ${fmt(m.semana.out)} 7 dias · ${fmt(m.mes.out)} mês</div>`] });
     // 4 ADOCAO
-    C.push({ t: '📈 Adoção (7 dias)', fonte: 'D1', abre: 'jota', cor: 'v',
-      linhas: c.adocao.map(a => `<div class="l"><b>${a.papel}</b>: ${a.usaram_7d} de ${a.ativos} usaram (${pc(a.pct)})</div>`) });
+    C.push({ t: '📈 Adoção (7 dias)', fonte: 'D1', abre: 'jota', cor: 'n',
+      linhas: (c.adocao || []).map(a => `<div class="l"><b>${a.papel}</b>: ${a.usaram_7d} de ${a.ativos} usaram (${pc(a.pct)})</div>`) });
     // 5 MONITOR.IA
     const mo = p.monitoria_hoje || {};
     C.push({ t: '🧠 MONITOR.IA hoje', fonte: 'D1', abre: 'monitoria', cor: (mo.BLOQUEADO_COTA ? 'a' : 'v'),
@@ -171,12 +172,12 @@ async function carregarInicio() {
   if (s) { const prob = s.problemas || [];
     C.push({ t: '🛰️ Fontes de dados', fonte: 'Sala de Controle · ' + hm(s.gerado_em), abre: 'sala', cor: s.nivel === 'ok' ? 'v' : (s.nivel === 'atencao' ? 'a' : 'r'),
       alertas: prob.slice(0, 4).map(x => typeof x === 'string' ? x : (x.texto || x.msg || JSON.stringify(x))),
-      linhas: [`<div class="l">GEROT: ${Math.round((s.gerot && s.gerot.idade_s || 0) / 60)} min · ${s.gerot && s.gerot.filiais_cobertas}/11 filiais</div>`,
-        `<div class="l">Clube: ${Math.round((s.clube && s.clube.idade_s || 0) / 60)} min</div>`,
+      linhas: [`<div class="l">GEROT: ${s.gerot && s.gerot.idade_s != null ? Math.round(s.gerot.idade_s / 60) + ' min' : 'sem dado'} · ${s.gerot && s.gerot.filiais_cobertas != null ? s.gerot.filiais_cobertas + '/11 filiais' : 'filiais: sem dado'}</div>`,
+        `<div class="l">Clube: ${s.clube && s.clube.idade_s != null ? Math.round(s.clube.idade_s / 60) + ' min' : 'sem dado'}</div>`,
         `<div class="l">Conferência 3 fontes: ${s.accounting_gate_3way ? s.accounting_gate_3way.status : '—'}</div>`,
         `<div class="l">Equipe: ${s.equipe ? s.equipe.total : '—'} na Gestão · Metas batem: ${s.metas && s.metas.bate ? 'sim' : 'NÃO'}</div>`] });
     // 8 CHAMPIONS
-    if (s.lances) C.push({ t: '🏆 Champions', fonte: 'D1 · ' + (s.lances.ultimo_hora_sp || '—'), abre: 'sala', cor: 'v', linhas: [`<div class="n">${fmt(s.lances.hoje)} lances hoje</div>`, `<div class="l">${(s.lances.por_nivel || []).slice(0, 4).map(x => x.nivel + ' ' + x.n).join(' · ')}</div>`] });
+    if (s.lances) C.push({ t: '🏆 Champions', fonte: 'D1 · ' + (s.lances.ultimo_hora_sp || '—'), abre: 'sala', cor: 'n', linhas: [`<div class="n">${fmt(s.lances.hoje)} lances hoje</div>`, `<div class="l">${(s.lances.por_nivel || []).slice(0, 4).map(x => x.nivel + ' ' + x.n).join(' · ')}</div>`] });
   }
   // 9 TVs
   if (tv && tv.tvs) { const on = tv.tvs.filter(x => x.tipo === 'tv' && (x.minutos_sem_sinal == null || x.minutos_sem_sinal < 10)), todas = tv.tvs.filter(x => x.tipo === 'tv');
@@ -184,10 +185,10 @@ async function carregarInicio() {
     C.push({ t: '📺 TVs', fonte: 'tv-ping', abre: 'sala', cor: fora.length ? 'a' : 'v', alertas: fora.length ? ['Fora: ' + fora.join(', ')] : [], linhas: [`<div class="n">${on.length} de ${todas.length} no ar</div>`] }); }
   // 10 CUSTOS
   { const p = (c && c.planos) || {}; C.push({ t: '📋 Planos de ação', fonte: 'D1 · ' + hm(c && c.gerado_em), abre: 'estudovend', cor: p.ve ? 'r' : 'v', alertas: p.ve ? [`${p.ve} com prazo vencido`] : [], linhas: [`<div class="n">${p.ab || 0} abertos</div>`, `<div class="l">${p.n || 0} registrados · ${p.fe || 0} fechados · 🚩 ${p.pri || 0} vendedores prioridade</div>`] }); }
-  { const cu = c && c.custos, h = cu && cu.dias[0], o = cu && cu.dias[1], mi = (v) => (Number(v || 0) / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi';
-    C.push({ t: '💸 Custos (D1)', fonte: 'telemetria', abre: 'custos', cor: h ? 'v' : 'a', linhas: h ? [`<div class="n">${mi(h.li)} linhas lidas hoje</div>`, `<div class="l">${Number(h.ch).toLocaleString('pt-BR')} chamadas${o ? ` · ontem ${mi(o.li)} lidas` : ''}</div>`, ...(cu.top || []).map((x) => `<div class="l">${x.rota}: ${mi(x.li)}</div>`)] : ['<div class="l">sem telemetria hoje</div>'] }); }
+  { const cu = c && c.custos, h = cu && cu.dias && cu.dias[0], o = cu && cu.dias && cu.dias[1], mi = (v) => (Number(v || 0) / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi';
+    C.push({ t: '💸 Custos (D1)', fonte: 'telemetria', abre: 'custos', cor: h ? 'n' : 'a', linhas: h ? [`<div class="n">${mi(h.li)} linhas lidas hoje</div>`, `<div class="l">${Number(h.ch).toLocaleString('pt-BR')} chamadas${o ? ` · ontem ${mi(o.li)} lidas` : ''}</div>`, ...(cu.top || []).map((x) => `<div class="l">${x.rota}: ${mi(x.li)}</div>`)] : ['<div class="l">sem telemetria hoje</div>'] }); }
   const vermelhos = C.filter(x => x.cor === 'r').length, amarelos = C.filter(x => x.cor === 'a').length;
-  C.sort((a, b) => ({ r: 0, a: 1, v: 2 }[a.cor] - { r: 0, a: 1, v: 2 }[b.cor]));
+  const ORD = { r: 0, a: 1, v: 2, n: 3 }; C.sort((a, b) => (ORD[a.cor] ?? 3) - (ORD[b.cor] ?? 3));
   const fx = document.getElementById('faixa');
   fx.style.background = vermelhos ? '#7f1d1d' : (amarelos ? '#78350f' : '#14532d');
   const nomes = (k) => C.filter(x => x.cor === k).map(x => x.t.replace(/^\S+\s/, '')).join(' · ');
@@ -207,7 +208,7 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); inst
 
 // CONVERSE COMIGO (Vitorio, 10/12/2026: WhatsApp do JOTA restrito -> conversar pela Central e mandar a resposta pelo WhatsApp do celular)
 document.body.insertAdjacentHTML('beforeend', `<div id="conv"><div class="cx">
-  <div class="tp"><b>💬 Converse com o JOTA</b><button class="t" id="cvFecha">✕ Fechar</button></div>
+  <div class="tp"><b>💬 Converse com o JOTA<small style="display:block;color:#fcd34d;font-weight:500;font-size:13px">Respondendo como você (diretoria) — os números são os da sua visão</small></b><button class="t" id="cvFecha">✕ Fechar</button></div>
   <div id="cvQuem" hidden><input id="cvBusca" placeholder="Quem está perguntando? (nome, celular ou código do vendedor)" autocomplete="off"><div id="cvLista" hidden></div><div id="cvSel">Escolha a pessoa: o JOTA responde com o que ELA enxerga (filial, equipe, carteira).</div></div>
   <div id="cvMsgs"></div>
   <form id="cvForm"><textarea id="cvTxt" placeholder="Digite a pergunta (ex.: como estou hoje?)"></textarea><button>Enviar</button></form>
@@ -241,8 +242,8 @@ $('cvForm').onsubmit = async (e) => {
   M.insertAdjacentHTML('beforeend', `<div class="bq">${esc(p)}</div>`);
   const b = document.createElement('div'); b.className = 'br'; b.textContent = '⏳ O JOTA está pensando…'; M.appendChild(b); M.scrollTop = M.scrollHeight;
   const r = await fetch('/api/jota-conversa', { method: 'POST', headers: hdr(), body: JSON.stringify({ celular: cv.quem.celular || undefined, pergunta: p, anteriores: cv.ant }) }).then((x) => x.json()).catch(() => ({ erro: 'sem conexão' }));
-  cv.ant.push(p);
   if (!r.resposta) { b.textContent = '⚠️ ' + (r.erro || 'sem resposta'); return; }
+  cv.ant.push(p);   // so entra no contexto da conversa a pergunta que teve resposta
   b.innerHTML = esc(r.resposta).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/(^|\s)_([^_\n]+)_/g, '$1<i>$2</i>');   // na tela: negrito/italico do WhatsApp; Copiar/Enviar levam o texto original
   const ac = document.createElement('div'); ac.className = 'ac';
   const c1 = document.createElement('button'); c1.textContent = '📋 Copiar'; c1.onclick = () => copiar(r.resposta, c1);

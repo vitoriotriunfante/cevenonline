@@ -136,11 +136,11 @@ async function postMonitoria(body) {
   let k = chaveSalva();
   if (!senha && !k) { pedirChave(); k = chaveSalva(); }
   if (!senha && !k) { toast('Ação cancelada: entre na Central com a senha.'); return null; }
-  const r = await fetch('/api/monitoria', {
+  let r = null; try { r = await fetch('/api/monitoria', {
     method: 'POST',
     headers: Object.assign({ 'Content-Type': 'application/json' }, senha ? { 'X-Equipe-Senha': senha } : { 'x-chave': k }),
     body: JSON.stringify(body)
-  });
+  }); } catch (e) { toast('Sem conexão: a ação não foi gravada. Tente de novo.'); return null; }
   const d = await r.json().catch(() => ({}));
   if (r.status === 401) {
     localStorage.removeItem('monitoria_chave');
@@ -284,9 +284,10 @@ function graficos(d) {
 }
 async function carregar() {
   carregarFunil();
-  const r = await fetch('/api/monitoria', { cache: 'no-store' });
+  // 10/12/2026 (teste sem rede): falha de internet mostra aviso em vez de travar
+  let r = null; try { r = await fetch('/api/monitoria', { cache: 'no-store' }); } catch (e) { toast('Sem conexão com o servidor. Confira a internet e tente de novo.'); return; }
   const d = await r.json().catch(() => ({}));
-  if (!d.ok) return;
+  if (!d.ok) { toast('Não consegui carregar os alertas agora (servidor respondeu ' + r.status + ').'); return; }
   const regras = d.regras || [];
   const o1 = regras.filter((x) => x.onda === 1);
   const o2 = regras.filter((x) => x.onda === 2);

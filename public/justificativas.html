@@ -50,7 +50,16 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const senha = (() => { try { return sessionStorage.getItem('equipe_senha') || ''; } catch (e) { return ''; } })();
-const api = (u) => fetch(u, { headers: { 'X-Equipe-Senha': senha }, cache: 'no-store' }).then((r) => r.json());
+const api = async (u, o = {}) => {   // 10/12/2026 (revisao QA): nunca fica preso em 'carregando'; sempre devolve { erro } legivel
+  try {
+    const r = await fetch(u, { ...o, headers: { ...(o.headers || {}), 'X-Equipe-Senha': senha, 'Content-Type': 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(45000) });
+    if (r.status === 401) return { erro: 'nao autorizado' };
+    let j = null; try { j = await r.json(); } catch (e) {}
+    if (!r.ok) return { erro: (j && j.erro) || ('Não consegui carregar agora (servidor respondeu ' + r.status + '). Tente de novo em instantes.') };
+    return j || { erro: 'Não consegui carregar agora (resposta vazia). Tente de novo em instantes.' };
+  } catch (e) { return { erro: e && e.name === 'TimeoutError' ? 'Demorou demais para carregar. Tente de novo.' : 'Sem conexão com o servidor. Confira a internet e tente de novo.' }; }
+};
+const msgErro = (e) => e === 'nao autorizado' ? 'Entre pela Central JOTA (senha da Diretoria).' : e;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const P = (a, b) => b ? Math.round(100 * a / b) : null, pf = (v) => v == null ? '—' : v + '%', N = (v) => Number(v || 0).toLocaleString('pt-BR');
 const tt = (s) => String(s || '').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
@@ -62,7 +71,8 @@ $('niveis').querySelectorAll('button').forEach((b) => b.onclick = () => { nivel 
 async function carrega() {
   $('info').textContent = 'carregando…';
   D = await api('/api/estudo-justificativas?dias=' + $('dias').value);
-  if (D.erro) { $('kpi').innerHTML = 'Entre pela Central JOTA (senha da Diretoria).'; return; }
+  if (D.erro) { $('kpi').textContent = msgErro(D.erro); return; }
+  if (!Array.isArray(D.rota) || !Array.isArray(D.mot)) { $('kpi').textContent = 'Os dados chegaram incompletos. Tente de novo em instantes.'; return; }   // 10/12/2026
   const fs = [...new Set(D.rota.map((x) => x.filial))].sort(), fv = $('fil').value;
   $('fil').innerHTML = '<option value="">Brasil (11 filiais)</option>' + fs.map((f) => `<option>${f}</option>`).join(''); $('fil').value = fv;
   const ms = {}; for (const m of D.mot) ms[m.motivo] = (ms[m.motivo] || 0) + m.n; const mv = $('mot').value;
@@ -73,7 +83,7 @@ function chaveDe(f, rca) {
   const k = f + '|' + rca, s = D.sup[k] || {}, g = D.grupo[k];
   const ger = D.gerentes.filter((x) => String(x.filial || '').slice(0, 3).toUpperCase() === f && (!g || !x.grupo || String(x.grupo).toUpperCase() === g));
   return { filial: [f, f], gerente: [f + '|' + (g || ''), `${f}${g ? ' · ' + tt(g) : ''} — ${ger.map((x) => tt(x.nome).split(' ').slice(0, 2).join(' ')).join(', ') || 'gerente'}`],
-    supervisor: [f + '|' + (s.cod || '?'), `${f} · ${s.cod ? s.cod + ' - ' : ''}${tt(s.nome || 'sem supervisor')}`], vendedor: [k, `${f} · ${rca} - ${tt((D.vend[k] || {}).v || '')}`] };
+    supervisor: [f + '|' + (s.cod || '?'), `${f} · ${s.cod ? s.cod + ' - ' : ''}${tt(s.nome || 'sem supervisor')}`], vendedor: [k, `${f} · ${rca} - ${(D.vend[k] || {}).v ? tt(D.vend[k].v) : '(sem nome na Gestão)'}`] };
 }
 function desenha() {
   $('niveis').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.n === nivel));
