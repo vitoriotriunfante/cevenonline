@@ -190,7 +190,7 @@ async function carregarInicio() {
   C.sort((a, b) => ({ r: 0, a: 1, v: 2 }[a.cor] - { r: 0, a: 1, v: 2 }[b.cor]));
   const fx = document.getElementById('faixa');
   fx.style.background = vermelhos ? '#7f1d1d' : (amarelos ? '#78350f' : '#14532d');
-  const nomes = (k) => C.filter(x => x.cor === k).map(x => x.t.replace(/^S+s/, '')).join(' · ');
+  const nomes = (k) => C.filter(x => x.cor === k).map(x => x.t.replace(/^\S+\s/, '')).join(' · ');
   fx.textContent = (vermelhos ? `🔴 Ação agora: ${nomes('r')}` : (amarelos ? `🟡 Atenção: ${nomes('a')}` : '🟢 Tudo em ordem')) + ' · atualizado ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   document.getElementById('cards').innerHTML = C.map(card).join('');
 }
