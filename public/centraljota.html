@@ -25,7 +25,12 @@ main{flex:1;position:relative}iframe{position:absolute;inset:0;width:100%;height
 .c.v{border-left-color:#22c55e}.c.a{border-left-color:#f59e0b}.c.r{border-left-color:#ef4444}
 .c h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;gap:8px}.c h3 small{color:#94a3b8;font-weight:400;font-size:11px}
 .n{font-size:22px;font-weight:800}.l{color:#cbd5e1;font-size:13px;margin-top:3px}.al{color:#fca5a5;font-size:13px;margin-top:6px}.pd{color:#fcd34d;font-size:13px;margin-top:4px}
-@media(max-width:600px){header{overflow-x:auto;flex-wrap:nowrap}.t{white-space:nowrap}.grade{grid-template-columns:1fr}}
+#menuBtn{display:none}
+/* CELULAR (Vitorio, 10/12/2026: 'deixar todas as telas da central reformuladas e mobile responsive'): abas viram menu ☰ */
+@media(max-width:760px){header{flex-wrap:wrap;gap:6px}header b{margin-right:auto}#menuBtn{display:inline-block;font-weight:700}
+  header .t[data-id]{display:none}header.aberto .t[data-id]{display:block;width:100%;text-align:left;padding:12px 14px;font-size:16px}
+  header.aberto{max-height:100vh;overflow:auto}.grade{grid-template-columns:1fr}#inicio{padding:8px}.n{font-size:20px}
+  #convBtn{font-size:17px;padding:14px}}
 #convBtn{display:block;width:100%;margin:0 0 12px;padding:16px;border:0;border-radius:12px;background:linear-gradient(90deg,#22c55e,#16a34a);color:#052e16;font-size:19px;font-weight:800;cursor:pointer;text-align:left}
 #convBtn small{display:block;font-size:13px;font-weight:500;color:#064e3b}
 #conv{position:fixed;inset:0;background:rgba(2,6,23,.75);z-index:8;display:none;align-items:stretch;justify-content:center}#conv.on{display:flex}
@@ -73,6 +78,7 @@ function mostrar(id) {
   if (!fr) { fr = document.createElement('iframe'); fr.id = 'f_' + id; fr.src = ABAS.find(a => a[0] === id)[2]; fr.onload = () => { fr._carregou = Date.now(); vigia(fr); }; area.appendChild(fr); }
   fr.classList.add('on'); history.replaceState(null, '', '#' + id);
 }
+function marcaMenu(id) { const a = ABAS.find(x => x[0] === id); const m = document.getElementById('menuBtn'); if (m && a) m.textContent = '☰ ' + a[1]; abas.classList.remove('aberto'); }
 // 09/12/2026 (Vitorio: "sem atualizacao e por ai vai"): a aba aberta se atualiza sozinha a cada 2 min, so quando ninguem mexeu nela
 // no ultimo 1,5 min e nao ha campo em edicao (Equipe, planos e comentarios nao perdem o que esta sendo digitado). Mostra a hora da ultima atualizacao.
 const mexeu = {};
@@ -87,7 +93,9 @@ setInterval(() => {
   try { const d = fr.contentDocument, a = d && d.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) return; if (d && [...d.querySelectorAll('textarea,input[type=text]')].some((x) => x.value && x.dataset.sujo)) return; } catch (e) {}
   try { fr.contentWindow.location.reload(); } catch (e) { fr.src = fr.src; }
 }, 120000);
-ABAS.forEach(([id, nome]) => { const b = document.createElement('button'); b.className = 't'; b.dataset.id = id; b.textContent = nome; b.onclick = () => mostrar(id); abas.insertBefore(b, sair); });
+ABAS.forEach(([id, nome]) => { const b = document.createElement('button'); b.className = 't'; b.dataset.id = id; b.textContent = nome; b.onclick = () => { mostrar(id); marcaMenu(id); }; abas.insertBefore(b, sair); });
+{ const m = document.createElement('button'); m.id = 'menuBtn'; m.className = 't'; m.textContent = '☰ Menu'; m.onclick = () => abas.classList.toggle('aberto'); abas.insertBefore(m, abas.querySelector('.t[data-id]'));
+  setTimeout(() => marcaMenu((location.hash.slice(1) && ABAS.some(a => a[0] === location.hash.slice(1))) ? location.hash.slice(1) : 'inicio'), 0); }
 function guardar(s) { // a mesma senha que cada tela pedia: grava nos lugares onde elas já procuram
   sessionStorage.setItem('equipe_senha', s); sessionStorage.setItem('ceven_senha_dir', s);
   sessionStorage.setItem('ceven_gestao_usuario', JSON.stringify({ perfil: 'DIRETORIA', nome: 'Vitório Neto (Diretoria)', isDiretoria: true }));

@@ -1,0 +1,44 @@
+# Central JOTA — reformulação tela por tela (início 10/12/2026)
+
+Pedido do Vitório (10/12/2026): "deixar todas as telas da central do jota reformuladas e mobile responsive... vai indo tela por tela... sem pressa...
+faz e valida... tudo pensando em UI/UX, qualidade das informações e usabilidade, e tudo mais que um sistema nível NASA precisa ter".
+
+## Régua (toda tela só é dada como pronta se passar em tudo)
+
+**Informação**
+1. Todo número diz de onde vem e de quando é (fonte + hora). Sem dado = "sem dado", nunca número plausível.
+2. Primeiro a resposta (o que está bom/ruim e quanto), depois o detalhe. 3 a 5 destaques no topo, não 30.
+3. Cor tem significado fixo: verde = no ritmo, amarelo = atenção, vermelho = ação agora. Nunca cor decorativa em número.
+4. Vendedor/supervisor sempre "436 - Nome". Datas em dd/mm, valores em R$ com milhar.
+
+**Uso**
+5. Funciona em 360–430 px (celular) sem rolar para o lado; tabelas largas viram cartões ou rolam dentro da própria caixa.
+6. Alvos de toque ≥ 44 px; texto ≥ 14 px; contraste legível no escuro.
+7. Carregando / erro / vazio têm mensagem própria (nunca tela em branco ou "undefined").
+8. Filtro e seleção sobrevivem ao recarregar (hash/URL) e à atualização automática de 2 min.
+9. Ação perigosa pede confirmação; ação feita mostra o resultado.
+
+**Validação (antes de publicar)**
+10. Print em 390 px e em 1366 px conferido.
+11. Dado conferido contra a fonte (D1/GEROT/CEVEN) em pelo menos 1 caso real.
+12. `testes/rodar_testes.mjs` verde.
+
+## Ordem e estado
+
+| # | Tela | Estado |
+|---|------|--------|
+| 0 | Casca (menu de abas, login, app instalável) | ✅ 10/12: menu ☰ no celular, PWA, print 390 px conferido |
+| 1 | Início (+ Converse comigo) | em andamento |
+| 2 | JOTA (/contatos) | — |
+| 3 | Equipe (/gestao-equipe) | — |
+| 4 | Divergências | — |
+| 5 | MONITOR.IA | — |
+| 6 | Cérebro | — |
+| 7 | Estudos | — |
+| 8 | Vendedores (estudo) | — |
+| 9 | +MIX | — |
+| 10 | Supervisores | — |
+| 11 | Sala de Controle | — |
+| 12 | Custos | — |
+| 13 | Meu JOTA | — |
+| 14 | Justificativas | — |
