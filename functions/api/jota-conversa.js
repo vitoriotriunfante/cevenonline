@@ -1,0 +1,55 @@
+// =========================================================================
+// FICHA DO ARQUIVO: functions/api/jota-conversa.js   (GET ?busca=... | POST { celular, pergunta, anteriores })
+// O QUE E: "CONVERSE COMIGO" da Central JOTA (Vitorio, 10/12/2026, numero restrito pelo WhatsApp: "a pessoa vai poder conversar com o jota quando
+//   ele cair... botao enviar ao whats ou copiar e colar - URGENTE"). Quem esta na Central escolhe POR QUEM pergunta (contato do bot_contatos) e o JOTA
+//   responde com o perfil dessa pessoa — o mesmo motor do WhatsApp (respostaPronta + IA, como em jota-seco). NAO envia nada pelo Evolution:
+//   a tela oferece Copiar e "Abrir no WhatsApp" (wa.me) para mandar do celular, que segue funcionando durante a restricao.
+// ACESSO: senha da Central (X-Equipe-Senha) ou chave admin. Grava a pergunta/resposta em bot_msgs com tipo 'web_conversa' (direcao web_in/web_out).
+// =========================================================================
+import { chaveAdminOk } from '../_lib/chave_admin_jota.js';
+
+const H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+const j = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
+async function autoriza(request, env) {
+  if (await chaveAdminOk(env, request)) return true;
+  if (request.headers.get('X-Equipe-Senha')) { const { exigeSenhaEquipe } = await import('../_lib/senha_equipe.js'); return !(await exigeSenhaEquipe(request, env, H)); }
+  return false;
+}
+
+export async function onRequestGet({ request, env }) {
+  if (!(await autoriza(request, env))) return j({ erro: 'nao autorizado' }, 401);
+  const b = String(new URL(request.url).searchParams.get('busca') || '').trim();
+  if (b.length < 2) return j({ contatos: [] });
+  const dig = b.replace(/\D/g, '');
+  const q = dig.length >= 3
+    ? await env.DB.prepare("SELECT * FROM bot_contatos WHERE ativo = 1 AND (celular LIKE ? OR CAST(rca AS TEXT) = ?) ORDER BY nome LIMIT 15").bind('%' + dig + '%', dig).all()
+    : await env.DB.prepare("SELECT * FROM bot_contatos WHERE ativo = 1 AND upper(nome) LIKE ? ORDER BY nome LIMIT 15").bind('%' + b.toUpperCase() + '%').all();
+  return j({ contatos: (q.results || []).map((c) => ({ celular: c.celular, nome: c.nome, papel: c.papel, filial: c.filial, grupo: c.grupo, rca: c.rca })) });
+}
+
+export async function onRequestPost({ request, env }) {
+  if (!(await autoriza(request, env))) return j({ erro: 'nao autorizado' }, 401);
+  const b = await request.json().catch(() => ({}));
+  const pergunta = String(b.pergunta || '').trim().slice(0, 1000);
+  if (!pergunta) return j({ erro: 'pergunta vazia' }, 400);
+  const c = await env.DB.prepare('SELECT * FROM bot_contatos WHERE celular = ? AND ativo = 1').bind(String(b.celular || '')).first().catch(() => null);
+  if (!c || !c.papel) return j({ erro: 'escolha a pessoa (contato ativo do JOTA)' }, 400);
+  const { respostaPronta, respondeIA } = await import('../_lib/jota/entende.js');
+  const { criaBase } = await import('../_lib/jota/fontes.js');
+  const B = criaBase(new URL(request.url).origin, env); B.seco = true;
+  const ant = (Array.isArray(b.anteriores) ? b.anteriores : []).map(String).slice(-5);
+  const t0 = Date.now();
+  let r = null;
+  try {
+    r = await respostaPronta(B, { ...c }, pergunta, ant.slice().reverse());
+    if (r == null) r = await respondeIA(env, B, { ...c }, pergunta, []);
+    if (typeof r === 'string') { const { acabamento } = await import('../_lib/jota/acabamento.js'); r = await acabamento(B, env, r); }
+  } catch (e) { return j({ erro: 'o JOTA nao conseguiu responder agora: ' + String((e && e.message) || e).slice(0, 160) }, 500); }
+  if (r == null || r === '') return j({ erro: 'o JOTA nao tem resposta para essa pergunta' }, 200);
+  r = String(r);
+  try {
+    await env.DB.prepare("INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?, ?, 'web_in', ?, 'web_conversa')").bind(c.celular, c.nome, pergunta).run();
+    await env.DB.prepare("INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?, ?, 'web_out', ?, 'web_conversa')").bind(c.celular, c.nome, r.slice(0, 2500)).run();
+  } catch (e) { /* registro nao impede a resposta */ }
+  return j({ resposta: r, ms: Date.now() - t0, para: { nome: c.nome, papel: c.papel, filial: c.filial, celular: c.celular } });
+}

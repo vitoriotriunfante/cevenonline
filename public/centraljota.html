@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Central JOTA</title>
+<link rel="manifest" href="/app-jota/manifest.webmanifest"><meta name="theme-color" content="#111827">
+<link rel="icon" href="/app-jota/icone.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/app-jota/icone.svg">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="JOTA">
 <!-- Central JOTA (Vitório, 08/12/2026): um link só, uma senha só. Uso: Vitório + a analista.
      Etapa 1 = casca: as telas de hoje entram em iframe, sem reescrever nada. -->
 <style>
@@ -23,10 +26,27 @@ main{flex:1;position:relative}iframe{position:absolute;inset:0;width:100%;height
 .c h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;gap:8px}.c h3 small{color:#94a3b8;font-weight:400;font-size:11px}
 .n{font-size:22px;font-weight:800}.l{color:#cbd5e1;font-size:13px;margin-top:3px}.al{color:#fca5a5;font-size:13px;margin-top:6px}.pd{color:#fcd34d;font-size:13px;margin-top:4px}
 @media(max-width:600px){header{overflow-x:auto;flex-wrap:nowrap}.t{white-space:nowrap}.grade{grid-template-columns:1fr}}
+#convBtn{display:block;width:100%;margin:0 0 12px;padding:16px;border:0;border-radius:12px;background:linear-gradient(90deg,#22c55e,#16a34a);color:#052e16;font-size:19px;font-weight:800;cursor:pointer;text-align:left}
+#convBtn small{display:block;font-size:13px;font-weight:500;color:#064e3b}
+#conv{position:fixed;inset:0;background:rgba(2,6,23,.75);z-index:8;display:none;align-items:stretch;justify-content:center}#conv.on{display:flex}
+#conv .cx{background:#0f172a;border:1px solid #334155;width:min(760px,100vw);display:flex;flex-direction:column;height:100%}
+#conv .tp{display:flex;gap:8px;align-items:center;padding:10px;border-bottom:1px solid #1f2937;flex-wrap:wrap}
+#conv .tp b{color:#22c55e;flex:1}
+#conv input,#conv textarea{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:10px;font-size:16px;font-family:inherit}
+#cvQuem{padding:10px;border-bottom:1px solid #1f2937;position:relative}#cvBusca{width:100%}
+#cvLista{position:absolute;left:10px;right:10px;top:54px;background:#1e293b;border:1px solid #334155;border-radius:8px;max-height:50vh;overflow:auto;z-index:2}
+#cvLista div{padding:10px;cursor:pointer;border-bottom:1px solid #334155}#cvLista div:hover{background:#334155}
+#cvSel{color:#fcd34d;font-size:14px;margin-top:6px}
+#cvMsgs{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+.bq,.br{max-width:92%;padding:10px 12px;border-radius:10px;white-space:pre-wrap;word-wrap:break-word;font-size:15px;line-height:1.4}
+.bq{align-self:flex-end;background:#14532d}.br{align-self:flex-start;background:#1e293b;border:1px solid #334155}
+.ac{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.ac button{background:#334155;color:#e2e8f0;border:0;border-radius:8px;padding:8px 12px;font-size:14px;cursor:pointer}.ac .wa{background:#16a34a;color:#fff;font-weight:700}
+#cvForm{display:flex;gap:8px;padding:10px;border-top:1px solid #1f2937}#cvTxt{flex:1;resize:none;height:56px}
+#cvForm button{background:#22c55e;border:0;border-radius:8px;padding:0 18px;font-weight:800;font-size:16px;cursor:pointer}
 </style></head><body>
 <div id="login"><form id="f"><b>🔒 Central JOTA</b><input id="s" type="password" placeholder="Senha da Diretoria" autofocus><button>Entrar</button><div id="e"></div></form></div>
 <header id="abas"><b>Central JOTA</b><button class="t" id="sair">Sair</button></header>
-<main id="area"><div id="inicio"><div id="faixa">Carregando…</div><div class="grade" id="cards"></div></div></main>
+<main id="area"><div id="inicio"><button id="convBtn">💬 Converse comigo — pergunte ao JOTA aqui<small>Funciona mesmo com o WhatsApp do JOTA fora: a resposta sai aqui, pronta para copiar ou mandar pelo seu WhatsApp</small></button><div id="faixa">Carregando…</div><div class="grade" id="cards"></div></div></main>
 <script>
 const ABAS = [
   ['inicio', 'Início', null],
@@ -163,4 +183,58 @@ async function carregarInicio() {
 }
 setInterval(() => { if (document.getElementById('inicio').classList.contains('on')) carregarInicio(); }, 60000);
 
+// APLICATIVO (Vitorio, 10/12/2026: 'ja transforma ele num aplicativo'): PWA instalavel; botao 'Instalar app' aparece quando o navegador permite
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/app-jota-sw.js', { scope: '/centraljota' }).catch(() => {});
+let instPWA = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); instPWA = e;
+  if (document.getElementById('instApp')) return;
+  const b = document.createElement('button'); b.id = 'instApp'; b.className = 't'; b.textContent = '📲 Instalar app'; b.style.background = '#16a34a'; b.style.color = '#fff';
+  b.onclick = async () => { if (!instPWA) return; instPWA.prompt(); await instPWA.userChoice.catch(() => {}); instPWA = null; b.remove(); };
+  document.getElementById('sair').before(b); });
+
+// CONVERSE COMIGO (Vitorio, 10/12/2026: WhatsApp do JOTA restrito -> conversar pela Central e mandar a resposta pelo WhatsApp do celular)
+document.body.insertAdjacentHTML('beforeend', `<div id="conv"><div class="cx">
+  <div class="tp"><b>💬 Converse com o JOTA</b><button class="t" id="cvFecha">✕ Fechar</button></div>
+  <div id="cvQuem"><input id="cvBusca" placeholder="Quem está perguntando? (nome, celular ou código do vendedor)" autocomplete="off"><div id="cvLista" hidden></div><div id="cvSel">Escolha a pessoa: o JOTA responde com o que ELA enxerga (filial, equipe, carteira).</div></div>
+  <div id="cvMsgs"></div>
+  <form id="cvForm"><textarea id="cvTxt" placeholder="Digite a pergunta (ex.: como estou hoje?)"></textarea><button>Enviar</button></form>
+</div></div>`);
+const cv = { quem: null, ant: [] }, $ = (id) => document.getElementById(id);
+const hdr = () => ({ 'Content-Type': 'application/json', 'X-Equipe-Senha': sessionStorage.getItem('equipe_senha') || '' });
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+$('convBtn').onclick = () => { $('conv').classList.add('on'); (cv.quem ? $('cvTxt') : $('cvBusca')).focus(); };
+$('cvFecha').onclick = () => $('conv').classList.remove('on');
+let cvT = null;
+$('cvBusca').oninput = () => { clearTimeout(cvT); cvT = setTimeout(async () => {
+  const b = $('cvBusca').value.trim(), L = $('cvLista'); if (b.length < 2) { L.hidden = true; return; }
+  const r = await fetch('/api/jota-conversa?busca=' + encodeURIComponent(b), { headers: hdr() }).then((x) => x.json()).catch(() => ({ contatos: [] }));
+  const C = r.contatos || []; L.hidden = false;
+  L.innerHTML = C.length ? C.map((c, i) => `<div data-i="${i}"><b>${c.rca ? esc(c.rca) + ' - ' : ''}${esc(c.nome || '?')}</b> · ${esc(c.papel || '')} · ${esc(c.filial || '')}${c.grupo ? ' ' + esc(c.grupo) : ''}</div>`).join('') : '<div>Ninguém encontrado entre os contatos ativos do JOTA</div>';
+  L.querySelectorAll('[data-i]').forEach((d) => d.onclick = () => { cv.quem = C[+d.dataset.i]; cv.ant = []; L.hidden = true; $('cvBusca').value = '';
+    $('cvSel').innerHTML = `Respondendo como <b>${cv.quem.rca ? esc(cv.quem.rca) + ' - ' : ''}${esc(cv.quem.nome)}</b> (${esc(cv.quem.papel)} · ${esc(cv.quem.filial || '')})`; $('cvMsgs').innerHTML = ''; $('cvTxt').focus(); });
+}, 250); };
+function copiar(t, btn) {
+  const ok = () => { const o = btn.textContent; btn.textContent = '✅ Copiado'; setTimeout(() => btn.textContent = o, 1500); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok).catch(() => fallback());
+  else fallback();
+  function fallback() { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); ok(); }
+}
+$('cvTxt').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('cvForm').requestSubmit(); } };
+$('cvForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const p = $('cvTxt').value.trim(); if (!p) return;
+  if (!cv.quem) { $('cvSel').innerHTML = '<span style="color:#f87171">Escolha primeiro quem está perguntando ☝️</span>'; $('cvBusca').focus(); return; }
+  const M = $('cvMsgs'); $('cvTxt').value = '';
+  M.insertAdjacentHTML('beforeend', `<div class="bq">${esc(p)}</div>`);
+  const b = document.createElement('div'); b.className = 'br'; b.textContent = '⏳ O JOTA está pensando…'; M.appendChild(b); M.scrollTop = M.scrollHeight;
+  const r = await fetch('/api/jota-conversa', { method: 'POST', headers: hdr(), body: JSON.stringify({ celular: cv.quem.celular, pergunta: p, anteriores: cv.ant }) }).then((x) => x.json()).catch(() => ({ erro: 'sem conexão' }));
+  cv.ant.push(p);
+  if (!r.resposta) { b.textContent = '⚠️ ' + (r.erro || 'sem resposta'); return; }
+  b.textContent = r.resposta;
+  const ac = document.createElement('div'); ac.className = 'ac';
+  const c1 = document.createElement('button'); c1.textContent = '📋 Copiar'; c1.onclick = () => copiar(r.resposta, c1);
+  const c2 = document.createElement('button'); c2.className = 'wa'; c2.textContent = '📲 Enviar no WhatsApp de ' + String(cv.quem.nome || '').split(' ')[0];
+  const cel = String(cv.quem.celular || '').replace(/\D/g, ''); c2.onclick = () => window.open('https://wa.me/' + cel + '?text=' + encodeURIComponent(r.resposta), '_blank');
+  ac.append(c1, c2); b.appendChild(ac); M.scrollTop = M.scrollHeight;
+};
 </script></body></html>

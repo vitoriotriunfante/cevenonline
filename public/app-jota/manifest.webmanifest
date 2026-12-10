@@ -1,0 +1,17 @@
+{
+  "name": "Central JOTA",
+  "short_name": "JOTA",
+  "description": "Central JOTA: converse com o JOTA e acompanhe vendas, equipe e alertas.",
+  "id": "/centraljota",
+  "start_url": "/centraljota#inicio",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#111827",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/app-jota/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/app-jota/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
