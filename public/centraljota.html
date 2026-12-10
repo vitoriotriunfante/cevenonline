@@ -48,6 +48,9 @@ button.c{width:100%;text-align:left;color:inherit;display:flex;flex-direction:co
 #conv .cx{background:var(--bg);border:1px solid var(--borda);width:min(760px,100vw);display:flex;flex-direction:column;height:100%}
 #conv .tp{display:flex;gap:8px;align-items:center;padding:10px;padding-top:max(10px,env(safe-area-inset-top));border-bottom:1px solid var(--borda);flex-wrap:wrap;background:var(--sup)}
 #conv .tp b{color:var(--txt);flex:1}#conv .tp b small{color:var(--at)!important}
+@media (min-width:1000px){ /* PC: conversa vira painel lateral e as telas continuam usaveis */
+  #conv{left:auto;width:440px;background:none;box-shadow:-8px 0 24px rgba(0,0,0,.25)}#conv .cx{width:100%;border-width:0 0 0 1px}
+  body.conv-on{padding-right:440px}}
 #conv input,#conv textarea{background:var(--card2);color:var(--txt);border:1px solid var(--borda);border-radius:10px;padding:10px;font-size:16px;font-family:inherit}
 #cvQuem{padding:10px;border-bottom:1px solid var(--borda);position:relative}#cvBusca{width:100%}
 #cvLista{position:absolute;left:10px;right:10px;top:54px;background:var(--card);border:1px solid var(--borda);border-radius:8px;max-height:50vh;overflow:auto;z-index:2}
@@ -281,8 +284,8 @@ document.body.insertAdjacentHTML('beforeend', `<div id="conv"><div class="cx">
 const cv = { quem: { celular: '', nome: 'você', papel: 'diretoria' }, ant: [] }, $ = (id) => document.getElementById(id);
 const hdr = () => ({ 'Content-Type': 'application/json', 'X-Equipe-Senha': sessionStorage.getItem('equipe_senha') || '' });
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-$('convBtn').onclick = () => { $('conv').classList.add('on'); (cv.quem ? $('cvTxt') : $('cvBusca')).focus(); };
-$('cvFecha').onclick = () => $('conv').classList.remove('on');
+$('convBtn').onclick = () => { $('conv').classList.add('on'); document.body.classList.add('conv-on'); (cv.quem ? $('cvTxt') : $('cvBusca')).focus(); };
+$('cvFecha').onclick = () => { $('conv').classList.remove('on'); document.body.classList.remove('conv-on'); };
 let cvT = null;
 $('cvBusca').oninput = () => { clearTimeout(cvT); cvT = setTimeout(async () => {
   const b = $('cvBusca').value.trim(), L = $('cvLista'); if (b.length < 2) { L.hidden = true; return; }
