@@ -36,7 +36,7 @@ export async function calcula(db, dias) {
   const dia = await all(db, `SELECT filial, dia, COUNT(*) n, SUM(justificou) ju, SUM(CASE WHEN justificou = 1 AND COALESCE(checkin,0) = 0 THEN 1 ELSE 0 END) jsc FROM analise_cliente_visita WHERE dia >= ? GROUP BY 1, 2`, d0);
   // nomes: vendedor (analise_vendedor_mes), supervisor (arvore do CEVEN admin), gerente (grupo da Gestao + contato gerente)
   const nomes = await all(db, 'SELECT filial, CAST(rca AS INTEGER) rca, MAX(vendedor) v, MAX(canal) canal FROM analise_vendedor_mes WHERE mes >= ? GROUP BY 1, 2', d0.slice(0, 7));
-  const arv = await all(db, 'SELECT filial, CAST(rca AS INTEGER) rca, sup_cod, sup_nome FROM arvore_supervisores');
+  const arv = await all(db, 'SELECT filial, CAST(rca AS INTEGER) rca, sup_id sup_cod, sup_nome FROM arvore_supervisores');
   let G = {}; try { G = JSON.parse(((await db.prepare('SELECT conteudo_json FROM config_equipe_soberana WHERE id = 1').first()) || {}).conteudo_json || '{}').filiais || {}; } catch (e) {}
   const grupo = {}; for (const [k, L] of Object.entries(G)) for (const v of L || []) if (v && v.grupo) grupo[k.slice(0, 3).toUpperCase() + '|' + Number(v.rca)] = String(v.grupo).toUpperCase();
   const gers = await all(db, "SELECT filial, nome, grupo FROM bot_contatos WHERE papel = 'gerente' AND ativo = 1 AND COALESCE(situacao, 'ativo') = 'ativo'");
@@ -53,7 +53,7 @@ export async function onRequest({ request, env }) {
   if (!u.searchParams.get('recalcula')) {
     try { const c = await db.prepare('SELECT valor FROM config_flags WHERE chave = ?').bind(k).first(); if (c && c.valor) { const o = JSON.parse(c.valor); if (o.dia === hojeSP()) return j({ ...o, cache: true }); } } catch (e) {}
   }
-  const o = await calcula(db, dias);
+  let o; try { o = await calcula(db, dias); } catch (e) { return j({ erro: 'calculo: ' + String(e && e.message || e).slice(0, 300) }, 500); }
   await db.prepare('INSERT OR REPLACE INTO config_flags (chave, valor) VALUES (?, ?)').bind(k, JSON.stringify(o)).run().catch(() => {});
   return j(o);
 }

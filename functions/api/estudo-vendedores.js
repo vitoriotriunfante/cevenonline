@@ -175,7 +175,7 @@ export async function onRequest({ request, env }) {
     const mixMed = medianaPor(L, 'mix_sku_cli');
     for (const v of L) { const r = JS.get(v.filial + '|' + Number(v.rca)); v.jsc_pct = r && r.ju ? r.jsc / r.ju : null; v.ju_pct = r && r.n ? r.ju / r.n : null; Object.assign(v, scoreVend(v, mixMed[v.filial])); }
     // supervisor com nome (arvore do CEVEN admin)
-    const sups = await all(db, `SELECT DISTINCT a.filial, a.sup_cod, (SELECT MAX(s.sup_nome) FROM arvore_supervisores s WHERE s.filial = a.filial AND s.sup_cod = a.sup_cod) sup_nome FROM analise_vendedor_mes a WHERE a.mes = ? AND a.sup_cod IS NOT NULL ORDER BY 1, 2`, mes).catch(() => all(db, 'SELECT DISTINCT filial, sup_cod FROM analise_vendedor_mes WHERE mes = ? AND sup_cod IS NOT NULL ORDER BY 1, 2', mes));
+    const sups = await all(db, `SELECT DISTINCT a.filial, a.sup_cod, (SELECT MAX(s.sup_nome) FROM arvore_supervisores s WHERE s.filial = a.filial AND CAST(s.sup_id AS TEXT) = CAST(a.sup_cod AS TEXT)) sup_nome FROM analise_vendedor_mes a WHERE a.mes = ? AND a.sup_cod IS NOT NULL ORDER BY 1, 2`, mes).catch(() => all(db, 'SELECT DISTINCT filial, sup_cod FROM analise_vendedor_mes WHERE mes = ? AND sup_cod IS NOT NULL ORDER BY 1, 2', mes));
     return j({ mes, meses, vendedores: L, supervisores: sups, score_regra: SCORE_REGRA });
   }
 
