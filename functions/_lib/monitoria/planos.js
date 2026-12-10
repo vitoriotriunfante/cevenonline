@@ -68,6 +68,9 @@ export async function cobrarPlanos(env, opts = {}) {
     const texto = t.join('\n'), c = contato.get(kS);
     if (!fez || vencidos.length) out.nao_fizeram.push({ filial: s.filial, supervisor: curto(s.sup), fez, faltou: piores.filter((x) => !cobertos.includes(x)).map((x) => `${x.r} - ${curto(x.nome)}`), vencidos: vencidos.length });
     if (!c) { out.sem_contato.push(`${s.filial} ${curto(s.sup)}`); continue; }
+    // 10/12/2026 (Vitorio: "foca nos vendedores... toda mensagem precisa ter um por que e um objetivo"): supervisor que FEZ o plano nao recebe nada
+    // (era "obrigado" + vencidos para todos = 46 msgs/dia); vencidos sozinhos vao so no resumo do Vitorio
+    if (fez) continue;
     if (!ligado) { if (out.amostras.length < (opts.max || 4)) out.amostras.push(texto); continue; }
     if (ja.has(c.celular)) continue;
     let st = 'BLOQUEADO_COTA'; const q = await cotaEnvio(env, c.celular, { manual: true });

@@ -18,12 +18,93 @@ const nomeCli = (x) => titulo(String(x.nome || x.fantasia || x.razao || '').toLo
 const sem0 = (x) => String(x || '').toUpperCase().trim();
 const dias = (iso, hoje) => iso ? Math.round((Date.parse(hoje + 'T12:00:00Z') - Date.parse(String(iso).slice(0, 10) + 'T12:00:00Z')) / 864e5) : null;
 
-export async function montaJogo(db, v, hoje, mix = null) {
+// =========================================================================
+// 10/12/2026 (Vitorio, sobre a msg da Tamara: "o Boa Vista e o mais critico? ... pedido a digitar: foi digitado depois? ... o Mercado Popular
+//   por que aparece ai? ela vendeu? ... 3 a 5 focos no dia no maximo... precisam ser monitorados... e isso vale para tudo que enviarmos").
+// FOCOS (3 a 5), cada um com POR QUE e OBJETIVO, em ordem de gravidade:
+//   📝 PEDIDO A DIGITAR que NAO virou pedido em ate 5 dias (cliente_pedido_hist / clube_pedido / ceven_api_pedidos). Se virou, nao e justificativa.
+//   ⏳ ATRASO: dias sem comprar acima do ciclo dele (historico 180 d), pesado pelo ticket -> o mais critico e o que mais R$ esta deixando de comprar.
+//   🔁 JUSTIFICATIVAS seguidas (2+) que nao sejam pedido a digitar convertido.
+//   🧺 +MIX no cliente de maior ticket com lista: o objetivo e vender os itens sugeridos.
+// Cada foco vai para jogo_focos; avaliaFocos (19h15 + manha seguinte) marca visitou / pedido / R$ / vendeu sugeridos.
+// =========================================================================
+const FOCOS_MAX = 5;
+export async function montaJogo(db, v, hoje, mix = null, comFocos = false) {
   const rota = await todos(db, 'SELECT cliente, nome, cnpj, ult_compra FROM rota_planejada WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) = ?', hoje, v.filial, Number(v.rca));
   if (!rota.length) return null;
   const jaVisitou = new Set((await todos(db, 'SELECT DISTINCT cliente FROM clube_checkin WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) = ?', hoje, v.filial, Number(v.rca))).map((x) => String(x.cliente)));
   const R0 = rota.filter((c) => !jaVisitou.has(String(c.cliente)));
   if (!R0.length) return null;
+  const novo = await montaFocos(db, v, hoje, mix, rota, R0);
+  if (novo) return comFocos ? novo : novo.texto;
+  return null;
+}
+
+async function montaFocos(db, v, hoje, mix, rota, R0) {
+  const ids = R0.map((c) => `'${String(c.cliente).replace(/\D/g, '')}'`).join(',');
+  // historico 180 d por cliente: pedidos, ticket, ciclo
+  // indice de cliente_pedido_hist e (filial, cnpj, dia): busca por CNPJ e devolve pelo codigo
+  const CN = new Map(R0.filter((c) => String(c.cnpj || '').replace(/\D/g, '')).map((c) => [String(c.cnpj).replace(/\D/g, ''), String(c.cliente)]));
+  const cns = [...CN.keys()].map((x) => `'${x}'`).join(',') || "''";
+  const HX = await todos(db, `SELECT cnpj, COUNT(DISTINCT dia) n, AVG(valor) tk, MIN(dia) a, MAX(dia) b, group_concat(DISTINCT dia) ds FROM cliente_pedido_hist WHERE filial = ? AND cnpj IN (${cns}) AND dia >= date(?, '-180 days') GROUP BY 1`, v.filial, hoje);
+  const H = new Map(HX.map((x) => [CN.get(String(x.cnpj).replace(/\D/g, '')), x]));
+  // pedidos posteriores (para saber se o "pedido a digitar" virou pedido): historico + Clube ao vivo + Partner
+  const P = await todos(db, `SELECT cliente c, dia FROM clube_pedido WHERE filial = ? AND cliente IN (${ids}) AND dia >= date(?, '-50 days') AND COALESCE(excluido, 0) = 0
+    UNION SELECT codigo_cliente, dia FROM ceven_api_pedidos WHERE dia >= date(?, '-50 days') AND filial = ? AND codigo_cliente IN (${ids})`, v.filial, hoje, hoje, v.filial);
+  const PED = new Map(); for (const p of P) { const k = String(p.c); if (!PED.has(k)) PED.set(k, []); PED.get(k).push(String(p.dia).slice(0, 10)); }
+  for (const h of HX) { const k = CN.get(String(h.cnpj).replace(/\D/g, '')); if (!k) continue; if (!PED.has(k)) PED.set(k, []); for (const d of String(h.ds || '').split(',')) if (d >= new Date(Date.parse(hoje + 'T12:00:00Z') - 50 * 864e5).toISOString().slice(0, 10)) PED.get(k).push(d.slice(0, 10)); }
+  const virou = (cli, dia) => (PED.get(String(cli)) || []).some((d) => d >= dia && d <= new Date(Date.parse(dia + 'T12:00:00Z') + 5 * 864e5).toISOString().slice(0, 10));
+  const J = await todos(db, `SELECT cliente, dia, motivo FROM clube_justificativa WHERE filial = ? AND CAST(rca AS INTEGER) = ? AND dia >= date(?, '-45 days') AND dia < ? AND cliente IN (${ids}) ORDER BY dia DESC`, v.filial, Number(v.rca), hoje, hoje);
+  const JJ = new Map(); for (const j of J) { const k = String(j.cliente); if (!JJ.has(k)) JJ.set(k, []); JJ.get(k).push(j); }
+  const ehPAD = (m) => /PEDIDO\s*A\s*DIGITAR/i.test(String(m || ''));
+  const reais = (k) => (JJ.get(k) || []).filter((j) => !(ehPAD(j.motivo) && virou(k, j.dia)));   // pedido a digitar que virou pedido nao conta
+  const seguidas = (k) => { let n = 0; for (const j of reais(k)) { if ((PED.get(k) || []).some((d) => d > j.dia)) break; n++; } return n; };
+  const R$ = (x) => 'R$ ' + N(Math.round(Number(x) || 0));
+  const usados = new Set(), F = [];
+  const add = (c, tipo, linha, objetivo, produtos = null) => { usados.add(String(c.cliente)); F.push({ cliente: String(c.cliente), nome: nomeCli(c), cnpj: String(c.cnpj || '').replace(/\D/g, ''), tipo, linha, objetivo, produtos }); };
+  // 1) PEDIDO A DIGITAR sem pedido depois
+  for (const c of R0) { const k = String(c.cliente), u = (JJ.get(k) || [])[0]; if (F.length >= 2) break;
+    if (u && ehPAD(u.motivo) && !virou(k, u.dia) && dias(u.dia, hoje) >= 2) add(c, 'pedido_a_digitar', `📝 *${nomeCli(c)}* (#${k}): em ${u.dia.slice(8)}/${u.dia.slice(5, 7)} você justificou *"pedido a digitar"* e o pedido *não entrou* até hoje. Feche esse pedido hoje.`, 'pedido hoje'); }
+  // 2) ATRASO x ticket (o que mais R$ esta deixando de comprar)
+  const atr = R0.filter((c) => !usados.has(String(c.cliente))).map((c) => { const h = H.get(String(c.cliente)); const d = c.ult_compra ? dias(c.ult_compra, hoje) : null;
+    const ciclo = h && Number(h.n) >= 2 ? Math.max(7, Math.round(dias(h.a, h.b) / (Number(h.n) - 1))) : null; return { c, d, ciclo, tk: h ? Number(h.tk) : 0, atraso: d != null && ciclo ? d - ciclo : null }; })
+    .filter((x) => x.d != null && x.d <= 730 && x.atraso != null && x.atraso > 0).sort((a, b) => (b.atraso / b.ciclo) * b.tk - (a.atraso / a.ciclo) * a.tk);
+  for (const x of atr.slice(0, 2)) add(x.c, 'atraso', `⏳ *${nomeCli(x.c)}* (#${x.c.cliente}): compra a cada *~${N(x.ciclo)} dias* e está há *${N(x.d)}* (ticket ${R$(x.tk)}). É o que mais está deixando de comprar na sua rota de hoje. Chegue com oferta.`, 'pedido hoje');
+  // 3) JUSTIFICATIVAS seguidas reais
+  const js = R0.filter((c) => !usados.has(String(c.cliente)) && seguidas(String(c.cliente)) >= 2).sort((a, b) => seguidas(String(b.cliente)) - seguidas(String(a.cliente)))[0];
+  if (js) { const k = String(js.cliente), L2 = reais(k).slice(0, seguidas(k)); add(js, 'justificativas', `🔁 *${nomeCli(js)}* (#${k}): *${N(L2.length)} visitas seguidas sem pedido* (${[...new Set(L2.map((j) => String(j.motivo || '').toLowerCase()))].join(', ')}). Hoje é dia de virar pedido.`, 'pedido hoje'); }
+  // 4) +MIX no cliente de maior ticket com lista
+  const recDe = (c) => { const m = mix && mix[String(c.cnpj || '').replace(/\D/g, '')]; return m && Array.isArray(m.rec) && m.rec.length ? m : null; };
+  const ym = R0.filter((c) => !usados.has(String(c.cliente)) && recDe(c)).sort((a, b) => ((H.get(String(b.cliente)) || {}).tk || 0) - ((H.get(String(a.cliente)) || {}).tk || 0))[0];
+  if (ym && F.length < FOCOS_MAX) { const m = recDe(ym), vis = new Set(), r = m.rec.filter((p) => { const k = sem0(p[1]); if (vis.has(k)) return false; vis.add(k); return true; }).slice(0, 3), tipo = String(m.a || 'clientes').toLowerCase();
+    add(ym, 'mix', `🧺 *${nomeCli(ym)}* (#${ym.cliente}): é o maior ticket da sua rota com sugestão do +MIX. Leve ${r.map((p) => `*${titulo(String(p[1]).toLowerCase())}* (cód. ${p[0]}${Number(p[3]) ? `, ${Math.round(Number(p[3]))}% dos ${tipo} parecidos compram` : ''})`).join(', ')}. Ele não compra.`, 'vender 1+ item sugerido', r.map((p) => String(p[0]))); }
+  const L = F.slice(0, FOCOS_MAX);
+  if (!L.length) return null;
+  const texto = [`⚽ *Começou o jogo, ${curto(v.nome)}!*`, `Sua rota de hoje tem *${N(rota.length)} clientes*. ${L.length} foco${L.length > 1 ? 's' : ''} do dia (eu confiro no fim do dia):`, '', ...L.map((f) => f.linha), '', '🎯 _Meta até 18/12: 50% das visitas virando pedido. Me pergunte qualquer cliente pelo código. Bom jogo!_'].join('\n');
+  return { texto, focos: L };
+}
+
+// MONITORAMENTO dos focos: visitou? pedido? R$? vendeu item sugerido? (roda 19h15 e de novo na manha seguinte, porque o Partner chega depois)
+export async function avaliaFocos(db, dia) {
+  const F = await todos(db, 'SELECT filial, rca, cliente, cnpj, tipo, produtos FROM jogo_focos WHERE dia = ?', dia);
+  for (const f of F) {
+    const vis = await todos(db, 'SELECT 1 FROM clube_checkin WHERE dia = ? AND filial = ? AND cliente = ? LIMIT 1', dia, f.filial, f.cliente);
+    const pc = await todos(db, 'SELECT SUM(total) v, COUNT(*) n FROM clube_pedido WHERE dia = ? AND filial = ? AND cliente = ? AND COALESCE(excluido, 0) = 0', dia, f.filial, f.cliente);
+    const pp = await todos(db, 'SELECT numero, valor_digitado v FROM ceven_api_pedidos WHERE dia = ? AND filial = ? AND codigo_cliente = ?', dia, f.filial, f.cliente);
+    const ped = Number((pc[0] || {}).n) > 0 || pp.length > 0, valor = Math.max(Number((pc[0] || {}).v) || 0, pp.reduce((a, x) => a + (Number(x.v) || 0), 0));
+    let sug = null;
+    if (f.tipo === 'mix' && f.produtos) { const prods = String(f.produtos).split(',').filter(Boolean); sug = 0;
+      if (pp.length && prods.length) { const it = await todos(db, `SELECT COUNT(DISTINCT codigo_produto) n FROM ceven_api_pedidos_itens WHERE dia = '${String(dia).replace(/[^\d-]/g, '')}' AND filial = ? AND numero IN (${pp.map((x) => `'${String(x.numero).replace(/\D/g, '')}'`).join(',')}) AND codigo_produto IN (${prods.map((p) => `'${p.replace(/\D/g, '')}'`).join(',')})`, f.filial); sug = Number((it[0] || {}).n) || 0; } }
+    const ok = f.tipo === 'mix' ? (sug || 0) > 0 : ped;
+    await db.prepare("UPDATE jogo_focos SET visitou = ?, pedido = ?, valor = ?, vendeu_sug = ?, cumpriu = ?, avaliado_em = datetime('now') WHERE dia = ? AND filial = ? AND rca = ? AND cliente = ?")
+      .bind(vis.length ? 1 : 0, ped ? 1 : 0, valor, sug, ok ? 1 : 0, dia, f.filial, f.rca, f.cliente).run().catch(() => {});
+  }
+  return F.length;
+}
+export const DDL_FOCOS = 'CREATE TABLE IF NOT EXISTS jogo_focos (dia TEXT NOT NULL, filial TEXT NOT NULL, rca TEXT NOT NULL, cliente TEXT NOT NULL, celular TEXT, nome TEXT, cnpj TEXT, tipo TEXT, objetivo TEXT, produtos TEXT, visitou INTEGER, pedido INTEGER, valor REAL, vendeu_sug INTEGER, cumpriu INTEGER, avaliado_em TEXT, PRIMARY KEY (dia, filial, rca, cliente))';
+
+// (codigo antigo abaixo, mantido so como referencia; nao e mais chamado)
+async function montaJogoAntigo(db, v, hoje, mix, rota, R0) {
   const ids = R0.map((c) => `'${String(c.cliente).replace(/'/g, '')}'`).join(',');
   const J = await todos(db, `SELECT cliente, COUNT(DISTINCT dia) n, MAX(dia) ult, MAX(motivo) motivo FROM clube_justificativa WHERE filial = ? AND CAST(rca AS INTEGER) = ? AND dia >= date(?, '-45 days') AND dia < ? AND cliente IN (${ids}) GROUP BY 1`, v.filial, Number(v.rca), hoje, hoje);
   const JJ = new Map(J.map((x) => [String(x.cliente), x]));
@@ -89,12 +170,14 @@ export async function rodarJogo(env, opts = {}) {
     if (ligado && out.enviados >= POR_RODADA) break;   // espaca: no maximo POR_RODADA por rodada de 15 min
     if (!opts.ensaio && (!C.has(k) || ja.has(v.celular))) continue;
     out.candidatos++;
-    const t = await montaJogo(db, v, hoje, await mixDe(v.filial)); if (!t) continue;
+    const mj = await montaJogo(db, v, hoje, await mixDe(v.filial), true); if (!mj) continue; const t = mj.texto;
     if (!ligado) { if (out.amostras.length < (opts.max || 5)) out.amostras.push({ vendedor: `${v.filial} ${v.rca} ${v.nome}`, texto: t }); continue; }
     const cota = await cotaEnvio(env, v.celular, { manual: true }); let st = 'BLOQUEADO_COTA';
     if (cota.ok) { const cfg = env.EVO_URL && env.EVO_KEY ? R.evoCfg(env) : null; const rt = cfg ? await R.enviarTexto(cfg, v.celular, t) : { ok: false }; st = rt && rt.ok ? 'ENVIADO' : 'ERRO';
       if (st === 'ENVIADO') await db.prepare("INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?, ?, 'out', ?, 'jogo')").bind(v.celular, v.nome, t.slice(0, 2500)).run().catch(() => {}); }
     await db.prepare("INSERT OR IGNORE INTO jogo_envios (dia, celular, filial, rca, status, texto, em) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))").bind(hoje, v.celular, v.filial, String(v.rca), st, t.slice(0, 1500)).run().catch(() => {});
+    if (st === 'ENVIADO') { await db.prepare(DDL_FOCOS).run().catch(() => {});
+      for (const f of mj.focos) await db.prepare('INSERT OR IGNORE INTO jogo_focos (dia, filial, rca, cliente, celular, nome, cnpj, tipo, objetivo, produtos) VALUES (?,?,?,?,?,?,?,?,?,?)').bind(hoje, v.filial, String(Number(v.rca)), f.cliente, v.celular, f.nome, f.cnpj, f.tipo, f.objetivo, f.produtos ? f.produtos.join(',') : null).run().catch(() => {}); }
     if (st === 'ENVIADO') { out.enviados++; await new Promise((r) => setTimeout(r, 4000 + Math.random() * 5000)); }   // 4-9 s entre envios
   }
   out.rampa = ramp;
