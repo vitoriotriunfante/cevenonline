@@ -7,11 +7,13 @@
 <!-- Central JOTA (Vitório, 08/12/2026): um link só, uma senha só. Uso: Vitório + a analista.
      Etapa 1 = casca: as telas de hoje entram em iframe, sem reescrever nada. -->
 <style>
-/* ===== JOTA DS na casca (10/12/2026, Onda 1 da revisao): tokens de cor com tema escuro e claro; vermelho #c8102e = marca/navegacao;
+/* ===== JOTA DS na casca (10/12/2026, Onda 1 da revisao): tokens de cor com tema escuro e claro; vermelho #C1121C = marca/navegacao;
    verde/amarelo/vermelho de status SO para status. Tema: localStorage 'cj_tema' (escuro|claro), botao no topo. ===== */
-:root{--bg:#0b1220;--sup:#111a2e;--card:#172238;--card2:#1e2b45;--borda:#2b3a57;--txt:#e8edf5;--mut:#9fb0c8;--marca:#c8102e;--marca2:#e3263f;--marcaTxt:#fff;
+:root{--bg:#0b1220;--sup:#111a2e;--card:#172238;--card2:#1e2b45;--borda:#2b3a57;--txt:#e8edf5;--mut:#9fb0c8;--marca:#C1121C;--marca2:#e3263f;--marcaTxt:#fff;
   --ok:#22c55e;--at:#f59e0b;--ruim:#f87171;--okF:rgba(34,197,94,.14);--atF:rgba(245,158,11,.16);--ruimF:rgba(248,113,113,.16);--foco:#fcd34d;--sombra:0 6px 18px rgba(0,0,0,.25)}
-[data-tema=claro]{--bg:#f3f5f8;--sup:#ffffff;--card:#ffffff;--card2:#f6f8fb;--borda:#d6dce5;--txt:#111827;--mut:#5c6470;--marca:#c8102e;--marca2:#a50d26;
+/* claro = identidade Triunfante (Ecossistema Comercial Triunfante: fundo #F0F2F4, texto #262626, cinza #6B7275, vermelho #C1121C, Inter) */
+[data-tema=claro] body{background-image:linear-gradient(rgba(38,38,38,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(38,38,38,.035) 1px,transparent 1px);background-size:32px 32px}
+[data-tema=claro]{--bg:#F0F2F4;--sup:#ffffff;--card:#ffffff;--card2:#f6f7f9;--borda:#dfe2e6;--txt:#262626;--mut:#6B7275;--marca:#C1121C;--marca2:#9e0e17;
   --ok:#15803d;--at:#b45309;--ruim:#c03030;--okF:#e8f6ee;--atF:#fdf2e3;--ruimF:#fbe9e9;--foco:#1d4ed8;--sombra:0 4px 14px rgba(15,23,42,.08)}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);height:100vh;height:100dvh;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}
@@ -35,7 +37,7 @@ main{flex:1;position:relative;min-height:0}iframe{position:absolute;inset:0;widt
 #faixa.r{background:var(--ruimF);border-color:var(--ruim);color:var(--txt)}#faixa.a{background:var(--atF);border-color:var(--at)}#faixa.v{background:var(--okF);border-color:var(--ok)}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
 .c{background:var(--card);border:1px solid var(--borda);border-left:6px solid var(--borda);border-radius:12px;padding:12px 14px;cursor:pointer;box-shadow:var(--sombra)}
-button.c{width:100%;text-align:left;color:inherit;display:block}
+button.c{width:100%;text-align:left;color:inherit;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
 .c.v{border-left-color:var(--ok)}.c.a{border-left-color:var(--at)}.c.r{border-left-color:var(--ruim)}
 .c h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;gap:8px}.c h3 small{color:var(--mut);font-weight:500;font-size:12px;white-space:nowrap}
 .n{font-size:24px;font-weight:800}.l{color:var(--txt);opacity:.88;font-size:14px;margin-top:4px;line-height:1.35}.al{color:var(--ruim);font-size:14px;margin-top:6px;font-weight:600}.pd{color:var(--at);font-size:14px;margin-top:4px}
@@ -70,8 +72,8 @@ button.c{width:100%;text-align:left;color:inherit;display:block}
   #barra button.on i{filter:none}.grade{grid-template-columns:1fr}#inicio{padding:10px}.n{font-size:22px}#convBtn{font-size:17px}
 }
 </style></head><body>
-<div id="login"><form id="f"><img src="/jota/figurinhas/01_oi_eu_sou_o_jota.webp" alt="JOTA"><div style="font-weight:800;font-size:20px">Central JOTA</div><input id="s" type="password" placeholder="Senha da Diretoria" autofocus><button>Entrar</button><div id="e"></div></form></div>
-<header id="abas"><div class="marca"><img src="/app-jota/icone-192.png" alt="">Central <span>JOTA</span></div><button class="t" id="tema" aria-label="Trocar tema">☀️</button><button class="t" id="sair">Sair</button></header>
+<div id="login"><form id="f"><img src="/jota/figurinhas/01_oi_eu_sou_o_jota.webp" alt="JOTA"><div style="font-weight:800;font-size:20px">Central JOTA</div><img src="/app-jota/triunfante.png" alt="Triunfante" style="width:110px;height:auto;border-radius:0;background:none;margin:6px 0 0"><input id="s" type="password" placeholder="Senha da Diretoria" autofocus><button>Entrar</button><div id="e"></div></form></div>
+<header id="abas"><div class="marca"><img src="/app-jota/icone-192.png" alt="">Central <span>JOTA</span><img src="/app-jota/triunfante.png" alt="Triunfante" style="width:auto;height:26px;border-radius:0;background:none;margin-left:4px"></div><button class="t" id="tema" aria-label="Trocar tema">☀️</button><button class="t" id="sair">Sair</button></header>
 <main id="area"><div id="inicio"><button id="convBtn"><img src="/jota/figurinhas/02_conta_comigo.webp" alt=""><span>💬 Converse comigo<small>Funciona mesmo com o WhatsApp do JOTA fora: a resposta sai aqui, pronta para copiar ou mandar pelo seu WhatsApp</small></span></button><div id="faixa">Carregando…</div><div class="grade" id="cards"></div></div></main><nav id="barra" aria-label="Navegação"></nav><div id="folha"><div class="fx"></div></div>
 <script>
 // ABAS (10/12/2026, decisao do Vitorio apos a revisao: nomes de tarefa + 5 grupos; no celular, barra embaixo)
@@ -150,7 +152,7 @@ setInterval(() => {
   document.getElementById('folha').onclick = (ev) => { if (ev.target.id === 'folha') fecharFolha(); };
 }
 // TEMA escuro/claro (decisao do Vitorio 10/12/2026: os dois, com botao)
-function tema() { try { return localStorage.getItem('cj_tema') || 'escuro'; } catch (e) { return 'escuro'; } }
+function tema() { try { return localStorage.getItem('cj_tema') || 'claro'; } catch (e) { return 'claro'; } }
 function aplicaTema() {
   const t = tema(); document.documentElement.dataset.tema = t;
   const b = document.getElementById('tema'); if (b) b.textContent = t === 'claro' ? '🌙' : '☀️'; if (b) b.title = t === 'claro' ? 'Usar tema escuro' : 'Usar tema claro';
