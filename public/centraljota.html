@@ -143,14 +143,18 @@ async function carregarInicio() {
     C.push({ t: '🛒 Pedidos de hoje', fonte: 'Clube · ' + hm(s.clube.lido_em), abre: 'sala', cor: idade > 30 ? 'a' : 'v',
       alertas: idade > 30 ? ['Dado do Clube com ' + Math.round(idade) + ' min'] : [],
       linhas: [`<div class="n">${mi(s.clube.digitado_hoje)}</div>`, `<div class="l">${fmt(s.clube.pedidos_hoje)} pedidos · ${fmt(s.clube.rcas_lidos)} vendedores lidos</div>`,
-        `<div class="l" style="color:#94a3b8">Disciplina de rota (pedido ÷ rota planejada): em construção</div>`],
+],
       pend: s.clube.falhas ? ['Falhas de leitura: ' + s.clube.falhas] : [] }); }
   // 3 JOTA
   if (c) { const m = c.mensagens, p = c.pendencias, mudo = minDesde(m.ultima_resposta_em);
-    const al = []; if (mudo != null && mudo > 10 && s && s.horario_comercial) al.push('JOTA sem responder há ' + Math.round(mudo) + ' min');
+    // 10/12/2026: estado REAL do WhatsApp (Evolution) e modo da trava de envios
+    const wa = c.wa || {}, waOk = wa.estado === 'open', TRV = { on: 'só responde (nada proativo)', cota: 'cota 80/15/5', off: 'sem trava' };
+    const al = [];
+    if (!waOk) al.push('📵 WhatsApp do JOTA desconectado (' + (wa.estado || 'sem resposta') + '). Use o 💬 Converse comigo.');
+    else if (mudo != null && mudo > 10 && s && s.horario_comercial) al.push('JOTA sem responder há ' + Math.round(mudo) + ' min');
     const pd = []; if (p.acesso_pendente) pd.push(p.acesso_pendente + ' pedido(s) de acesso'); if (p.sugestoes_abertas) pd.push(p.sugestoes_abertas + ' sugestão(ões) em aberto' + (p.sugestoes_atencao ? ' (' + p.sugestoes_atencao + ' atenção)' : ''));
     C.push({ t: '🤖 JOTA', fonte: 'D1 · ' + hm(m.ultima_resposta_em), abre: 'jota', cor: al.length ? 'r' : (pd.length ? 'a' : 'v'), alertas: al, pend: pd,
-      linhas: [`<div class="n">${fmt(m.dia.pessoas)} pessoas hoje</div>`, `<div class="l">Recebidas: ${fmt(m.dia.in)} hoje · ${fmt(m.semana.in)} 7 dias · ${fmt(m.mes.in)} mês</div>`,
+      linhas: [`<div class="l">WhatsApp: <b style="color:${waOk ? '#4ade80' : '#f87171'}">${waOk ? 'conectado' : 'desconectado'}</b> · envios: ${TRV[String(wa.trava || '').toLowerCase()] || (wa.trava || '—')}</div>`, `<div class="n">${fmt(m.dia.pessoas)} pessoas hoje</div>`, `<div class="l">Recebidas: ${fmt(m.dia.in)} hoje · ${fmt(m.semana.in)} 7 dias · ${fmt(m.mes.in)} mês</div>`,
         `<div class="l">Enviadas: ${fmt(m.dia.out)} hoje · ${fmt(m.semana.out)} 7 dias · ${fmt(m.mes.out)} mês</div>`] });
     // 4 ADOCAO
     C.push({ t: '📈 Adoção (7 dias)', fonte: 'D1', abre: 'jota', cor: 'v',
@@ -179,14 +183,15 @@ async function carregarInicio() {
     const fora = todas.filter(x => !on.includes(x)).map(x => x.filial + (x.grupo ? '/' + x.grupo : ''));
     C.push({ t: '📺 TVs', fonte: 'tv-ping', abre: 'sala', cor: fora.length ? 'a' : 'v', alertas: fora.length ? ['Fora: ' + fora.join(', ')] : [], linhas: [`<div class="n">${on.length} de ${todas.length} no ar</div>`] }); }
   // 10 CUSTOS
-  { const p = (c && c.planos) || {}; C.push({ t: '📋 Planos de ação', fonte: 'estudo', abre: 'estudovend', cor: p.ve ? 'r' : 'v', alertas: p.ve ? [`${p.ve} com prazo vencido`] : [], linhas: [`<div class="n">${p.ab || 0} abertos</div>`, `<div class="l">${p.n || 0} registrados · ${p.fe || 0} fechados · 🚩 ${p.pri || 0} vendedores prioridade</div>`] }); }
+  { const p = (c && c.planos) || {}; C.push({ t: '📋 Planos de ação', fonte: 'D1 · ' + hm(c && c.gerado_em), abre: 'estudovend', cor: p.ve ? 'r' : 'v', alertas: p.ve ? [`${p.ve} com prazo vencido`] : [], linhas: [`<div class="n">${p.ab || 0} abertos</div>`, `<div class="l">${p.n || 0} registrados · ${p.fe || 0} fechados · 🚩 ${p.pri || 0} vendedores prioridade</div>`] }); }
   { const cu = c && c.custos, h = cu && cu.dias[0], o = cu && cu.dias[1], mi = (v) => (Number(v || 0) / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi';
     C.push({ t: '💸 Custos (D1)', fonte: 'telemetria', abre: 'custos', cor: h ? 'v' : 'a', linhas: h ? [`<div class="n">${mi(h.li)} linhas lidas hoje</div>`, `<div class="l">${Number(h.ch).toLocaleString('pt-BR')} chamadas${o ? ` · ontem ${mi(o.li)} lidas` : ''}</div>`, ...(cu.top || []).map((x) => `<div class="l">${x.rota}: ${mi(x.li)}</div>`)] : ['<div class="l">sem telemetria hoje</div>'] }); }
   const vermelhos = C.filter(x => x.cor === 'r').length, amarelos = C.filter(x => x.cor === 'a').length;
   C.sort((a, b) => ({ r: 0, a: 1, v: 2 }[a.cor] - { r: 0, a: 1, v: 2 }[b.cor]));
   const fx = document.getElementById('faixa');
   fx.style.background = vermelhos ? '#7f1d1d' : (amarelos ? '#78350f' : '#14532d');
-  fx.textContent = (vermelhos ? `🔴 ${vermelhos} alerta(s) vermelho(s)` : (amarelos ? `🟡 ${amarelos} ponto(s) de atenção` : '🟢 Tudo em ordem')) + ' · atualizado ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const nomes = (k) => C.filter(x => x.cor === k).map(x => x.t.replace(/^S+s/, '')).join(' · ');
+  fx.textContent = (vermelhos ? `🔴 Ação agora: ${nomes('r')}` : (amarelos ? `🟡 Atenção: ${nomes('a')}` : '🟢 Tudo em ordem')) + ' · atualizado ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   document.getElementById('cards').innerHTML = C.map(card).join('');
 }
 setInterval(() => { if (document.getElementById('inicio').classList.contains('on')) carregarInicio(); }, 60000);
@@ -238,7 +243,7 @@ $('cvForm').onsubmit = async (e) => {
   const r = await fetch('/api/jota-conversa', { method: 'POST', headers: hdr(), body: JSON.stringify({ celular: cv.quem.celular || undefined, pergunta: p, anteriores: cv.ant }) }).then((x) => x.json()).catch(() => ({ erro: 'sem conexão' }));
   cv.ant.push(p);
   if (!r.resposta) { b.textContent = '⚠️ ' + (r.erro || 'sem resposta'); return; }
-  b.textContent = r.resposta;
+  b.innerHTML = esc(r.resposta).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/(^|\s)_([^_\n]+)_/g, '$1<i>$2</i>');   // na tela: negrito/italico do WhatsApp; Copiar/Enviar levam o texto original
   const ac = document.createElement('div'); ac.className = 'ac';
   const c1 = document.createElement('button'); c1.textContent = '📋 Copiar'; c1.onclick = () => copiar(r.resposta, c1);
   const c2 = document.createElement('button'); c2.className = 'wa'; c2.textContent = cv.quem.celular ? '📲 Enviar no WhatsApp de ' + String(cv.quem.nome || '').split(' ')[0] : '📲 Enviar pelo WhatsApp';

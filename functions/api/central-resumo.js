@@ -73,7 +73,12 @@ export async function onRequestGet({ request, env }) {
     const top = (await env.DB.prepare("SELECT rota, SUM(total_linhas_lidas) li FROM d1_telemetria_rotas WHERE data_ref = date('now') GROUP BY 1 ORDER BY 2 DESC LIMIT 3").all()).results || [];
     if (T.length) custos = { dias: T, top };
   } catch (e) { custos = null; }
+  // 10/12/2026 (numero restrito pelo WhatsApp): estado REAL da conexao do JOTA no Evolution + modo da trava de envios
+  let wa = { estado: null, trava: null, conferido_em: new Date().toISOString() };
+  try { const r = await R.evolutionGet(R.evoCfg(env), '/instance/connectionState', null, 6000); wa.estado = r && r.ok && r.resposta && r.resposta.instance ? r.resposta.instance.state : (r && r.status ? 'erro ' + r.status : 'sem resposta'); } catch (e) { wa.estado = 'sem resposta'; }
+  try { const t = await env.DB.prepare("SELECT valor FROM config_flags WHERE chave = 'wa_trava_total'").first(); wa.trava = t ? t.valor : 'on'; } catch (e) {}
   return new Response(JSON.stringify({
+    wa,
     gerado_em: new Date().toISOString(), hoje,
     vendas,
     mensagens: { ...m, ultima_resposta_em: ult && ult.u },
