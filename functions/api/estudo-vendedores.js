@@ -24,6 +24,53 @@ const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toU
 const mesmoNome = (a, b) => { const A = norm(a).split(' '), B = norm(b).split(' '); if (!A[0] || !B[0]) return false; return norm(a) === norm(b) || (A[0] === B[0] && A.length > 1 && B.length > 1 && A[1] === B[1]); };
 const all = async (db, q, ...b) => ((await db.prepare(q).bind(...b).all()).results || []);
 
+// ---------- SCORE do vendedor (10/12/2026, Vitorio: "temos um score card... combina comportamento e resultados?") ----------
+// 0-100. RESULTADO 60 + COMPORTAMENTO 40. Item sem dado sai da conta e o resto e reescalado (nunca preenche com valor inventado).
+// Faturamento usa a TENDENCIA do GEROT no mes aberto (captacao / ideal de hoje), nao o faturado parcial.
+const SCORE_REGRA = [
+  ['Resultado', 'Faturamento (tendência GEROT no mês aberto; % da meta no mês fechado)', 25],
+  ['Resultado', 'Positivação (% da meta)', 15],
+  ['Resultado', 'Recompra (% da meta)', 10],
+  ['Resultado', 'Mix SKU/cliente vs mediana da filial', 10],
+  ['Comportamento', 'Eficácia (visita que vira pedido; alvo 50%)', 15],
+  ['Comportamento', 'Carteira visitada (%)', 10],
+  ['Comportamento', 'Justificativa COM check-in (estar no cliente)', 10],
+  ['Comportamento', 'Uso de JOTA/+MIX (dias no mês; alvo 10)', 5],
+];
+const lim = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+function medianaPor(L, k) { const M = {}; for (const v of L) if (v[k] != null) (M[v.filial] = M[v.filial] || []).push(Number(v[k])); const o = {}; for (const [f, a] of Object.entries(M)) { a.sort((x, y) => x - y); o[f] = a[Math.floor(a.length / 2)]; } return o; }
+function scoreVend(v, mixMed) {
+  const fat = v.mes_fechado ? v.pct_fat : (v.tend_fat != null ? Number(v.tend_fat) : v.pct_fat);
+  const it = [
+    fat != null ? lim(fat, 0, 1.1) / 1.1 : null,
+    v.pct_pos != null ? lim(v.pct_pos) : null,
+    v.pct_rec != null ? lim(v.pct_rec) : null,
+    v.mix_sku_cli != null && mixMed ? lim(v.mix_sku_cli / mixMed, 0, 1.2) / 1.2 : null,
+    v.eficacia_pct != null ? lim(v.eficacia_pct / 0.5) : null,
+    v.carteira_visitada_pct != null ? lim(v.carteira_visitada_pct) : null,
+    v.jsc_pct != null ? lim(1 - v.jsc_pct) : null,
+    v.jota_dias != null || v.mix_app_dias != null ? lim(((v.jota_dias || 0) + (v.mix_app_dias || 0)) / 10) : null,
+  ];
+  let s = 0, w = 0, sr = 0, wr = 0, sc = 0, wc = 0;
+  it.forEach((x, i) => { if (x == null) return; const p = SCORE_REGRA[i][2]; s += x * p; w += p; if (i < 4) { sr += x * p; wr += p; } else { sc += x * p; wc += p; } });
+  return { score: w ? Math.round(100 * s / w) : null, score_res: wr ? Math.round(100 * sr / wr) : null, score_comp: wc ? Math.round(100 * sc / wc) : null, score_itens: it.map((x) => x == null ? null : Math.round(100 * x)), fat_usado: fat };
+}
+
+// % de visitas que compraram por hora do check-in (60 d): por filial, Brasil e o melhor vendedor do Brasil (150+ visitas). 1x por dia.
+async function comparaHora(db) {
+  const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+  try { const c = await db.prepare("SELECT valor FROM config_flags WHERE chave = 'cache_estudo_hora'").first(); if (c && c.valor) { const o = JSON.parse(c.valor); if (o.dia === hoje) return o; } } catch (e) {}
+  const R0 = await all(db, `SELECT filial, CAST(rca AS INTEGER) rca, CAST(substr(hora_checkin, 12, 2) AS INTEGER) h, COUNT(*) n, SUM(COALESCE(comprou_dia,0)) c
+    FROM analise_cliente_visita WHERE dia >= date('now', '-60 days') AND checkin = 1 AND hora_checkin IS NOT NULL GROUP BY 1, 2, 3`).catch(() => []);
+  const o = { dia: hoje, filial: {}, brasil: {}, melhor: null }, V = new Map();
+  for (const r of R0) { const f = o.filial[r.filial] = o.filial[r.filial] || {}; f[r.h] = [(f[r.h] || [0, 0])[0] + r.n, (f[r.h] || [0, 0])[1] + r.c]; o.brasil[r.h] = [(o.brasil[r.h] || [0, 0])[0] + r.n, (o.brasil[r.h] || [0, 0])[1] + r.c];
+    const k = r.filial + '|' + r.rca, v = V.get(k) || { n: 0, c: 0, h: {} }; v.n += r.n; v.c += r.c; v.h[r.h] = [r.n, r.c]; V.set(k, v); }
+  let best = null; for (const [k, v] of V) if (v.n >= 150 && (!best || v.c / v.n > best.c / best.n)) best = { k, ...v };
+  if (best) { const [f, r] = best.k.split('|'); const nm = await db.prepare('SELECT vendedor FROM analise_vendedor_mes WHERE filial = ? AND CAST(rca AS INTEGER) = ? ORDER BY mes DESC LIMIT 1').bind(f, Number(r)).first().catch(() => null); o.melhor = { quem: `${f} ${r} - ${(nm && nm.vendedor) || ''}`, n: best.n, conv: best.c / best.n, h: best.h }; }
+  await db.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('cache_estudo_hora', ?)").bind(JSON.stringify(o)).run().catch(() => {});
+  return o;
+}
+
 async function autoriza(request, env) {
   if (await chaveAdminOk(env, request)) return true;
   if (request.headers.get('X-Equipe-Senha')) { const { exigeSenhaEquipe } = await import('../_lib/senha_equipe.js'); return !(await exigeSenhaEquipe(request, env, H)); }
@@ -93,6 +140,13 @@ export async function onRequest({ request, env }) {
     return j({ erro: 'acao desconhecida' }, 400);
   }
 
+  // 10/12/2026: monitor de todos os planos de acao (botao na tela)
+  if (u.searchParams.get('planos')) {
+    const P = await all(db, 'SELECT * FROM estudo_planos ORDER BY n DESC LIMIT 300');
+    for (const p of P) { const dep = await db.prepare('SELECT mes, pct_fat, pct_pos, pct_rec FROM analise_vendedor_mes WHERE filial = ? AND CAST(rca AS INTEGER) = ? AND mes > ? ORDER BY mes DESC LIMIT 1').bind(p.filial, Number(p.rca), p.mes_base || '9999').first().catch(() => null); p.depois = dep; }
+    return j({ planos: P });
+  }
+
   if (u.searchParams.get('lista')) {
     const meses = (await all(db, 'SELECT DISTINCT mes FROM analise_vendedor_mes ORDER BY mes DESC')).map((r) => r.mes);
     const mes = u.searchParams.get('mes') || meses[0];
@@ -100,16 +154,29 @@ export async function onRequest({ request, env }) {
     let q = `SELECT a.filial, a.rca, a.vendedor, a.canal, a.sup_cod, a.fat_liq, a.meta_fat, a.pct_fat, a.pos, a.meta_pos, a.pct_pos, a.pct_rec, a.mix_sku_cli, a.ticket,
       a.eficacia_pct, a.min_visita, a.justif_n, a.mix_app_dias, a.jota_dias, a.ativo, a.mes_fechado,
       COALESCE(f.prioridade, 0) prioridade, f.motivo,
+      a.carteira_visitada_pct,
+      json_extract(g.dados, '$."Tendência Meta"') tend_fat,
       (SELECT COUNT(*) FROM estudo_planos p WHERE p.filial = a.filial AND CAST(p.rca AS INTEGER) = CAST(a.rca AS INTEGER) AND p.status = 'aberto') planos
       FROM analise_vendedor_mes a LEFT JOIN estudo_flags f ON f.filial = a.filial AND CAST(f.rca AS INTEGER) = CAST(a.rca AS INTEGER)
+      LEFT JOIN gerot_vendedor_mes g ON g.mes = a.mes AND g.filial = a.filial AND g.rca_int = CAST(a.rca AS INTEGER)
       WHERE a.mes = ? AND a.ativo = 1`;
     const bind = [mes];
     if (F) { q += ' AND a.filial = ?'; bind.push(F); }
     if (S) { q += ' AND a.sup_cod = ?'; bind.push(S); }
     q += ' ORDER BY a.pct_fat';
     const L = await all(db, q, ...bind);
-    const sups = await all(db, 'SELECT DISTINCT filial, sup_cod FROM analise_vendedor_mes WHERE mes = ? AND sup_cod IS NOT NULL ORDER BY 1, 2', mes);
-    return j({ mes, meses, vendedores: L, supervisores: sups });
+    // justificativa sem check-in (30 d) vem do calculo diario da aba Justificativas, se ja existir hoje
+    const JS = new Map(); try {
+      const hj = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+      const c = await db.prepare("SELECT valor FROM config_flags WHERE chave = 'cache_estudo_justif_30'").first(); let o = c && c.valor ? JSON.parse(c.valor) : null;
+      if (!o || o.dia !== hj) { const { calcula } = await import('./estudo-justificativas.js'); o = await calcula(db, 30); await db.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('cache_estudo_justif_30', ?)").bind(JSON.stringify(o)).run().catch(() => {}); }
+      for (const r of o.rota || []) JS.set(r.filial + '|' + r.rca, r);
+    } catch (e) {}
+    const mixMed = medianaPor(L, 'mix_sku_cli');
+    for (const v of L) { const r = JS.get(v.filial + '|' + Number(v.rca)); v.jsc_pct = r && r.ju ? r.jsc / r.ju : null; v.ju_pct = r && r.n ? r.ju / r.n : null; Object.assign(v, scoreVend(v, mixMed[v.filial])); }
+    // supervisor com nome (arvore do CEVEN admin)
+    const sups = await all(db, `SELECT DISTINCT a.filial, a.sup_cod, (SELECT MAX(s.sup_nome) FROM arvore_supervisores s WHERE s.filial = a.filial AND s.sup_cod = a.sup_cod) sup_nome FROM analise_vendedor_mes a WHERE a.mes = ? AND a.sup_cod IS NOT NULL ORDER BY 1, 2`, mes).catch(() => all(db, 'SELECT DISTINCT filial, sup_cod FROM analise_vendedor_mes WHERE mes = ? AND sup_cod IS NOT NULL ORDER BY 1, 2', mes));
+    return j({ mes, meses, vendedores: L, supervisores: sups, score_regra: SCORE_REGRA });
   }
 
   const fi = u.searchParams.get('ficha');
@@ -138,7 +205,47 @@ export async function onRequest({ request, env }) {
     // medicao: antes (mes_base) x depois (ultimo mes posterior)
     for (const p of planos) { const dep = meses.filter((m) => p.mes_base && m.mes > p.mes_base).pop(); p.depois = dep ? { mes: dep.mes, pct_fat: dep.pct_fat, pct_pos: dep.pct_pos, pct_rec: dep.pct_rec } : null; }
     const g = await gestao(db, F, rca);
-    return j({ filial: F, rca, gestao: g ? { nome: g.nome, supervisor: g.supervisor, canal: g.canal, grupo: g.grupo } : null, meses, visitas60: vis, por_hora: hora, motivos, sem_compra_30: sem30.slice(0, 40), sem_compra_30_n: sem30.length, carteira_rota_n: C.length, justif_seguidas: jseg.slice(0, 40), cerebro, flag, planos });
+    // ---- 10/12/2026: blocos novos ----
+    // funil das visitas (o 83% de justificativa inclui justificativa SEM check-in: nao esteve no cliente)
+    const fun = await db.prepare(`SELECT SUM(CASE WHEN checkin = 1 AND COALESCE(comprou_dia,0) = 1 THEN 1 ELSE 0 END) ci_comprou, SUM(CASE WHEN checkin = 1 AND COALESCE(comprou_dia,0) = 0 AND justificou = 1 THEN 1 ELSE 0 END) ci_justif,
+      SUM(CASE WHEN checkin = 1 AND COALESCE(comprou_dia,0) = 0 AND COALESCE(justificou,0) = 0 THEN 1 ELSE 0 END) ci_nada, SUM(CASE WHEN COALESCE(checkin,0) = 0 AND justificou = 1 THEN 1 ELSE 0 END) sci_justif,
+      SUM(CASE WHEN COALESCE(checkin,0) = 0 AND COALESCE(comprou_dia,0) = 1 THEN 1 ELSE 0 END) sci_comprou, SUM(CASE WHEN COALESCE(checkin,0) = 0 AND COALESCE(justificou,0) = 0 AND COALESCE(comprou_dia,0) = 0 THEN 1 ELSE 0 END) nada
+      FROM analise_cliente_visita WHERE filial = ? AND CAST(rca AS INTEGER) = ? AND dia >= date('now', '-60 days')`).bind(F, rca).first().catch(() => null);
+    // comparacao por hora: filial, Brasil e o melhor vendedor do Brasil (calculo 1x por dia, guardado em config_flags)
+    const comp = await comparaHora(db);
+    // tendencia do GEROT no mes aberto
+    const mesA = (meses[meses.length - 1] || {}).mes;
+    const gt = mesA ? await db.prepare(`SELECT fat_liq, meta, captacao, carteira, pos, meta_pos, json_extract(dados, '$."Tendência Meta"') tend, json_extract(dados, '$."Tendência estatística (R$)"') tend_rs, json_extract(dados, '$."Ideal captação (R$)"') ideal, json_extract(dados, '$."% Meta (Pos + Capt)"') pos_capt, json_extract(dados, '$."Positivação + Captação"') pos_capt_n FROM gerot_vendedor_mes WHERE mes = ? AND filial = ? AND rca_int = ?`).bind(mesA, F, rca).first().catch(() => null) : null;
+    // painel dos IVs (GEROT Visao Campo): o vendedor mes a mes + filial + Brasil + melhor do Brasil no ultimo mes
+    const ivV = await all(db, "SELECT * FROM gerot_campo_mes WHERE nivel = 'vendedor' AND filial = ? AND CAST(cod AS INTEGER) = ? ORDER BY mes", F, rca).catch(() => []);
+    const ivF = await all(db, "SELECT * FROM gerot_campo_mes WHERE nivel = 'filial' AND filial = ? ORDER BY mes", F).catch(() => []);
+    const ivB = await all(db, "SELECT * FROM gerot_campo_mes WHERE nivel = 'brasil' ORDER BY mes").catch(() => []);
+    const ultIV = (ivV[ivV.length - 1] || {}).mes;
+    const IVK = ['eficiencia_pct', 'eficacia_pct', 'min_visita', 'min_rota', 'pct_ped18', 'pct_sem_visita', 'cobertura_pdv_pct', 'carteira_visitada_pct', 'venda_captada', 'pedidos_captados'];
+    const melhor = {};
+    if (ultIV) { const T = await all(db, "SELECT filial, cod, nome, " + IVK.join(', ') + " FROM gerot_campo_mes WHERE nivel = 'vendedor' AND mes = ?", ultIV).catch(() => []);
+      const menorMelhor = new Set(['pct_ped18', 'pct_sem_visita']);
+      for (const k of IVK) { const ok = T.filter((x) => x[k] != null && (k !== 'min_visita' || x[k] < 60)); ok.sort((a, b) => menorMelhor.has(k) ? a[k] - b[k] : b[k] - a[k]); if (ok[0]) melhor[k] = { v: ok[0][k], quem: `${ok[0].filial} ${ok[0].cod} - ${ok[0].nome}` }; } }
+    // clientes com nome: justificativas do vendedor (Clube) com cada visita
+    const JL = await all(db, `SELECT j.cliente, j.dia, j.motivo, j.fantasia, j.razao, j.dias_sem_comprar, substr(j.data_hora, 12, 5) hora, v.min_visita, v.checkin
+      FROM clube_justificativa j LEFT JOIN analise_cliente_visita v ON v.dia = j.dia AND v.filial = j.filial AND CAST(v.cliente AS TEXT) = CAST(j.cliente AS TEXT) AND CAST(v.rca AS INTEGER) = ?
+      WHERE j.filial = ? AND CAST(j.rca AS INTEGER) = ? AND j.dia >= date('now', '-60 days') ORDER BY j.dia DESC`, rca, F, rca).catch(() => []);
+    const porCli = new Map(); for (const x of JL) { const k = String(x.cliente); if (!porCli.has(k)) porCli.set(k, { nome: x.fantasia || x.razao, lista: [] }); porCli.get(k).lista.push({ dia: x.dia, motivo: x.motivo, hora: x.hora, min: x.min_visita, ci: x.checkin, dsc: x.dias_sem_comprar }); }
+    const nomeCli = new Map(); for (const [k, o] of porCli) nomeCli.set(k, o.nome);
+    const RN = await all(db, "SELECT cliente, MAX(nome) nome FROM rota_planejada WHERE dia >= date('now', '-30 days') AND filial = ? AND CAST(rca AS INTEGER) = ? GROUP BY 1", F, rca).catch(() => []);
+    for (const r of RN) if (!nomeCli.get(String(r.cliente))) nomeCli.set(String(r.cliente), r.nome);
+    for (const c of jseg) { c.nome = nomeCli.get(String(c.cliente)) || null; c.justificativas = (porCli.get(String(c.cliente)) || {}).lista || []; }
+    for (const c of sem30) { c.nome = nomeCli.get(String(c.cliente)) || null; const L2 = (porCli.get(String(c.cliente)) || {}).lista || []; c.ult_motivo = L2[0] ? L2[0].motivo : null; c.n_justif = L2.length; }
+    // cerebro legivel: o que foi enviado, para quem, e o resultado dos focos do jogo
+    const cer2 = await all(db, "SELECT data, regra_id, papel, destino_real, status, substr(texto_preview, 1, 600) texto, enviado_em FROM monitoria_envios WHERE filial = ? AND CAST(rca AS INTEGER) = ? AND data >= date('now', '-30 days') ORDER BY enviado_em DESC LIMIT 40", F, rca).catch(() => []);
+    const focos = await all(db, 'SELECT * FROM jogo_focos WHERE filial = ? AND CAST(rca AS INTEGER) = ? ORDER BY dia DESC LIMIT 40', F, rca).catch(() => []);
+    // score do mes aberto com a mesma regra da lista
+    const ultM = meses[meses.length - 1] || null; let sc = null;
+    if (ultM) { const pares = await all(db, 'SELECT filial, mix_sku_cli FROM analise_vendedor_mes WHERE mes = ? AND filial = ? AND ativo = 1', ultM.mes, F); const mm = medianaPor(pares, 'mix_sku_cli')[F];
+      sc = scoreVend({ ...ultM, tend_fat: gt ? gt.tend : null, jsc_pct: fun && (fun.sci_justif + fun.ci_justif) ? fun.sci_justif / (fun.sci_justif + fun.ci_justif) : null }, mm); }
+    return j({ filial: F, rca, gestao: g ? { nome: g.nome, supervisor: g.supervisor, canal: g.canal, grupo: g.grupo } : null, meses, visitas60: vis, funil: fun, por_hora: hora, comp_hora: comp, motivos,
+      sem_compra_30: sem30.slice(0, 80), sem_compra_30_n: sem30.length, carteira_rota_n: C.length, justif_seguidas: jseg.slice(0, 80), cerebro: cer2, focos, flag, planos,
+      gerot: gt, iv: { vendedor: ivV, filial: ivF, brasil: ivB, melhor, mes_melhor: ultIV }, score: sc, score_regra: SCORE_REGRA });
   }
   return j({ erro: 'use ?lista=1 ou ?ficha=FIL-RCA' }, 400);
 }

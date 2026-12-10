@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Justificativas</title>
+<!-- 10/12/2026 (Vitorio): analise de justificativas por filial, gerente, supervisor, vendedor e motivo, com padroes. Le /api/estudo-justificativas. -->
+<style>
+  :root { --bg:#0b1220; --card:#121b2e; --borda:#22304d; --tx:#e6ecf5; --mut:#8ea0bf; --az:#3b82f6; --g:#30a46c; --a:#f5a524; --v:#e5484d; }
+  * { box-sizing:border-box; } body { margin:0; background:var(--bg); color:var(--tx); font:14px/1.5 system-ui, Segoe UI, Roboto, sans-serif; }
+  header { position:sticky; top:0; z-index:2; background:var(--bg); border-bottom:1px solid var(--borda); padding:10px 14px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  header h1 { font-size:17px; margin:0 8px 0 0; }
+  select, button { background:var(--card); color:var(--tx); border:1px solid var(--borda); border-radius:8px; padding:6px 9px; font:inherit; cursor:pointer; }
+  button.on { background:var(--az); border-color:var(--az); }
+  .mut { color:var(--mut); font-size:12.5px; }
+  main { padding:12px; display:grid; grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr); gap:12px; }
+  @media (max-width:1000px) { main { grid-template-columns:1fr; } }
+  .box { background:var(--card); border:1px solid var(--borda); border-radius:10px; padding:10px 12px; margin-bottom:12px; overflow:auto; }
+  .box h3 { margin:0 0 6px; font-size:14.5px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { border-bottom:1px solid var(--borda); padding:5px 6px; text-align:right; white-space:nowrap; }
+  th { cursor:pointer; color:var(--mut); font-weight:600; } td.l, th.l { text-align:left; white-space:normal; }
+  tr.r:hover { background:#18243d; cursor:pointer; }
+  .ruim { color:var(--v); } .ok { color:var(--g); } .med { color:var(--a); }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; } .kpis div { background:var(--bg); border-radius:8px; padding:8px; } .kpis b { display:block; font-size:20px; }
+  .bar { height:10px; background:var(--az); border-radius:3px; display:inline-block; vertical-align:middle; }
+  ul.ach { margin:4px 0 0 18px; padding:0; } ul.ach li { margin:3px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🧾 Justificativas</h1>
+  <select id="dias"><option value="7">7 dias</option><option value="15">15 dias</option><option value="30" selected>30 dias</option><option value="60">60 dias</option></select>
+  <select id="fil"><option value="">Brasil (11 filiais)</option></select>
+  <select id="mot"><option value="">Todos os motivos</option></select>
+  <span>Ver por:</span><span id="niveis"></span>
+  <span id="info" class="mut"></span>
+</header>
+<main>
+  <div>
+    <div class="box" id="kpi"></div>
+    <div class="box"><h3 id="tTit">Ranking</h3><div class="mut">Clique numa linha para abrir. Clique no título da coluna para ordenar.</div><table id="tab"></table></div>
+  </div>
+  <div>
+    <div class="box" id="achados"></div>
+    <div class="box" id="motivos"></div>
+    <div class="box" id="padroes"></div>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const senha = (() => { try { return sessionStorage.getItem('equipe_senha') || ''; } catch (e) { return ''; } })();
+const api = (u) => fetch(u, { headers: { 'X-Equipe-Senha': senha }, cache: 'no-store' }).then((r) => r.json());
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const P = (a, b) => b ? Math.round(100 * a / b) : null, pf = (v) => v == null ? '—' : v + '%', N = (v) => Number(v || 0).toLocaleString('pt-BR');
+const tt = (s) => String(s || '').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+let D = null, nivel = 'filial', ord = 'pj', asc = false, foco = null;
+const NIV = [['filial', 'Filial'], ['gerente', 'Gerente'], ['supervisor', 'Supervisor'], ['vendedor', 'Vendedor']];
+$('niveis').innerHTML = NIV.map(([k, t]) => `<button data-n="${k}">${t}</button>`).join(' ');
+$('niveis').querySelectorAll('button').forEach((b) => b.onclick = () => { nivel = b.dataset.n; foco = null; desenha(); });
+
+async function carrega() {
+  $('info').textContent = 'carregando…';
+  D = await api('/api/estudo-justificativas?dias=' + $('dias').value);
+  if (D.erro) { $('kpi').innerHTML = 'Entre pela Central JOTA (senha da Diretoria).'; return; }
+  const fs = [...new Set(D.rota.map((x) => x.filial))].sort(), fv = $('fil').value;
+  $('fil').innerHTML = '<option value="">Brasil (11 filiais)</option>' + fs.map((f) => `<option>${f}</option>`).join(''); $('fil').value = fv;
+  const ms = {}; for (const m of D.mot) ms[m.motivo] = (ms[m.motivo] || 0) + m.n; const mv = $('mot').value;
+  $('mot').innerHTML = '<option value="">Todos os motivos</option>' + Object.entries(ms).sort((a, b) => b[1] - a[1]).map(([m, n]) => `<option value="${esc(m)}">${esc(tt(m))} (${N(n)})</option>`).join(''); $('mot').value = mv;
+  desenha();
+}
+function chaveDe(f, rca) {
+  const k = f + '|' + rca, s = D.sup[k] || {}, g = D.grupo[k];
+  const ger = D.gerentes.filter((x) => String(x.filial || '').slice(0, 3).toUpperCase() === f && (!g || !x.grupo || String(x.grupo).toUpperCase() === g));
+  return { filial: [f, f], gerente: [f + '|' + (g || ''), `${f}${g ? ' · ' + tt(g) : ''} — ${ger.map((x) => tt(x.nome).split(' ').slice(0, 2).join(' ')).join(', ') || 'gerente'}`],
+    supervisor: [f + '|' + (s.cod || '?'), `${f} · ${s.cod ? s.cod + ' - ' : ''}${tt(s.nome || 'sem supervisor')}`], vendedor: [k, `${f} · ${rca} - ${tt((D.vend[k] || {}).v || '')}`] };
+}
+function desenha() {
+  $('niveis').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.n === nivel));
+  const F = $('fil').value, M = $('mot').value;
+  const okF = (x) => (!F || x.filial === F) && (!foco || foco.test(x));
+  const G = new Map(), get = (k, nome) => { if (!G.has(k)) G.set(k, { k, nome, n: 0, ci: 0, cp: 0, ju: 0, jsc: 0, mj: 0, sci: 0, c7: 0, curta: 0, mvs: 0, mvn: 0, mot: {}, vend: new Set() }); return G.get(k); };
+  for (const r of D.rota) { if (!okF(r)) continue; const [k, nome] = chaveDe(r.filial, r.rca)[nivel], g = get(k, nome); g.n += r.n; g.ci += r.ci; g.cp += r.cp; g.ju += r.ju; g.jsc += r.jsc; g.vend.add(r.filial + r.rca); }
+  for (const m of D.mot) { if (!okF(m) || (M && m.motivo !== M)) continue; const [k, nome] = chaveDe(m.filial, m.rca)[nivel], g = get(k, nome); g.mj += m.n; g.sci += m.sci; g.c7 += m.c7; g.curta += m.curta; g.mvs += m.mv; g.mvn += m.mvn; g.mot[m.motivo] = (g.mot[m.motivo] || 0) + m.n; }
+  const L = [...G.values()].filter((g) => g.n > 0).map((g) => ({ ...g, pj: P(M ? g.mj : g.ju, g.n), psc: P(g.sci, g.mj), p7: P(g.c7, g.mj), pc: P(g.cp, g.n), mv: g.mvn ? Math.round(g.mvs / g.mvn) : null, top: Object.entries(g.mot).sort((a, b) => b[1] - a[1])[0], nv: g.vend.size }));
+  L.sort((a, b) => { const x = a[ord] ?? -1, y = b[ord] ?? -1; return (x > y ? 1 : x < y ? -1 : 0) * (asc ? 1 : -1); });
+  // KPIs
+  const T = L.reduce((a, g) => { for (const k of ['n', 'ci', 'cp', 'ju', 'jsc', 'mj', 'sci', 'c7', 'curta']) a[k] += g[k]; return a; }, { n: 0, ci: 0, cp: 0, ju: 0, jsc: 0, mj: 0, sci: 0, c7: 0, curta: 0 });
+  $('info').textContent = `${D.desde} a ontem · base até ontem (rota do CEVEN x Clube)${D.cache ? ' · calculado hoje' : ''}`;
+  $('kpi').innerHTML = `<h3>${F || 'Brasil'}${M ? ' · ' + esc(tt(M)) : ''}${foco ? ' · ' + esc(foco.nome) : ''} — últimos ${D.dias} dias ${foco ? '<button id="limpa">✕ limpar</button>' : ''}</h3><div class="kpis">
+    <div>Clientes na rota<b>${N(T.n)}</b><span class="mut">cliente × dia</span></div>
+    <div>Compraram no dia<b>${pf(P(T.cp, T.n))}</b></div>
+    <div>Justificados<b class="med">${pf(P(M ? T.mj : T.ju, T.n))}</b><span class="mut">${N(M ? T.mj : T.ju)} justificativas</span></div>
+    <div>Justificou SEM check-in<b class="ruim">${pf(P(T.sci, T.mj))}</b><span class="mut">das justificativas: não esteve no cliente</span></div>
+    <div>Compraram em 7 dias<b class="ok">${pf(P(T.c7, T.mj))}</b><span class="mut">depois da justificativa</span></div>
+    <div>Visita &lt; 5 min<b>${N(T.curta)}</b><span class="mut">justificativas com visita curta</span></div></div>`;
+  if ($('limpa')) $('limpa').onclick = () => { foco = null; desenha(); };
+  const C = [['nome', NIV.find((x) => x[0] === nivel)[1], 'l'], ['n', 'Na rota'], ['pc', '% comprou'], ['pj', '% justificou'], ['psc', '% sem check-in'], ['p7', '% comprou em 7d'], ['mv', 'Visita (min)'], ['top', 'Motivo nº 1', 'l']];
+  $('tTit').textContent = `Ranking por ${NIV.find((x) => x[0] === nivel)[1].toLowerCase()} (${L.length})`;
+  $('tab').innerHTML = '<tr>' + C.map(([k, t, l]) => `<th class="${l || ''}" data-k="${k}">${t}${ord === k ? (asc ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>' + L.map((g) => `<tr class="r" data-k="${esc(g.k)}"><td class="l">${esc(g.nome)}${nivel !== 'vendedor' ? ` <span class="mut">(${g.nv} vend.)</span>` : ''}</td><td>${N(g.n)}</td><td>${pf(g.pc)}</td>
+    <td class="${g.pj >= 60 ? 'ruim' : g.pj >= 45 ? 'med' : ''}">${pf(g.pj)}</td><td class="${g.psc >= 40 ? 'ruim' : g.psc >= 20 ? 'med' : ''}">${pf(g.psc)}</td><td>${pf(g.p7)}</td><td class="${g.mv != null && g.mv < 5 ? 'ruim' : ''}">${g.mv ?? '—'}</td><td class="l mut">${g.top ? esc(tt(g.top[0])) + ' (' + N(g.top[1]) + ')' : '—'}</td></tr>`).join('');
+  $('tab').querySelectorAll('th').forEach((th) => th.onclick = () => { if (ord === th.dataset.k) asc = !asc; else { ord = th.dataset.k; asc = th.dataset.k === 'nome'; } desenha(); });
+  $('tab').querySelectorAll('tr.r').forEach((tr) => tr.onclick = () => abre(tr.dataset.k, L.find((g) => g.k === tr.dataset.k)));
+  motivos(okF, M); padroes(okF); achados(L, T, M);
+}
+function abre(k, g) {
+  // desce um nivel, filtrando pela linha clicada
+  const prox = { filial: 'gerente', gerente: 'supervisor', supervisor: 'vendedor' }[nivel];
+  if (!prox) { const [f, rca] = k.split('|'); window.open('/estudo-vendedores#' + f + '-' + rca, '_self'); return; }
+  const nv = nivel; foco = { nome: g.nome, test: (x) => chaveDe(x.filial, x.rca)[nv][0] === k }; nivel = prox; desenha();
+}
+function motivos(okF, M) {
+  const A = {}; for (const m of D.mot) { if (!okF(m)) continue; const a = A[m.motivo] = A[m.motivo] || { n: 0, sci: 0, c7: 0, outro: 0, mv: 0, mvn: 0, curta: 0 }; for (const k of ['n', 'sci', 'c7', 'outro', 'mv', 'mvn', 'curta']) a[k] += m[k]; }
+  const L = Object.entries(A).sort((a, b) => b[1].n - a[1].n), tot = L.reduce((s, x) => s + x[1].n, 0), mx = L.length ? L[0][1].n : 1;
+  $('motivos').innerHTML = `<h3>Por motivo</h3><div class="mut">Clique para filtrar tudo por esse motivo.</div><table><tr><th class="l">Motivo</th><th>Qtd</th><th>%</th><th>Sem check-in</th><th>Comprou 7d</th><th>Comprou de outro</th><th>Visita (min)</th></tr>` +
+    L.map(([m, a]) => `<tr class="r" data-m="${esc(m)}" style="${M === m ? 'background:#1d2d4d' : ''}"><td class="l">${esc(tt(m))}<br><span class="bar" style="width:${Math.round(120 * a.n / mx)}px"></span></td><td>${N(a.n)}</td><td>${pf(P(a.n, tot))}</td><td class="${P(a.sci, a.n) >= 40 ? 'ruim' : ''}">${pf(P(a.sci, a.n))}</td><td>${pf(P(a.c7, a.n))}</td><td>${pf(P(a.outro, a.n))}</td><td>${a.mvn ? Math.round(a.mv / a.mvn) : '—'}</td></tr>`).join('') + '</table>';
+  $('motivos').querySelectorAll('tr.r').forEach((tr) => tr.onclick = () => { $('mot').value = $('mot').value === tr.dataset.m ? '' : tr.dataset.m; desenha(); });
+}
+function padroes(okF) {
+  const F = $('fil').value, sel = (x) => !F || x.filial === F;
+  const dw = {}; for (const x of D.dow) { if (!sel(x)) continue; const a = dw[x.dow] = dw[x.dow] || { n: 0, ju: 0 }; a.n += x.n; a.ju += x.ju; }
+  const NOM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  const hr = {}; for (const x of D.hora) { if (!sel(x) || x.h == null) continue; hr[x.h] = (hr[x.h] || 0) + x.n; }
+  const hmx = Math.max(1, ...Object.values(hr)), htot = Object.values(hr).reduce((a, b) => a + b, 0);
+  const di = {}; for (const x of D.diario) { if (!sel(x)) continue; const a = di[x.dia] = di[x.dia] || { n: 0, ju: 0, jsc: 0 }; a.n += x.n; a.ju += x.ju; a.jsc += x.jsc; }
+  $('padroes').innerHTML = `<h3>Padrões</h3>
+    <b>Dia da semana</b> <span class="mut">(% dos clientes da rota justificados)</span><table><tr>${Object.keys(dw).sort().map((d) => `<th>${NOM[d] || d}</th>`).join('')}</tr><tr>${Object.keys(dw).sort().map((d) => `<td>${pf(P(dw[d].ju, dw[d].n))}</td>`).join('')}</tr></table>
+    <b>Hora em que a justificativa foi lançada</b> <span class="mut">(muita justificativa no fim do dia = lançada sem visitar)</span>
+    <table>${Object.keys(hr).sort((a, b) => a - b).map((h) => `<tr><td class="l" style="width:50px">${h}h</td><td class="l"><span class="bar" style="width:${Math.round(220 * hr[h] / hmx)}px;${h >= 17 ? 'background:var(--v)' : ''}"></span> ${pf(P(hr[h], htot))}</td></tr>`).join('')}</table>
+    <b>Dia a dia</b><table><tr><th class="l">Dia</th><th>Na rota</th><th>% justificou</th><th>Sem check-in</th></tr>${Object.keys(di).sort().reverse().map((d) => `<tr><td class="l">${d.slice(8)}/${d.slice(5, 7)}</td><td>${N(di[d].n)}</td><td>${pf(P(di[d].ju, di[d].n))}</td><td>${pf(P(di[d].jsc, di[d].ju))}</td></tr>`).join('')}</table>`;
+}
+function achados(L, T, M) {
+  // so fatos medidos na base, sem estimativa
+  const A = [];
+  const A2 = {}; for (const m of D.mot) { if ($('fil').value && m.filial !== $('fil').value) continue; const a = A2[m.motivo] = A2[m.motivo] || { n: 0, sci: 0, c7: 0 }; a.n += m.n; a.sci += m.sci; a.c7 += m.c7; }
+  const top = Object.entries(A2).sort((a, b) => b[1].n - a[1].n)[0], tot = Object.values(A2).reduce((s, a) => s + a.n, 0);
+  if (top) A.push(`O motivo nº 1 é <b>${esc(tt(top[0]))}</b>: ${pf(P(top[1].n, tot))} das justificativas.`);
+  if (T.mj) A.push(`<b>${pf(P(T.sci, T.mj))}</b> das justificativas foram lançadas <b>sem check-in</b> no cliente (${N(T.sci)}).`);
+  const pad = Object.entries(A2).find(([m]) => /PEDIDO\s*A\s*DIGITAR/i.test(m));
+  if (pad) A.push(`"Pedido a digitar": ${N(pad[1].n)} lançados; <b>${pf(P(pad[1].c7, pad[1].n))} viraram compra em até 7 dias</b>. O resto não virou pedido.`);
+  const mais = [...L].filter((g) => g.n >= 50).sort((a, b) => (b.psc ?? 0) - (a.psc ?? 0)).slice(0, 3);
+  if (mais.length && nivel !== 'filial') A.push(`Mais justificativa sem check-in: ${mais.map((g) => `${esc(g.nome)} (${pf(g.psc)})`).join(' · ')}.`);
+  const fil = {}; for (const r of D.rota) { const a = fil[r.filial] = fil[r.filial] || { n: 0, ju: 0 }; a.n += r.n; a.ju += r.ju; }
+  const fs = Object.entries(fil).map(([f, a]) => [f, P(a.ju, a.n)]).sort((a, b) => b[1] - a[1]);
+  if (fs.length > 1) A.push(`Filial que mais justifica: <b>${fs[0][0]}</b> (${pf(fs[0][1])} da rota); a que menos: <b>${fs[fs.length - 1][0]}</b> (${pf(fs[fs.length - 1][1])}).`);
+  $('achados').innerHTML = `<h3>🔎 O que os números mostram</h3><ul class="ach">${A.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+}
+$('dias').onchange = carrega; $('fil').onchange = () => { foco = null; desenha(); }; $('mot').onchange = desenha;
+carrega();
+</script>
+</body>
+</html>
