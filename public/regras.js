@@ -36,9 +36,47 @@
   const brl = (v) => (v == null || !isFinite(v) ? 'sem dado' : 'R$ ' + Math.round(Number(v)).toLocaleString('pt-BR'));
 
   // EVOLUTION (WhatsApp) — único jeito de chamar. cfg = { url, key, instancia }. caminho ex.: '/message/sendText'.
+  // PLACAR SECRETO DA CHAMPIONS (Vitorio, 11/12/2026: "na segunda amanhece tudo oculto para supervisores e vendedores... nenhuma mensagem
+  // pode sair com pontuacao, colocacao"). Lances continuam (sem pontos); o ranking ENTRE FILIAIS (Serie A) continua aberto.
+  // Liga: config_flags 'champions_oculta' = 'AAAA-MM-DD' (a partir desse dia); vazio/'off' = placar aberto.
+  const SUSPENSE_PLACAR = '🤫 *Placar secreto!* Os pontos e as posições da Champions estão escondidos: ninguém sabe quem está na frente, então cada lance conta e qualquer um pode virar o jogo até o último dia. ⚽🔥\n\n_As regras não mudam: só vale o que está no sistema._';
+  const RX_PLACAR = /(\bpts\b|\bpontos?\b|\bponto\(s\)|pontua[çc][ãa]o|coloca[çc][ãa]o|posi[çc][ãa]o\s+(na|da|no)\s+(liga|champions|tabela|artilharia)|\bl[íi]der\b|lideran[çc]a\s+da\s+liga|ranking\s+da\s+(liga|champions)|artilharia|placar|\d+\s*[ºª]\s*(lugar|de\s+\d+|colocad|na\s+liga|na\s+champions|no\s+ranking)|\(\s*\d+\s*V\s+\d+\s*E\s+\d+\s*D\s*\)|\bG4\b|zona\s+de\s+rebaixamento)/i;
+  function placarOcultoAtivo(desde, hoje) { const d = String(desde || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(d) && String(hoje || '') >= d; }
+  function ocultaPlacar(texto) {
+    const t = String(texto || ''); if (!t) return t;
+    const L = t.split('\n'), fica = [];
+    let tirou = 0;
+    for (let l of L) {
+      // lance fica, o valor sai: "Super Pedido (+5 pts)" -> "Super Pedido"
+      const l2 = l.replace(/\s*[(·•-]?\s*[+\-−]\s*\d+\s*(pts|pontos?|ponto\(s\))(\s+na\s+(liga|champions))?(\s+cada)?\s*\)?/gi, '');
+      if (l2 !== l) { tirou += 0; l = l2; }
+      if (RX_PLACAR.test(l.replace(/​/g, ''))) tirou++; else fica.push(l);
+    }
+    if (fica.join('\n') !== t && !tirou) return fica.join('\n');
+    if (!tirou) return t;
+    const sobra = fica.join('\n').replace(/​/g, '').replace(/[_*~\s]+/g, ' ').trim();
+    if (sobra.length < 60 || tirou >= fica.filter((l) => l.trim()).length) return SUSPENSE_PLACAR;   // a mensagem era sobre a Liga
+    return fica.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
   async function evolution(cfg, caminho, corpo, ms) {
     const base = String(cfg && cfg.url || '').replace(/\/$/, '');
     if (!base || !cfg.key) return { ok: false, status: 0, erro: 'Evolution não configurada' };
+    // PLACAR SECRETO: mensagem para vendedor/supervisor sai sem ponto, posicao ou placar (ver ocultaPlacar). Sem ler a flag: segue normal.
+    if (cfg.db && corpo && (corpo.text || corpo.caption) && /^\/message\/send(Text|Media)/.test(caminho)) {
+      try {
+        const fl = await cfg.db.prepare("SELECT valor FROM config_flags WHERE chave = 'champions_oculta'").first();
+        if (fl && placarOcultoAtivo(fl.valor, hojeSP())) {
+          const fim = String(corpo.number || '').replace(/\D/g, '').slice(-8);
+          const ct = fim.length === 8 ? await cfg.db.prepare("SELECT papel FROM bot_contatos WHERE substr(celular, -8) = ? AND ativo = 1 LIMIT 1").bind(fim).first() : null;
+          if (ct && /^(vendedor|supervisor)$/i.test(String(ct.papel || ''))) {
+            corpo = { ...corpo };
+            if (corpo.text) corpo.text = ocultaPlacar(corpo.text);
+            if (corpo.caption) corpo.caption = ocultaPlacar(corpo.caption);
+          }
+        }
+      } catch (e) { /* sem a flag: nao bloqueia o envio */ }
+    }
     // TRAVA TOTAL (10/12/2026: WhatsApp restringiu o numero do JOTA por excesso de mensagens automaticas; Vitorio: 'precisamos respeitar os envios automaticos').
     // Ponto unico por onde TODO envio passa: com config_flags 'wa_trava_total' = 'on', so sai mensagem para quem escreveu ao JOTA nas ultimas 24 h (resposta)
     // ou para o Vitorio. Sem conseguir ler a trava: na duvida, nao envia.
@@ -172,7 +210,7 @@
   const enviarReacao = (cfg, remoteJid, msgId, emoji = '👍') => evolution(cfg, '/message/sendReaction', { key: { remoteJid, fromMe: false, id: msgId }, reaction: emoji });
   const pausaEntreEnvios = (mediaSeg = 24, desvioSeg = 5, minimoSeg = 18) => new Promise((ok) => setTimeout(ok, gaussianJitterMs(mediaSeg, desvioSeg, minimoSeg)));
 
-  const R = { CANAIS_VAREJO, CANAIS_AS, CANAIS_GESTAO, SKU_IGNORADO, ehVarejo, ehAS, ehGestao, canalCurto, relogioSP, hojeSP, horaSP, brl, evolution, evolutionGet, evoCfg, enviarTexto, enviarMidia, enviarReacao, pausaEntreEnvios, resolverSpintax, injetarZeroWidth, textoAntiban, delayDigitacao, gaussianJitterMs };
+  const R = { ocultaPlacar, placarOcultoAtivo, SUSPENSE_PLACAR, CANAIS_VAREJO, CANAIS_AS, CANAIS_GESTAO, SKU_IGNORADO, ehVarejo, ehAS, ehGestao, canalCurto, relogioSP, hojeSP, horaSP, brl, evolution, evolutionGet, evoCfg, enviarTexto, enviarMidia, enviarReacao, pausaEntreEnvios, resolverSpintax, injetarZeroWidth, textoAntiban, delayDigitacao, gaussianJitterMs };
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
   raiz.REGRAS = R;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

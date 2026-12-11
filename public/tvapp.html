@@ -347,6 +347,9 @@ footer .msg { flex: 1 1 220px; min-width: 160px; }
 <div id="video-lance-fixo" style="position:fixed;inset:0;z-index:9998;display:none"></div>
 <button id="btn-fechar-global" style="display:none;position:fixed;top:20px;right:20px;z-index:2147483647;background:rgba(15,23,42,0.85);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:10px;padding:8px 18px;font-size:15px;font-weight:700;cursor:pointer">✕ FECHAR</button>
 <script>
+// PLACAR SECRETO (Vitorio, 11/12/2026): a partir de 14/12 a TV mostra o lance sem os pontos (regra unica em /api/champions-oculta)
+window.PLACAR_OCULTO = false; (function chk() { fetch('/api/champions-oculta', { cache: 'no-store' }).then((r) => r.json()).then((d) => { window.PLACAR_OCULTO = !!(d && d.oculta); }).catch(() => {}); setTimeout(chk, 10 * 60e3); })();   // TV fica ligada na virada do dia
+
 'use strict';
 (function () { const b = document.getElementById('bmenu'), m = document.getElementById('mtest'); if (!b || !m) return; b.addEventListener('click', (e) => { e.stopPropagation(); m.classList.toggle('on'); }); document.addEventListener('click', (e) => { if (!m.contains(e.target)) m.classList.remove('on'); }); })();
 (function () { const ov = document.getElementById('ov'); if (!ov) return;
@@ -1145,7 +1148,7 @@ function telaVAR(item) {
     ? { ...infoLiga, pts: '+' + (_pBase * 2) + ' PONTOS NA LIGA · 🔥 2x SEXTA MALUCA' }
     : infoLiga;
   const TOM = {'#22c55e': 'g', '#eab308': 'y', '#facc15': 'y', '#f97316': 'o', '#ef4444': 'r', '#38bdf8': 'b'};
-  const ptsNum = String(infoLigaFinal.pts).split(' ')[0]; // "+7"
+  const ptsNum = window.PLACAR_OCULTO ? '🤫' : String(infoLigaFinal.pts).split(' ')[0]; // "+7" (placar secreto: sem o valor)
   const nomeSelo = qGol ? infoLiga0.nome : infoLigaFinal.nome; // o nivel (bronze..platina) vira pilula
   const seloLiga = infoLigaFinal.pts ? `<div class="selo" data-tom="${TOM[infoLigaFinal.cor] || 'b'}"><b class="sp">${esc(ptsNum)}</b><span class="sn">${esc(nomeSelo)}${qGol ? `<em class="nv nv-${esc(String(qGol.nivel).toLowerCase())}">${esc(qGol.nivel)}</em>` : ''}</span><i class="sl">${esc(String(infoLigaFinal.pts).replace(/^\S+\s/, ''))}</i></div>` : '';
 
@@ -1252,7 +1255,7 @@ function telaVAR(item) {
     }
   }
   if (qGol && typeof dec === 'string') {
-    dec += '<div class="ln hot"><b>QUALIFICAÇÃO</b><span>' + esc(qGol.n != null ? qGol.nivel + ' (+' + qGol.extra + ' pts) — ' + qGol.n + ' ' + qGol.unidade + (qGol.n > 1 ? 's' : '') + ' no pedido: ' + qGol.detalhe : (qGol.texto || qGol.nivel + ' (+' + qGol.extra + ' pts)')) + '</span></div>';
+    dec += '<div class="ln hot"><b>QUALIFICAÇÃO</b><span>' + esc(qGol.n != null ? qGol.nivel + (window.PLACAR_OCULTO ? '' : ' (+' + qGol.extra + ' pts)') + ' — ' + qGol.n + ' ' + qGol.unidade + (qGol.n > 1 ? 's' : '') + ' no pedido: ' + qGol.detalhe : (qGol.texto || qGol.nivel + ' (+' + qGol.extra + ' pts)')) + '</span></div>';
   }
   // TEMPO NO CLIENTE em todo lance de cliente (Vitorio, 05/10/2026: "tem que colocar quanto tempo ele ficou no cliente"): check-in, check-out e tempo.
   {

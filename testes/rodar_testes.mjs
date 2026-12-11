@@ -900,5 +900,23 @@ secao('20. Telas da Central sem NaN/undefined/null e sem travar (resposta vazia,
   else ok(r.status === 0, (linhas.filter((l) => /FALHOU|TELAS:/.test(l)).join(' | ') || (r.stderr || '').slice(0, 300)));
 }
 
+secao('21. Placar secreto da Champions (Vitorio, 11/12/2026): vendedor/supervisor sem ponto, posicao ou placar; lance fica');
+{
+  const RG = require(join(RAIZ, 'public', 'regras.js'));
+  const o = (t) => RG.ocultaPlacar(t);
+  const liga = o('⚽ *Minha posição na Liga*\nVocê está em *12º lugar* com *45 pts*.\nLíder: João com 80 pts.');
+  ok(liga === RG.SUSPENSE_PLACAR, 'pergunta da Liga vira a mensagem de placar secreto');
+  const gol = o('⚽ GOL! 1039 - Marcelo fez *Super Pedido* (+5 pts)');
+  ok(/Super Pedido/.test(gol) && !/pts|\+5/.test(gol), 'aviso de lance fica, sem os pontos');
+  const res = o('📊 *API agora*\n💰 Faturado: *R$ 640.496*\n⚽ Hoje: 2 gol(s)\n🏆 Liga: 3º de 11, 80 pontos (18V 23E 0D)\n✅ Melhores na meta: 265 - Marcos');
+  ok(/Faturado/.test(res) && /gol/.test(res) && !/Liga|pontos|3º/.test(res), 'resumo perde so a linha da Liga');
+  const cer = 'Meta do 1º Tempo ainda dá\n👥 Positivação 30%\nVisita não vira pedido';
+  ok(o(cer) === cer, 'texto sem placar passa igual (1º Tempo e positivação nao sao placar)');
+  ok(RG.placarOcultoAtivo('2026-12-14', '2026-12-14') && !RG.placarOcultoAtivo('2026-12-14', '2026-12-13') && !RG.placarOcultoAtivo('off', '2026-12-20'), 'liga na data da flag; antes ou off = aberto');
+  const rg = ler('public/regras.js');
+  ok(rg.includes("chave = 'champions_oculta'") && /vendedor\|supervisor/.test(rg), 'filtro no evolution() para vendedor/supervisor');
+  ok(ler('public/brasileirao.html').includes('/api/champions-oculta') && ler('public/tvapp.html').includes('/api/champions-oculta'), 'Champions e TV leem a mesma flag');
+}
+
 console.log(`\nRESULTADO: ${total - falhas} de ${total} verificacoes OK` + (falhas ? ` | ${falhas} FALHARAM` : ''));
 process.exit(falhas ? 1 : 0);

@@ -7,6 +7,7 @@
 // ACESSO: senha da Central (X-Equipe-Senha) ou chave admin. Grava a pergunta/resposta em bot_msgs com tipo 'web_conversa' (direcao web_in/web_out).
 // =========================================================================
 import { chaveAdminOk } from '../_lib/chave_admin_jota.js';
+import R from '../../public/regras.js';
 
 const H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
 const j = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
@@ -70,6 +71,8 @@ export async function onRequestPost({ request, env }) {
   } catch (e) { return j({ erro: 'o JOTA nao conseguiu responder agora: ' + String((e && e.message) || e).slice(0, 160) }, 500); }
   if (r == null || r === '') return j({ erro: 'o JOTA nao tem resposta para essa pergunta' }, 200);
   r = String(r);
+  // PLACAR SECRETO (11/12/2026): mesma regra do envio pelo WhatsApp (public/regras.js ocultaPlacar)
+  try { const fl = await env.DB.prepare("SELECT valor FROM config_flags WHERE chave = 'champions_oculta'").first(); if (fl && R.placarOcultoAtivo(fl.valor, R.hojeSP()) && /^(vendedor|supervisor)$/i.test(String(c.papel || ''))) r = R.ocultaPlacar(r); } catch (e) {}
   try {
     await env.DB.prepare("INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?, ?, 'web_in', ?, 'web_conversa')").bind(c.celular, c.nome, pergunta).run();
     await env.DB.prepare("INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?, ?, 'web_out', ?, 'web_conversa')").bind(c.celular, c.nome, r.slice(0, 2500)).run();

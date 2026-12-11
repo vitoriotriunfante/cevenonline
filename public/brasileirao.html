@@ -1211,7 +1211,27 @@ async function carregarTabelaPontos() {
   }
 }
 
+// PLACAR SECRETO (Vitorio, 11/12/2026): a partir de config_flags 'champions_oculta' (14/12) somem a Liga dos Supervisores e a Artilharia
+// de Vendedores. Serie A (filial x filial), Gerencias, Lances (sem placar), Gabarito e Regulamento continuam. Regra unica: /api/champions-oculta.
+window.PLACAR_OCULTO = false;
+function aplicaPlacarOculto() {
+  ['supervisores', 'vendedores'].forEach((t) => {
+    const b = document.querySelector(`button.tab-btn[onclick*="'${t}'"]`); if (b) b.style.display = 'none';
+    const s = document.getElementById('tab-' + t); if (s) { s.classList.remove('active'); s.innerHTML = ''; }
+  });
+  if (!document.querySelector('.tab-content.active')) switchTab('filiais');
+  const sub = document.querySelector('.tab-btn.active'); if (sub && /supervisores|vendedores/.test(sub.getAttribute('onclick') || '')) switchTab('filiais');
+  if (!document.getElementById('aviso-secreto')) {
+    const a = document.createElement('div'); a.id = 'aviso-secreto';
+    a.style.cssText = 'margin:12px 20px;padding:12px 16px;border-radius:12px;background:#C1121C;color:#fff;font-weight:800;text-align:center';
+    a.textContent = '🤫 PLACAR SECRETO — pontos e posições de vendedores e supervisores estão ocultos. Qualquer um pode virar o jogo até o último dia!';
+    const alvo = document.getElementById('tab-filiais'); if (alvo && alvo.parentNode) alvo.parentNode.insertBefore(a, alvo);
+  }
+}
+(function chk() { fetch('/api/champions-oculta', { cache: 'no-store' }).then((r) => r.json()).then((d) => { if (d && d.oculta && !window.PLACAR_OCULTO) { window.PLACAR_OCULTO = true; aplicaPlacarOculto(); } }).catch(() => {}); setTimeout(chk, 10 * 60e3); })();   // tela aberta na virada do dia tambem esconde
+
 function switchTab(tabId, btnElement = null) {
+  if (window.PLACAR_OCULTO && (tabId === 'supervisores' || tabId === 'vendedores')) { tabId = 'filiais'; btnElement = null; }
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
 
