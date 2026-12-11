@@ -72,13 +72,17 @@ const KPIS = [
   ['oculto', 'Fora da Champions', (p) => p.papel === 'vendedor' && p.mostra === false],
   ['semcel', 'Sem celular no JOTA', (p) => !p.celular && (p.papel === 'gerente' || p.papel === 'supervisor' || (p.papel === 'vendedor' && p.mostra)), 1],
   ['fora', 'No JOTA, fora da Gestão', (p) => p.fora_da_gestao, 1],
-  ['semvinc', 'Vendedor sem CLT/PJ', (p) => p.papel === 'vendedor' && p.mostra && !p.vinculo && !p.fora_da_gestao, 1],
+  ['pj', 'PJ (linha própria)', (p) => !!p.pj],
+  ['pjsem', 'PJ sem aceite', (p) => p.pj && !p.pj_aceite, 1],
+  ['susp', 'Linha SUSPENSA', (p) => p.linha === 'SUSPENSO', 1],
+  ['naocorp', 'CLT sem linha corporativa', (p) => p.celular && !p.pj && !p.linha && !/@g.us/.test(p.celular) && ['vendedor', 'supervisor', 'gerente'].includes(p.papel), 1],
+  ['nunca', 'Nunca perguntou ao JOTA', (p) => p.celular && p.jota_ativo && !p.perguntas],
   ['central', 'Com acesso à Central', (p) => p.acesso === 'aprovado'],
   ['pend', 'Pedindo acesso', (p) => p.acesso === 'pendente', 1],
 ];
 const COLS = [
   ['nome', 'Pessoa'], ['papel', 'Papel'], ['filial', 'Filial'], ['supervisor', 'Supervisor / gerente', 'esconde'], ['canal', 'Canal', 'esconde'],
-  ['', ''], ['vinculo', 'Vínculo'], ['mostra', 'Champions'], ['celular', 'Celular do JOTA'], ['jota_ativo', 'JOTA'], ['acesso', 'Central', 'esconde'],
+  ['', ''], ['vinculo', 'Vínculo'], ['mostra', 'Champions'], ['celular', 'Celular do JOTA'], ['linha', 'Linha'], ['jota_ativo', 'JOTA'], ['perguntas', 'Uso do JOTA', 'esconde'], ['acesso', 'Central', 'esconde'],
 ];
 async function carrega() {
   try {
@@ -98,7 +102,7 @@ function filtrados() {
   return P.filter((p) => (!fp || p.papel === fp) && (!ff || p.filial === ff) && (!fs || p.supervisor === fs) && k[2](p)
     && (!q || [p.nome, p.rca, p.celular, p.email, p.supervisor].join(' ').toUpperCase().includes(q)));
 }
-function valor(p, k) { if (k === 'papel') return (ORD_PAPEL[p.papel] ?? 9) + p.filial + p.nome; if (k === 'mostra') return p.mostra === undefined ? 2 : p.mostra ? 0 : 1; if (k === 'jota_ativo') return p.jota_ativo ? 0 : 1; return String(p[k] ?? '').toUpperCase(); }
+function valor(p, k) { if (k === 'papel') return (ORD_PAPEL[p.papel] ?? 9) + p.filial + p.nome; if (k === 'mostra') return p.mostra === undefined ? 2 : p.mostra ? 0 : 1; if (k === 'jota_ativo') return p.jota_ativo ? 0 : 1; if (k === 'perguntas') return -(p.perguntas || 0); return String(p[k] ?? '').toUpperCase(); }
 function desenha() {
   $('kpis').innerHTML = KPIS.map(([k, t, f, al]) => { const n = P.filter(f).length; return '<div class="kpi' + (k === filtroK ? ' on' : '') + (al && n ? ' alerta' : '') + '" data-k="' + k + '"><b>' + n + '</b><span>' + t + '</span></div>'; }).join('');
   $('kpis').querySelectorAll('.kpi').forEach((el) => el.onclick = () => { filtroK = el.dataset.k; desenha(); });
@@ -115,10 +119,12 @@ function desenha() {
       + '<td class="esconde mini">' + esc(p.papel === 'vendedor' ? (p.sup_cod ? p.sup_cod + ' - ' : '') + p.supervisor : p.gerente || '') + '</td>'
       + '<td class="esconde">' + esc(p.canal || '') + '</td>'
       + '<td><button class="mais" data-fx="1" title="Histórico e mudanças com data">⋯</button></td>'
-      + '<td>' + (vend ? '<select data-c="vinculo"><option value=""' + (!p.vinculo ? ' selected' : '') + '>—</option><option' + (p.vinculo === 'CLT' ? ' selected' : '') + '>CLT</option><option' + (p.vinculo === 'PJ' ? ' selected' : '') + '>PJ</option></select>' : '') + '</td>'
+      + '<td>' + (p.pj ? '<span class="tag warn" title="lista de PJ da liberação de acesso">PJ</span><div class="mini">' + (p.pj_aceite ? 'aceitou ' + esc(String(p.pj_aceite).slice(0, 10)) : 'sem aceite') + '</div>' : p.papel === 'vendedor' ? '<span class="tag">CLT</span>' : '') + '</td>'
       + '<td>' + (vend ? '<button class="sw' + (p.mostra ? ' on' : '') + '" data-c="mostra" title="Aparece na Champions e na TV"></button>' : '') + '</td>'
       + '<td>' + (/@g\.us/.test(p.celular) ? 'grupo' : '<input class="cel" data-c="celular" value="' + esc(celFmt(p.celular)) + '" placeholder="sem celular">') + '</td>'
-      + '<td>' + (p.celular ? '<button class="sw' + (p.jota_ativo ? ' on' : '') + '" data-c="jota_ativo" title="Fala com o JOTA"></button>' : '') + '</td>'
+      + '<td>' + (!p.celular || /@g.us/.test(p.celular) ? '' : p.pj ? '<span class="tag">PJ linha própria</span>' : p.linha === 'ATIVO' ? '<span class="tag ok">corporativa</span>' : p.linha === 'SUSPENSO' ? '<span class="tag warn">SUSPENSA</span>' : '<span class="tag">não corporativa</span>') + '</td>'
+      + '<td>' + (p.celular ? '<button class="sw' + (p.jota_ativo ? ' on' : '') + '" data-c="jota_ativo" title="Fala com o JOTA"></button>' + (p.situacao && !['ativo', 'inativo'].includes(p.situacao) ? '<div class="mini">' + esc(p.situacao) + '</div>' : '') + (p.piloto ? '<div class="mini">★ piloto</div>' : '') : '') + '</td>'
+      + '<td class="esconde mini">' + (p.celular ? (p.perguntas ? p.perguntas + ' perguntas<br>última ' + esc(String(p.ultima_pergunta || '').slice(0, 10)) : 'nunca perguntou') + (String(p.salvou_jota || '').toUpperCase() === 'SIM' ? '<br>salvou o JOTA' : '') : '') + '</td>'
       + '<td class="esconde">' + (p.acesso === 'aprovado' ? '<span class="tag ok">entra</span>' : p.acesso === 'pendente' ? '<span class="tag warn">pedindo</span>' : p.acesso === 'pre' ? '<span class="tag">pré-cadastro</span>' : p.acesso ? '<span class="tag">' + esc(p.acesso) + '</span>' : '') + (p.email ? '<div class="mini">' + esc(p.email) + '</div>' : '') + '</td></tr>';
   }).join('') + (L.length > 800 ? '<tr><td colspan="10" class="vazio">Mostrando 800 de ' + L.length + '. Use o filtro.</td></tr>' : '');
 }
@@ -140,7 +146,7 @@ $('tb').addEventListener('change', (ev) => { const el = ev.target; const tr = el
 // FICHA: historico + mudanca com data de vigencia (cadastro vivo, 11/12/2026)
 let FX = null;
 const CAMPOS_FX = (p) => p.id.startsWith('v|')
-  ? [['mostra', 'Champions', ['SIM', 'NÃO']], ['vinculo', 'Vínculo', ['CLT', 'PJ', '']], ['grupo', 'Grupo (gerente)', null], ['motivo', 'Motivo / observação', null]]
+  ? [['mostra', 'Champions', ['SIM', 'NÃO']], ['grupo', 'Grupo (gerente)', null], ['motivo', 'Motivo / observação', null]]
   : [['papel', 'Papel', ['vendedor', 'supervisor', 'gerente', 'diretoria', 'ceo']], ['filial_contato', 'Filial', null], ['grupo_contato', 'Grupo (gerente)', null]];
 async function abreFicha(p) {
   FX = p; $('fxNome').textContent = (p.rca ? p.rca + ' - ' : '') + p.nome; $('fxSub').textContent = [p.papel, p.filial, p.grupo, p.celular ? celFmt(p.celular) : 'sem celular'].filter(Boolean).join(' · ');

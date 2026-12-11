@@ -66,6 +66,21 @@ export async function onRequestGet({ request, env }) {
       celular: b.celular, jota_ativo: !!b.ativo, situacao: b.situacao || '', email: u ? u.email || '' : '', acesso: u ? u.status : '', perfil: u ? u.perfil || '' : '', ultimo_login: u ? u.ultimo_login || '' : '' }); }
   // 4) acesso à Central sem contato do JOTA
   for (const u of cu) if (!usadosCU.has(u.celular)) P.push({ id: 'u|' + u.celular, papel: u.papel || '', nome: u.nome, filial: u.filial || '', celular: u.celular, email: u.email || '', acesso: u.status, perfil: u.perfil || '', ultimo_login: u.ultimo_login || '', sem_contato_jota: true });
+  // 5) o que a aba Contatos mostra (Vitorio, 11/12/2026: "juntar as coisas... não é omitir informação"): linha corporativa, PJ + aceite, uso do JOTA, piloto.
+  //    Vinculo: PJ = lista vendedor_pj (ativo=1, a lista da liberacao de acesso); todo o restante é CLT.
+  const q = async (s) => ((await env.DB.prepare(s).all().catch(() => ({ results: [] }))).results || []);
+  const [lc, pjs, uso, pil] = await Promise.all([q('SELECT fim8, status FROM linha_corporativa'), q('SELECT filial, rca, aceite_em FROM vendedor_pj WHERE ativo = 1'),
+    q("SELECT celular, COUNT(*) n, MAX(quando) ult FROM bot_msgs WHERE direcao = 'in' GROUP BY celular"), q('SELECT celular FROM jota_piloto')]);
+  const LC = new Map(lc.map((x) => [String(x.fim8), x.status])), PJA = new Map(pjs.map((x) => [x.filial + '|' + Number(x.rca), x.aceite_em || null]));
+  const U = new Map(uso.map((r) => [r.celular, r])), PIL = new Set(pil.map((x) => x.celular)), BC = new Map(bc.map((b) => [b.celular, b]));
+  for (const p of P) {
+    const cel = dig(p.celular), b = BC.get(cel) || {};
+    p.linha = cel ? (LC.get(fim8(cel)) || null) : null;
+    p.perguntas = (U.get(cel) || {}).n || 0; p.ultima_pergunta = (U.get(cel) || {}).ult || null; p.piloto = PIL.has(cel);
+    if (p.salvou_jota === undefined) p.salvou_jota = b.salvou_jota || '';
+    if (p.papel === 'vendedor' && p.rca) { const k = p.filial + '|' + Number(p.rca); p.pj = PJA.has(k); p.pj_aceite = p.pj ? PJA.get(k) : null;
+      if (p.id.startsWith('v|')) { p.vinculo_gestao = p.vinculo || ''; p.vinculo = p.pj ? 'PJ' : 'CLT'; } }
+  }
   return j({ ok: true, gerado_em: new Date().toISOString(), equipe_em: E.em, equipe_por: E.por, total: P.length, pessoas: P });
 }
 
@@ -77,7 +92,7 @@ export async function onRequestPost({ request, env }) {
   const b = await request.json().catch(() => ({}));
   // CADASTRO VIVO (Vitorio, 11/12/2026: "controle unico e centralizado, mas entendendo que temos ajustes sempre"): mudanca com data futura fica AGENDADA
   // e vale sozinha no dia (aplicada na primeira leitura de Pessoas daquele dia); todas ficam no historico com motivo.
-  if (b.desde && /^d{4}-d{2}-d{2}$/.test(b.desde) && b.desde > hojeSP()) {
+  if (b.desde && /^\d{4}-\d{2}-\d{2}$/.test(b.desde) && b.desde > hojeSP()) {
     await garanteVig(env);
     await env.DB.prepare("INSERT INTO pessoas_agenda (desde, corpo_json, quem, motivo, criado_em) VALUES (?, ?, ?, ?, datetime('now'))").bind(b.desde, JSON.stringify(b), quem, String(b.motivo || '').slice(0, 300)).run();
     return j({ ok: true, agendado: b.desde });
