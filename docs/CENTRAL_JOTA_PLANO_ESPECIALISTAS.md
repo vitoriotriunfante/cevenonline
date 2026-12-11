@@ -92,3 +92,6 @@ Em paralelo (noturno): linha de base do vendedor, efeito dos alertas, guarda de 
   90 dias — 11 filiais, base zero, ficha do cliente, ranking da liderança, visual novo nas telas que provaram uso (efeito medido tratado x controle).
 - 11/12 (Vitório): **previsão** fica para depois (não é necessária agora). **Grupo de controle por cliente**: não; usar o sorteio por supervisor que já existe.
   **Piloto dos focos**: às **8h** (não 7h), em **todas as filiais**, só com os **vendedores mais críticos de cada filial** (grupo piloto).
+- 11/12 (Vitório): **teste A/B** aceito desde que monitorado: sorteio por vendedor dentro da filial (mais poder que por supervisor), métrica e duração
+  combinadas antes, resultado sempre com intervalo de 95%; sem intervalo fora do zero = "não provado". **Focos das 8h** seguem todas as regras de mensagem
+  (teto, pacing humano com digitando, por quê + objetivo monitorado).
