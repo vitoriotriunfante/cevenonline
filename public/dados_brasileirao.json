@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-12-11T10:19:02.947716Z",
+  "gerado_em": "2026-12-11T10:49:03.823182Z",
   "conceito": "Cada Dia é um Jogo — pontuação real por tipo de lance (config/pontuacao_brasileirao.json)",
   "config_pontuacao_versao": null,
   "dias_rodada": [
@@ -51,7 +51,7 @@
   ],
   "inicio_oficial": "2026-10-13",
   "pre_temporada": false,
-  "total_lances_auditados": 124685,
+  "total_lances_auditados": 124687,
   "filiais": [
     {
       "sigla": "TSJ",
@@ -61,9 +61,9 @@
       "vitorias": 23,
       "empates": 18,
       "derrotas": 0,
-      "gp": 32612,
+      "gp": 32613,
       "gc": 5215,
-      "sg": 27397,
+      "sg": 27398,
       "aprov": 71.4,
       "super_pedidos": 166,
       "inativos_resgatados": 450,
@@ -671,9 +671,9 @@
       "vitorias": 0,
       "empates": 41,
       "derrotas": 0,
-      "gp": 14824,
+      "gp": 14825,
       "gc": 8450,
-      "sg": 6374,
+      "sg": 6375,
       "aprov": 33.3,
       "super_pedidos": 197,
       "inativos_resgatados": 146,
@@ -737,9 +737,9 @@
       "vitorias": 23,
       "empates": 18,
       "derrotas": 0,
-      "gp": 32612,
+      "gp": 32613,
       "gc": 5215,
-      "sg": 27397,
+      "sg": 27398,
       "aprov": 71.4,
       "forma": [
         "E",
@@ -1481,9 +1481,9 @@
       "vitorias": 0,
       "empates": 40,
       "derrotas": 1,
-      "gp": 5906,
+      "gp": 5907,
       "gc": 3566,
-      "sg": 2340,
+      "sg": 2341,
       "aprov": 32.5,
       "forma": [
         "E",
@@ -2312,9 +2312,9 @@
       "vitorias": 36,
       "empates": 5,
       "derrotas": 0,
-      "gp": 11630,
+      "gp": 11631,
       "gc": 1047,
-      "sg": 10583,
+      "sg": 10584,
       "aprov": 92.1,
       "forma": [
         "V",
@@ -6722,7 +6722,7 @@
         "V",
         "J"
       ],
-      "plus_lideranca": 345,
+      "plus_lideranca": 350,
       "plus_detalhe": {
         "2026-10-13": {
           "compromisso": 0,
@@ -6889,7 +6889,7 @@
           "ret": 5
         },
         "2026-12-11": {
-          "compromisso": 0,
+          "compromisso": 5,
           "ret": 0
         }
       },
@@ -7662,7 +7662,7 @@
         "E",
         "J"
       ],
-      "plus_lideranca": 320,
+      "plus_lideranca": 325,
       "plus_detalhe": {
         "2026-10-13": {
           "compromisso": 5,
@@ -7829,7 +7829,7 @@
           "ret": 5
         },
         "2026-12-11": {
-          "compromisso": 0,
+          "compromisso": 5,
           "ret": 0
         }
       },
@@ -11422,7 +11422,7 @@
         "E",
         "J"
       ],
-      "plus_lideranca": 340,
+      "plus_lideranca": 345,
       "plus_detalhe": {
         "2026-10-13": {
           "compromisso": 5,
@@ -11589,7 +11589,7 @@
           "ret": 5
         },
         "2026-12-11": {
-          "compromisso": 0,
+          "compromisso": 5,
           "ret": 0
         }
       },
@@ -12079,9 +12079,9 @@
       "vitorias": 1,
       "empates": 31,
       "derrotas": 9,
-      "gp": 2562,
+      "gp": 2563,
       "gc": 1561,
-      "sg": 1001,
+      "sg": 1002,
       "aprov": 27.8,
       "forma": [
         "D",
@@ -19204,9 +19204,9 @@
       "derrotas": 1,
       "pts_tabela": 124,
       "aprov": 96.1,
-      "gp": 1355,
+      "gp": 1356,
       "gc": 65,
-      "sg": 1290,
+      "sg": 1291,
       "super_pedidos": 1,
       "inativos_resgatados": 23,
       "forma": [
@@ -38560,6 +38560,78 @@
       "pos_filial_ant": 12
     },
     {
+      "rca": "1068",
+      "nome": "FERNANDO ANJOS MACEDO",
+      "filial": "MCD",
+      "supervisor": "TIAGO MARTINES OTAVIANO",
+      "gerente": "Cleverson",
+      "canal": "VAREJO",
+      "jogos": 42,
+      "vitorias": 8,
+      "empates": 13,
+      "derrotas": 21,
+      "pts_tabela": 38,
+      "aprov": 29.5,
+      "gp": 272,
+      "gc": 168,
+      "sg": 104,
+      "super_pedidos": 11,
+      "inativos_resgatados": 2,
+      "forma": [
+        "D",
+        "D",
+        "V",
+        "E",
+        "D",
+        "D",
+        "E",
+        "D",
+        "E",
+        "D",
+        "V",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "E",
+        "D",
+        "D",
+        "D",
+        "D",
+        "V",
+        "D",
+        "E",
+        "E",
+        "E",
+        "V",
+        "D",
+        "E",
+        "E",
+        "V",
+        "E",
+        "D",
+        "D",
+        "V",
+        "V",
+        "E",
+        "D",
+        "E",
+        "D",
+        "V",
+        "E"
+      ],
+      "streak": 2,
+      "bonus_constancia": 0,
+      "semanas_invictas": 0,
+      "bonus_semana_invicta": 0,
+      "bonus_acoes": 0,
+      "pos_brasil": 238,
+      "pos_filial": 24,
+      "pos_brasil_ant": 240,
+      "pos_filial_ant": 24
+    },
+    {
       "rca": "88",
       "nome": "RODRIGO GROSSL",
       "filial": "TPH",
@@ -38626,7 +38698,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 238,
+      "pos_brasil": 239,
       "pos_filial": 36,
       "pos_brasil_ant": 238,
       "pos_filial_ant": 36
@@ -38770,82 +38842,10 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 239,
+      "pos_brasil": 240,
       "pos_filial": 17,
       "pos_brasil_ant": 239,
       "pos_filial_ant": 17
-    },
-    {
-      "rca": "1068",
-      "nome": "FERNANDO ANJOS MACEDO",
-      "filial": "MCD",
-      "supervisor": "TIAGO MARTINES OTAVIANO",
-      "gerente": "Cleverson",
-      "canal": "VAREJO",
-      "jogos": 41,
-      "vitorias": 8,
-      "empates": 12,
-      "derrotas": 21,
-      "pts_tabela": 37,
-      "aprov": 29.4,
-      "gp": 271,
-      "gc": 168,
-      "sg": 103,
-      "super_pedidos": 11,
-      "inativos_resgatados": 2,
-      "forma": [
-        "D",
-        "D",
-        "V",
-        "E",
-        "D",
-        "D",
-        "E",
-        "D",
-        "E",
-        "D",
-        "V",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "E",
-        "D",
-        "D",
-        "D",
-        "D",
-        "V",
-        "D",
-        "E",
-        "E",
-        "E",
-        "V",
-        "D",
-        "E",
-        "E",
-        "V",
-        "E",
-        "D",
-        "D",
-        "V",
-        "V",
-        "E",
-        "D",
-        "E",
-        "D",
-        "V",
-        "J"
-      ],
-      "streak": 2,
-      "bonus_constancia": 0,
-      "semanas_invictas": 0,
-      "bonus_semana_invicta": 0,
-      "bonus_acoes": 0,
-      "pos_brasil": 240,
-      "pos_filial": 24,
-      "pos_brasil_ant": 240,
-      "pos_filial_ant": 24
     },
     {
       "rca": "406",
@@ -53103,7 +53103,7 @@
         "pts_faseamento": 60,
         "pts_bonus": 100,
         "meta_mes": 424612,
-        "pct_hoje": 119.7,
+        "pct_hoje": 119.6,
         "fases": [
           {
             "n": 1,
@@ -57945,7 +57945,7 @@
         "pts_faseamento": 190,
         "pts_bonus": 50,
         "meta_mes": 330583,
-        "pct_hoje": 79.2,
+        "pct_hoje": 79.1,
         "fases": [
           {
             "n": 1,
@@ -67629,7 +67629,7 @@
         "pts_faseamento": 30,
         "pts_bonus": 0,
         "meta_mes": 80000,
-        "pct_hoje": 54.5,
+        "pct_hoje": 63.3,
         "fases": [
           {
             "n": 1,
@@ -89061,7 +89061,7 @@
         "total_vendedores": 7,
         "com_meta": 7,
         "meta_mes": 800000,
-        "pct_hoje": 35,
+        "pct_hoje": 35.9,
         "fases": [
           {
             "n": 1,
@@ -90485,7 +90485,7 @@
         "total_vendedores": 4,
         "com_meta": 4,
         "meta_mes": 1260907,
-        "pct_hoje": 80.9,
+        "pct_hoje": 80.8,
         "fases": [
           {
             "n": 1,
