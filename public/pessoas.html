@@ -95,6 +95,7 @@ async function carrega() {
     ops('fFil', [...new Set(P.map((p) => p.filial).filter(Boolean))].sort());
     ops('fSup', [...new Set(P.filter((p) => p.papel === 'vendedor').map((p) => p.supervisor).filter(Boolean))].sort());
     desenha();
+    fetch('/api/universo', { headers: cab(), credentials: 'same-origin' }).then((r) => r.json()).then((u) => { if (u.ok) $('sub').textContent += ' · Universo: ' + u.legenda; }).catch(() => {});
   } catch (e) { $('tb').innerHTML = '<tr><td class="vazio">Sem conexão. <button onclick="carrega()">Tentar de novo</button></td></tr>'; }
 }
 function filtrados() {

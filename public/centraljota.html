@@ -360,6 +360,14 @@ async function carregarInicio() {
   const nomes = (k) => C.filter(x => x.cor === k).map(x => x.t.replace(/^\S+\s/, '')).join(' · ');
   fx.textContent = (vermelhos ? `🔴 Ação agora: ${nomes('r')}` : (amarelos ? `🟡 Atenção: ${nomes('a')}` : '🟢 Tudo em ordem')) + ' · atualizado ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   document.getElementById('cards').innerHTML = C.map(card).join('');
+  legendaUniverso();
+}
+// UNIVERSO (11/12/2026): a mesma legenda de contagem em todas as telas, da regra unica /api/universo
+async function legendaUniverso() {
+  try { const u = await (await fetch('/api/universo', { headers: hdr(), credentials: 'same-origin' })).json(); if (!u.ok) return;
+    let el = document.getElementById('univ'); if (!el) { el = document.createElement('div'); el.id = 'univ'; el.style.cssText = 'font-size:12px;color:var(--mut);margin:-4px 0 10px'; document.getElementById('faixa').after(el); }
+    el.textContent = '👥 ' + u.legenda + ' (mês ' + u.mes + ') · ativo = venda ou atividade no mês; supervisor = com ao menos 1 vendedor ativo';
+  } catch (e) {}
 }
 setInterval(() => { if (document.getElementById('inicio').classList.contains('on')) carregarInicio(); }, 60000);
 
