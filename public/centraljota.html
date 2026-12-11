@@ -175,6 +175,7 @@ async function entrar(s) {
   await fetch('/api/mix-login', { method: 'POST', headers: { 'X-Equipe-Senha': s } }).catch(() => {});
   guardar(s); document.getElementById('login').style.display = 'none';
   mostrar(location.hash.slice(1) || 'inicio', true);
+  setTimeout(matinalDoDia, 600);
   return true;
 }
 document.getElementById('f').onsubmit = async (ev) => { ev.preventDefault(); const ok = await entrar(s.value.trim()); if (ok === 'rede') e.textContent = 'Sem conexão com o servidor. Confira a internet e tente de novo.'; else if (!ok) e.textContent = 'Senha incorreta (ou muitas tentativas: aguarde 10 min).'; };
@@ -302,6 +303,15 @@ function copiar(t, btn) {
   function fallback() { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); ok(); }
 }
 $('cvTxt').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('cvForm').requestSubmit(); } };
+// 11/12/2026 (Vitorio: "meu Bom dia recebia um texto tecnico... hoje recebi nada direto pelo aplicativo"):
+// com o WhatsApp fora, a Matinal chega pela Central: 1a abertura do dia abre a conversa com o Bom dia do JOTA.
+function matinalDoDia() {
+  const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  let ja = ''; try { ja = localStorage.getItem('cj_matinal') || ''; } catch (x) {}
+  if (ja === hoje || $('cvMsgs').children.length) return;
+  try { localStorage.setItem('cj_matinal', hoje); } catch (x) {}
+  $('convBtn').click(); $('cvTxt').value = 'Bom dia'; $('cvForm').requestSubmit();
+}
 $('cvForm').onsubmit = async (e) => {
   e.preventDefault();
   const p = $('cvTxt').value.trim(); if (!p) return;
