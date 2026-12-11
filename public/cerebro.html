@@ -110,9 +110,7 @@ $('rodar').onclick = async () => {
   $('st').textContent = 'lendo as filiais (até 1 min)…';
   const fil = $('fil').value;
   const hr = Number(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo', hour: 'numeric', hour12: false }));
-  if (!fil && hr >= 7 && hr < 19 && !confirm('Ler as 11 filiais agora pesa o banco em horário comercial (pode deixar telas e o JOTA lentos). Ler mesmo assim?
-
-Dica: escolha uma filial para ler só ela.')) { $('st').textContent = 'leitura cancelada'; return; }
+  if (!fil && hr >= 7 && hr < 19 && !confirm('Ler as 11 filiais agora pesa o banco em horário comercial (pode deixar telas e o JOTA lentos). Ler mesmo assim?\n\nDica: escolha uma filial para ler só ela.')) { $('st').textContent = 'leitura cancelada'; return; }
   const r = await fetch('/api/cerebro?' + (fil ? 'filial=' + fil : 'todas=1'), { headers: H }).catch(() => null);
   if (!r || !r.ok) { $('st').textContent = '⚠️ a leitura falhou (' + (r ? 'servidor ' + r.status : 'sem conexão') + '); mostrando a última leitura gravada'; carrega(); return; }
   carrega();

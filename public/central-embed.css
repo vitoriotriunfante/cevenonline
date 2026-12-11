@@ -31,3 +31,26 @@ html[data-central="1"][data-tema="claro"] .sxt td.pen { background: #eef0f3 !imp
 html[data-central="1"][data-pg="contatos"] .tab-btn[data-tab="painel"],      /* = Inicio */
 html[data-central="1"][data-pg="contatos"] .tab-btn[data-tab="monitoria"] { display: none !important; } /* = Alertas */
 html[data-central="1"][data-pg="saude"] header a { display: none !important; } /* atalhos para telas que ja sao abas da Central */
+/* AUDITORIA 11/12/2026 (foto de cada aba nos 2 temas): telas que seguiam o tema do Windows (prefers-color-scheme) e nao o botao da Central */
+html[data-central="1"][data-tema="escuro"] {
+  color-scheme: dark;
+  --bg: #0f1420; --sur: #161c2b; --sur2: #1b2233; --card: #161c2b; --card2: #1b2233; --panel: #161c2b; --panel2: #1b2233;
+  --line: #2a3346; --borda: #2a3346; --linha: #2a3346;
+  --tx: #e8ecf3; --txt: #e8ecf3; --mut: #94a0b4; --sub: #94a0b4;
+  --ok: #34d399; --g: #34d399; --bom: #34d399; --warn: #fbbf24; --a: #fbbf24; --aviso: #fbbf24;
+  --bad: #f87171; --v: #f87171; --ruim: #f87171; --acc: #ef4444; --az: #60a5fa; --ac: #ef4444;
+  --q1: #1d3557; --q2: #2b5c8f; --q3: #3f86c9; --q4: #8ab8ec;
+}
+html[data-central="1"][data-tema="escuro"] body { background: var(--bg) !important; color: var(--tx) !important; }
+html[data-central="1"][data-tema="escuro"] select, html[data-central="1"][data-tema="escuro"] input, html[data-central="1"][data-tema="escuro"] textarea { background: #1b2233 !important; color: #e8ecf3 !important; border-color: #2a3346 !important; }
+html[data-central="1"][data-tema="escuro"][data-pg="mix"] .tabs button:not(.on):not(.ativo), html[data-central="1"][data-tema="escuro"][data-pg="mix"] .insight { background: var(--card2) !important; color: var(--tx) !important; }
+html[data-central="1"][data-tema="escuro"][data-pg="pessoas"] .top, html[data-central="1"][data-tema="escuro"][data-pg="pessoas"] table { background: var(--card) !important; color: var(--tx) !important; }
+html[data-central="1"][data-tema="escuro"][data-pg="divergencias"] .chip, html[data-central="1"][data-tema="escuro"][data-pg="meu-jota"] .card { background: var(--card) !important; color: var(--tx) !important; }
+/* Custos: cores fixas no codigo -> claro de verdade */
+html[data-central="1"][data-tema="claro"][data-pg="custos-d1"] .card, html[data-central="1"][data-tema="claro"][data-pg="custos-d1"] .box { background: #fff !important; border-color: #e2e5ea !important; }
+html[data-central="1"][data-tema="claro"][data-pg="custos-d1"] .card .val, html[data-central="1"][data-tema="claro"][data-pg="custos-d1"] td { color: #16181d !important; border-color: #e2e5ea !important; }
+html[data-central="1"][data-tema="claro"][data-pg="custos-d1"] h1 { color: #c8102e !important; }
+html[data-central="1"][data-tema="claro"][data-pg="custos-d1"] h2, html[data-central="1"][data-tema="claro"][data-pg="custos-d1"] .card .lbl, html[data-central="1"][data-tema="claro"][data-pg="custos-d1"] p.sub { color: #5b6472 !important; }
+/* Equipe (completa): ~300 cores fixas; ate as funcoes dela irem para Pessoas, no claro a tela e invertida inteira (cores de status preservadas pelo hue-rotate) */
+html[data-central="1"][data-inv="1"] { filter: invert(1) hue-rotate(180deg); background: #0b0d0b; }
+html[data-central="1"][data-inv="1"] img { filter: invert(1) hue-rotate(180deg); }

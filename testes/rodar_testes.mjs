@@ -57,6 +57,13 @@ secao('1. Sintaxe de todos os arquivos (functions, pipeline, worker-cron)');
     if (r.status !== 0) ruins.push(rel);
   }
   ok(ruins.length === 0, `${arquivos.length} arquivos com sintaxe valida` + (ruins.length ? ' (com erro: ' + ruins.join(', ') + ')' : ''));
+  // telas: script embutido de cada public/*.html precisa compilar (11/12/2026: Alertas e Cerebro ficaram em branco por uma quebra de linha dentro de uma string)
+  const telasRuins = [];
+  for (const nome of readdirSync(join(RAIZ, 'public')).filter((n) => n.endsWith('.html'))) {
+    const s = ler('public/' + nome); const re = /<script(?![^>]*\bsrc=)(?![^>]*type=["'](?:module|application\/(?:ld\+)?json|text\/(?:template|x-))[^>]*)[^>]*>([\s\S]*?)<\/script>/g; let m;
+    while ((m = re.exec(s))) { try { new Function(m[1]); } catch (e) { if (e instanceof SyntaxError && !/await|import|export/.test(e.message)) { telasRuins.push(nome + ' (' + e.message + ')'); break; } } }
+  }
+  ok(telasRuins.length === 0, 'scripts das telas (public/*.html) compilam' + (telasRuins.length ? ': ' + telasRuins.join(', ') : ''));
 }
 
 // ---------------------------------------------------------------- 2. teto de 6 chamadas simultaneas ao CEVEN

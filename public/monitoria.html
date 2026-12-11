@@ -151,9 +151,7 @@ async function postMonitoria(body) {
 }
 
 async function salvarModo(id, modo) {
-  if (!confirm('Mudar a regra ' + id + ' para ' + modo + '?' + (modo === 'PRODUCAO' ? '
-
-PRODUÇÃO manda WhatsApp de verdade para a equipe.' : ''))) { carregar(); return; }
+  if (!confirm('Mudar a regra ' + id + ' para ' + modo + '?' + (modo === 'PRODUCAO' ? '\n\nPRODUÇÃO manda WhatsApp de verdade para a equipe.' : ''))) { carregar(); return; }
   const res = await postMonitoria({ acao: 'config', id, modo, ativo: modo !== 'OFF' });
   if (res && res.ok) {
     toast(`Regra ${id} atualizada para ${modo}`);
