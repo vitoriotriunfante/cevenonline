@@ -41,11 +41,11 @@ let SENHA = ''; try { SENHA = sessionStorage.getItem('meu_jota') || ''; } catch 
 const loc = (q) => new Date(String(q).replace(' ', 'T') + 'Z');
 const fmt = (s) => esc(s).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/_([^_\n]+)_/g, '<i>$1</i>');
 async function carrega() {
-  if (!SENHA) return;
-  const r = await fetch('/api/meu-jota?dias=' + $('dias').value, { headers: { 'x-senha': SENHA } });
-  if (!r.ok) { SENHA = ''; try { sessionStorage.removeItem('meu_jota'); } catch (e) {} $('app').hidden = true; $('login').hidden = false; $('msg').textContent = r.status === 429 ? 'Bloqueado por 15 minutos.' : 'Senha inválida.'; return; }
-  const d = await r.json(); $('login').hidden = true; $('app').hidden = false;
-  $('info').textContent = `${d.msgs.length} mensagens · últimos ${d.dias} dia(s)`;
+  if (!SENHA) SENHA = 'sessao'; // 11/12/2026: dentro da Central a sessao pessoal do Vitorio basta; se o servidor recusar, volta a pedir a senha
+  let r = null; try { r = await fetch('/api/meu-jota?dias=' + $('dias').value, { headers: { 'x-senha': SENHA } }); } catch (e) { $('msg').textContent = 'Sem conexão. Tente de novo.'; if (SENHA === 'sessao') SENHA = ''; return; }
+  if (!r.ok) { const auto = SENHA === 'sessao'; SENHA = ''; if (auto) { $('app').hidden = true; $('login').hidden = false; return; } try { sessionStorage.removeItem('meu_jota'); } catch (e) {} $('app').hidden = true; $('login').hidden = false; $('msg').textContent = r.status === 429 ? 'Bloqueado por 15 minutos.' : 'Senha inválida.'; return; }
+  const d = await r.json().catch(() => ({})); d.msgs = d.msgs || []; d.tarefas = d.tarefas || []; $('login').hidden = true; $('app').hidden = false;
+  $('info').textContent = `${d.msgs.length} mensagens · últimos ${d.dias || $('dias').value} dia(s)`;
   let ult = '', h = '';
   for (const m of d.msgs) { const t = loc(m.quando), dia = t.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
     if (dia !== ult) { h += `<div class="dia"><span>${dia}</span></div>`; ult = dia; }
@@ -57,7 +57,7 @@ $('entrar').onclick = () => { SENHA = $('senha').value.trim(); try { sessionStor
 $('senha').onkeydown = (e) => { if (e.key === 'Enter') $('entrar').click(); };
 $('atual').onclick = carrega; $('dias').onchange = carrega;
 $('sair').onclick = () => { SENHA = ''; try { sessionStorage.removeItem('meu_jota'); } catch (e) {} location.reload(); };
-carrega(); setInterval(() => { if (SENHA) carrega(); }, 60000);
+carrega(); setInterval(() => { if (SENHA) carrega(); }, 60000); // so recarrega enquanto entrou
 </script>
 </body>
 </html>

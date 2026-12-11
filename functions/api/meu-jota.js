@@ -14,7 +14,10 @@ export async function onRequestGet({ request, env }) {
   const bl = await db.prepare('SELECT n, ate FROM meu_jota_erros WHERE ip = ?').bind(ip).first().catch(() => null);
   if (bl && bl.ate && bl.ate > new Date().toISOString()) return J({ erro: 'bloqueado por 15 min' }, 429);
   const alvo = await db.prepare("SELECT valor FROM config_flags WHERE chave = 'meu_jota_hash'").first().catch(() => null);
-  if (!alvo || !senha || (await sha('meujota|' + senha)) !== alvo.valor) {
+  // 11/12/2026 (login unico da Central): sessao pessoal do proprio Vitorio dispensa a senha do Meu Jota (a Milena, mesmo master, nao entra)
+  let doVitorio = false; try { const { usuarioDaSessao } = await import('../_lib/central_auth.js'); const u = await usuarioDaSessao(request, env); doVitorio = !!(u && String(u.celular || '').slice(-8) === '87525605'); } catch (e) {}
+  if (!doVitorio && (!alvo || !senha || (await sha('meujota|' + senha)) !== alvo.valor)) {
+    if (senha === 'sessao' || !senha) return J({ erro: 'entre com a sua senha' }, 401); // tentativa automatica da Central nao conta como erro
     const n = ((bl && bl.n) || 0) + 1;
     await db.prepare('INSERT OR REPLACE INTO meu_jota_erros (ip, n, ate) VALUES (?, ?, ?)').bind(ip, n >= 5 ? 0 : n, n >= 5 ? new Date(Date.now() + 15 * 60e3).toISOString() : null).run().catch(() => {});
     return J({ erro: 'senha invalida' }, 401);

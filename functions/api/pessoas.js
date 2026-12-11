@@ -26,6 +26,8 @@ const lista = (v) => (Array.isArray(v) ? v : Object.values(v || {}).flat());
 
 export async function onRequestGet({ request, env }) {
   const negado = await exigeSenhaEquipe(request, env, CORS); if (negado) return negado;
+  await aplicaAgendados(env);
+  const hq = new URL(request.url).searchParams.get('historico'); if (hq !== null) return j({ ok: true, ...(await historico(env, hq)) });
   const E = await equipe(env); if (!E) return j({ ok: false, erro: 'Gestão de Equipe sem dado' }, 503);
   const { results: bc } = await env.DB.prepare("SELECT celular, nome, papel, filial, grupo, supervisor, ativo, situacao, rca, salvou_jota FROM bot_contatos WHERE papel <> 'grupo'").all();
   let cu = []; try { cu = (await env.DB.prepare('SELECT celular, email, nome, papel, filial, perfil, status, ultimo_login FROM central_usuarios').all()).results || []; } catch (e) {}
@@ -73,9 +75,33 @@ export async function onRequestPost({ request, env }) {
   const negado = await exigeSenhaEquipe(request, env, CORS); if (negado) return negado;
   let quem = 'Diretoria'; try { const u = await usuarioDaSessao(request, env); if (u) quem = u.nome; } catch (e) {}
   const b = await request.json().catch(() => ({}));
-  const { id, campo } = b; let valor = b.valor;
+  // CADASTRO VIVO (Vitorio, 11/12/2026: "controle unico e centralizado, mas entendendo que temos ajustes sempre"): mudanca com data futura fica AGENDADA
+  // e vale sozinha no dia (aplicada na primeira leitura de Pessoas daquele dia); todas ficam no historico com motivo.
+  if (b.desde && /^d{4}-d{2}-d{2}$/.test(b.desde) && b.desde > hojeSP()) {
+    await garanteVig(env);
+    await env.DB.prepare("INSERT INTO pessoas_agenda (desde, corpo_json, quem, motivo, criado_em) VALUES (?, ?, ?, ?, datetime('now'))").bind(b.desde, JSON.stringify(b), quem, String(b.motivo || '').slice(0, 300)).run();
+    return j({ ok: true, agendado: b.desde });
+  }
+  return aplica(env, quem, b);
+}
+const hojeSP = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+async function garanteVig(env) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS pessoas_log (em TEXT, quem TEXT, pessoa TEXT, campo TEXT, antes TEXT, depois TEXT)').run();
-  const log = (antes, depois) => env.DB.prepare("INSERT INTO pessoas_log VALUES (datetime('now'), ?, ?, ?, ?, ?)").bind(quem, id, campo, String(antes ?? ''), String(depois ?? '')).run();
+  try { await env.DB.prepare('ALTER TABLE pessoas_log ADD COLUMN motivo TEXT').run(); } catch (e) {}
+  try { await env.DB.prepare('ALTER TABLE pessoas_log ADD COLUMN vale_desde TEXT').run(); } catch (e) {}
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS pessoas_agenda (id INTEGER PRIMARY KEY AUTOINCREMENT, desde TEXT, corpo_json TEXT, quem TEXT, motivo TEXT, criado_em TEXT, aplicado_em TEXT, resultado TEXT)').run();
+}
+export async function aplicaAgendados(env) {
+  try { await garanteVig(env);
+    const { results } = await env.DB.prepare('SELECT id, corpo_json, quem FROM pessoas_agenda WHERE aplicado_em IS NULL AND desde <= ? ORDER BY id').bind(hojeSP()).all();
+    for (const x of results || []) { const r = await aplica(env, x.quem + ' (agendado)', JSON.parse(x.corpo_json)); const d = await r.json().catch(() => ({}));
+      await env.DB.prepare("UPDATE pessoas_agenda SET aplicado_em = datetime('now'), resultado = ? WHERE id = ?").bind(d.ok ? 'ok' : String(d.erro || 'erro'), x.id).run(); }
+  } catch (e) {}
+}
+async function aplica(env, quem, b) {
+  const { id, campo } = b; let valor = b.valor;
+  await garanteVig(env);
+  const log = (antes, depois) => env.DB.prepare("INSERT INTO pessoas_log (em, quem, pessoa, campo, antes, depois, motivo, vale_desde) VALUES (datetime('now'), ?, ?, ?, ?, ?, ?, ?)").bind(quem, id, campo, String(antes ?? ''), String(depois ?? ''), String(b.motivo || ''), b.desde || hojeSP()).run();
   if (CAMPOS_EQUIPE[campo]) {
     const m = /^v\|([A-Z]{3})\|(.+)$/.exec(String(id || '')); if (!m) return j({ ok: false, erro: 'esse campo é só de vendedor da Gestão de Equipe' }, 400);
     valor = CAMPOS_EQUIPE[campo](valor); if (valor === null) return j({ ok: false, erro: 'valor inválido' }, 400);
@@ -98,5 +124,23 @@ export async function onRequestPost({ request, env }) {
     else await env.DB.prepare("INSERT INTO bot_contatos (celular, nome, papel, filial, grupo, supervisor, rca, ativo, situacao, atualizado_em) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 'ativo', datetime('now'))").bind(novo, pessoa.nome || '', pessoa.papel || 'vendedor', pessoa.filial || '', pessoa.grupo || null, pessoa.supervisor || null, pessoa.rca || null).run();
     await log(pessoa.celular, novo); return j({ ok: true, celular: novo });
   }
+  if (['papel', 'filial_contato', 'grupo_contato'].includes(campo)) {
+    const pessoa = b.pessoa || {}, cel = dig(pessoa.celular); if (!cel) return j({ ok: false, erro: 'pessoa sem celular: grave o celular antes' }, 400);
+    const col = campo === 'papel' ? 'papel' : campo === 'filial_contato' ? 'filial' : 'grupo';
+    valor = col === 'papel' ? String(valor || '').toLowerCase() : String(valor || '').toUpperCase();
+    if (col === 'papel' && !['vendedor', 'supervisor', 'gerente', 'diretoria', 'ceo', 'industria'].includes(valor)) return j({ ok: false, erro: 'papel inválido' }, 400);
+    const ant = await env.DB.prepare(`SELECT ${col} v FROM bot_contatos WHERE celular = ?`).bind(cel).first();
+    await env.DB.prepare(`UPDATE bot_contatos SET ${col} = ?, atualizado_em = datetime('now') WHERE celular = ?`).bind(valor, cel).run();
+    try { await env.DB.prepare(`UPDATE central_usuarios SET ${col} = ? WHERE substr(celular, -8) = ?`).bind(valor, cel.slice(-8)).run(); } catch (e) {}
+    await log(ant && ant.v, valor); return j({ ok: true });
+  }
   return j({ ok: false, erro: 'campo não editável aqui' }, 400);
+}
+
+// historico e agenda de uma pessoa (ou de todas): GET /api/pessoas?historico=<id>
+export async function historico(env, id) {
+  await garanteVig(env);
+  const h = (await env.DB.prepare('SELECT em, quem, campo, antes, depois, motivo, vale_desde FROM pessoas_log WHERE (? = \'\' OR pessoa = ?) ORDER BY em DESC LIMIT 200').bind(id, id).all()).results || [];
+  const ag = (await env.DB.prepare('SELECT id, desde, corpo_json, quem, motivo, criado_em, aplicado_em, resultado FROM pessoas_agenda ORDER BY desde DESC LIMIT 200').all()).results || [];
+  return { historico: h, agenda: ag.filter((x) => !id || JSON.parse(x.corpo_json).id === id) };
 }

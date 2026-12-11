@@ -32,6 +32,11 @@ tr:hover td{background:#fbf1f3}
 .cel{width:150px}.mini{font-size:12px;color:var(--mut)}
 .msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#16181d;color:#fff;padding:9px 16px;border-radius:8px;display:none;z-index:9}
 .vazio{padding:30px;text-align:center;color:var(--mut)}
+.mais{border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 8px;cursor:pointer;font-weight:700;color:var(--mut)}
+#fx{position:fixed;inset:0;background:#0006;display:none;z-index:8;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}#fx.on{display:flex}
+#fx .cx{background:#fff;border-radius:12px;max-width:620px;width:100%;padding:16px}#fx h3{margin:0 0 4px}#fx .lin{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+#fx .hist{max-height:260px;overflow:auto;border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-size:13px}#fx .hist div{padding:4px 0;border-bottom:1px solid #f1f3f6}
+.btn{background:var(--red);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}.btn.cinza{background:#eef0f3;color:var(--tx)}
 @media(max-width:760px){.esconde{display:none}input[type=search]{min-width:100%;max-width:none}.wrap{overflow-x:auto}table{min-width:640px}.kpi{min-width:0;flex:1 1 30%}}
 </style>
 </head>
@@ -48,6 +53,11 @@ tr:hover td{background:#fbf1f3}
 </div>
 <div class="wrap"><table><thead><tr id="cab"></tr></thead><tbody id="tb"><tr><td class="vazio">Carregando…</td></tr></tbody></table></div>
 <div class="msg" id="msg"></div>
+<div id="fx"><div class="cx"><h3 id="fxNome"></h3><div class="mini" id="fxSub"></div>
+<div class="lin"><select id="fxCampo"></select><input id="fxValor" placeholder="novo valor"><select id="fxValSel" style="display:none"></select></div>
+<div class="lin"><label class="mini">Vale a partir de <input type="date" id="fxDesde"></label><input id="fxMotivo" placeholder="motivo (ex.: promovido a gerente)" style="flex:1"></div>
+<div class="lin"><button class="btn" id="fxOk">Gravar</button><button class="btn cinza" id="fxFecha">Fechar</button></div>
+<div class="hist" id="fxHist">Carregando histórico…</div></div></div>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -68,7 +78,7 @@ const KPIS = [
 ];
 const COLS = [
   ['nome', 'Pessoa'], ['papel', 'Papel'], ['filial', 'Filial'], ['supervisor', 'Supervisor / gerente', 'esconde'], ['canal', 'Canal', 'esconde'],
-  ['vinculo', 'Vínculo'], ['mostra', 'Champions'], ['celular', 'Celular do JOTA'], ['jota_ativo', 'JOTA'], ['acesso', 'Central', 'esconde'],
+  ['', ''], ['vinculo', 'Vínculo'], ['mostra', 'Champions'], ['celular', 'Celular do JOTA'], ['jota_ativo', 'JOTA'], ['acesso', 'Central', 'esconde'],
 ];
 async function carrega() {
   try {
@@ -104,6 +114,7 @@ function desenha() {
       + '<td>' + esc(p.papel) + '</td><td>' + esc(p.filial) + (p.grupo ? ' <span class="mini">' + esc(p.grupo) + '</span>' : '') + '</td>'
       + '<td class="esconde mini">' + esc(p.papel === 'vendedor' ? (p.sup_cod ? p.sup_cod + ' - ' : '') + p.supervisor : p.gerente || '') + '</td>'
       + '<td class="esconde">' + esc(p.canal || '') + '</td>'
+      + '<td><button class="mais" data-fx="1" title="Histórico e mudanças com data">⋯</button></td>'
       + '<td>' + (vend ? '<select data-c="vinculo"><option value=""' + (!p.vinculo ? ' selected' : '') + '>—</option><option' + (p.vinculo === 'CLT' ? ' selected' : '') + '>CLT</option><option' + (p.vinculo === 'PJ' ? ' selected' : '') + '>PJ</option></select>' : '') + '</td>'
       + '<td>' + (vend ? '<button class="sw' + (p.mostra ? ' on' : '') + '" data-c="mostra" title="Aparece na Champions e na TV"></button>' : '') + '</td>'
       + '<td>' + (/@g\.us/.test(p.celular) ? 'grupo' : '<input class="cel" data-c="celular" value="' + esc(celFmt(p.celular)) + '" placeholder="sem celular">') + '</td>'
@@ -118,6 +129,7 @@ async function grava(p, campo, valor) {
   if (campo === 'celular') p.celular = d.celular, p.jota_ativo = p.jota_ativo ?? true; else p[campo] = valor;
   aviso('Gravado: ' + p.nome); desenha(); return true;
 }
+$('tb').addEventListener('click', (ev) => { const fx = ev.target.closest('button[data-fx]'); if (fx) return abreFicha(P[fx.closest('tr').dataset.i]); });
 $('tb').addEventListener('click', (ev) => { const b = ev.target.closest('button.sw'); if (!b) return; const p = P[b.closest('tr').dataset.i], c = b.dataset.c, novo = !p[c];
   if (c === 'mostra' && !confirm((novo ? 'Colocar ' : 'Tirar ') + p.nome + (novo ? ' na' : ' da') + ' Champions e da TV?')) return;
   if (c === 'jota_ativo' && !novo && !confirm('Desligar o JOTA para ' + p.nome + '? Ele para de responder a esse número.')) return;
@@ -125,6 +137,31 @@ $('tb').addEventListener('click', (ev) => { const b = ev.target.closest('button.
 $('tb').addEventListener('change', (ev) => { const el = ev.target; const tr = el.closest('tr'); if (!tr || !el.dataset.c) return; const p = P[tr.dataset.i];
   if (el.dataset.c === 'vinculo') grava(p, 'vinculo', el.value);
   if (el.dataset.c === 'celular') { if (!el.value.trim()) { desenha(); return; } if (confirm('Gravar ' + el.value + ' como o celular de ' + p.nome + ' no JOTA?')) grava(p, 'celular', el.value); else desenha(); } });
+// FICHA: historico + mudanca com data de vigencia (cadastro vivo, 11/12/2026)
+let FX = null;
+const CAMPOS_FX = (p) => p.id.startsWith('v|')
+  ? [['mostra', 'Champions', ['SIM', 'NÃO']], ['vinculo', 'Vínculo', ['CLT', 'PJ', '']], ['grupo', 'Grupo (gerente)', null], ['motivo', 'Motivo / observação', null]]
+  : [['papel', 'Papel', ['vendedor', 'supervisor', 'gerente', 'diretoria', 'ceo']], ['filial_contato', 'Filial', null], ['grupo_contato', 'Grupo (gerente)', null]];
+async function abreFicha(p) {
+  FX = p; $('fxNome').textContent = (p.rca ? p.rca + ' - ' : '') + p.nome; $('fxSub').textContent = [p.papel, p.filial, p.grupo, p.celular ? celFmt(p.celular) : 'sem celular'].filter(Boolean).join(' · ');
+  $('fxCampo').innerHTML = CAMPOS_FX(p).map(([k, t]) => '<option value="' + k + '">' + t + '</option>').join(''); $('fxCampo').onchange = trocaCampo; trocaCampo();
+  $('fxDesde').value = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10); $('fxMotivo').value = ''; $('fx').classList.add('on');
+  $('fxHist').textContent = 'Carregando histórico…';
+  const d = await fetch('/api/pessoas?historico=' + encodeURIComponent(p.id), { headers: cab(), credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);
+  if (!d || !d.ok) { $('fxHist').textContent = 'Histórico sem dado agora.'; return; }
+  const ag = d.agenda.map((a) => { const c = JSON.parse(a.corpo_json); return '<div>📅 <b>' + esc(a.desde) + '</b> · ' + esc(c.campo) + ' → <b>' + esc(c.valor) + '</b> · ' + esc(a.motivo || '') + ' <span class="mini">(' + (a.aplicado_em ? 'aplicado ' + esc(a.aplicado_em) + (a.resultado !== 'ok' ? ' · ' + esc(a.resultado) : '') : 'agendado por ' + esc(a.quem)) + ')</span></div>'; }).join('');
+  const hi = d.historico.map((x) => '<div>' + esc(String(x.em).slice(0, 16)) + ' · ' + esc(x.campo) + ': ' + esc(x.antes || '—') + ' → <b>' + esc(x.depois) + '</b>' + (x.motivo ? ' · ' + esc(x.motivo) : '') + ' <span class="mini">' + esc(x.quem) + '</span></div>').join('');
+  $('fxHist').innerHTML = (ag ? '<b>Agendado</b>' + ag : '') + '<b>Histórico</b>' + (hi || '<div class="mini">Nenhuma mudança registrada ainda.</div>');
+}
+function trocaCampo() { const c = CAMPOS_FX(FX).find((x) => x[0] === $('fxCampo').value); const sel = $('fxValSel'), inp = $('fxValor');
+  if (c[2]) { sel.innerHTML = c[2].map((v) => '<option value="' + v + '">' + (v || '—') + '</option>').join(''); sel.style.display = ''; inp.style.display = 'none'; } else { sel.style.display = 'none'; inp.style.display = ''; inp.value = ''; } }
+$('fxFecha').onclick = () => $('fx').classList.remove('on');
+$('fxOk').onclick = async () => { const p = FX, campo = $('fxCampo').value; let valor = $('fxValSel').style.display === 'none' ? $('fxValor').value : $('fxValSel').value;
+  if (campo === 'mostra') valor = valor === 'SIM';
+  const desde = $('fxDesde').value, motivo = $('fxMotivo').value.trim(); if (!motivo) { aviso('Escreva o motivo: todo ajuste fica no histórico.', 1); return; }
+  const r = await fetch('/api/pessoas', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, cab()), credentials: 'same-origin', body: JSON.stringify({ id: p.id, campo, valor, desde, motivo, pessoa: { celular: p.celular, nome: p.nome, papel: p.papel, filial: p.filial, grupo: p.grupo, supervisor: p.supervisor, rca: p.rca } }) }).then((x) => x.json()).catch(() => ({ erro: 'sem conexão' }));
+  if (!r.ok) { aviso('Não gravou: ' + (r.erro || 'erro'), 1); return; }
+  aviso(r.agendado ? 'Agendado para ' + r.agendado.split('-').reverse().join('/') : 'Gravado'); if (!r.agendado) carrega(); abreFicha(p); };
 ['q', 'fPapel', 'fFil', 'fSup'].forEach((id) => $(id).addEventListener('input', desenha));
 carrega();
 </script>
