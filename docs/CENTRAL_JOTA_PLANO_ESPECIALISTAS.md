@@ -90,3 +90,5 @@ Em paralelo (noturno): linha de base do vendedor, efeito dos alertas, guarda de 
 - **Ondas:** 30 dias — universo com cadastro vigente, login único, guarda SKU x cliente, telemetria de uso, meta desdobrada, piloto "3 focos às 7h" (indicador: zero divergência e ≥ 70% dos supervisores do piloto usando todo dia).
   60 dias — Gerentes/Filiais meta x real x gap, ritual semanal do gerente, linha de base, grupo de controle, segmentação (≥ 80% reuniões com a tela; alerta → ação ≥ 50%).
   90 dias — 11 filiais, base zero, ficha do cliente, ranking da liderança, visual novo nas telas que provaram uso (efeito medido tratado x controle).
+- 11/12 (Vitório): **previsão** fica para depois (não é necessária agora). **Grupo de controle por cliente**: não; usar o sorteio por supervisor que já existe.
+  **Piloto dos focos**: às **8h** (não 7h), em **todas as filiais**, só com os **vendedores mais críticos de cada filial** (grupo piloto).
