@@ -23,7 +23,7 @@ export async function garanteTabelas(db) {
   ]);
 }
 
-export const soDigitos = (c) => { let d = String(c || '').replace(/\D/g, ''); if (d.length === 10 || d.length === 11) d = '55' + d; return d; };
+export const soDigitos = (c) => { let d = String(c || '').replace(/\D/g, ''); if (d.length === 10 || d.length === 11) d = '55' + d; if (d.length === 13 && d.startsWith('55') && d[4] === '9') d = d.slice(0, 4) + d.slice(5); return d; };   // formato do JOTA: 55+DDD+8 (sem o 9)
 const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
 export async function sha256(t) { return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(t)))); }
 export function aleatorio(n = 32) { const b = new Uint8Array(n); crypto.getRandomValues(b); return hex(b); }

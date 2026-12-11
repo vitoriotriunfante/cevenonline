@@ -86,7 +86,7 @@ button.c{width:100%;text-align:left;color:inherit;display:flex;flex-direction:co
 <div class="olho"><input id="s" type="password" autocomplete="current-password" placeholder="Senha"><button type="button" class="ver" data-alvo="s" aria-label="Mostrar senha">👁</button></div>
 <div class="olho" id="lgRep" style="display:none"><input id="s2" type="password" autocomplete="new-password" placeholder="Repita a senha"><button type="button" class="ver" data-alvo="s2" aria-label="Mostrar senha">👁</button></div>
 <button id="lgBtn">Entrar</button><div id="e"></div>
-<div class="lgLinks"><a href="#" id="lgPrim">Primeiro acesso</a> · <a href="#" id="lgEsq">Esqueci a senha</a> · <a href="#" id="lgDir">Senha da Diretoria</a></div>
+<div class="lgLinks"><a href="#" id="lgPrim">Primeiro acesso</a> · <a href="#" id="lgEsq">Esqueci a senha</a></div>
 </form></div>
 <header id="abas"><div class="marca"><img src="/app-jota/icone-192.png" alt="">Central <span>JOTA</span><img src="/app-jota/triunfante.png" alt="Triunfante" style="width:auto;height:26px;border-radius:0;background:none;margin-left:4px"></div><button class="t" id="tema" aria-label="Trocar tema">☀️</button><button class="t" id="sair">Sair</button></header>
 <main id="area"><div id="inicio"><button id="convBtn"><img src="/jota/figurinhas/02_conta_comigo.webp" alt=""><span>💬 Converse comigo<small>Funciona mesmo com o WhatsApp do JOTA fora: a resposta sai aqui, pronta para copiar ou mandar pelo seu WhatsApp</small></span></button><div id="faixa">Carregando…</div><div class="grade" id="cards"></div></div></main><nav id="barra" aria-label="Navegação"></nav><div id="folha"><div class="fx"></div></div>
@@ -209,7 +209,6 @@ function lgMostra(m) {
 }
 document.querySelectorAll('#login .ver').forEach((b) => b.onclick = () => { const i = $l(b.dataset.alvo); i.type = i.type === 'password' ? 'text' : 'password'; b.textContent = i.type === 'password' ? '👁' : '🙈'; });
 $l('lgPrim').onclick = (ev) => { ev.preventDefault(); lgMostra(lgModo === 'entrar' ? 'primeiro' : 'entrar'); };
-$l('lgDir').onclick = (ev) => { ev.preventDefault(); lgMostra('diretoria'); };
 $l('lgEsq').onclick = (ev) => { ev.preventDefault(); $l('e').style.color = 'var(--txt)'; $l('e').textContent = 'Peça ao Vitório ou à Milena para redefinir: você recebe uma senha provisória e cria a sua no primeiro acesso.'; };
 async function postAuth(acao, corpo) {
   try { const r = await fetch('/api/central-auth?acao=' + acao, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo || {}), credentials: 'same-origin' }); return { st: r.status, d: await r.json().catch(() => ({})) }; }
