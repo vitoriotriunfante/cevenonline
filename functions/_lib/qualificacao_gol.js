@@ -16,6 +16,13 @@ const brl = (n) => 'R$ ' + (Number(n) || 0).toLocaleString('pt-BR', { minimumFra
 export function qualificaGol(carteira, c) {
   const soMondelez = String(carteira || '').toUpperCase() === 'MONDELEZ';
   const lista = soMondelez ? c && c.categorias : c && c.industrias;
+  // 11/12/2026: desde 12/11 a lista de industrias (CEVEN) nao vem mais e NENHUM lance ganhou o extra por um mes (Vitorio: "essa merda vale premio").
+  // Sem a lista, vale a CONTAGEM real de industrias do pedido no GEROT (gerot_pedido_entrada.nforn), gravada em c.nIndustrias pelo cron-lances.
+  if ((!Array.isArray(lista) || !lista.length) && !soMondelez && c && Number(c.nIndustrias) > 0) {
+    const n = Number(c.nIndustrias), degrau = ESCADA.find((e) => n >= e.min);
+    return { nivel: degrau.nivel, extra: degrau.extra, n,
+      texto: `QUALIFICAÇÃO: ${degrau.nivel} (+${degrau.extra} pts) — ${n} indústria${n > 1 ? 's' : ''} no pedido (GEROT${c.fonteIndustrias ? ': ' + c.fonteIndustrias : ''}) [QUALIF:${degrau.nivel}:+${degrau.extra}]` };
+  }
   if (!Array.isArray(lista) || !lista.length) return null;
   const degrau = ESCADA.find((e) => lista.length >= e.min);
   const unidade = soMondelez ? 'categoria' : 'indústria';

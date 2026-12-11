@@ -121,6 +121,37 @@ function provaQuinzenas(c) {
 }
 // Nivel (bronze a platina) do gol que nao e de um cliente so: usa as industrias de TODOS os pedidos do vendedor no dia
 const provaQ = (v) => (qualificaGol(v.carteira, { industrias: v.industriasDia, categorias: v.categoriasDia }) || {}).texto;
+// 11/12/2026 (Vitorio: "essa merda vale premio"): desde 12/11 a lista de industrias nao vinha mais e NENHUM lance ganhou o extra por um mes.
+// Fonte agora: os PEDIDOS DO CEVEN com os itens (Partner -> ceven_api_pedidos_itens, gravados ao longo do dia), industria = fornecedor do item
+// com valor > 0 (bonificacao R$ 0 nao conta). GEROT so na auditoria da noite.
+// Gol do dia (Super Pedido, Goleada...): industrias de TODOS os pedidos do vendedor no dia (uniao dos fornecedores).
+async function enriqueceIndustrias(env, filial, vs, dia) {
+  const porPed = new Map(), porVend = new Map();
+  const r = await env.DB.prepare(`SELECT i.numero, p.vendedor_id, i.fornecedor, SUM(i.valor) v FROM ceven_api_pedidos_itens i
+    JOIN ceven_api_pedidos p ON p.filial = i.filial AND p.numero = i.numero
+    WHERE i.filial = ? AND i.dia = ? AND i.valor > 0 AND i.fornecedor IS NOT NULL AND i.fornecedor <> '' GROUP BY 1, 2, 3`).bind(filial, dia).all().catch(() => ({ results: [] }));
+  for (const x of r.results || []) {
+    const k = String(x.numero), it = { n: String(x.fornecedor), v: Math.round(Number(x.v) * 100) / 100 };
+    (porPed.get(k) || porPed.set(k, []).get(k)).push(it);
+    const kv = String(Number(x.vendedor_id)), m = porVend.get(kv) || porVend.set(kv, new Map()).get(kv);
+    m.set(it.n, (m.get(it.n) || 0) + it.v);
+  }
+  let n = 0;
+  for (const v of vs) {
+    for (const c of v.cl || []) {
+      if ((c.industrias && c.industrias.length) || !(c.pedidoHoje && c.pedidoHoje.num)) continue;
+      const lista = porPed.get(String(c.pedidoHoje.num));
+      if (lista && lista.length) { c.industrias = lista.sort((a, b) => b.v - a.v); n++; }
+    }
+    if (!(v.industriasDia && v.industriasDia.length)) {
+      const m = porVend.get(String(Number(v.id)));
+      if (m && m.size) v.industriasDia = [...m.entries()].map(([nome, val]) => ({ n: nome, v: Math.round(val * 100) / 100 })).sort((a, b) => b.v - a.v);
+    }
+  }
+  // Durante o dia a fonte e o CEVEN (Vitorio, 11/12/2026: "pode usar o Gerot para a auditoria a noite... durante o dia e o CEVEN").
+  // Pedido que ainda nao chegou pela Partner fica sem nivel nesta rodada e entra na proxima (o lance nasce de novo com a prova completa).
+  return n;
+}
 const comQ = (v, p) => [p, provaQ(v)].filter(Boolean).join(' | ');
 function vend(id, canal, sup, d, carteira) {
   const cl = Array.isArray(d.clientes) ? d.clientes : null;
@@ -596,6 +627,7 @@ export async function onRequestGet({ env, request }) {
       }
     }
     if (!vs.length) continue;
+    try { await enriqueceIndustrias(env, filial, vs, t.dia); } catch (e) {}
     const lances = calcAlertas(vs, t);
     if (!lances.length) { porFilial[filial] = 0; continue; }
 
