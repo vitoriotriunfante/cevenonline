@@ -70,3 +70,12 @@ Em paralelo (noturno): linha de base do vendedor, efeito dos alertas, guarda de 
 - Aprovar as definições do universo e a frase padrão ("X ativos de Y cadastrados · Z na Champions").
 - Previsão rotulada (ex.: "previsão de fechamento do mês, erro médio X pp") pode aparecer? Hoje a regra é nunca projetar.
 - Grupo de controle por cliente: deixar ~20% dos clientes sinalizados sem aviso para medir se o alerta funciona?
+
+## 8. Decisões tomadas (11/12/2026)
+- **Universo aprovado, com cadastro vivo:** controle único e centralizado, mas que aceita ajuste sempre. GEROT tem todos; CEVEN tem os ativos;
+  a Gestão/Pessoas guarda as decisões. Toda mudança de pessoa (cargo, filial, supervisor, Champions) grava **com data de vigência e motivo**
+  (ex.: Roberto Otfinoski passa a gerente da TCV a partir de 01/2027), para a história continuar certa (meta, Liga e RV do mês antigo não mudam).
+- **Contexto e finalidade para tudo:** cada tela, número, alerta e tabela diz para que serve, quem usa e que decisão apoia.
+- **Cópia de segurança antes da reforma:** tag git `central-antes-reforma-20261211` (código) e tabelas no D1 `bkp20261211_equipe`,
+  `bkp20261211_bot_contatos` (517), `bkp20261211_central_usuarios` (22).
+- Pendentes: previsão rotulada (sim/não) e grupo de controle por cliente (sim/não).
