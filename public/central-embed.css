@@ -27,3 +27,7 @@ html[data-central="1"][data-tema="claro"] .sxt td.fez { background: #dcfce7 !imp
 html[data-central="1"][data-tema="claro"] .sxt td.nao { background: #fde2e4 !important; color: #9f1239 !important; }
 html[data-central="1"][data-tema="claro"] .sxt td.par { background: #fef3c7 !important; color: #92400e !important; }
 html[data-central="1"][data-tema="claro"] .sxt td.pen { background: #eef0f3 !important; color: #475569 !important; }
+/* LIMPEZA (11/12/2026, Vitorio: "monte de coisa repetida"): dentro da Central nao repete o que ja tem aba propria */
+html[data-central="1"][data-pg="contatos"] .tab-btn[data-tab="painel"],      /* = Inicio */
+html[data-central="1"][data-pg="contatos"] .tab-btn[data-tab="monitoria"] { display: none !important; } /* = Alertas */
+html[data-central="1"][data-pg="saude"] header a { display: none !important; } /* atalhos para telas que ja sao abas da Central */
