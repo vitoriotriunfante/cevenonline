@@ -1,0 +1,29 @@
+/* Central JOTA (11/12/2026, Fase 4 do plano): tela aberta DENTRO da Central = visual unico claro Triunfante.
+   A Central injeta este arquivo em cada aba (iframe) e marca <html data-central="1">. Fora da Central nada muda.
+   Mapeia as familias de variaveis que as telas usam (--bg/--card/--tx..., --panel..., --borda/--linha...). */
+html[data-central="1"][data-tema="claro"] {
+  color-scheme: light;
+  --bg: #f4f5f7; --sur: #fff; --sur2: #f1f3f6; --card: #fff; --card2: #f6f7f9; --panel: #fff; --panel2: #f6f7f9;
+  --line: #e2e5ea; --borda: #e2e5ea; --linha: #e2e5ea;
+  --tx: #16181d; --txt: #16181d; --mut: #5b6472; --sub: #5b6472;
+  --ok: #15803d; --g: #15803d; --bom: #15803d;
+  --warn: #b45309; --a: #b45309; --aviso: #b45309;
+  --bad: #c8102e; --v: #c8102e; --ruim: #c8102e;
+  --acc: #c8102e; --az: #1d4ed8; --ac: #c8102e;
+}
+html[data-central="1"][data-tema="claro"] body { background: var(--bg) !important; color: var(--tx) !important; }
+html[data-central="1"][data-tema="claro"] select,
+html[data-central="1"][data-tema="claro"] input,
+html[data-central="1"][data-tema="claro"] textarea { background: #fff !important; color: #16181d !important; border-color: #d5d9e0 !important; }
+html[data-central="1"][data-tema="claro"] header { background: #fff !important; border-bottom: 1px solid #e2e5ea !important; }
+html[data-central="1"][data-tema="claro"] thead th, html[data-central="1"][data-tema="claro"] th { background: #f6f7f9 !important; color: #3b4250 !important; }
+html[data-central="1"][data-tema="claro"] tr:hover td { background: #fbf1f3 !important; }
+/* Conversas: o cabecalho proprio (logo J, Tema, Sala de Controle, Atualizar) some; a Central ja tem tudo isso */
+html[data-central="1"][data-pg="contatos"] body > header { display: none !important; }
+/* Supervisores (cards e semana, de animacoes/tv-animacoes.js) em tons claros */
+html[data-central="1"][data-tema="claro"] .sxc.bad { background: #fdecee !important; }
+html[data-central="1"][data-tema="claro"] .sxok { background: #dcfce7 !important; color: #166534 !important; }
+html[data-central="1"][data-tema="claro"] .sxt td.fez { background: #dcfce7 !important; color: #166534 !important; }
+html[data-central="1"][data-tema="claro"] .sxt td.nao { background: #fde2e4 !important; color: #9f1239 !important; }
+html[data-central="1"][data-tema="claro"] .sxt td.par { background: #fef3c7 !important; color: #92400e !important; }
+html[data-central="1"][data-tema="claro"] .sxt td.pen { background: #eef0f3 !important; color: #475569 !important; }

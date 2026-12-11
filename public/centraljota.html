@@ -146,7 +146,10 @@ function fecharFolha() { const f = document.getElementById('folha'); if (f) f.cl
 // no ultimo 1,5 min e nao ha campo em edicao (Equipe, planos e comentarios nao perdem o que esta sendo digitado).
 const mexeu = {};
 function vigia(fr) {
-  try { const d = fr.contentDocument, st = d.createElement('style'); st.textContent = '@media (max-width:760px){html,body{max-width:100vw;overflow-x:hidden}table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}img,canvas,svg,iframe{max-width:100%!important;height:auto}pre{white-space:pre-wrap}}'; d.head.appendChild(st); d.documentElement.dataset.tema = tema(); } catch (e) {}
+  try { const d = fr.contentDocument, st = d.createElement('style'); st.textContent = '@media (max-width:760px){html,body{max-width:100vw;overflow-x:hidden}table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}img,canvas,svg,iframe{max-width:100%!important;height:auto}pre{white-space:pre-wrap}}'; d.head.appendChild(st); d.documentElement.dataset.tema = tema();
+    // Fase 4 (11/12/2026): visual unico claro dentro da Central (public/central-embed.css) e sem cabecalhos duplicados
+    d.documentElement.dataset.central = '1'; d.documentElement.dataset.pg = fr.contentWindow.location.pathname.replace(/^\/|\.html$/g, '');
+    if (!d.getElementById('cjEmb')) { const l = d.createElement('link'); l.id = 'cjEmb'; l.rel = 'stylesheet'; l.href = '/central-embed.css?v=1'; d.head.appendChild(l); } } catch (e) {}
   try { const d = fr.contentDocument; ['click', 'keydown', 'input', 'scroll', 'touchstart'].forEach((ev) => d.addEventListener(ev, () => { mexeu[fr.id] = Date.now(); }, true)); } catch (e) { /* outra origem: sem vigia */ }
 }
 setInterval(() => {
