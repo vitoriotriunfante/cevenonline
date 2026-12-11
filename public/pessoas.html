@@ -87,10 +87,12 @@ const COLS = [
   ['nome', 'Pessoa'], ['papel', 'Papel'], ['filial', 'Filial'], ['supervisor', 'Supervisor / gerente', 'esconde'], ['canal', 'Canal', 'esconde'],
   ['', ''], ['vinculo', 'Vínculo'], ['mostra', 'Champions'], ['celular', 'Celular do JOTA'], ['linha', 'Linha'], ['jota_ativo', 'JOTA'], ['perguntas', 'Uso do JOTA', 'esconde'], ['acesso', 'Central', 'esconde'],
 ];
-async function carrega() {
+async function carrega(tent = 0) {
   try {
     const r = await fetch('/api/pessoas?t=' + Date.now(), { headers: cab(), credentials: 'same-origin' });
-    const d = await r.json();
+    const d = await r.json().catch(() => ({ ok: false, tentar: true, erro: 'servidor ocupado (' + r.status + ')' }));
+    // banco ocupado: tenta sozinho ate 3x antes de mostrar o erro
+    if (!d.ok && d.tentar && tent < 3) { $('tb').innerHTML = '<tr><td class="vazio">Banco ocupado, tentando de novo…</td></tr>'; setTimeout(() => carrega(tent + 1), 2500); return; }
     if (!d.ok) { $('tb').innerHTML = '<tr><td class="vazio">' + esc(d.erro || 'Sem acesso. Entre pela Central.') + '</td></tr>'; return; }
     P = d.pessoas; $('sub').textContent = P.length + ' pessoas · Gestão de Equipe atualizada ' + (d.equipe_em || '') + (d.equipe_por ? ' por ' + d.equipe_por : '');
     const ops = (id, vals) => { const el = $(id), v = el.value; el.innerHTML = el.options[0].outerHTML + vals.map((x) => '<option>' + esc(x) + '</option>').join(''); el.value = v; };

@@ -24,7 +24,12 @@ async function equipe(env) {
 }
 const lista = (v) => (Array.isArray(v) ? v : Object.values(v || {}).flat());
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet(ctx) {
+  // D1 sobrecarregado as vezes derruba uma consulta: tenta de novo 1x e, se falhar, responde o erro em JSON (a tela avisa e tenta de novo)
+  try { return await lerPessoas(ctx); } catch (e1) {
+    try { await new Promise((r) => setTimeout(r, 800)); return await lerPessoas(ctx); } catch (e) { return j({ ok: false, erro: 'banco ocupado agora (' + String(e.message || e).slice(0, 120) + '). Tentando de novo…', tentar: true }, 503); } }
+}
+async function lerPessoas({ request, env }) {
   const negado = await exigeSenhaEquipe(request, env, CORS); if (negado) return negado;
   await aplicaAgendados(env);
   const hq = new URL(request.url).searchParams.get('historico'); if (hq !== null) return j({ ok: true, ...(await historico(env, hq)) });
