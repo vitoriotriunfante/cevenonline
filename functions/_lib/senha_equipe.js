@@ -17,6 +17,8 @@ function iguais(a, b) {
 // Retorna null se a senha confere; senao retorna a Response de erro a devolver.
 export async function exigeSenhaEquipe(request, env, cors) {
   const json = (o, status) => new Response(JSON.stringify(o), { status, headers: cors });
+  // 11/12/2026: login pessoal da Central (celular + senha, aprovado por Vitorio/Milena). Diretoria/master logado = mesma permissao da senha da Diretoria.
+  try { const { usuarioDaSessao, veTudo } = await import('./central_auth.js'); if (veTudo(await usuarioDaSessao(request, env))) return null; } catch (e) {}
   if (!env.EQUIPE_SENHA) {
     return json({ sucesso: false, erro: 'Senha de aprovacao nao configurada no servidor (segredo EQUIPE_SENHA). Gravacao bloqueada.' }, 503);
   }

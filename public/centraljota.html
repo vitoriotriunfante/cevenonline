@@ -31,7 +31,11 @@ main{flex:1;position:relative;min-height:0}iframe{position:absolute;inset:0;widt
 #login form{background:var(--card);padding:28px;border-radius:16px;width:min(340px,90vw);border:1px solid var(--borda);box-shadow:var(--sombra);text-align:center}
 #login form img{width:96px;height:96px;border-radius:50%;object-fit:cover;object-position:50% 6%;background:var(--marca);margin-bottom:8px}
 #login input,#login button{width:100%;padding:12px;margin-top:10px;border-radius:10px;border:1px solid var(--borda);font-size:16px;background:var(--card2);color:var(--txt)}
-#login button{background:var(--marca);color:#fff;border:0;font-weight:800;cursor:pointer;min-height:48px}#e{color:var(--ruim);min-height:1em;margin-top:8px}
+#login button{background:var(--marca);color:#fff;border:0;font-weight:800;cursor:pointer;min-height:48px}
+.olho{position:relative}.olho input{padding-right:48px}#login .olho button.ver{position:absolute;right:4px;top:10px;width:44px;min-height:44px;padding:0;margin:0;background:none;color:var(--txt);font-size:18px}
+.lgLinks{margin-top:12px;font-size:13.5px}.lgLinks a{color:var(--mut)}
+#acessos{position:fixed;inset:0;background:rgba(2,6,23,.6);z-index:9;display:none;justify-content:center}#acessos.on{display:flex}#acessos .cx{background:var(--bg);width:min(760px,100vw);height:100%;overflow:auto;border:1px solid var(--borda)}#acessos .tp{display:flex;align-items:center;padding:12px;border-bottom:1px solid var(--borda);background:var(--sup);position:sticky;top:0}#acessos .tp b{flex:1}
+.acU{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid var(--borda);flex-wrap:wrap}.acU.pendente{background:rgba(234,179,8,.12)}.acB{display:flex;gap:6px;flex-wrap:wrap}.acB button,#acFecha{padding:8px 12px;border-radius:8px;border:1px solid var(--borda);background:var(--card2);color:var(--txt);cursor:pointer;min-height:40px}.acU .mut{color:var(--mut);font-size:13px}#e{color:var(--ruim);min-height:1em;margin-top:8px}
 #inicio{position:absolute;inset:0;overflow:auto;padding:14px;display:none}#inicio.on{display:block}
 #faixa{padding:12px 14px;border-radius:12px;font-weight:700;margin-bottom:12px;border:1px solid var(--borda);background:var(--card)}
 #faixa.r{background:var(--ruimF);border-color:var(--ruim);color:var(--txt)}#faixa.a{background:var(--atF);border-color:var(--at)}#faixa.v{background:var(--okF);border-color:var(--ok)}
@@ -75,7 +79,15 @@ button.c{width:100%;text-align:left;color:inherit;display:flex;flex-direction:co
   #barra button.on i{filter:none}.grade{grid-template-columns:1fr}#inicio{padding:10px}.n{font-size:22px}#convBtn{font-size:17px}
 }
 </style></head><body>
-<div id="login"><form id="f"><img src="/jota/figurinhas/01_oi_eu_sou_o_jota.webp" alt="JOTA"><div style="font-weight:800;font-size:20px">Central JOTA</div><img src="/app-jota/triunfante.png" alt="Triunfante" style="width:110px;height:auto;border-radius:0;background:none;margin:6px 0 0"><input id="s" type="password" placeholder="Senha da Diretoria" autofocus><button>Entrar</button><div id="e"></div></form></div>
+<div id="login"><form id="f" autocomplete="on"><img src="/jota/figurinhas/01_oi_eu_sou_o_jota.webp" alt="JOTA"><div style="font-weight:800;font-size:20px">Central JOTA</div><img src="/app-jota/triunfante.png" alt="Triunfante" style="width:110px;height:auto;border-radius:0;background:none;margin:6px 0 0">
+<div id="lgTit" style="font-weight:700;margin-top:10px">Entrar</div>
+<input id="lgCel" type="tel" inputmode="tel" autocomplete="tel" placeholder="Celular corporativo com DDD">
+<input id="lgEmail" type="email" autocomplete="email" placeholder="E-mail @triunfante.com.br" style="display:none">
+<div class="olho"><input id="s" type="password" autocomplete="current-password" placeholder="Senha"><button type="button" class="ver" data-alvo="s" aria-label="Mostrar senha">👁</button></div>
+<div class="olho" id="lgRep" style="display:none"><input id="s2" type="password" autocomplete="new-password" placeholder="Repita a senha"><button type="button" class="ver" data-alvo="s2" aria-label="Mostrar senha">👁</button></div>
+<button id="lgBtn">Entrar</button><div id="e"></div>
+<div class="lgLinks"><a href="#" id="lgPrim">Primeiro acesso</a> · <a href="#" id="lgEsq">Esqueci a senha</a> · <a href="#" id="lgDir">Senha da Diretoria</a></div>
+</form></div>
 <header id="abas"><div class="marca"><img src="/app-jota/icone-192.png" alt="">Central <span>JOTA</span><img src="/app-jota/triunfante.png" alt="Triunfante" style="width:auto;height:26px;border-radius:0;background:none;margin-left:4px"></div><button class="t" id="tema" aria-label="Trocar tema">☀️</button><button class="t" id="sair">Sair</button></header>
 <main id="area"><div id="inicio"><button id="convBtn"><img src="/jota/figurinhas/02_conta_comigo.webp" alt=""><span>💬 Converse comigo<small>Funciona mesmo com o WhatsApp do JOTA fora: a resposta sai aqui, pronta para copiar ou mandar pelo seu WhatsApp</small></span></button><div id="faixa">Carregando…</div><div class="grade" id="cards"></div></div></main><nav id="barra" aria-label="Navegação"></nav><div id="folha"><div class="fx"></div></div>
 <script>
@@ -178,9 +190,89 @@ async function entrar(s) {
   setTimeout(matinalDoDia, 600);
   return true;
 }
-document.getElementById('f').onsubmit = async (ev) => { ev.preventDefault(); const ok = await entrar(s.value.trim()); if (ok === 'rede') e.textContent = 'Sem conexão com o servidor. Confira a internet e tente de novo.'; else if (!ok) e.textContent = 'Senha incorreta (ou muitas tentativas: aguarde 10 min).'; };
-sair.onclick = () => { ['equipe_senha', 'ceven_senha_dir', 'ceven_gestao_usuario'].forEach(k => sessionStorage.removeItem(k)); location.hash = ''; location.reload(); };
-const salva = sessionStorage.getItem('equipe_senha'); if (salva) entrar(salva);
+// LOGIN PESSOAL (Vitorio, 11/12/2026): celular corporativo + senha; primeiro acesso com e-mail @triunfante.com.br e senha repetida,
+// aprovado pelo Vitorio ou pela Milena. A senha da Diretoria continua valendo ate todos migrarem (link "Senha da Diretoria").
+let lgModo = 'entrar', EU = null;
+const $l = (id) => document.getElementById(id);
+function lgMostra(m) {
+  lgModo = m; $l('e').textContent = '';
+  const prim = m === 'primeiro', dir = m === 'diretoria', troca = m === 'troca';
+  $l('lgTit').textContent = prim ? 'Primeiro acesso' : dir ? 'Senha da Diretoria' : troca ? 'Crie a sua senha' : 'Entrar';
+  $l('lgCel').style.display = dir || troca ? 'none' : '';
+  $l('lgEmail').style.display = prim ? '' : 'none';
+  $l('lgRep').style.display = prim || troca ? '' : 'none';
+  $l('s').placeholder = prim ? 'Crie uma senha (mín. 6)' : troca ? 'Nova senha (mín. 6)' : dir ? 'Senha da Diretoria' : 'Senha';
+  $l('s').autocomplete = prim || troca ? 'new-password' : 'current-password';
+  $l('lgBtn').textContent = prim ? 'Enviar para aprovação' : troca ? 'Salvar senha' : 'Entrar';
+  document.querySelector('.lgLinks').style.display = troca ? 'none' : '';
+  $l('lgPrim').textContent = m === 'entrar' ? 'Primeiro acesso' : 'Voltar para Entrar';
+}
+document.querySelectorAll('#login .ver').forEach((b) => b.onclick = () => { const i = $l(b.dataset.alvo); i.type = i.type === 'password' ? 'text' : 'password'; b.textContent = i.type === 'password' ? '👁' : '🙈'; });
+$l('lgPrim').onclick = (ev) => { ev.preventDefault(); lgMostra(lgModo === 'entrar' ? 'primeiro' : 'entrar'); };
+$l('lgDir').onclick = (ev) => { ev.preventDefault(); lgMostra('diretoria'); };
+$l('lgEsq').onclick = (ev) => { ev.preventDefault(); $l('e').style.color = 'var(--txt)'; $l('e').textContent = 'Peça ao Vitório ou à Milena para redefinir: você recebe uma senha provisória e cria a sua no primeiro acesso.'; };
+async function postAuth(acao, corpo) {
+  try { const r = await fetch('/api/central-auth?acao=' + acao, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo || {}), credentials: 'same-origin' }); return { st: r.status, d: await r.json().catch(() => ({})) }; }
+  catch (x) { return { st: 0, d: { erro: 'Sem conexão com o servidor. Confira a internet e tente de novo.' } }; }
+}
+async function entrarComSessao(u) {
+  EU = u; const ok = await entrar('sessao');
+  if (ok !== true) { $l('e').textContent = 'Não consegui abrir a Central agora. Tente de novo.'; return; }
+  sessionStorage.setItem('ceven_gestao_usuario', JSON.stringify({ perfil: 'DIRETORIA', nome: u.nome, isDiretoria: true }));
+  if (u.perfil === 'master') mostraBotaoAcessos();
+}
+document.getElementById('f').onsubmit = async (ev) => {
+  ev.preventDefault(); $l('e').style.color = ''; $l('e').textContent = '';
+  const cel = $l('lgCel').value, sen = $l('s').value;
+  if (lgModo === 'diretoria') { const ok = await entrar(sen.trim()); if (ok === 'rede') $l('e').textContent = 'Sem conexão com o servidor. Confira a internet e tente de novo.'; else if (!ok) $l('e').textContent = 'Senha incorreta (ou muitas tentativas: aguarde 10 min).'; return; }
+  if ((lgModo === 'primeiro' || lgModo === 'troca') && sen !== $l('s2').value) { $l('e').textContent = 'As duas senhas não são iguais.'; return; }
+  if (lgModo === 'primeiro') {
+    const r = await postAuth('cadastro', { celular: cel, email: $l('lgEmail').value, senha: sen });
+    if (r.d.ok && r.d.status === 'aprovado') { lgMostra('entrar'); $l('lgCel').value = cel; $l('s').value = sen; return document.getElementById('f').requestSubmit(); }
+    $l('e').style.color = r.d.ok ? 'var(--bom)' : ''; $l('e').textContent = r.d.msg || r.d.erro || 'Não consegui enviar agora.'; return;
+  }
+  if (lgModo === 'troca') {
+    const r = await postAuth('trocar', { atual: window.__provisoria || '', nova: sen });
+    if (!r.d.ok) { $l('e').textContent = r.d.erro || 'Não consegui salvar.'; return; }
+    window.__provisoria = ''; const eu = await fetch('/api/central-auth?acao=eu', { credentials: 'same-origin' }).then((x) => x.json()).catch(() => ({}));
+    if (eu.ok) return entrarComSessao(eu.usuario);
+    return;
+  }
+  const r = await postAuth('login', { celular: cel, senha: sen });
+  if (!r.d.ok) { $l('e').textContent = r.d.erro || 'Não consegui entrar agora.'; return; }
+  if (r.d.troca_senha) { window.__provisoria = sen; $l('s').value = ''; return lgMostra('troca'); }
+  const eu = await fetch('/api/central-auth?acao=eu', { credentials: 'same-origin' }).then((x) => x.json()).catch(() => ({}));
+  if (eu.ok) entrarComSessao(eu.usuario); else $l('e').textContent = 'Entrou, mas a sessão não abriu. Tente de novo.';
+};
+sair.onclick = async () => { await postAuth('sair'); ['equipe_senha', 'ceven_senha_dir', 'ceven_gestao_usuario'].forEach(k => sessionStorage.removeItem(k)); location.hash = ''; location.reload(); };
+(async () => {
+  const eu = await fetch('/api/central-auth?acao=eu', { credentials: 'same-origin' }).then((x) => x.ok ? x.json() : null).catch(() => null);
+  if (eu && eu.ok && !eu.usuario.troca_senha) return entrarComSessao(eu.usuario);
+  const salva = sessionStorage.getItem('equipe_senha'); if (salva && salva !== 'sessao') entrar(salva);
+})();
+// ACESSOS (so Vitorio e Milena): aprovar, bloquear e redefinir senha
+function mostraBotaoAcessos() {
+  if ($l('acessosBtn')) return;
+  const b = document.createElement('button'); b.id = 'acessosBtn'; b.className = 't'; b.textContent = '🔐 Acessos'; b.title = 'Aprovar e redefinir acessos';
+  sair.parentNode.insertBefore(b, sair); b.onclick = abreAcessos;
+}
+async function abreAcessos() {
+  let m = $l('acessos');
+  if (!m) { document.body.insertAdjacentHTML('beforeend', '<div id="acessos"><div class="cx"><div class="tp"><b>🔐 Acessos à Central</b><button id="acFecha">✕ Fechar</button></div><div id="acLista">Carregando…</div></div></div>'); m = $l('acessos'); $l('acFecha').onclick = () => m.classList.remove('on'); }
+  m.classList.add('on');
+  const r = await fetch('/api/central-auth?acao=lista', { credentials: 'same-origin' }).then((x) => x.json()).catch(() => ({}));
+  if (!r.ok) { $l('acLista').textContent = r.erro || 'Não consegui carregar.'; return; }
+  const ST = { pendente: '⏳ esperando aprovação', aprovado: '✅ aprovado', pre: '— ainda não criou a senha', bloqueado: '⛔ bloqueado' };
+  const cel = (c) => String(c).indexOf('pre:') === 0 ? 'sem celular' : '(' + String(c).slice(2, 4) + ') ' + String(c).slice(4, -4) + '-' + String(c).slice(-4);
+  $l('acLista').innerHTML = r.usuarios.map((u) => `<div class="acU ${u.status}"><div><b>${esc(u.nome || '')}</b> <span class="mut">${esc(u.perfil || '')}${u.filial ? ' · ' + esc(u.filial) : ''}${u.grupo ? ' · ' + esc(u.grupo) : ''}</span><br><span class="mut">${esc(cel(u.celular))} · ${esc(u.email || '')}</span><br>${ST[u.status] || esc(u.status)}${u.obs ? ' · ⚠️ ' + esc(u.obs) : ''}${u.ultimo_login ? ' · último acesso ' + esc(String(u.ultimo_login).slice(8, 10) + '/' + String(u.ultimo_login).slice(5, 7)) : ''}</div><div class="acB">${u.status === 'pendente' || u.status === 'bloqueado' ? `<button data-a="aprovar" data-c="${esc(u.celular)}">Aprovar</button>` : ''}${u.status === 'aprovado' || u.status === 'pendente' ? `<button data-a="bloquear" data-c="${esc(u.celular)}">Bloquear</button>` : ''}${String(u.celular).indexOf('pre:') ? `<button data-a="redefinir" data-c="${esc(u.celular)}">Redefinir senha</button>` : ''}</div></div>`).join('');
+  $l('acLista').querySelectorAll('button[data-a]').forEach((b) => b.onclick = async () => {
+    if (b.dataset.a !== 'aprovar' && !confirm(b.dataset.a === 'bloquear' ? 'Bloquear este acesso?' : 'Gerar uma senha provisória para esta pessoa? A senha atual deixa de valer.')) return;
+    const x = await postAuth(b.dataset.a, { celular: b.dataset.c });
+    if (x.d.senha_provisoria) alert('Senha provisória: ' + x.d.senha_provisoria + '\n\nPasse para a pessoa. Ela cria a própria senha no primeiro acesso. (Esta senha não aparece de novo.)');
+    else if (!x.d.ok) alert(x.d.erro || 'Não consegui.');
+    abreAcessos();
+  });
+}
 // ===== INICIO: painel executivo (cards). So mostra o que veio da fonte; faltou = "sem dado". =====
 const fmt = (x) => x == null ? 'sem dado' : Number(x).toLocaleString('pt-BR', { maximumFractionDigits: 0 });
 const mi = (x) => x == null ? 'sem dado' : (Math.abs(x) >= 1e6 ? 'R$ ' + (x / 1e6).toFixed(2).replace('.', ',') + ' mi' : 'R$ ' + fmt(x));

@@ -47,7 +47,14 @@ tem painéis que o Evandro não precisa ver, nem o Rudi... quero um plano para d
 - APIs lentas e com erro (estudos, aprovações, funil) resolvidas; teste automático por perfil (gerente não abre tela de diretoria).
 - Revisão dos especialistas a cada fase antes de liberar.
 
-## Decisões do Vitório
-- (pendente) vendedor entra já na Fase 2 ou só gestão (supervisor para cima) primeiro?
-- (pendente) código pelo WhatsApp mandando SENHA para o JOTA — ok?
-- (pendente) e-mail obrigatório para gerente e diretoria?
+## Decisões do Vitório (11/12/2026)
+- Central só para quem tem e-mail @triunfante.com.br: diretoria, gerentes e supervisores. Vendedor fica fora por enquanto. Começar pela diretoria.
+- Primeiro acesso: celular corporativo + e-mail + senha digitada 2 vezes (com botão de ver). Vitório e Milena aprovam (os dois são master; a Milena não vê as mensagens do Vitório).
+- Sem e-mail de confirmação e sem serviço de e-mail. Esqueci a senha: Vitório/Milena redefinem (senha provisória); código pelo WhatsApp fica para depois ("calma").
+- Pré-cadastro (central_usuarios, 22 pessoas): diretoria e CEO + 15 gerentes. Roberto Otfinoski = 3º gerente da TCV (nova pasta, começa em janeiro).
+  Fábio Machado = TBL, Fabio Colares = TPH. Anderson Hickmann entrou no lugar do Leandro Souza (TPA) e ficou com o celular dele.
+  Analista do Diego (TBE) = Eduardo, mantém. Luis Otávio Pinho: falta o celular.
+
+## Feito
+- 11/12: login pessoal (functions/_lib/central_auth.js, /api/central-auth), tela de entrada com Primeiro acesso / Esqueci / Senha da Diretoria,
+  painel 🔐 Acessos para Vitório e Milena (aprovar, bloquear, redefinir). A senha da Diretoria continua valendo.
