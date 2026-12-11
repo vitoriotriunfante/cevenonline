@@ -45,7 +45,26 @@ export async function onRequestPost({ request, env }) {
   const t0 = Date.now();
   let r = null;
   try {
-    r = await respostaPronta(B, { ...c }, pergunta, ant.slice().reverse());
+    // 11/12/2026 (Vitorio: "veja meu bom dia ontem e hoje"): saudacao/fechamento = o MESMO momento do WhatsApp (bot.js), por papel
+    const { ehSaudacao } = await import('../_lib/jota/persona.js');
+    const { FILIAIS, sem, titulo } = await import('../_lib/jota/base.js');
+    const tN = sem(pergunta);
+    const ehFech = /^\W*(O\s+)?FECHAMENTO(\s+(DO\s+DIA|DE\s+HOJE|HOJE))?\W*$/.test(tN);
+    if (ehSaudacao(tN) || ehFech) {
+      try {
+        const MO = await import('../_lib/jota/respostas/momentos.js'), { carregaEscopo } = await import('../_lib/jota/escopo.js');
+        if (await MO.momentosLigados(B)) {
+          const momF = ehFech ? 'fechamento' : null, F = String(c.filial || '');
+          let m = null;
+          if (c.papel === 'diretoria' || c.papel === 'ceo') m = await MO.respMomentoDiretoria(B, c, await carregaEscopo(B, { nome: 'Brasil', filiais: FILIAIS, grupo: null, supervisor: null, rca: null, nacional: true }), momF);
+          else if (c.papel === 'gerente' && /^[A-Z]{3}$/.test(F)) m = await MO.respMomentoGerente(B, c, await carregaEscopo(B, { nome: F + (c.grupo ? ' · ' + titulo(c.grupo) : ''), filiais: [F], grupo: c.grupo || null, supervisor: null, nacional: false }), momF);
+          else if (c.papel === 'supervisor' && /^[A-Z]{3}$/.test(F)) { const sup = c.supervisor || c.nome; m = await MO.respMomentoSupervisor(B, c, await carregaEscopo(B, { nome: 'Equipe ' + titulo(String(sup).split(' ').slice(0, 2).join(' ')) + ' (' + F + ')', filiais: [F], grupo: null, supervisor: sup, nacional: false }), momF); }
+          else if (c.papel === 'vendedor' && c.rca && /^[A-Z]{3}$/.test(F)) m = await MO.respMomento(B, c, await carregaEscopo(B, { nome: c.nome, filiais: [F], grupo: null, supervisor: null, rca: String(c.rca), nacional: false }), momF);
+          if (m && m.texto) r = m.texto;
+        }
+      } catch (e) { r = null; }   // falhou: segue o caminho normal
+    }
+    if (r == null) r = await respostaPronta(B, { ...c }, pergunta, ant.slice().reverse());
     if (r == null) r = await respondeIA(env, B, { ...c }, pergunta, []);
     if (typeof r === 'string') { const { acabamento } = await import('../_lib/jota/acabamento.js'); r = await acabamento(B, env, r); }
   } catch (e) { return j({ erro: 'o JOTA nao conseguiu responder agora: ' + String((e && e.message) || e).slice(0, 160) }, 500); }
