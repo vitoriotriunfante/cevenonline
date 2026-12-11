@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="claro">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pessoas · Central JOTA</title>
+<!-- Central JOTA, Fase 1 (11/12/2026): uma ficha por pessoa = Gestão de Equipe + Contatos do JOTA + Acessos da Central (/api/pessoas).
+     Cada campo grava no cadastro dono dele; nada é movido nem apagado. Código na frente do nome ('436 - Nome'). -->
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--line:#e2e5ea;--tx:#16181d;--mut:#5b6472;--red:#c8102e;--ok:#15803d;--warn:#b45309}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 16px 8px}
+h1{font-size:20px;margin:0 0 2px}h1 small{font-size:13px;color:var(--mut);font-weight:500}
+.kpis{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;min-width:120px}
+.kpi b{display:block;font-size:20px}.kpi span{font-size:12px;color:var(--mut)}.kpi.on{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.kpi.alerta b{color:var(--red)}
+.filtros{display:flex;gap:8px;flex-wrap:wrap}
+select,input{font:inherit;padding:7px 10px;border:1px solid #d5d9e0;border-radius:8px;background:#fff;color:var(--tx)}
+input[type=search]{min-width:240px;flex:1;max-width:360px}
+.wrap{padding:0 16px 30px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th{background:#f6f7f9;color:#3b4250;font-size:12px;text-align:left;padding:8px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;position:sticky;top:0}
+th:after{content:'';margin-left:4px}th.asc:after{content:'▲'}th.desc:after{content:'▼'}
+td{padding:7px 8px;border-bottom:1px solid #eef0f3;vertical-align:middle}
+tr:hover td{background:#fbf1f3}
+.nm b{font-weight:600}.nm small{display:block;color:var(--mut);font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:#eef0f3;color:#475569;margin-right:3px}
+.tag.red{background:#fde2e4;color:#9f1239}.tag.ok{background:#dcfce7;color:#166534}.tag.warn{background:#fef3c7;color:#92400e}
+.sw{position:relative;width:38px;height:22px;border-radius:99px;background:#cbd5e1;border:0;cursor:pointer;vertical-align:middle}
+.sw:after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{background:var(--ok)}.sw.on:after{left:19px}
+.cel{width:150px}.mini{font-size:12px;color:var(--mut)}
+.msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#16181d;color:#fff;padding:9px 16px;border-radius:8px;display:none;z-index:9}
+.vazio{padding:30px;text-align:center;color:var(--mut)}
+@media(max-width:760px){.esconde{display:none}input[type=search]{min-width:100%;max-width:none}.wrap{overflow-x:auto}table{min-width:640px}.kpi{min-width:0;flex:1 1 30%}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>👥 Pessoas <small id="sub">carregando…</small></h1>
+  <div class="kpis" id="kpis"></div>
+  <div class="filtros">
+    <input type="search" id="q" placeholder="Nome, código, celular ou e-mail">
+    <select id="fPapel"><option value="">Todos os papéis</option></select>
+    <select id="fFil"><option value="">Todas as filiais</option></select>
+    <select id="fSup"><option value="">Todos os supervisores</option></select>
+  </div>
+</div>
+<div class="wrap"><table><thead><tr id="cab"></tr></thead><tbody id="tb"><tr><td class="vazio">Carregando…</td></tr></tbody></table></div>
+<div class="msg" id="msg"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ORD_PAPEL = { diretoria: 0, ceo: 0, gerente: 1, supervisor: 2, vendedor: 3, industria: 4 };
+let P = [], filtroK = '', ord = { k: 'papel', d: 1 };
+const cab = () => { const s = sessionStorage.getItem('equipe_senha'); return s && s !== 'sessao' ? { 'X-Equipe-Senha': s } : {}; };
+function aviso(t, ruim) { const m = $('msg'); m.textContent = t; m.style.background = ruim ? '#9f1239' : '#16181d'; m.style.display = 'block'; clearTimeout(m._t); m._t = setTimeout(() => m.style.display = 'none', 3500); }
+const celFmt = (c) => { const d = String(c || '').replace(/\D/g, ''); if (/@g\.us/.test(c)) return 'grupo'; if (d.length === 12) return '(' + d.slice(2, 4) + ') 9' + d.slice(4, 8) + '-' + d.slice(8); return c || ''; };
+const KPIS = [
+  ['', 'Todos', () => true],
+  ['champ', 'Na Champions', (p) => p.papel === 'vendedor' && p.mostra && !p.fora_da_gestao],
+  ['oculto', 'Fora da Champions', (p) => p.papel === 'vendedor' && p.mostra === false],
+  ['semcel', 'Sem celular no JOTA', (p) => !p.celular && (p.papel === 'gerente' || p.papel === 'supervisor' || (p.papel === 'vendedor' && p.mostra)), 1],
+  ['fora', 'No JOTA, fora da Gestão', (p) => p.fora_da_gestao, 1],
+  ['semvinc', 'Vendedor sem CLT/PJ', (p) => p.papel === 'vendedor' && p.mostra && !p.vinculo && !p.fora_da_gestao, 1],
+  ['central', 'Com acesso à Central', (p) => p.acesso === 'aprovado'],
+  ['pend', 'Pedindo acesso', (p) => p.acesso === 'pendente', 1],
+];
+const COLS = [
+  ['nome', 'Pessoa'], ['papel', 'Papel'], ['filial', 'Filial'], ['supervisor', 'Supervisor / gerente', 'esconde'], ['canal', 'Canal', 'esconde'],
+  ['vinculo', 'Vínculo'], ['mostra', 'Champions'], ['celular', 'Celular do JOTA'], ['jota_ativo', 'JOTA'], ['acesso', 'Central', 'esconde'],
+];
+async function carrega() {
+  try {
+    const r = await fetch('/api/pessoas?t=' + Date.now(), { headers: cab(), credentials: 'same-origin' });
+    const d = await r.json();
+    if (!d.ok) { $('tb').innerHTML = '<tr><td class="vazio">' + esc(d.erro || 'Sem acesso. Entre pela Central.') + '</td></tr>'; return; }
+    P = d.pessoas; $('sub').textContent = P.length + ' pessoas · Gestão de Equipe atualizada ' + (d.equipe_em || '') + (d.equipe_por ? ' por ' + d.equipe_por : '');
+    const ops = (id, vals) => { const el = $(id), v = el.value; el.innerHTML = el.options[0].outerHTML + vals.map((x) => '<option>' + esc(x) + '</option>').join(''); el.value = v; };
+    ops('fPapel', [...new Set(P.map((p) => p.papel).filter(Boolean))].sort((a, b) => (ORD_PAPEL[a] ?? 9) - (ORD_PAPEL[b] ?? 9)));
+    ops('fFil', [...new Set(P.map((p) => p.filial).filter(Boolean))].sort());
+    ops('fSup', [...new Set(P.filter((p) => p.papel === 'vendedor').map((p) => p.supervisor).filter(Boolean))].sort());
+    desenha();
+  } catch (e) { $('tb').innerHTML = '<tr><td class="vazio">Sem conexão. <button onclick="carrega()">Tentar de novo</button></td></tr>'; }
+}
+function filtrados() {
+  const q = $('q').value.trim().toUpperCase(), fp = $('fPapel').value, ff = $('fFil').value, fs = $('fSup').value, k = KPIS.find((x) => x[0] === filtroK);
+  return P.filter((p) => (!fp || p.papel === fp) && (!ff || p.filial === ff) && (!fs || p.supervisor === fs) && k[2](p)
+    && (!q || [p.nome, p.rca, p.celular, p.email, p.supervisor].join(' ').toUpperCase().includes(q)));
+}
+function valor(p, k) { if (k === 'papel') return (ORD_PAPEL[p.papel] ?? 9) + p.filial + p.nome; if (k === 'mostra') return p.mostra === undefined ? 2 : p.mostra ? 0 : 1; if (k === 'jota_ativo') return p.jota_ativo ? 0 : 1; return String(p[k] ?? '').toUpperCase(); }
+function desenha() {
+  $('kpis').innerHTML = KPIS.map(([k, t, f, al]) => { const n = P.filter(f).length; return '<div class="kpi' + (k === filtroK ? ' on' : '') + (al && n ? ' alerta' : '') + '" data-k="' + k + '"><b>' + n + '</b><span>' + t + '</span></div>'; }).join('');
+  $('kpis').querySelectorAll('.kpi').forEach((el) => el.onclick = () => { filtroK = el.dataset.k; desenha(); });
+  $('cab').innerHTML = COLS.map(([k, t, c]) => '<th data-k="' + k + '" class="' + (c || '') + (ord.k === k ? (ord.d > 0 ? ' asc' : ' desc') : '') + '">' + t + '</th>').join('');
+  $('cab').querySelectorAll('th').forEach((th) => th.onclick = () => { ord = { k: th.dataset.k, d: ord.k === th.dataset.k ? -ord.d : 1 }; desenha(); });
+  const L = filtrados().sort((a, b) => { const x = valor(a, ord.k), y = valor(b, ord.k); return (x > y ? 1 : x < y ? -1 : 0) * ord.d; });
+  if (!L.length) { $('tb').innerHTML = '<tr><td colspan="10" class="vazio">Ninguém com esse filtro.</td></tr>'; return; }
+  $('tb').innerHTML = L.slice(0, 800).map((p) => {
+    const i = P.indexOf(p), vend = p.id.startsWith('v|');
+    const tags = (p.fora_da_gestao ? '<span class="tag warn">fora da Gestão</span>' : '') + (p.na_arvore === false && vend ? '<span class="tag">fora da árvore do CEVEN</span>' : '') + (p.sem_contato_jota ? '<span class="tag warn">sem contato no JOTA</span>' : '');
+    const sub = p.papel === 'supervisor' && p.equipe ? p.equipe + ' vendedores (' + p.equipe_sim + ' na Champions)' : p.motivo ? 'motivo: ' + p.motivo : '';
+    return '<tr data-i="' + i + '"><td class="nm"><b>' + esc((p.rca ? p.rca + ' - ' : '') + p.nome) + '</b><small>' + tags + esc(sub) + '</small></td>'
+      + '<td>' + esc(p.papel) + '</td><td>' + esc(p.filial) + (p.grupo ? ' <span class="mini">' + esc(p.grupo) + '</span>' : '') + '</td>'
+      + '<td class="esconde mini">' + esc(p.papel === 'vendedor' ? (p.sup_cod ? p.sup_cod + ' - ' : '') + p.supervisor : p.gerente || '') + '</td>'
+      + '<td class="esconde">' + esc(p.canal || '') + '</td>'
+      + '<td>' + (vend ? '<select data-c="vinculo"><option value=""' + (!p.vinculo ? ' selected' : '') + '>—</option><option' + (p.vinculo === 'CLT' ? ' selected' : '') + '>CLT</option><option' + (p.vinculo === 'PJ' ? ' selected' : '') + '>PJ</option></select>' : '') + '</td>'
+      + '<td>' + (vend ? '<button class="sw' + (p.mostra ? ' on' : '') + '" data-c="mostra" title="Aparece na Champions e na TV"></button>' : '') + '</td>'
+      + '<td>' + (/@g\.us/.test(p.celular) ? 'grupo' : '<input class="cel" data-c="celular" value="' + esc(celFmt(p.celular)) + '" placeholder="sem celular">') + '</td>'
+      + '<td>' + (p.celular ? '<button class="sw' + (p.jota_ativo ? ' on' : '') + '" data-c="jota_ativo" title="Fala com o JOTA"></button>' : '') + '</td>'
+      + '<td class="esconde">' + (p.acesso === 'aprovado' ? '<span class="tag ok">entra</span>' : p.acesso === 'pendente' ? '<span class="tag warn">pedindo</span>' : p.acesso === 'pre' ? '<span class="tag">pré-cadastro</span>' : p.acesso ? '<span class="tag">' + esc(p.acesso) + '</span>' : '') + (p.email ? '<div class="mini">' + esc(p.email) + '</div>' : '') + '</td></tr>';
+  }).join('') + (L.length > 800 ? '<tr><td colspan="10" class="vazio">Mostrando 800 de ' + L.length + '. Use o filtro.</td></tr>' : '');
+}
+async function grava(p, campo, valor) {
+  const r = await fetch('/api/pessoas', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, cab()), credentials: 'same-origin', body: JSON.stringify({ id: p.id, campo, valor, pessoa: { celular: p.celular, nome: p.nome, papel: p.papel, filial: p.filial, grupo: p.grupo, supervisor: p.supervisor, rca: p.rca } }) }).catch(() => null);
+  const d = r ? await r.json().catch(() => ({})) : { erro: 'sem conexão' };
+  if (!d.ok) { aviso('Não gravou: ' + (d.erro || 'erro'), 1); desenha(); return false; }
+  if (campo === 'celular') p.celular = d.celular, p.jota_ativo = p.jota_ativo ?? true; else p[campo] = valor;
+  aviso('Gravado: ' + p.nome); desenha(); return true;
+}
+$('tb').addEventListener('click', (ev) => { const b = ev.target.closest('button.sw'); if (!b) return; const p = P[b.closest('tr').dataset.i], c = b.dataset.c, novo = !p[c];
+  if (c === 'mostra' && !confirm((novo ? 'Colocar ' : 'Tirar ') + p.nome + (novo ? ' na' : ' da') + ' Champions e da TV?')) return;
+  if (c === 'jota_ativo' && !novo && !confirm('Desligar o JOTA para ' + p.nome + '? Ele para de responder a esse número.')) return;
+  grava(p, c, novo); });
+$('tb').addEventListener('change', (ev) => { const el = ev.target; const tr = el.closest('tr'); if (!tr || !el.dataset.c) return; const p = P[tr.dataset.i];
+  if (el.dataset.c === 'vinculo') grava(p, 'vinculo', el.value);
+  if (el.dataset.c === 'celular') { if (!el.value.trim()) { desenha(); return; } if (confirm('Gravar ' + el.value + ' como o celular de ' + p.nome + ' no JOTA?')) grava(p, 'celular', el.value); else desenha(); } });
+['q', 'fPapel', 'fFil', 'fSup'].forEach((id) => $(id).addEventListener('input', desenha));
+carrega();
+</script>
+</body>
+</html>

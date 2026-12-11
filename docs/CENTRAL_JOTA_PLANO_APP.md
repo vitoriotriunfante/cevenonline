@@ -58,3 +58,8 @@ tem painéis que o Evandro não precisa ver, nem o Rudi... quero um plano para d
 ## Feito
 - 11/12: login pessoal (functions/_lib/central_auth.js, /api/central-auth), tela de entrada com Primeiro acesso / Esqueci / Senha da Diretoria,
   painel 🔐 Acessos para Vitório e Milena (aprovar, bloquear, redefinir). A senha da Diretoria continua valendo.
+- 11/12 (tarde): Fase 4 parcial — telas internas com o visual claro único (public/central-embed.css, injetado pela Central) e Conversas sem cabeçalho duplicado.
+- 11/12 (tarde): Fase 1 — aba **Pessoas** (public/pessoas.html + /api/pessoas): uma linha por pessoa juntando Gestão de Equipe + Contatos do JOTA + Acessos.
+  Auditado: as 507 pessoas dos Contatos e os 655 vendedores da Gestão aparecem (nada some). Edita Champions (mostra), CLT/PJ, celular do JOTA e JOTA ligado;
+  cada campo grava no cadastro dono dele, com trilha em `pessoas_log`. Equipe (tela antiga completa) e Divergências foram para "Mais".
+  Pendente: supervisores da árvore com nome repetido/vaga ("GERENTE MCD", "SUPERVISOR 37") aparecem como estão no CEVEN; perfis/telas por pessoa (Fase 3).

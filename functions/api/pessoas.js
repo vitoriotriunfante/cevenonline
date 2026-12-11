@@ -1,0 +1,102 @@
+// =========================================================================
+// FICHA DO ARQUIVO: functions/api/pessoas.js  (Central JOTA, Fase 1 do plano, 11/12/2026)
+// O QUE É: a aba PESSOAS = uma ficha por pessoa, juntando os 3 cadastros SEM mover nem apagar dado:
+//   - Gestão de Equipe (config_equipe_soberana, a FONTE: filial, RCA, canal, supervisor, gerente, vínculo, mostra, motivo)
+//   - Contatos do JOTA (bot_contatos: celular que fala com o JOTA, papel, ativo/situação)
+//   - Acessos da Central (central_usuarios: e-mail, perfil, status, último acesso)
+// Liga vendedor por filial+RCA; supervisor/gerente/diretoria por nome (e celular quando há).
+// GET  = lista (exige Diretoria: sessão master/diretoria ou senha da Diretoria).
+// POST = altera UM campo de UMA pessoa e grava no cadastro dono daquele campo (com trilha em pessoas_log):
+//   mostra / vinculo / motivo / grupo -> Gestão de Equipe ; celular / ativo -> Contatos do JOTA.
+// =========================================================================
+import { exigeSenhaEquipe } from '../_lib/senha_equipe.js';
+import { usuarioDaSessao } from '../_lib/central_auth.js';
+
+const CORS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+const j = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: CORS });
+const nrm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+const dig = (s) => String(s || '').replace(/\D/g, '');
+const fim8 = (s) => dig(s).slice(-8);
+
+async function equipe(env) {
+  const r = await env.DB.prepare('SELECT conteudo_json, atualizado_em, atualizado_por FROM config_equipe_soberana WHERE id = 1').first();
+  return r ? { c: JSON.parse(r.conteudo_json), em: r.atualizado_em, por: r.atualizado_por } : null;
+}
+const lista = (v) => (Array.isArray(v) ? v : Object.values(v || {}).flat());
+
+export async function onRequestGet({ request, env }) {
+  const negado = await exigeSenhaEquipe(request, env, CORS); if (negado) return negado;
+  const E = await equipe(env); if (!E) return j({ ok: false, erro: 'Gestão de Equipe sem dado' }, 503);
+  const { results: bc } = await env.DB.prepare("SELECT celular, nome, papel, filial, grupo, supervisor, ativo, situacao, rca, salvou_jota FROM bot_contatos WHERE papel <> 'grupo'").all();
+  let cu = []; try { cu = (await env.DB.prepare('SELECT celular, email, nome, papel, filial, perfil, status, ultimo_login FROM central_usuarios').all()).results || []; } catch (e) {}
+  const usadosBC = new Set(), usadosCU = new Set();
+  const cuPorCel = new Map(cu.map((u) => [fim8(u.celular), u])), cuPorNome = new Map(cu.map((u) => [nrm(u.nome), u]));
+  const bcVend = new Map(), bcNome = new Map();
+  for (const b of bc) { if (b.papel === 'vendedor' && b.rca) bcVend.set(b.filial + '|' + String(b.rca), b); const k = nrm(b.nome); if (!bcNome.has(k) || b.ativo) bcNome.set(k, b); }
+  const P = [];
+  const acesso = (cel, nome) => { const u = (cel && cuPorCel.get(fim8(cel))) || cuPorNome.get(nrm(nome)); if (u) usadosCU.add(u.celular); return u || null; };
+  // 1) vendedores = Gestão de Equipe
+  const sups = new Map();
+  for (const fil of Object.keys(E.c.filiais || {})) for (const v of lista(E.c.filiais[fil])) {
+    const b = bcVend.get(fil + '|' + String(v.rca)) || null; if (b) usadosBC.add(b.celular);
+    const u = acesso(b && b.celular, v.nome);
+    P.push({ id: 'v|' + fil + '|' + v.rca, papel: 'vendedor', nome: v.nome, rca: String(v.rca), filial: fil, grupo: v.grupo || '', canal: v.canal_gestao || v.canal || '',
+      supervisor: v.supervisor_gestao || v.supervisor || '', sup_cod: v.sup_cod || '', gerente: v.gerente || '', vinculo: v.vinculo || '', mostra: v.mostra !== false, motivo: v.motivo || '',
+      na_arvore: !!v.na_arvore, ativo_gerot: v.ativo_gerot !== false, carteira: v.carteira || null,
+      celular: b ? b.celular : '', jota_ativo: b ? !!b.ativo : null, situacao: b ? b.situacao || '' : '', salvou_jota: b ? b.salvou_jota || '' : '',
+      email: u ? u.email || '' : '', acesso: u ? u.status : '', perfil: u ? u.perfil || '' : '', ultimo_login: u ? u.ultimo_login || '' : '' });
+    const sk = fil + '|' + nrm(v.supervisor_gestao || v.supervisor); if (v.supervisor) { const s = sups.get(sk) || { nome: v.supervisor_gestao || v.supervisor, filial: fil, cod: v.sup_cod || '', gerente: v.gerente || '', n: 0, sim: 0 }; s.n++; if (v.mostra !== false) s.sim++; sups.set(sk, s); }
+  }
+  // 2) supervisores = árvore da Gestão (quem tem vendedor) + contatos
+  for (const s of sups.values()) {
+    if (!s.sim && ![...bc].some((x) => x.papel === 'supervisor' && nrm(x.nome) === nrm(s.nome))) continue; // so vendedor oculto e sem contato: nao e supervisor de hoje
+    const b = [...bc].find((x) => x.papel === 'supervisor' && nrm(x.nome) === nrm(s.nome) && !usadosBC.has(x.celular)) || null; if (b) usadosBC.add(b.celular);
+    const u = acesso(b && b.celular, s.nome);
+    P.push({ id: 's|' + s.filial + '|' + nrm(s.nome), papel: 'supervisor', nome: s.nome, rca: s.cod, filial: s.filial, gerente: s.gerente, equipe: s.n, equipe_sim: s.sim,
+      celular: b ? b.celular : '', jota_ativo: b ? !!b.ativo : null, situacao: b ? b.situacao || '' : '',
+      email: u ? u.email || '' : '', acesso: u ? u.status : '', perfil: u ? u.perfil || '' : '', ultimo_login: u ? u.ultimo_login || '' : '' });
+  }
+  // 3) demais contatos do JOTA (gerente, diretoria, supervisor sem equipe, vendedor fora da Gestão, indústria): nada some
+  for (const b of bc) { if (usadosBC.has(b.celular)) continue;
+    const u = acesso(b.celular, b.nome);
+    P.push({ id: 'c|' + b.celular, papel: b.papel || '', nome: u && String(u.nome || '').length > String(b.nome || '').length ? u.nome : b.nome, rca: b.rca || '', filial: b.filial || '', grupo: b.grupo || '', supervisor: b.supervisor || '',
+      fora_da_gestao: b.papel === 'vendedor' || b.papel === 'supervisor',
+      celular: b.celular, jota_ativo: !!b.ativo, situacao: b.situacao || '', email: u ? u.email || '' : '', acesso: u ? u.status : '', perfil: u ? u.perfil || '' : '', ultimo_login: u ? u.ultimo_login || '' : '' }); }
+  // 4) acesso à Central sem contato do JOTA
+  for (const u of cu) if (!usadosCU.has(u.celular)) P.push({ id: 'u|' + u.celular, papel: u.papel || '', nome: u.nome, filial: u.filial || '', celular: u.celular, email: u.email || '', acesso: u.status, perfil: u.perfil || '', ultimo_login: u.ultimo_login || '', sem_contato_jota: true });
+  return j({ ok: true, gerado_em: new Date().toISOString(), equipe_em: E.em, equipe_por: E.por, total: P.length, pessoas: P });
+}
+
+const CAMPOS_EQUIPE = { mostra: (x) => x === true || x === 'true' || x === 'SIM', vinculo: (x) => (['CLT', 'PJ', ''].includes(String(x).toUpperCase()) ? String(x).toUpperCase() : null), motivo: (x) => String(x || '').slice(0, 200), grupo: (x) => String(x || '').toUpperCase().slice(0, 30) };
+
+export async function onRequestPost({ request, env }) {
+  const negado = await exigeSenhaEquipe(request, env, CORS); if (negado) return negado;
+  let quem = 'Diretoria'; try { const u = await usuarioDaSessao(request, env); if (u) quem = u.nome; } catch (e) {}
+  const b = await request.json().catch(() => ({}));
+  const { id, campo } = b; let valor = b.valor;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS pessoas_log (em TEXT, quem TEXT, pessoa TEXT, campo TEXT, antes TEXT, depois TEXT)').run();
+  const log = (antes, depois) => env.DB.prepare("INSERT INTO pessoas_log VALUES (datetime('now'), ?, ?, ?, ?, ?)").bind(quem, id, campo, String(antes ?? ''), String(depois ?? '')).run();
+  if (CAMPOS_EQUIPE[campo]) {
+    const m = /^v\|([A-Z]{3})\|(.+)$/.exec(String(id || '')); if (!m) return j({ ok: false, erro: 'esse campo é só de vendedor da Gestão de Equipe' }, 400);
+    valor = CAMPOS_EQUIPE[campo](valor); if (valor === null) return j({ ok: false, erro: 'valor inválido' }, 400);
+    const E = await equipe(env); const arr = lista(E.c.filiais[m[1]]); const v = arr.find((x) => String(x.rca) === m[2]);
+    if (!v) return j({ ok: false, erro: 'vendedor não encontrado na Gestão de Equipe' }, 404);
+    const antes = v[campo]; v[campo] = valor; if (campo === 'vinculo') v.vinculo_fonte = 'pessoas'; v.decidido_em = new Date().toISOString(); v.decidido_por = quem;
+    let sim = 0, nao = 0; for (const f in E.c.filiais) for (const x of lista(E.c.filiais[f])) (x.mostra !== false ? sim++ : nao++); E.c.total_sim = sim; E.c.total_nao = nao;
+    await env.DB.prepare("UPDATE config_equipe_soberana SET conteudo_json = ?, atualizado_por = ?, atualizado_em = datetime('now') WHERE id = 1").bind(JSON.stringify(E.c), quem + ' (Pessoas)').run();
+    await log(antes, valor); return j({ ok: true });
+  }
+  if (campo === 'celular' || campo === 'jota_ativo') {
+    const pessoa = b.pessoa || {};
+    if (campo === 'jota_ativo') { const cel = dig(pessoa.celular); if (!cel) return j({ ok: false, erro: 'sem celular cadastrado' }, 400);
+      await env.DB.prepare("UPDATE bot_contatos SET ativo = ?, situacao = ?, atualizado_em = datetime('now') WHERE celular = ?").bind(valor ? 1 : 0, valor ? 'ativo' : 'inativo', cel).run(); await log(!valor, !!valor); return j({ ok: true }); }
+    let novo = dig(valor); if (novo.length === 11 || novo.length === 10) novo = '55' + novo; if (novo.length === 13 && novo[4] === '9') novo = novo.slice(0, 4) + novo.slice(5);
+    if (novo.length !== 12) return j({ ok: false, erro: 'celular inválido: use DDD + número' }, 400);
+    const outro = await env.DB.prepare('SELECT nome FROM bot_contatos WHERE substr(celular, -8) = ? AND celular <> ?').bind(novo.slice(-8), dig(pessoa.celular)).first();
+    if (outro) return j({ ok: false, erro: 'esse celular já é de ' + outro.nome }, 409);
+    if (pessoa.celular) await env.DB.prepare("UPDATE bot_contatos SET celular = ?, atualizado_em = datetime('now') WHERE celular = ?").bind(novo, dig(pessoa.celular)).run();
+    else await env.DB.prepare("INSERT INTO bot_contatos (celular, nome, papel, filial, grupo, supervisor, rca, ativo, situacao, atualizado_em) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 'ativo', datetime('now'))").bind(novo, pessoa.nome || '', pessoa.papel || 'vendedor', pessoa.filial || '', pessoa.grupo || null, pessoa.supervisor || null, pessoa.rca || null).run();
+    await log(pessoa.celular, novo); return j({ ok: true, celular: novo });
+  }
+  return j({ ok: false, erro: 'campo não editável aqui' }, 400);
+}
