@@ -79,3 +79,14 @@ Em paralelo (noturno): linha de base do vendedor, efeito dos alertas, guarda de 
 - **Cópia de segurança antes da reforma:** tag git `central-antes-reforma-20261211` (código) e tabelas no D1 `bkp20261211_equipe`,
   `bkp20261211_bot_contatos` (517), `bkp20261211_central_usuarios` (22).
 - Pendentes: previsão rotulada (sim/não) e grupo de controle por cliente (sim/não).
+
+## 9. Conselho (lentes Falconi, Musk, Brito, Gates, Trajano, Kotler) — 11/12/2026
+- **Falconi:** falta meta desdobrada (empresa → filial → supervisor → vendedor → cliente) e rotina: toda tela "meta x real x gap"; rotina diária/semanal/mensal; alerta repetido 3x vira plano de ação com verificação.
+- **Musk:** deletar antes de otimizar — alvo 5-6 grupos, não 9; cortar das primeiras ondas propensão +MIX, justificativa suspeita, conversão de visita, prospects.
+- **Brito:** dono nominal de cada número (com vigência); base zero mensal de alertas (sem efeito em 30 dias, sai); ranking da liderança ligado a reconhecimento.
+- **Gates:** medir o uso (quem abre, quem age, mensagem → cliente/SKU → comprou?); cadastro de pessoas como API única; aprovar grupo de controle.
+- **Trajano:** a ponta está no WhatsApp: a Central é o bastidor, o JOTA a frente ("3 clientes às 7h, com motivo e SKU"); piloto em 1 filial ouvindo supervisores e vendedores.
+- **Kotler:** centrar no cliente: segmentar carteira (RFV + potencial + canal), ficha do cliente, resultado por segmento.
+- **Ondas:** 30 dias — universo com cadastro vigente, login único, guarda SKU x cliente, telemetria de uso, meta desdobrada, piloto "3 focos às 7h" (indicador: zero divergência e ≥ 70% dos supervisores do piloto usando todo dia).
+  60 dias — Gerentes/Filiais meta x real x gap, ritual semanal do gerente, linha de base, grupo de controle, segmentação (≥ 80% reuniões com a tela; alerta → ação ≥ 50%).
+  90 dias — 11 filiais, base zero, ficha do cliente, ranking da liderança, visual novo nas telas que provaram uso (efeito medido tratado x controle).
