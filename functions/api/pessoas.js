@@ -72,6 +72,11 @@ export async function onRequestGet({ request, env }) {
   const [lc, pjs, uso, pil] = await Promise.all([q('SELECT fim8, status FROM linha_corporativa'), q('SELECT filial, rca, aceite_em FROM vendedor_pj WHERE ativo = 1'),
     q("SELECT celular, COUNT(*) n, MAX(quando) ult FROM bot_msgs WHERE direcao = 'in' GROUP BY celular"), q('SELECT celular FROM jota_piloto')]);
   const LC = new Map(lc.map((x) => [String(x.fim8), x.status])), PJA = new Map(pjs.map((x) => [x.filial + '|' + Number(x.rca), x.aceite_em || null]));
+  // ATIVO NO MES = mesma regra do universo (analise_vendedor_mes.ativo=1; mes sem linha ainda -> mes anterior)
+  const mesA = hojeSP().slice(0, 7); let atv = await q(`SELECT filial, rca FROM analise_vendedor_mes WHERE mes = '${mesA}' AND ativo = 1`);
+  if (!atv.length) { const d = new Date(mesA + '-15T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1); atv = await q(`SELECT filial, rca FROM analise_vendedor_mes WHERE mes = '${d.toISOString().slice(0, 7)}' AND ativo = 1`); }
+  const ATV = new Set(atv.map((a) => a.filial + '|' + String(a.rca)));
+  for (const p of P) if (p.id.startsWith('v|')) p.ativo_mes = ATV.has(p.filial + '|' + String(p.rca));
   const U = new Map(uso.map((r) => [r.celular, r])), PIL = new Set(pil.map((x) => x.celular)), BC = new Map(bc.map((b) => [b.celular, b]));
   for (const p of P) {
     const cel = dig(p.celular), b = BC.get(cel) || {};

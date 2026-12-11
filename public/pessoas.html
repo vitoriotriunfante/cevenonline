@@ -68,7 +68,10 @@ function aviso(t, ruim) { const m = $('msg'); m.textContent = t; m.style.backgro
 const celFmt = (c) => { const d = String(c || '').replace(/\D/g, ''); if (/@g\.us/.test(c)) return 'grupo'; if (d.length === 12) return '(' + d.slice(2, 4) + ') 9' + d.slice(4, 8) + '-' + d.slice(8); return c || ''; };
 const KPIS = [
   ['', 'Todos', () => true],
-  ['champ', 'Na Champions', (p) => p.papel === 'vendedor' && p.mostra && !p.fora_da_gestao],
+  ['ativo', 'Vendedores ativos no mês', (p) => p.ativo_mes === true],
+  ['champ', 'Na Champions e ativos', (p) => p.ativo_mes === true && p.mostra],
+  ['champtodos', 'Marcados Champions (ativos ou não)', (p) => p.papel === 'vendedor' && p.mostra && !p.fora_da_gestao],
+  ['inativo', 'Cadastrados sem atividade no mês', (p) => p.ativo_mes === false],
   ['oculto', 'Fora da Champions', (p) => p.papel === 'vendedor' && p.mostra === false],
   ['semcel', 'Sem celular no JOTA', (p) => !p.celular && (p.papel === 'gerente' || p.papel === 'supervisor' || (p.papel === 'vendedor' && p.mostra)), 1],
   ['fora', 'No JOTA, fora da Gestão', (p) => p.fora_da_gestao, 1],

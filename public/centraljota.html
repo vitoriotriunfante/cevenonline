@@ -325,7 +325,7 @@ async function carregarInicio() {
         `<div class="l">Enviadas: ${fmt(m.dia.out)} hoje · ${fmt(m.semana.out)} 7 dias · ${fmt(m.mes.out)} mês</div>`] });
     // 4 ADOCAO
     C.push({ t: '📈 Adoção (7 dias)', fonte: 'D1', abre: 'jota', cor: 'n',
-      linhas: (c.adocao || []).map(a => `<div class="l"><b>${a.papel}</b>: ${a.usaram_7d} de ${a.ativos} usaram (${pc(a.pct)})</div>`) });
+      linhas: (c.adocao || []).map(a => `<div class="l"><b>${a.papel}</b>: ${a.usaram_7d} de ${a.ativos} com JOTA ativo usaram (${pc(a.pct)})</div>`) });
     // 5 MONITOR.IA
     const mo = p.monitoria_hoje || {};
     C.push({ t: '🧠 MONITOR.IA hoje', fonte: 'D1', abre: 'monitoria', cor: (mo.BLOQUEADO_COTA ? 'a' : 'v'),
@@ -341,7 +341,7 @@ async function carregarInicio() {
       linhas: [`<div class="l">GEROT: ${s.gerot && s.gerot.idade_s != null ? Math.round(s.gerot.idade_s / 60) + ' min' : 'sem dado'} · ${s.gerot && s.gerot.filiais_cobertas != null ? s.gerot.filiais_cobertas + '/11 filiais' : 'filiais: sem dado'}</div>`,
         `<div class="l">Clube: ${s.clube && s.clube.idade_s != null ? Math.round(s.clube.idade_s / 60) + ' min' : 'sem dado'}</div>`,
         `<div class="l">Conferência 3 fontes: ${s.accounting_gate_3way ? s.accounting_gate_3way.status : '—'}</div>`,
-        `<div class="l">Equipe: ${s.equipe ? s.equipe.total : '—'} na Gestão · Metas batem: ${s.metas && s.metas.bate ? 'sim' : 'NÃO'}</div>`] });
+        `<div class="l">Equipe: <span class="univCad">${s.equipe ? s.equipe.total : '—'}</span> na Gestão · Metas batem: ${s.metas && s.metas.bate ? 'sim' : 'NÃO'}</div>`] });
     // 8 CHAMPIONS
     if (s.lances) C.push({ t: '🏆 Champions', fonte: 'D1 · ' + (s.lances.ultimo_hora_sp || '—'), abre: 'sala', cor: 'n', linhas: [`<div class="n">${fmt(s.lances.hoje)} lances hoje</div>`, `<div class="l">${(s.lances.por_nivel || []).slice(0, 4).map(x => x.nivel + ' ' + x.n).join(' · ')}</div>`] });
   }
@@ -366,6 +366,7 @@ async function carregarInicio() {
 async function legendaUniverso() {
   try { const u = await (await fetch('/api/universo', { headers: hdr(), credentials: 'same-origin' })).json(); if (!u.ok) return;
     let el = document.getElementById('univ'); if (!el) { el = document.createElement('div'); el.id = 'univ'; el.style.cssText = 'font-size:12px;color:var(--mut);margin:-4px 0 10px'; document.getElementById('faixa').after(el); }
+    document.querySelectorAll('.univCad').forEach((x) => { x.textContent = u.vendedores.cadastrados; });
     el.textContent = '👥 ' + u.legenda + ' (mês ' + u.mes + ') · ativo = venda ou atividade no mês; supervisor = com ao menos 1 vendedor ativo';
   } catch (e) {}
 }
