@@ -40,7 +40,7 @@ LIGADA = sinal nos últimos 3 min. DESLIGADA = já mandou sinal e parou. SEM SIN
   <div class="leg">🟢 <b>LIGADA</b>: mandou sinal nos últimos 3 min · 🟡 <b>ATUALIZANDO</b>: ligada, ainda pegando a última versão · 🔴 <b>DESLIGADA</b>: parou de mandar sinal · 🔴 <b>SEM SINAL</b>: desligada ou precisa ser reiniciada uma vez (desligar e ligar). Conta a TV ou o computador ligado nela; o cartão mostra qual aparelho é.</div>
 </div>
 <script>
-const FILIAIS = [['MTZ','Matriz (central)'],['ABC','Marcos'],['API','Marcelo'],['MCD','Cleverson / Adriano'],['TBE','Diego'],['TBL','Fábio'],['TCA','Becher'],['TCG','Danilo'],['TCV','Leonardo'],['TPA','Radke / Leandro'],['TPH','Vagner / Fábio'],['TSJ','Saldanha']];
+const FILIAIS = [['MTZ','Matriz (central)'],['ABC','Marcos'],['API','Marcelo'],['MCD','Cleverson / Adriano'],['TBE','Diego'],['TBL','Fábio'],['TCA','Becher'],['TCG','Danilo'],['TCV','Leonardo'],['TPA','Radke / Anderson'],['TPH','Vagner / Fábio'],['TSJ','Saldanha']];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const tempo = (m) => m < 60 ? m + ' min' : m < 1440 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : Math.floor(m / 1440) + ' dia(s)';
 async function carrega() {

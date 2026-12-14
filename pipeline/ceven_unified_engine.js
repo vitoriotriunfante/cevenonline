@@ -99,7 +99,7 @@ const FILIAIS_MAP = {
   tca1: { sigla: 'TCA', gerente: 'Becher' },
   tcg1: { sigla: 'TCG', gerente: 'Danilo' },
   tcv1: { sigla: 'TCV', gerente: 'Leonardo' },
-  tpa1: { sigla: 'TPA', gerente: 'Radke / Leandro' },
+  tpa1: { sigla: 'TPA', gerente: 'Radke / Anderson' },
   tph1: { sigla: 'TPH', gerente: 'Vagner / Fábio' },
   tsj1: { sigla: 'TSJ', gerente: 'Saldanha' }
 };
@@ -208,7 +208,7 @@ const GERENTES_MAP = [
   { filial: 'TSJ', gerente: 'SALDANHA', whatsapp: '551291224077' },
   { filial: 'TBE', gerente: 'DIEGO', whatsapp: '554298022298' }, // corrigido 23/09/2026: numero antigo era de outra pessoa (Edson, promotor de eventos)
   { filial: 'TPA', gerente: 'RADKE', whatsapp: '555197245332' }, // alinhado com scripts/gerentes_contatos.json em 23/09/2026
-  { filial: 'TPA', gerente: 'LEANDRO', whatsapp: '555197195688' }, // idem
+  { filial: 'TPA', gerente: 'ANDERSON', whatsapp: '555197195688' }, // idem
   { filial: 'TCA', gerente: 'BECHER', whatsapp: '556599438498' },
   { filial: 'TCG', gerente: 'DANILO', whatsapp: '556792831186' },
   { filial: 'MCD', gerente: 'CLEVERSON', whatsapp: '556599730698' },
@@ -229,14 +229,18 @@ function rotuloSupervisaoFalsa(nome) {
 function gerenteDaSupervisao(filial, supNome, gerenteBase) {
   const s = (supNome || '').toUpperCase();
   if (filial === 'MCD') {
-    if (s.includes('THIAGO') || s.includes('FLAVIO') || s.includes('JONATAS')) return 'Cleverson';
+    if (s.includes('THIAGO') || s.includes('TIAGO MARTINES') || s.includes('VINICIUS') || s.includes('GERENTE MCD')) return 'Cleverson';
     if (s.includes('ALYFER') || s.includes('CARLOS ALAGUEZ') || s.includes('CLEOMAR')) return 'Adriano';
     return 'Cleverson';
   }
   if (filial === 'TPH') {
-    if (s.includes('AILTON') || s.includes('CRISTIAN') || s.includes('PRISCILA') || s.includes('EDI CARLOS') || s.includes('BERTONI') || s.includes('VITOR MANUEL')) return 'Fábio';
-    if (s.includes('LUCAS') || s.includes('ALLISON') || s.includes('DARROS') || s.includes('ANDREY') || s.includes('LUIZ') || s.includes('JEFFERSON') || s.includes('CLAUDETE')) return 'Vagner';
+    if (s.includes('AILTON') || s.includes('EDERSON') || s.includes('EDI CARLOS') || s.includes('PRISCILA') || s.includes('GERENTE TPH')) return 'Fábio';
+    if (s.includes('ALLISON') || s.includes('LUCAS') || s.includes('MAICON') || s.includes('LUIZ') || s.includes('ANDREY') || s.includes('JONATHAN') || s.includes('JEFFERSON')) return 'Vagner';
     return 'Fábio';
+  }
+  if (filial === 'TPA') {
+    if (s.includes('LEANDRO AVILA') || s.includes('EDUARDO CABRAL')) return 'Anderson';
+    return 'Radke';
   }
   return gerenteBase;
 }
@@ -309,7 +313,7 @@ function aplicarMostraDisparos(repsMap) {
   // MACRO SOMA TUDO (Vitorio, 05/10/2026): "mostra / nao mostra" vale so para as LISTAS de varejo. Quem a planilha oculta, e quem esta so na planilha (fora da arvore do CEVEN),
   // sai do repsMap mas fica guardado em repsMap.__extrasMacro para entrar nos TOTAIS (digitado, pedidos, devolucoes, cortes, bloqueados).
   const extrasMacro = [];
-  const NOMES_GRUPO = { FABIO: 'Fábio', VAGNER: 'Vagner', CLEVERSON: 'Cleverson', ADRIANO: 'Adriano', LEANDRO: 'Leandro', RADKE: 'Radke' };
+  const NOMES_GRUPO = { FABIO: 'Fábio', VAGNER: 'Vagner', CLEVERSON: 'Cleverson', ADRIANO: 'Adriano', ANDERSON: 'Anderson', LEANDRO: 'Anderson', RADKE: 'Radke' };
   const nomeDoGrupo = (g) => { const k = String(g || '').toUpperCase().trim(); return k ? (NOMES_GRUPO[k] || (k.charAt(0) + k.slice(1).toLowerCase())) : ''; };
   // quem o coletor de lances NAO analisa (oculto ou lances=false): a conferencia de cobertura de cortes/bloqueados ignora (senao o envio esperaria para sempre)
   const semColetor = new Set();
@@ -335,7 +339,7 @@ function aplicarMostraDisparos(repsMap) {
       // em TODOS os envios. A planilha e a fonte; a lista de nomes de supervisor no codigo so vale quando a planilha nao informa o grupo.
       const grupoPlan = String(r.grupo || '').toUpperCase().trim();
       if (grupoPlan) {
-        const NOMES_GERENTE = { FABIO: 'Fábio', VAGNER: 'Vagner', CLEVERSON: 'Cleverson', ADRIANO: 'Adriano', LEANDRO: 'Leandro', RADKE: 'Radke' };
+        const NOMES_GERENTE = { FABIO: 'Fábio', VAGNER: 'Vagner', CLEVERSON: 'Cleverson', ADRIANO: 'Adriano', ANDERSON: 'Anderson', LEANDRO: 'Anderson', RADKE: 'Radke' };
         const nomeGer = NOMES_GERENTE[grupoPlan] || (grupoPlan.charAt(0) + grupoPlan.slice(1).toLowerCase());
         if (val.gerente !== nomeGer) { val.gerente = nomeGer; }
       }

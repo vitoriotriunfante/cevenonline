@@ -185,21 +185,27 @@ O sistema **NUNCA** deve operar em modo parcial ou segmentado. Toda informação
 
 ---
 
-## 👥 9. Mapeamento Gerencial Forçado (Sub-Gerências MCD e TPH)
+## 👥 9. Mapeamento Gerencial Forçado (Sub-Gerências MCD, TPH e TPA)
 
-Nas filiais **MCD** e **TPH**, a operação é segregada por Gerente Geral nos relatórios, auditorias e disparos diários de WhatsApp:
+Nas filiais **MCD**, **TPH** e **TPA**, a operação é segregada por Gerente Geral nos relatórios, auditorias e disparos diários de WhatsApp (considerando apenas os supervisores presentes na árvore do CEVEN de cada filial):
 
 ### 🏢 Filial MCD
 * **Gerente Cleverson**:
-  * Supervisores: `THIAGO DA SILVA CONEGUNDES`, `FLAVIO RUFINO`, `JONATAS DA SILVA DE OLIVEIRA`.
+  * Supervisores: `62 - THIAGO DA SILVA CONEGUNDES`, `548 - VINICIUS COUTINHO DO NASCIMENTO`, `542 - TIAGO MARTINES OTAVIANO`, `93 - GERENTE MCD`.
 * **Gerente Adriano**:
-  * Supervisores: `ALYFER PEREIRA MENDES`, `CARLOS ALAGUEZ DA SILVA`, `CLEOMAR DINIZ BARBOSA`.
+  * Supervisores: `35 - ALYFER PEREIRA MENDES`, `57 - CLEOMAR DINIZ BARBOSA`, `112 - CARLOS ALAGUEZ DA SILVA`.
 
 ### 🏢 Filial TPH
-* **Gerente Vagner Pflanzer**:
-  * Supervisores: `LUCAS RAMOS MONTAGNHANI`, `ALLISON ANTONIO FAGUNDES M PINHEIRO`, `RODRIGO DE ARRUDA DARROS`, `ANDREY CAMILLO PIRAGINE`, `LUIZ AUGUSTO RAMOS`, `JEFFERSON POLETTO`, `CLAUDETE DE SOUZA SCHULTZ`.
+* **Gerente Vagner**:
+  * Supervisores: `47 - ALLISON ANTONIO FAGUNDES M PINHEIRO`, `50 - LUCAS RAMOS MONTAGNHANI`, `547 - MAICON PALU ENES`, `51 - LUIZ AUGUSTO RAMOS`, `103 - ANDREY CAMILLO PIRAGINE`, `541 - JONATHAN FERNANDES`, `96 - JEFFERSON POLETTO`.
 * **Gerente Fábio**:
-  * Supervisores: `AILTON LUIZ ARENDT JUNIOR`, `CRISTIAN EDUARDO RAFFAELLI`, `PRISCILA A D NASCIMENTO STRAPASSON`, `EDI CARLOS MEIRA`, `RODRIGO BERTONI`, `CLT VITOR MANUEL PAULOS CORREIA`.
+  * Supervisores: `92 - GERENTE TPH`, `81 - EDI CARLOS MEIRA`, `102 - AILTON LUIZ ARENDT JUNIOR`, `540 - EDERSON SUONSKI`, `97 - PRISCILA A D NASCIMENTO STRAPASSON`.
+
+### 🏢 Filial TPA
+* **Gerente Radke**:
+  * Supervisores: `29 - ANDERSON GIOVANI FERREIRA BOLTER`, `30 - DOUGLAS CRISTIANO DOS SANTOS`, `31 - JEFERSON ANTONIO HOESER`, `33 - ROGERIO DORNELLES PASSOS`, `34 - SAMUEL PALHANO DE OLIVEIRA`, `88 - GERENTE TPA`, `119 - RAFAEL DA SILVA CARPENA`.
+* **Gerente Anderson**:
+  * Supervisores: `544 - LEANDRO AVILA XAVIER`, `545 - EDUARDO CABRAL SOARES DA SILVA`.
 
 ---
 *Documento registrado e persistido no repositório.*

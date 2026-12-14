@@ -1181,8 +1181,8 @@ async function carregarDivergencias() {
   document.getElementById('div-resumo').innerHTML = `<b>${com.length}</b> para decidir · ${sem.length} sem nenhuma atividade (provável conta inativa/vaga) · ${fora.length} aqui e ainda sem cadastro no banco · devolução em códigos fora de qualquer lista: <b>${brlD(d.resumo.devolucao_descoberta_mes)}</b> (<a href="/divergencias" style="color:var(--acc)">ver detalhes</a>)`;
   const linha = (x, i) => {
     const pct = (v, m) => m > 0 ? ' (' + Math.round(v / m * 100) + '%)' : '';
-    const dividida = x.filial === 'TPH' || x.filial === 'MCD';
-    const grupos = x.filial === 'TPH' ? ['VAGNER', 'FABIO'] : ['CLEVERSON', 'ADRIANO'];
+    const dividida = x.filial === 'TPH' || x.filial === 'MCD' || x.filial === 'TPA';
+    const grupos = x.filial === 'TPH' ? ['VAGNER', 'FABIO'] : x.filial === 'MCD' ? ['CLEVERSON', 'ADRIANO'] : ['RADKE', 'ANDERSON'];
     return `<tr>
       <td><b>${escD(x.filial)}</b></td><td>${escD(x.codigo)}</td><td>${escD(x.nome)}</td>
       <td style="text-align:right">${x.meta_fat ? brlD(x.meta_fat) : '—'}</td><td style="text-align:right">${brlD(x.fat_mes)}${pct(x.fat_mes, x.meta_fat)}</td>
@@ -1806,8 +1806,8 @@ async function concIncluirRca(idx) {
   const x = DADOS_CONC && DADOS_CONC.novos_no_gerot[idx];
   if (!x || !BASE_MOSTRA || !BASE_MOSTRA.filiais) return;
   let grupo = '';
-  if (x.filial === 'TPH' || x.filial === 'MCD') {
-    const opts = x.filial === 'TPH' ? 'VAGNER ou FABIO' : 'CLEVERSON ou ADRIANO';
+  if (x.filial === 'TPH' || x.filial === 'MCD' || x.filial === 'TPA') {
+    const opts = x.filial === 'TPH' ? 'VAGNER ou FABIO' : x.filial === 'MCD' ? 'CLEVERSON ou ADRIANO' : 'RADKE ou ANDERSON';
     grupo = (prompt(`Filial ${x.filial} dividida — informe o gerente (${opts}):`) || '').trim().toUpperCase();
     if (!grupo) return;
   }
