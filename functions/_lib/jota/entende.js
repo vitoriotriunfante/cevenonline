@@ -576,8 +576,8 @@ export async function respostaInterna(B, c, texto, anteriores) {
           }
         }
         else if (chave === '__prospect__') { const Ev = await carregaEscopo(B, esc), v = Ev.vend[0]; const { respProspectsPorCnae } = await import('./respostas/segmentos_pastas.js'); r = v ? await respProspectsPorCnae(B, v, null) : 'Não achei os seus dados na base agora.'; }
-        else if (chave === '__liga__') { const Ev = await carregaEscopo(B, esc), v = Ev.vend[0]; r = v ? await respLiga(B, Ev, v, t) : 'Não achei os seus dados na base agora.'; }
-        else if (chave === '__regras__') { const { respRegrasLiga } = await import('./respostas/liga_mix.js'); r = await respRegrasLiga(B); }
+        else if (chave === '__liga__') { const Ev = await carregaEscopo(B, esc), v = Ev.vend[0]; r = v ? await respLiga(B, Ev, v, t, c.papel) : 'Não achei os seus dados na base agora.'; }
+        else if (chave === '__regras__') { const { respRegrasLiga } = await import('./respostas/liga_mix.js'); r = await respRegrasLiga(B, c.papel); }
         else if (chave === '__produto__') r = (await interno('metas das industrias')) + '\n\n👉 Para um produto, mande *tem <produto>* (ex.: *tem Toblerone*).';
         else if (chave === '__ficha__') r = 'Mande o *código*, *CNPJ* ou *nome do cliente* (ex.: *cliente #12345* ou *cliente Mercado Costa*) que eu abro a ficha com o histórico e o que oferecer.';
         else if (['__carteira__', '__campanhas__', '__mixrota__', '__rota__'].includes(chave)) {
@@ -655,6 +655,7 @@ export async function respostaInterna(B, c, texto, anteriores) {
         }
         // 28/11/2026 (Vitorio): RV/comissao/premiacao saiu do menu -> Premiacao no app do CEVEN (antes do tema, senao 'como estou' pega)
         if (/COMISS|SALARI|\bRMV\b|\bRV\b|\bGANHOS?\b|REMUNERA|HOLERITE|PREMIACAO/.test(t)) return rvComMetas(B, c);   // 29/11/2026 Vitorio: 'grana e complicado... coloca as metas como estao e recomenda olhar no CEVEN'
+        if (/\b(ACELERADOR(ES)?|MULTIPLICADOR(ES)?|PLACAR\s+SECRETO|SEMANA\s+FINAL)\b/.test(t) && !/POSITIVAC|INDUSTRIA|MARCA/.test(t)) { const { respAceleradoresChampions } = await import('./respostas/liga_mix.js'); return (await respAceleradoresChampions(B, c.papel)) + '\n' + rodape(2); }
         // 09/12/2026 (Joseanne TCA 408: "como esta as minha positivacoes?" recebia o resumo inteiro; Vitorio: "foi isso que a vendedora perguntou?"):
         // so positivacao = a linha da positivacao + quem falta positivar (curva), sem faturamento, liga, mix etc.
         if (/POSITIV/.test(t) && !/META|COTA|FATUR|VENDI|VENDA|RESULTADO|NUMEROS|DESEMPENHO|COMO ESTOU|INDUSTRI|MARCA|RECORR|MES PASSADO|ANTERIOR|\bMIX\b/.test(t)) {
@@ -899,8 +900,8 @@ export async function respostaInterna(B, c, texto, anteriores) {
       if ((t.match(/,/g) || []).length >= 3) return 'Consigo te ajudar com tudo isso, um assunto por vez. Mande por exemplo:\n• *minha rota*\n• *clientes sem compra*\n• *meus pedidos*\n• *quanto falta*\n• *minhas devoluções*\n• *metas das indústrias*\n• *liga*';
       // sem roteiro do mes (AS, Marcos/TCV) nao ha lista de clientes sem compra: dizer, nunca devolver visitas no lugar
       const curvaOuDirecao = async () => { const r = await reenvia(`curva negativa do ${eu}`); return /Curva negativa/.test(String(r)) ? r : 'A lista de *clientes sem compra* depende do roteiro do mês, que ainda não está na base hoje para a sua carteira (é lido ao longo do dia). Tente de novo mais tarde.'; };
-      // PEDIDOS DO CADASTRO (02/11/2026): assunto que nao temos recebe direcao, nunca o painel geral no lugar
-      if (/ACELERADOR/.test(t)) return 'A *positivação dos aceleradores* ainda não está separada aqui no Jota. O que tenho por marca: *metas das indústrias*. Sua positivação geral: *quantos clientes falta positivar*.';
+      // PEDIDOS DO CADASTRO (02/11/2026): assunto que nao temos recebe direcao, nunca o painel geral no lugar; acelerador da Champions/semana final segue para a Champions
+      if (/ACELERADOR/.test(t) && /POSITIVAC|MARCA|INDUSTRIA/.test(t) && !/CHAMPION|LIGA|BRASILEIR|SEMANA|FINAL|MULTIPLIC|PLACAR|PONT/.test(t)) return 'A *positivação dos aceleradores* ainda não está separada aqui no Jota. O que tenho por marca: *metas das indústrias*. Sua positivação geral: *quantos clientes falta positivar*.';
       if ((/PENDENTE/.test(t) && /DIGIT|\bDIG\b/.test(t)) || /O QUE DIG(ITEI)?\b/.test(t)) { const st = await reenvia('status dos pedidos'); return `Os seus pedidos e o status de cada um na última conferência:\n\n${st}`; }
       if (/PEDIDOS? CANCELAD/.test(t) && B.env && B.env.DB) {
         const { results: Pc } = await B.env.DB.prepare("SELECT num, data_pedido, valor FROM pedido_status WHERE filial = ? AND rca = ? AND status = 'CANCELADO' AND data_pedido >= date('now', '-3 hours', '-30 days') ORDER BY data_pedido DESC, num DESC LIMIT 30").bind(fil, String(rcaV)).all();
@@ -945,9 +946,10 @@ export async function respostaInterna(B, c, texto, anteriores) {
       if (/^\W*MEUS CORTES\W*$/.test(t)) return reenvia(`cortes do ${eu}`);
     }
     if (/BRASILEIRAO|\bLIGA\b/.test(t) && /CONTABIL/.test(t)) return respGlossario('LIGA') || null;
-    // 30/11/2026 (Alyfer MCD sup 35 escreveu 'Regras' depois da Liga): regras/regulamento da Liga = regulamento do papel de quem pergunta
-    if (/^\W*(AS )?(REGRAS?|REGULAMENTO)( D[AO] (LIGA|CHAMPIONS?|PONTUACAO))?\W*$|(REGRAS?|REGULAMENTO|PONTUACAO).*(LIGA|CHAMPION)|(LIGA|CHAMPION).*(REGRAS?|REGULAMENTO|PONTUA)/.test(t) && !/RECORR/.test(t)) { const { respRegrasLiga } = await import('./respostas/liga_mix.js'); return respRegrasLiga(B, c.papel); }
-    if (/\bCHAMPIONS?\b|\bLIGA\b|BRASILEIRAO|DIFERENCA.*PONTOS?.*CONCORRENT|PONTOS.*CONCORRENT/.test(t) && !/CLIENTE|CONTABIL|REGRA|COMO FUNCIONA|O QUE E|\bAS\b|ATACADO/.test(t)) return respLiga(B, await carregaEscopo(B, esc), null, t);
+    // 30/11/2026 (Alyfer MCD sup 35 escreveu 'Regras' depois da Liga): regras/regulamento da Liga + Aceleradores da Semana Final (14/12/2026)
+    if (/\b(ACELERADOR(ES)?|MULTIPLICADOR(ES)?|PLACAR\s+SECRETO|SEMANA\s+FINAL)\b/.test(t) && !/POSITIVAC|INDUSTRIA|MARCA/.test(t)) { const { respAceleradoresChampions } = await import('./respostas/liga_mix.js'); return respAceleradoresChampions(B, c.papel); }
+    if (/^\W*(AS )?(REGRAS?|REGULAMENTO)( D[AO] (LIGA|CHAMPIONS?|PONTUACAO))?\W*$|(REGRAS?|REGULAMENTO|PONTUACAO|COMO FUNCIONA).*(LIGA|CHAMPION)|(LIGA|CHAMPION).*(REGRAS?|REGULAMENTO|PONTUA|COMO FUNCIONA|ACELERADOR|MULTIPLIC)/.test(t) && !/RECORR/.test(t)) { const { respRegrasLiga } = await import('./respostas/liga_mix.js'); return respRegrasLiga(B, c.papel); }
+    if (/\bCHAMPIONS?\b|\bLIGA\b|BRASILEIRAO|DIFERENCA.*PONTOS?.*CONCORRENT|PONTOS.*CONCORRENT/.test(t) && !/CLIENTE|CONTABIL|REGRA|COMO FUNCIONA|O QUE E|ATACADO/.test(t)) return respLiga(B, await carregaEscopo(B, esc), null, t, c.papel);
     {
       const mPed = t.match(/\bPEDIDO\s*(?:N[UOº°.]?|NUMERO)?\s*#?\s*(\d{5,12})\b/);
       if (mPed && B.env && B.env.DB) {

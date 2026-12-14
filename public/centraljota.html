@@ -285,7 +285,15 @@ const pc = (x) => x == null ? '—' : (x * 100).toFixed(1).replace('.', ',') + '
 const hm = (s) => { if (!s) return '—'; const d = new Date(String(s).includes('T') ? s : String(s).replace(' ', 'T') + 'Z'); return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }); };
 const minDesde = (s) => { if (!s) return null; const d = Date.parse(String(s).includes('T') ? s : String(s).replace(' ', 'T') + 'Z'); return (Date.now() - d) / 6e4; };
 let carregando = false;
-async function pegar(u, comSenha) { try { const r = await fetch(u, comSenha ? { headers: { 'X-Equipe-Senha': sessionStorage.getItem('equipe_senha') || '' } } : {}); return r.ok ? await r.json() : null; } catch { return null; } }
+async function pegar(u, comSenha) {
+  try {
+    const hdrs = {};
+    const s = sessionStorage.getItem('equipe_senha') || '';
+    if (comSenha && s && s !== 'sessao') hdrs['X-Equipe-Senha'] = s;
+    const r = await fetch(u, { credentials: 'same-origin', headers: hdrs });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
 function card(c) { const est = { r: 'Ação agora', a: 'Atenção', v: 'No ritmo', n: '' }[c.cor] || ''; return `<button type="button" class="c ${c.cor}" aria-label="${est ? est + ': ' : ''}${String(c.t).replace(/"/g, '')}" onclick="mostrar('${c.abre}');marcaMenu('${c.abre}')"><h3>${c.t}<small>${c.fonte}</small></h3>${c.linhas.join('')}${(c.alertas || []).map(a => `<div class="al">🔴 ${a}</div>`).join('')}${(c.pend || []).map(p => `<div class="pd">📌 ${p}</div>`).join('')}</button>`; }
 async function carregarInicio() {
   if (carregando) return; carregando = true;
@@ -345,10 +353,26 @@ async function carregarInicio() {
     // 8 CHAMPIONS
     if (s.lances) C.push({ t: '🏆 Champions', fonte: 'D1 · ' + (s.lances.ultimo_hora_sp || '—'), abre: 'sala', cor: 'n', linhas: [`<div class="n">${fmt(s.lances.hoje)} lances hoje</div>`, `<div class="l">${(s.lances.por_nivel || []).slice(0, 4).map(x => x.nivel + ' ' + x.n).join(' · ')}</div>`] });
   }
-  // 9 TVs
-  if (tv && tv.tvs) { const on = tv.tvs.filter(x => x.tipo === 'tv' && (x.minutos_sem_sinal == null || x.minutos_sem_sinal < 10)), todas = tv.tvs.filter(x => x.tipo === 'tv');
-    const fora = todas.filter(x => !on.includes(x)).map(x => x.filial + (x.grupo ? '/' + x.grupo : ''));
-    C.push({ t: '📺 TVs', fonte: 'tv-ping', abre: 'sala', cor: fora.length ? 'a' : 'v', alertas: fora.length ? ['Fora: ' + fora.join(', ')] : [], linhas: [`<div class="n">${on.length} de ${todas.length} no ar</div>`] }); }
+  // 9 TVs (inclui TVs dedicadas e mini-PCs rodando /tv ou /matriz; agrupa por filial/tela para nao contar navegadores duplicados)
+  if (tv && Array.isArray(tv.tvs)) {
+    const porTela = new Map();
+    for (const x of tv.tvs) {
+      if (!(x.tipo !== 'celular' && (x.tela === 'tv' || x.tela === 'matriz'))) continue;
+      const rot = x.filial + (x.grupo ? '/' + x.grupo : '') + (x.tela === 'matriz' ? ' (Matriz)' : '');
+      const k = rot + '|' + x.tela;
+      const ant = porTela.get(k);
+      if (!ant || (x.minutos_sem_sinal ?? 9999) < (ant.minutos_sem_sinal ?? 9999)) porTela.set(k, { ...x, rot });
+    }
+    const todas = [...porTela.values()];
+    const on = todas.filter(x => x.minutos_sem_sinal == null || x.minutos_sem_sinal < 10);
+    const fora = todas.filter(x => !on.includes(x)).map(x => x.rot);
+    const velhas = on.filter(x => x.versao_velha).length;
+    const linhasTv = [`<div class="n">${on.length} de ${todas.length} telas no ar</div>`];
+    if (on.length) linhasTv.push(`<div class="l">Ativas: ${on.map(x => x.rot).join(', ')}</div>`);
+    if (velhas) linhasTv.push(`<div class="l">${velhas} em versão anterior (recarrega em 30s)</div>`);
+    if (!todas.length) linhasTv.push('<div class="l">Nenhuma TV ou Matriz deu sinal nas últimas 24h</div>');
+    C.push({ t: '📺 TVs & Matriz', fonte: 'tv-ping', abre: 'sala', cor: fora.length || !on.length ? 'a' : 'v', alertas: fora.length ? ['Sem sinal (>10 min): ' + fora.join(', ')] : [], linhas: linhasTv });
+  }
   // 10 CUSTOS
   { const p = (c && c.planos) || {}; C.push({ t: '📋 Planos de ação', fonte: 'D1 · ' + hm(c && c.gerado_em), abre: 'estudovend', cor: p.ve ? 'r' : 'v', alertas: p.ve ? [`${p.ve} com prazo vencido`] : [], linhas: [`<div class="n">${p.ab || 0} abertos</div>`, `<div class="l">${p.n || 0} registrados · ${p.fe || 0} fechados · 🚩 ${p.pri || 0} vendedores prioridade</div>`] }); }
   { const cu = c && c.custos, h = cu && cu.dias && cu.dias[0], o = cu && cu.dias && cu.dias[1], mi = (v) => (Number(v || 0) / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi';
@@ -389,14 +413,14 @@ document.body.insertAdjacentHTML('beforeend', `<div id="conv"><div class="cx">
   <form id="cvForm"><textarea id="cvTxt" placeholder="Digite a pergunta (ex.: como estou hoje?)"></textarea><button>Enviar</button></form>
 </div></div>`);
 const cv = { quem: { celular: '', nome: 'você', papel: 'diretoria' }, ant: [] }, $ = (id) => document.getElementById(id);
-const hdr = () => ({ 'Content-Type': 'application/json', 'X-Equipe-Senha': sessionStorage.getItem('equipe_senha') || '' });
+const hdr = () => { const h = { 'Content-Type': 'application/json' }; const s = sessionStorage.getItem('equipe_senha') || ''; if (s && s !== 'sessao') h['X-Equipe-Senha'] = s; return h; };
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 $('convBtn').onclick = () => { $('conv').classList.add('on'); document.body.classList.add('conv-on'); (cv.quem ? $('cvTxt') : $('cvBusca')).focus(); };
 $('cvFecha').onclick = () => { $('conv').classList.remove('on'); document.body.classList.remove('conv-on'); };
 let cvT = null;
 $('cvBusca').oninput = () => { clearTimeout(cvT); cvT = setTimeout(async () => {
   const b = $('cvBusca').value.trim(), L = $('cvLista'); if (b.length < 2) { L.hidden = true; return; }
-  const r = await fetch('/api/jota-conversa?busca=' + encodeURIComponent(b), { headers: hdr() }).then((x) => x.json()).catch(() => ({ contatos: [] }));
+  const r = await fetch('/api/jota-conversa?busca=' + encodeURIComponent(b), { credentials: 'same-origin', headers: hdr() }).then((x) => x.json()).catch(() => ({ contatos: [] }));
   const C = r.contatos || []; L.hidden = false;
   L.innerHTML = C.length ? C.map((c, i) => `<div data-i="${i}"><b>${c.rca ? esc(c.rca) + ' - ' : ''}${esc(c.nome || '?')}</b> · ${esc(c.papel || '')} · ${esc(c.filial || '')}${c.grupo ? ' ' + esc(c.grupo) : ''}</div>`).join('') : '<div>Ninguém encontrado entre os contatos ativos do JOTA</div>';
   L.querySelectorAll('[data-i]').forEach((d) => d.onclick = () => { cv.quem = C[+d.dataset.i]; cv.ant = []; L.hidden = true; $('cvBusca').value = '';
@@ -425,7 +449,7 @@ $('cvForm').onsubmit = async (e) => {
   const M = $('cvMsgs'); $('cvTxt').value = '';
   M.insertAdjacentHTML('beforeend', `<div class="bq">${esc(p)}</div>`);
   const b = document.createElement('div'); b.className = 'br'; b.textContent = '⏳ O JOTA está pensando…'; M.appendChild(b); M.scrollTop = M.scrollHeight;
-  const r = await fetch('/api/jota-conversa', { method: 'POST', headers: hdr(), body: JSON.stringify({ celular: cv.quem.celular || undefined, pergunta: p, anteriores: cv.ant }) }).then((x) => x.json()).catch(() => ({ erro: 'sem conexão' }));
+  const r = await fetch('/api/jota-conversa', { method: 'POST', credentials: 'same-origin', headers: hdr(), body: JSON.stringify({ celular: cv.quem.celular || undefined, pergunta: p, anteriores: cv.ant }) }).then((x) => x.json()).catch(() => ({ erro: 'sem conexão' }));
   if (!r.resposta) { b.textContent = '⚠️ ' + (r.erro || 'sem resposta'); return; }
   cv.ant.push(p);   // so entra no contexto da conversa a pergunta que teve resposta
   b.innerHTML = esc(r.resposta).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/(^|\s)_([^_\n]+)_/g, '$1<i>$2</i>');   // na tela: negrito/italico do WhatsApp; Copiar/Enviar levam o texto original

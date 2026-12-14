@@ -1532,7 +1532,8 @@ function filtrarLancesRenderizados() {
     const temPontos = l.pontos != null && l.pontos_nome != null;
     const corPts = temPontos ? (l.pontos > 0 ? '#22c55e' : (l.pontos < 0 ? '#ef4444' : 'var(--tx-mut)')) : 'var(--tx-mut)';
     const sinalPts = temPontos && l.pontos > 0 ? '+' : '';
-    const tag2x = l.multiplicador === 2 ? ' <span style="display:inline-block;margin-left:4px;padding:1px 5px;border-radius:6px;background:rgba(245,158,11,.22);border:1px solid rgba(250,204,21,.5);color:#facc15;font-size:10px;font-weight:900">2x</span>' : '';
+    const multL = Number(l.multiplicador) || 1;
+    const tag2x = multL > 1 ? ` <span style="display:inline-block;margin-left:4px;padding:1px 5px;border-radius:6px;background:rgba(245,158,11,.22);border:1px solid rgba(250,204,21,.5);color:#facc15;font-size:10px;font-weight:900">${multL}x</span>` : '';
     const pontosTxt = temPontos ? `<b style="color:${corPts}">${sinalPts}${l.pontos}</b>${tag2x}` : '<span style="color:var(--tx-mut)">—</span>';
     const memoria = temPontos ? `<b>${esc(l.pontos_nome)}</b>: ${esc(l.pontos_motivo || '')}` : '<span style="color:var(--tx-mut)">sem regra mapeada</span>';
     return `<tr>
@@ -1736,9 +1737,10 @@ function filtrarVendedores() {
     const pre = (DADOS && !DADOS.pre_temporada && PRE_FORMA[String(v.rca)]) ? PRE_FORMA[String(v.rca)] : null;
     const jogosLista = (pre ? pre.forma.map((r, i) => ({ r, dia: pre.dias[i], pre: true })) : []).concat(formaTodos.map((r, i) => ({ r, dia: diasRodada[i], pre: false })));
     const ultimos = jogosLista.slice(-5), resto = jogosLista.length - ultimos.length;
-    const formaHtml = ultimos.map((g) => `<span class="dot-forma ${g.r}" style="${g.pre ? 'opacity:.55;outline:1px dashed #94a3b8;' : ''}" title="${fmtDia(g.dia) ? fmtDia(g.dia) + ': ' : ''}${NOME_RES[g.r] || g.r}${g.pre ? ' — pré-temporada' : (g.dia === '2026-12-04' ? ' · Sexta Maluca 2x' : '')}">${g.r}</span>`).join('') +
+    const SEL_DIA = { '2026-12-04': ' · Sexta Maluca 2x', '2026-12-14': ' · Semana Final 2x', '2026-12-15': ' · Semana Final 2x', '2026-12-16': ' · Semana Final 3x', '2026-12-17': ' · Semana Final 4x', '2026-12-18': ' · Grande Final 5x' };
+    const formaHtml = ultimos.map((g) => `<span class="dot-forma ${g.r}" style="${g.pre ? 'opacity:.55;outline:1px dashed #94a3b8;' : ''}" title="${fmtDia(g.dia) ? fmtDia(g.dia) + ': ' : ''}${NOME_RES[g.r] || g.r}${g.pre ? ' — pré-temporada' : (SEL_DIA[g.dia] || '')}">${g.r}</span>`).join('') +
       (resto > 0 ? `<span class="forma-mais">+${resto}</span>` : '');
-    const formaTitulo = jogosLista.map((g) => `${fmtDia(g.dia) || 'jogo'}: ${NOME_RES[g.r] || g.r}${g.pre ? ' (pré-temporada)' : (g.dia === '2026-12-04' ? ' · Sexta Maluca 2x' : '')}`).join(' | ');
+    const formaTitulo = jogosLista.map((g) => `${fmtDia(g.dia) || 'jogo'}: ${NOME_RES[g.r] || g.r}${g.pre ? ' (pré-temporada)' : (SEL_DIA[g.dia] || '')}`).join(' | ');
     const streakHtml = (v.bonus_semana_invicta || 0) > 0
       ? `<span class="tag-badge tag-v" title="Semana Invicta: venceu TODOS os dias úteis de ${v.semanas_invictas} semana(s) fechada(s). +3 pts por semana. Não existe bônus por dias seguidos.">👑 +${v.bonus_semana_invicta} pts · ${v.semanas_invictas} sem. invicta</span>`
       : `<span style="color:var(--tx-mut);font-size:11px" title="Bônus = +3 pts por semana fechada com vitória em todos os dias úteis (Semana Invicta). Ainda sem semana invicta.">—</span>`;

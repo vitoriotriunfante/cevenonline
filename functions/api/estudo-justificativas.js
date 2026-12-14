@@ -14,13 +14,16 @@ const j = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: 
 const all = async (db, q, ...b) => ((await db.prepare(q).bind(...b).all()).results || []);
 async function autoriza(request, env) {
   if (await chaveAdminOk(env, request)) return true;
-  if (request.headers.get('X-Equipe-Senha')) { const { exigeSenhaEquipe } = await import('../_lib/senha_equipe.js'); return !(await exigeSenhaEquipe(request, env, H)); }
-  return false;
+  const { exigeSenhaEquipe } = await import('../_lib/senha_equipe.js');
+  return !(await exigeSenhaEquipe(request, env, H));
 }
 const hojeSP = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
 
+const somaDias = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+
 export async function calcula(db, dias) {
-  const d0 = new Date(Date.parse(hojeSP() + 'T12:00:00Z') - dias * 864e5).toISOString().slice(0, 10);
+  const hoje = hojeSP();
+  const d0 = somaDias(hoje, -dias);
   // rota por vendedor (denominador)
   const rota = await all(db, `SELECT filial, CAST(rca AS INTEGER) rca, COUNT(*) n, SUM(checkin) ci, SUM(COALESCE(comprou_dia,0)) cp, SUM(justificou) ju,
     SUM(CASE WHEN justificou = 1 AND COALESCE(checkin,0) = 0 THEN 1 ELSE 0 END) jsc FROM analise_cliente_visita WHERE dia >= ? GROUP BY 1, 2`, d0);
@@ -42,7 +45,43 @@ export async function calcula(db, dias) {
   const gers = await all(db, "SELECT filial, nome, grupo FROM bot_contatos WHERE papel = 'gerente' AND ativo = 1 AND COALESCE(situacao, 'ativo') = 'ativo'");
   const V = {}; for (const x of nomes) V[x.filial + '|' + x.rca] = { v: x.v, canal: x.canal };
   const S = {}; for (const a of arv) S[a.filial + '|' + a.rca] = { cod: a.sup_cod, nome: a.sup_nome };
-  return { dia: hojeSP(), desde: d0, dias, rota, mot, dow, hora, diario: dia, vend: V, sup: S, grupo, gerentes: gers };
+
+  // Monitor de "PEDIDO A DIGITAR" (conversao em pedido real no CEVEN em ate 2 dias)
+  let pedido_digitar = { por_vendedor: [], casos_nao_virou: [], total_casos_nao_virou: 0 };
+  try {
+    const digRows = await all(db, `SELECT dia, UPPER(filial) filial, CAST(rca AS INTEGER) rca, TRIM(cliente) cliente, MAX(COALESCE(fantasia, razao, '')) fantasia, MAX(data_hora) data_hora
+      FROM clube_justificativa WHERE UPPER(TRIM(motivo)) LIKE '%PEDIDO A DIGITAR%' AND dia >= ? AND TRIM(COALESCE(cliente, '')) <> ''
+      GROUP BY dia, UPPER(filial), CAST(rca AS INTEGER), TRIM(cliente)`, d0);
+    const pedRows = await all(db, `SELECT UPPER(filial) filial, TRIM(codigo_cliente) cliente, dia, MAX(COALESCE(valor_digitado, valor_faturado, 0)) valor
+      FROM ceven_api_pedidos WHERE dia >= ? AND COALESCE(UPPER(status), '') NOT LIKE '%CANCEL%' AND TRIM(COALESCE(codigo_cliente, '')) <> ''
+      GROUP BY UPPER(filial), TRIM(codigo_cliente), dia`, d0);
+    const pedPorCli = new Map();
+    for (const p of pedRows) {
+      const k = p.filial + '|' + p.cliente;
+      if (!pedPorCli.has(k)) pedPorCli.set(k, []);
+      pedPorCli.get(k).push({ dia: p.dia, valor: Number(p.valor) || 0 });
+    }
+    const porVendDig = new Map(), casosNaoVirou = [];
+    for (const r of digRows) {
+      const prazoFim = somaDias(r.dia, 2), kCli = r.filial + '|' + r.cliente, vk = r.filial + '|' + r.rca;
+      const ped = (pedPorCli.get(kCli) || []).find((p) => p.dia >= r.dia && p.dia <= prazoFim);
+      if (!porVendDig.has(vk)) porVendDig.set(vk, { filial: r.filial, rca: r.rca, total: 0, virou_2d: 0, nao_virou: 0, em_prazo: 0 });
+      const a = porVendDig.get(vk); a.total++;
+      if (ped) a.virou_2d++;
+      else if (prazoFim < hoje) {
+        a.nao_virou++;
+        casosNaoVirou.push({ dia: r.dia, prazo_fim: prazoFim, filial: r.filial, rca: r.rca, cliente: r.cliente, fantasia: r.fantasia });
+      } else a.em_prazo++;
+    }
+    casosNaoVirou.sort((a, b) => (b.dia > a.dia ? 1 : b.dia < a.dia ? -1 : a.filial.localeCompare(b.filial)));
+    pedido_digitar = {
+      por_vendedor: [...porVendDig.values()],
+      casos_nao_virou: casosNaoVirou.slice(0, 250),
+      total_casos_nao_virou: casosNaoVirou.length
+    };
+  } catch (e) { pedido_digitar.aviso = 'temporariamente indisponivel'; }
+
+  return { dia: hoje, desde: d0, dias, rota, mot, dow, hora, diario: dia, vend: V, sup: S, grupo, gerentes: gers, pedido_digitar };
 }
 
 export async function onRequest({ request, env }) {
@@ -51,7 +90,7 @@ export async function onRequest({ request, env }) {
   const dias = [7, 15, 30, 60].includes(Number(u.searchParams.get('dias'))) ? Number(u.searchParams.get('dias')) : 30;
   const k = 'cache_estudo_justif_' + dias;
   if (!u.searchParams.get('recalcula')) {
-    try { const c = await db.prepare('SELECT valor FROM config_flags WHERE chave = ?').bind(k).first(); if (c && c.valor) { const o = JSON.parse(c.valor); if (o.dia === hojeSP()) return j({ ...o, cache: true }); } } catch (e) {}
+    try { const c = await db.prepare('SELECT valor FROM config_flags WHERE chave = ?').bind(k).first(); if (c && c.valor) { const o = JSON.parse(c.valor); if (o.dia === hojeSP() && o.pedido_digitar) return j({ ...o, cache: true }); } } catch (e) {}
   }
   let o; try { o = await calcula(db, dias); } catch (e) { return j({ erro: 'calculo: ' + String(e && e.message || e).slice(0, 300) }, 500); }
   await db.prepare('INSERT OR REPLACE INTO config_flags (chave, valor) VALUES (?, ?)').bind(k, JSON.stringify(o)).run().catch(() => {});

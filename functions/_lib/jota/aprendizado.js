@@ -217,10 +217,13 @@ export async function relatorioCerebro(env, hoje, opcoes = {}) {
   const db = env && env.DB;
   if (db && opcoes.enviar !== false) {
     try {
-      const cb = await db.prepare("SELECT COUNT(*) av, SUM(nivel = 'melhorou') mel, SUM(COALESCE(toques_vend,0) > 0) tv, SUM(COALESCE(toques_sup,0) > 0) ts, SUM(COALESCE(toques_ger,0) > 0) tg FROM cerebro_dia WHERE dia = ? AND COALESCE(toques_vend,0)+COALESCE(toques_sup,0)+COALESCE(toques_ger,0) > 0").bind(hoje).first();
-      // planos de acao com prazo vencido e ainda abertos: viram 'vencido' e entram no relatorio (cobranca)
-      const venc = (await db.prepare("SELECT n, filial, rca, vendedor, prazo FROM estudo_planos WHERE status = 'aberto' AND prazo IS NOT NULL AND prazo <> '' AND prazo < ?").bind(hoje).all().catch(() => ({ results: [] }))).results || [];
-      for (const p of venc) await db.prepare("UPDATE estudo_planos SET status = 'vencido' WHERE n = ?").bind(p.n).run().catch(() => {});
+      const cb = (await db.prepare("SELECT COUNT(*) av, SUM(nivel = 'melhorou') mel, SUM(COALESCE(toques_vend,0) > 0) tv, SUM(COALESCE(toques_sup,0) > 0) ts, SUM(COALESCE(toques_ger,0) > 0) tg FROM cerebro_dia WHERE dia = ? AND COALESCE(toques_vend,0)+COALESCE(toques_sup,0)+COALESCE(toques_ger,0) > 0").bind(hoje).first().catch(() => null)) || { av: 0, mel: 0, tv: 0, ts: 0, tg: 0 };
+      const mon = (await db.prepare("SELECT COUNT(*) n, SUM(CASE WHEN nota >= 4 THEN 1 ELSE 0 END) risco FROM cerebro_dia WHERE dia = ?").bind(hoje).first().catch(() => null)) || { n: 0, risco: 0 };
+      const { results: flagRows } = await db.prepare("SELECT chave, valor FROM config_flags WHERE chave IN ('wa_trava_total','cerebro_envio','jogo_vendedor')").all().catch(() => ({ results: [] }));
+      const fl = Object.fromEntries((flagRows || []).map((r) => [r.chave, String(r.valor || '')]));
+      let escRes = { total: 0, escalados: 0, detalhes: [] };
+      try { const { escalarPlanosVencidos } = await import('../../api/estudo-vendedores.js'); escRes = await escalarPlanosVencidos(env, hoje); } catch (e) {}
+      const venc = (await db.prepare("SELECT n, filial, rca, vendedor, prazo, escalado_em FROM estudo_planos WHERE status = 'vencido' ORDER BY n DESC LIMIT 20").all().catch(() => ({ results: [] }))).results || [];
       // 10/12/2026: focos do "Começou o jogo" (3-5 clientes por vendedor) — confere se cada um foi cumprido
       let fo = null, foL = [];
       try { const JG = await import('../monitoria/jogo.js'); await db.prepare(JG.DDL_FOCOS).run();
@@ -230,25 +233,24 @@ export async function relatorioCerebro(env, hoje, opcoes = {}) {
         foL = (await db.prepare("SELECT tipo, COUNT(*) n, SUM(visitou) vis, SUM(cumpriu) ok FROM jogo_focos WHERE dia = ? GROUP BY 1 ORDER BY 2 DESC").bind(hoje).all()).results || []; } catch (e) { fo = null; }
       const NOMES = { pedido_a_digitar: '📝 Pedido a digitar não digitado', atraso: '⏳ Atrasado no ciclo', justificativas: '🔁 Justificativas seguidas', mix: '🧺 +MIX (vendeu item sugerido)' };
       const focoTxt = fo && fo.n ? ['', `🎯 *Focos do "Começou o jogo": ${fo.n} clientes enviados*`, `Visitados: ${fo.vis || 0} · com pedido: ${fo.ped || 0} (R$ ${Math.round(fo.v || 0).toLocaleString('pt-BR')}) · *objetivo cumprido: ${fo.ok || 0} (${Math.round(100 * (fo.ok || 0) / fo.n)}%)*`, ...foL.map((x) => `• ${NOMES[x.tipo] || x.tipo}: ${x.ok || 0} de ${x.n} (visitou ${x.vis || 0})`)] : [];
-      if ((cb && cb.av) || venc.length || focoTxt.length) {
-        const fil = (await db.prepare("SELECT filial, COUNT(*) av, SUM(nivel = 'melhorou') mel FROM cerebro_dia WHERE dia = ? AND COALESCE(toques_vend,0)+COALESCE(toques_sup,0)+COALESCE(toques_ger,0) > 0 GROUP BY 1 ORDER BY 2 DESC").bind(hoje).all()).results || [];
-        const ctl = await db.prepare("SELECT COUNT(DISTINCT filial || rca) n FROM monitoria_envios WHERE data = ? AND status = 'CONTROLE'").bind(hoje).first().catch(() => null);
-        const rsp = await db.prepare('SELECT COUNT(*) n, SUM(audio) a FROM cerebro_respostas WHERE dia = ?').bind(hoje).first().catch(() => null);
-        const pl = await db.prepare("SELECT COUNT(*) n, SUM(status = 'aberto') ab FROM estudo_planos").first().catch(() => null);
-        if (!cb || !cb.av) { cb.av = cb.av || 0; }
-        const txt = [`🧠 *CÉREBRO — fim do dia (${hoje.split('-').reverse().join('/')})*`, '',
-          `Avisados: *${cb.av}* vendedores (${cb.tv} direto, ${cb.ts} pelo supervisor, ${cb.tg} pelo gerente)`,
-          `Melhoraram no mesmo dia depois do aviso: *${cb.mel || 0}* (${cb.av ? Math.round(100 * (cb.mel || 0) / cb.av) : 0}%)`,
-          ...(ctl && ctl.n ? [`Grupo de comparação (sem aviso): ${ctl.n} vendedores hoje`] : []),
-          `Vendedores que responderam por que não venderam: *${(rsp && rsp.n) || 0}*${rsp && rsp.a ? ` (${rsp.a} por áudio)` : ''}`,
-          ...(pl && pl.n ? [`Planos de ação: ${pl.n} registrados, ${pl.ab || 0} abertos`] : []),
-          ...(venc.length ? ['', `⏰ *Planos de ação com prazo vencido (${venc.length}):*`, ...venc.map((p) => `• ${p.filial} ${p.rca} - ${p.vendedor || ''} (prazo ${String(p.prazo).split('-').reverse().join('/')})`)] : []),
-          ...focoTxt,
-          '', '*Por filial (avisados · melhoraram):*', ...fil.map((x) => `• ${x.filial}: ${x.av} · ${x.mel || 0}`),
-          '', '_Detalhe na Central › MONITOR.IA (gráficos) e › Vendedores (estudo)._'].join('\n');
-        const cfg = R.evoCfg(env);
-        for (const num of NUMEROS_VITORIO) await R.enviarTexto(cfg, num, txt).catch(() => null);
-      }
+      const fil = (await db.prepare("SELECT filial, COUNT(*) av, SUM(nivel = 'melhorou') mel FROM cerebro_dia WHERE dia = ? AND COALESCE(toques_vend,0)+COALESCE(toques_sup,0)+COALESCE(toques_ger,0) > 0 GROUP BY 1 ORDER BY 2 DESC").bind(hoje).all()).results || [];
+      const ctl = await db.prepare("SELECT COUNT(DISTINCT filial || rca) n FROM monitoria_envios WHERE data = ? AND status = 'CONTROLE'").bind(hoje).first().catch(() => null);
+      const rsp = await db.prepare('SELECT COUNT(*) n, SUM(audio) a FROM cerebro_respostas WHERE dia = ?').bind(hoje).first().catch(() => null);
+      const pl = await db.prepare("SELECT COUNT(*) n, SUM(status = 'aberto') ab, SUM(status = 'vencido') ve FROM estudo_planos").first().catch(() => null);
+      const travasTxt = `Travas: WhatsApp=${fl.wa_trava_total || '?'} · Cérebro=${fl.cerebro_envio || 'off'} · Jogo=${fl.jogo_vendedor || 'off'}`;
+      const txt = [`🧠 *RELATÓRIO 19h15 — JOTA & CÉREBRO (${hoje.split('-').reverse().join('/')})*`, travasTxt, '',
+        `Monitorados pelo Cérebro hoje: *${mon.n || 0}* vendedores · *${mon.risco || 0}* em risco (nota ≥ 4)`,
+        cb.av ? `Avisados hoje: *${cb.av}* (${cb.tv || 0} vendedor, ${cb.ts || 0} supervisor, ${cb.tg || 0} gerente) · melhoraram: *${cb.mel || 0}* (${Math.round(100 * (cb.mel || 0) / cb.av)}%)` : 'Avisos proativos do Cérebro: *0* hoje',
+        ...(ctl && ctl.n ? [`Grupo de comparação (sem aviso): ${ctl.n} vendedores hoje`] : []),
+        `Respostas de vendedores: *${(rsp && rsp.n) || 0}*${rsp && rsp.a ? ` (${rsp.a} por áudio)` : ''}`,
+        ...(pl && pl.n ? [`Planos de ação: ${pl.n} total · *${pl.ab || 0}* abertos · *${pl.ve || 0}* vencidos`] : []),
+        ...(escRes.total ? [`🔺 Escalados ao gerente agora: ${escRes.escalados}/${escRes.total}`] : []),
+        ...(venc.length ? ['', `⏰ *Planos de ação vencidos (${venc.length}):*`, ...venc.slice(0, 10).map((p) => `• ${p.filial} ${p.rca} - ${p.vendedor || ''} (prazo ${String(p.prazo || '').split('-').reverse().join('/')}${p.escalado_em ? ' · escalado ao gerente' : ''})`)] : []),
+        ...focoTxt,
+        ...(fil.length ? ['', '*Por filial (avisados · melhoraram):*', ...fil.map((x) => `• ${x.filial}: ${x.av} · ${x.mel || 0}`)] : []),
+        '', '_Detalhe na Central › MONITOR.IA (gráficos) e › Vendedores (estudo)._'].join('\n');
+      const cfg = R.evoCfg(env);
+      for (const num of NUMEROS_VITORIO) await R.enviarTexto(cfg, num, txt).catch(() => null);
     } catch (e) { /* relatorio do cerebro nao derruba o curador */ }
   }
 }

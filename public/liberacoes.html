@@ -77,7 +77,9 @@ const tit = (s) => String(s || '').toLowerCase().replace(/(^|\s)\S/g, (x) => x.t
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 async function api(metodo, corpo) {
-  const r = await fetch('/api/jota-contatos', { method: metodo, headers: { 'Content-Type': 'application/json', 'X-Equipe-Senha': SENHA }, body: corpo ? JSON.stringify(corpo) : undefined });
+  const hdrs = { 'Content-Type': 'application/json' };
+  if (SENHA && SENHA !== 'sessao') hdrs['X-Equipe-Senha'] = SENHA;
+  const r = await fetch('/api/jota-contatos', { method: metodo, credentials: 'same-origin', headers: hdrs, body: corpo ? JSON.stringify(corpo) : undefined });
   if (r.status === 401 || r.status === 403) { SENHA = ''; try { sessionStorage.removeItem('equipe_senha'); } catch (e) {} mostraLogin('Senha inválida.'); throw new Error('senha'); }
   return r.json();
 }
@@ -86,6 +88,13 @@ $('bt-entrar').onclick = () => { SENHA = $('in-senha').value.trim(); try { sessi
 $('in-senha').onkeydown = (e) => { if (e.key === 'Enter') $('bt-entrar').click(); };
 
 async function carrega() {
+  if (!SENHA) {
+    try {
+      const a = await fetch('/api/central-auth', { credentials: 'same-origin', cache: 'no-store' });
+      const u = a.ok ? await a.json() : null;
+      if (u && u.autenticado) SENHA = 'sessao';
+    } catch (e) {}
+  }
   if (!SENHA) return mostraLogin();
   try { DADOS = await api('GET'); } catch (e) { return; }
   if (!DADOS || !DADOS.contatos) return mostraLogin('Não consegui carregar.');

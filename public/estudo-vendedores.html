@@ -62,8 +62,10 @@
 const $ = (id) => document.getElementById(id);
 const senha = (() => { try { return sessionStorage.getItem('equipe_senha') || ''; } catch (e) { return ''; } })();
 const api = async (u, o = {}) => {   // 10/12/2026 (revisao QA): nunca fica preso em 'carregando'; sempre devolve { erro } legivel
+  const hdrs = { ...(o.headers || {}), 'Content-Type': 'application/json' };
+  if (senha && senha !== 'sessao') hdrs['X-Equipe-Senha'] = senha;
   try {
-    const r = await fetch(u, { ...o, headers: { ...(o.headers || {}), 'X-Equipe-Senha': senha, 'Content-Type': 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(45000) });
+    const r = await fetch(u, { ...o, credentials: 'same-origin', headers: hdrs, cache: 'no-store', signal: AbortSignal.timeout(45000) });
     if (r.status === 401) return { erro: 'nao autorizado' };
     let j = null; try { j = await r.json(); } catch (e) {}
     if (!r.ok) return { erro: (j && j.erro) || ('Não consegui carregar agora (servidor respondeu ' + r.status + '). Tente de novo em instantes.') };

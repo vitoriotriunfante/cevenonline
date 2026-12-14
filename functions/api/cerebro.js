@@ -17,7 +17,7 @@ const FILIAIS = ['ABC', 'API', 'MCD', 'TBE', 'TBL', 'TCA', 'TCG', 'TCV', 'TPA', 
 
 export async function onRequestGet({ request, env }) {
   let ok = await chaveAdminOk(env, request) || await chaveEvoValida(request, env);
-  if (!ok && request.headers.get('X-Equipe-Senha')) { const { exigeSenhaEquipe } = await import('../_lib/senha_equipe.js'); ok = !(await exigeSenhaEquipe(request, env, H)); }
+  if (!ok) { const { exigeSenhaEquipe } = await import('../_lib/senha_equipe.js'); ok = !(await exigeSenhaEquipe(request, env, H)); }
   if (!ok) return j({ erro: 'nao autorizado' }, 401);
   const u = new URL(request.url), p = (k) => u.searchParams.get(k);
   try {

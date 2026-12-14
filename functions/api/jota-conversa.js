@@ -13,8 +13,8 @@ const H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 
 const j = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
 async function autoriza(request, env) {
   if (await chaveAdminOk(env, request)) return true;
-  if (request.headers.get('X-Equipe-Senha')) { const { exigeSenhaEquipe } = await import('../_lib/senha_equipe.js'); return !(await exigeSenhaEquipe(request, env, H)); }
-  return false;
+  const { exigeSenhaEquipe } = await import('../_lib/senha_equipe.js');
+  return !(await exigeSenhaEquipe(request, env, H));
 }
 
 export async function onRequestGet({ request, env }) {

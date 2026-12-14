@@ -40,7 +40,36 @@ export async function respLances(B, E, t) {
   } else out.push('', '_Peça "pênaltis", "impedimentos", "cartões", "gols" para ver quem e por quê._');
   return out.join('\n');
 }
-export async function respLiga(B, E, alvo, t = '') {
+async function championsOcultaAtiva(B) {
+  try {
+    const db = B && B.env && B.env.DB; if (!db) return false;
+    const fl = await db.prepare("SELECT valor FROM config_flags WHERE chave = 'champions_oculta'").first();
+    return !!(fl && R.placarOcultoAtivo(fl.valor, R.hojeSP()));
+  } catch (e) { return false; }
+}
+
+const SEMANA_FINAL_TXT = [
+  '🔥 *Semana Final da Champions (14 a 18/12) — Aceleradores oficiais:*',
+  '• *Seg 14/12:* 2x · *Ter 15/12:* 2x · *Qua 16/12:* 3x · *Qui 17/12:* 4x · *Sex 18/12 (Grande Final):* 5x 🏆',
+  '_(Multiplicador aplicado aos pontos positivos e à pontuação de tabela de Vitória/Empate; negativos continuam 1x.)_',
+];
+
+export async function respAceleradoresChampions(B, papel = '') {
+  const oculta = await championsOcultaAtiva(B);
+  if (oculta && /^(vendedor|supervisor)$/i.test(String(papel || ''))) return R.SUSPENSE_PLACAR;
+  return [
+    oculta ? '🤫 *Placar secreto ativo* _(vendedor/supervisor não veem posição/pontos na reta final)_' : '🏆 *Champions Triunfante — Semana Final (14 a 18/12)*',
+    '',
+    ...SEMANA_FINAL_TXT,
+    '',
+    '👉 Bora chamar o time para positivar a rota e garantir cada pedido com check-in: a semana final decide o campeonato! 💪',
+  ].join('\n');
+}
+
+export async function respLiga(B, E, alvo, t = '', papel = '') {
+  if (/^(vendedor|supervisor)$/i.test(String(papel || '')) && await championsOcultaAtiva(B)) {
+    return R.SUSPENSE_PLACAR;
+  }
   const lg = await B.liga(); if (!lg) return 'Não consegui ler a Liga agora.';
   const gDt = lg.gerado_em ? new Date(lg.gerado_em) : null;
   const dStr = gDt && !isNaN(gDt) ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(gDt).replace(',', '') : '';
@@ -180,23 +209,29 @@ export const GLOSSARIO = [
 ];
 // REGRAS DA LIGA para o vendedor (10/11/2026): o regulamento oficial (public/pontuacao_brasileirao.json), lance por lance
 export async function respRegrasLiga(B, papel = '') {
-  let R = null; try { R = JSON.parse(await B.raw('public/pontuacao_brasileirao.json') || 'null'); } catch (e) { R = null; }
-  if (!R || !R.pontos_por_lance) return 'Não consegui ler o regulamento da Liga agora.';
-  const f = R.faixas_pontos_liga || {}, L = Object.values(R.pontos_por_lance).filter((x) => x && x.nome && x.pontos != null).sort((a, b) => b.pontos - a.pontos);
+  const oculta = await championsOcultaAtiva(B);
+  const cabFinal = [
+    ...SEMANA_FINAL_TXT,
+    ...(oculta ? ['🤫 *Placar secreto ativo nesta semana:* pontos e colocação ficam ocultos até a final para manter o suspense!'] : []),
+    '',
+  ];
+  let RJson = null; try { RJson = JSON.parse(await B.raw('public/pontuacao_brasileirao.json') || 'null'); } catch (e) { RJson = null; }
+  if (!RJson || !RJson.pontos_por_lance) return 'Não consegui ler o regulamento da Liga agora.';
+  const f = RJson.faixas_pontos_liga || {}, L = Object.values(RJson.pontos_por_lance).filter((x) => x && x.nome && x.pontos != null).sort((a, b) => b.pontos - a.pontos);
   // 30/11/2026 (Vitorio: "pq nao tem no menu para os supervisores as regras de pontuacao na Champions"): supervisor/gerente recebem a regra do time
   //   (regras_equipes do regulamento) e o Plus; tudo lido de public/pontuacao_brasileirao.json, nada escrito a mao.
-  const E = R.regras_equipes || {}, P = R.plus_lideranca_supervisor || {}, lin = (o) => o ? [`✅ *Vitória* (${(o.vitoria || {}).pontos_tabela ?? 3}): ${(o.vitoria || {}).criterio || ''}`, `➖ *Empate* (${(o.empate || {}).pontos_tabela ?? 1}): ${(o.empate || {}).criterio || ''}`, `❌ *Derrota* (${(o.derrota || {}).pontos_tabela ?? 0}): ${(o.derrota || {}).criterio || ''}`] : [];
+  const E = RJson.regras_equipes || {}, PJson = RJson.plus_lideranca_supervisor || {}, lin = (o) => o ? [`✅ *Vitória* (${(o.vitoria || {}).pontos_tabela ?? 3}): ${(o.vitoria || {}).criterio || ''}`, `➖ *Empate* (${(o.empate || {}).pontos_tabela ?? 1}): ${(o.empate || {}).criterio || ''}`, `❌ *Derrota* (${(o.derrota || {}).pontos_tabela ?? 0}): ${(o.derrota || {}).criterio || ''}`] : [];
   if (/supervisor|gerente|diretoria|ceo/.test(String(papel)) && E.supervisor) {
-    const pl = Object.entries(P).filter(([, x]) => x && typeof x === 'object' && x.pontos != null).map(([k, x]) => `• +${x.pontos} · ${k.replace(/_/g, ' ')}${x.observacao ? ' — ' + String(x.observacao).split(':')[0] : ''}`);
+    const pl = Object.entries(PJson).filter(([, x]) => x && typeof x === 'object' && x.pontos != null).map(([k, x]) => `• +${x.pontos} · ${k.replace(/_/g, ' ')}${x.observacao ? ' — ' + String(x.observacao).split(':')[0] : ''}`);
     const bc = E.bonus_constancia || {};
-    return ['📜 *Regras da Champions — Supervisor*', E.supervisor.descricao || '', '', ...lin(E.supervisor), '',
-      ...(pl.length ? ['🎖️ *Plus de liderança* ' + (P.uso ? '(' + String(P.uso).split(':')[0].toLowerCase() + ')' : ''), ...pl, ''] : []),
+    return ['📜 *Regras da Champions — Supervisor*', ...cabFinal, E.supervisor.descricao || '', '', ...lin(E.supervisor), '',
+      ...(pl.length ? ['🎖️ *Plus de liderança* ' + (PJson.uso ? '(' + String(PJson.uso).split(':')[0].toLowerCase() + ')' : ''), ...pl, ''] : []),
       ...(Object.keys(bc).length ? ['🔥 *Bônus de constância*', ...Object.values(bc).map((x) => '• ' + x.criterio), ''] : []),
       ...((E.criterios_desempate || []).length ? ['⚖️ *Desempate*', ...E.criterios_desempate, ''] : []),
       '👟 *Como o vendedor pontua no dia* (vitória do vendedor = ' + ((f.vitoria || {}).min_pontos ?? 11) + ' pontos ou mais):',
       ...L.map((x) => `${x.pontos > 0 ? '+' : ''}${x.pontos} · ${x.nome}`), '', '_Lance só vale com prova (Clube da Venda + GEROT). Fechamento do dia às 19h30._'].filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\n');
   }
-  return ['📜 *Regras da Liga (Champions)*', `Cada dia é uma rodada: *vitória* com ${(f.vitoria || {}).min_pontos ?? 11} pontos ou mais (3 na tabela) · *empate* de 1 a ${((f.vitoria || {}).min_pontos ?? 11) - 1} (1) · *derrota* com 0 ou menos (0).`, '',
+  return ['📜 *Regras da Liga (Champions)*', ...cabFinal, `Cada dia é uma rodada: *vitória* com ${(f.vitoria || {}).min_pontos ?? 11} pontos ou mais (3 na tabela) · *empate* de 1 a ${((f.vitoria || {}).min_pontos ?? 11) - 1} (1) · *derrota* com 0 ou menos (0).`, '',
     ...L.map((x) => `${x.pontos > 0 ? '+' : ''}${x.pontos} · ${x.nome}`), '', '_Lance só vale com prova (Clube da Venda + GEROT). Fechamento do dia às 19h30._'].join('\n');
 }
 export function respGlossario(t) { const h = GLOSSARIO.filter(([re]) => re.test(t)).map(([, s]) => s); return h.length ? h.join('\n\n') : null; }

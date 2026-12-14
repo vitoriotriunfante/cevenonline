@@ -55,11 +55,18 @@ def julgar_pelo_score(score):
 # Temporada oficial do Brasileirão Triunfante começa em 28/09/2026 (data de início fixa,
 # confirmada pelo Vitório) — lances antes disso não contam pra liga.
 INICIO_TEMPORADA = '2026-09-28'
-# Sexta Maluca — Rodada 1 (04/12/2026): tudo de positivo vale 2x na Champions (vendedor, supervisor, gerente e filial)
-DIAS_PONTUACAO_DOBRO = {'2026-12-04'}
+# Multiplicadores oficiais da Champions (vendedor, supervisor, gerente e filial; negativos continuam 1x)
+MULTIPLICADORES_DIA = {
+    '2026-12-04': 2,  # Sexta Maluca — Rodada 1
+    '2026-12-14': 2,  # Semana Final — Seg 14/12
+    '2026-12-15': 2,  # Semana Final — Ter 15/12
+    '2026-12-16': 3,  # Semana Final — Qua 16/12
+    '2026-12-17': 4,  # Semana Final — Qui 17/12
+    '2026-12-18': 5,  # Semana Final — Sex 18/12 Grande Final
+}
 
 def pts_possiveis_forma(forma):
-    return sum(6 if d in DIAS_PONTUACAO_DOBRO else 3 for d, r in zip(DIAS_RODADA, forma) if r != 'J')
+    return sum(3 * MULTIPLICADORES_DIA.get(d, 1) for d, r in zip(DIAS_RODADA, forma) if r != 'J')
 # FONTE DOS LANCES (decisao 04/10/2026 — rodar online, sem credencial): a API publica /api/brasileirao-lances
 # (um dia por vez, ja sem duplicados). Antes dependia do `wrangler` com login do Cloudflare no PC.
 # BRASILEIRAO_FONTE=wrangler volta ao jeito antigo (so para comparar).
@@ -282,7 +289,8 @@ for rca, meta in rca_map.items():
                 v = _pts_api
             else:
                 _v_base = valor_lance(ch, l.get('nivel'))
-                v = _v_base * 2 if (d in DIAS_PONTUACAO_DOBRO and _v_base > 0) else _v_base
+                _mult = MULTIPLICADORES_DIA.get(d, 1)
+                v = _v_base * _mult if (_mult > 1 and _v_base > 0) else _v_base
             if 'gol_acao' in ch:
                 bonus_acoes += v   # acelerador: soma na tabela (abaixo), fica como lance so de prova
                 continue
@@ -295,8 +303,9 @@ for rca, meta in rca_map.items():
         resultado, pts = julgar_pelo_score(score_dia)
         if resultado == 'D' and dia_em_andamento(d):
             resultado, pts = 'J', 0   # jogando: ainda sem pontuacao no dia aberto
-        if d in DIAS_PONTUACAO_DOBRO and pts > 0:
-            pts *= 2   # Sexta Maluca 04/12: Vitoria 3->6 pts, Empate 1->2 pts
+        _mult_d = MULTIPLICADORES_DIA.get(d, 1)
+        if _mult_d > 1 and pts > 0:
+            pts *= _mult_d   # Multiplicador oficial do dia: Vitoria/Empate multiplicados pela cota do dia
         resultado_dia_vendedor[(rca, d)] = resultado
         pts_tabela += pts
         forma.append(resultado)
@@ -402,8 +411,9 @@ def agrega_por_maioria(grupo_rcas, nome_chave):
             resultado, pts = 'V', FAIXAS['vitoria']['pontos_tabela']
         else:
             resultado, pts = 'E', FAIXAS['empate']['pontos_tabela']
-        if d in DIAS_PONTUACAO_DOBRO and pts > 0:
-            pts *= 2   # Sexta Maluca 04/12: Vitoria 3->6 pts, Empate 1->2 pts (vendedor, supervisor, gerente e filial)
+        _mult_d = MULTIPLICADORES_DIA.get(d, 1)
+        if _mult_d > 1 and pts > 0:
+            pts *= _mult_d   # Multiplicador oficial do dia (vendedor, supervisor, gerente e filial)
         forma.append(resultado)
         pts_tabela += pts
         if resultado == 'V':
@@ -502,7 +512,7 @@ def calcula_plus(fil, nome):
         return None, None, None
     total, pendente, detalhe = 0, False, {}
     for d in DIAS_RODADA:
-        mult = 2 if d in DIAS_PONTUACAO_DOBRO else 1
+        mult = (globals().get('MULTIPLICADORES_DIA') or {}).get(d, 1)
         comp = (PLUS_PONTOS['compromisso'] * mult) if info.get('compromisso', {}).get(d) else 0
         ret = (PLUS_PONTOS['ret'] * mult) if info.get('ret', {}).get(d) else 0
         detalhe[d] = {'compromisso': comp, 'ret': ret}
@@ -800,7 +810,8 @@ resultado_final = {
     'conceito': 'Cada Dia é um Jogo — pontuação real por tipo de lance (config/pontuacao_brasileirao.json)',
     'config_pontuacao_versao': CONFIG_PONTOS.get('atualizado_em'),
     'dias_rodada': DIAS_RODADA,
-    'dias_pontuacao_dobro': sorted(DIAS_PONTUACAO_DOBRO),
+    'dias_pontuacao_dobro': sorted(k for k, m in MULTIPLICADORES_DIA.items() if m >= 2),
+    'multiplicadores_dia': MULTIPLICADORES_DIA,
     'inicio_oficial': INICIO_OFICIAL,
     'pre_temporada': PRE_TEMPORADA,
     'total_lances_auditados': len(d1_data),

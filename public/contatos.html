@@ -1215,9 +1215,12 @@ function aviso(t, tipo) {
 }
 
 async function api(metodo, rota, corpo) {
+  const hdrs = { 'Content-Type': 'application/json' };
+  if (SENHA && SENHA !== 'sessao') hdrs['X-Equipe-Senha'] = SENHA;
   const r = await fetch(rota, {
     method: metodo,
-    headers: { 'Content-Type': 'application/json', 'X-Equipe-Senha': SENHA },
+    credentials: 'same-origin',
+    headers: hdrs,
     body: corpo ? JSON.stringify(corpo) : undefined,
     cache: 'no-store'
   });
@@ -3121,7 +3124,12 @@ $('btn-atualizar').onclick = () => carregarTudo();
 // Inicialização
 initAbas();
 initResizer();
-if (SENHA) carregarTudo(); else telaLogin();
+if (SENHA) carregarTudo(); else {
+  fetch('/api/central-auth', { credentials: 'same-origin', cache: 'no-store' })
+    .then((r) => r.ok ? r.json() : null)
+    .then((u) => { if (u && u.autenticado) { SENHA = 'sessao'; carregarTudo(); } else telaLogin(); })
+    .catch(() => telaLogin());
+}
 </script>
 </body>
 </html>

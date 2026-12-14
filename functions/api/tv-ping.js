@@ -9,9 +9,13 @@
 import { VERSION } from './version.js';
 const cors = { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
 const resp = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: cors });
+const pronto = new WeakSet();
 const garante = async (env) => {
-  await env.DB.prepare('CREATE TABLE IF NOT EXISTS tv_ping (chave TEXT PRIMARY KEY, filial TEXT, grupo TEXT, tela TEXT, versao TEXT, ocupado INTEGER, espera INTEGER, vendedores INTEGER, dados_de TEXT, ip TEXT, visto_em TEXT)').run();
-  for (const col of ['aparelho TEXT', 'tipo TEXT', 'ua TEXT']) { try { await env.DB.prepare('ALTER TABLE tv_ping ADD COLUMN ' + col).run(); } catch (e) { /* ja existe */ } }
+  const db = env && env.DB;
+  if (!db || pronto.has(db)) return;
+  await db.prepare('CREATE TABLE IF NOT EXISTS tv_ping (chave TEXT PRIMARY KEY, filial TEXT, grupo TEXT, tela TEXT, versao TEXT, ocupado INTEGER, espera INTEGER, vendedores INTEGER, dados_de TEXT, ip TEXT, visto_em TEXT)').run();
+  for (const col of ['aparelho TEXT', 'tipo TEXT', 'ua TEXT']) { try { await db.prepare('ALTER TABLE tv_ping ADD COLUMN ' + col).run(); } catch (e) { /* ja existe */ } }
+  pronto.add(db);
 };
 // TV ou COMPUTADOR (19/10/2026: o Vitorio tirou a TV da Matriz da tomada e o sinal continuou vindo de um computador com a Matriz aberta).
 // Pelo navegador: Smart TV (Tizen, webOS, Android TV, BRAVIA, Roku, Fire TV, Chromecast...) = 'tv'; celular = 'celular'; o resto = 'computador'.

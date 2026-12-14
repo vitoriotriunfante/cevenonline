@@ -923,6 +923,21 @@ secao('21. Placar secreto da Champions (Vitorio, 11/12/2026): vendedor/superviso
   const rg = ler('public/regras.js');
   ok(rg.includes("chave = 'champions_oculta'") && /vendedor\|supervisor/.test(rg), 'filtro no evolution() para vendedor/supervisor');
   ok(ler('public/brasileirao.html').includes('/api/champions-oculta') && ler('public/tvapp.html').includes('/api/champions-oculta'), 'Champions e TV leem a mesma flag');
+  ok(/Placar secreto/.test(RG.SUSPENSE_PLACAR) && /2x/.test(RG.SUSPENSE_PLACAR) && /3x/.test(RG.SUSPENSE_PLACAR) && /4x/.test(RG.SUSPENSE_PLACAR) && /5x/.test(RG.SUSPENSE_PLACAR), 'SUSPENSE_PLACAR traz o placar secreto e os aceleradores 2x->5x');
+  ok(o(RG.SUSPENSE_PLACAR) === RG.SUSPENSE_PLACAR, 'ocultaPlacar nao remove o proprio texto do placar secreto');
+  const comRodape = '🏆 *Anderson* (TPH · AS): 3º no Brasil AS · *28 pts* (9V 1E 0D)\n\n_Liga: lances com prova_\n\n📌 *Quer detalhar?* Digite o número 〔2〕\n*1* Meus lances de hoje\n*2* Regras da Liga\n*0* Voltar ao menu\n\n_🟢 Hoje (Clube da Venda · 10:55): pedidos colocados._\n\n_Essa resposta ajudou?_';
+  ok(o(comRodape) === RG.SUSPENSE_PLACAR, 'resposta da Liga com submenu e rodape vira placar secreto + aceleradores');
+  const bl = ler('functions/api/brasileirao-lances.js'), py = ler('scratch/build_brasileirao_dataset.py');
+  for (const [d, m] of [['2026-12-14', '2'], ['2026-12-15', '2'], ['2026-12-16', '3'], ['2026-12-17', '4'], ['2026-12-18', '5']]) {
+    ok(new RegExp(`'${d}':\\s*${m}\\b`).test(bl) && new RegExp(`'${d}':\\s*${m}\\b`).test(py), `multiplicador ${m}x configurado para ${d} no servidor e dataset`);
+  }
+  const ej = ler('functions/api/estudo-justificativas.js');
+  ok(ej.includes('pedido_digitar') && ej.includes('ceven_api_pedidos'), 'justificativas monitora conversao de Pedido a Digitar em ate 2 dias');
+  const ev = ler('functions/api/estudo-vendedores.js'), ap = ler('functions/_lib/jota/aprendizado.js');
+  ok(ev.includes('escalarPlanosVencidos') && ap.includes('escalarPlanosVencidos'), 'planos vencidos escalam automaticamente para o gerente e entram no relatorio das 19h15');
+  const mf = ler('functions/api/monitoria-funil.js');
+  ok(mf.includes("regra_id LIKE 'CEREBRO:%'") && !/JOIN bot_msgs m ON substr\(m\.celular, -8\)/.test(mf), 'funil inclui CEREBRO e casa respostas sem JOIN pesado de substr');
+  ok(ler('public/centraljota.html').includes("x.tipo !== 'celular' && (x.tela === 'tv' || x.tela === 'matriz')"), 'card de TVs na Central conta TVs e telas Matriz nao-celular');
 }
 
 console.log(`\nRESULTADO: ${total - falhas} de ${total} verificacoes OK` + (falhas ? ` | ${falhas} FALHARAM` : ''));

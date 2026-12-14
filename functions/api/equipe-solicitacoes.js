@@ -17,7 +17,9 @@ export async function onRequestOptions() {
   return new Response(null, { status: 204, headers: CORS });
 }
 
+const tabelaPronta = new WeakSet();
 async function garantirTabela(db) {
+  if (!db || tabelaPronta.has(db)) return;
   await db.prepare(`
     CREATE TABLE IF NOT EXISTS solicitacoes_ajuste_equipe (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -37,6 +39,7 @@ async function garantirTabela(db) {
   `).run();
   await db.prepare(`CREATE TABLE IF NOT EXISTS config_equipe_soberana (id INTEGER PRIMARY KEY CHECK (id = 1), conteudo_json TEXT NOT NULL, atualizado_por TEXT, atualizado_em TEXT)`).run();
   await db.prepare(`CREATE TABLE IF NOT EXISTS audit_alteracoes_equipe (id INTEGER PRIMARY KEY AUTOINCREMENT, alterado_em TEXT, usuario TEXT, total_rcas INTEGER, resumo TEXT)`).run();
+  tabelaPronta.add(db);
 }
 
 export async function onRequestGet({ request, env }) {

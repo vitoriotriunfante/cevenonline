@@ -954,7 +954,29 @@ function alternarCamposLogin() {
   }
 }
 
-function checarLoginSalvo() {
+let SESSAO_CENTRAL = false;
+async function checarLoginSalvo() {
+  try {
+    const r = await fetch('/api/central-auth', { credentials: 'same-origin', cache: 'no-store' });
+    if (r.ok) {
+      const u = await r.json();
+      if (u && u.autenticado) {
+        const isDir = u.perfil === 'diretoria' || u.perfil === 'master';
+        if (isDir) SESSAO_CENTRAL = true;
+        if (isDir || u.filial) {
+          USUARIO_LOGADO = {
+            perfil: isDir ? 'DIRETORIA' : String(u.filial).toUpperCase(),
+            nome: isDir ? `${u.nome} (Diretoria)` : u.nome,
+            isDiretoria: isDir
+          };
+          sessionStorage.setItem('ceven_gestao_usuario', JSON.stringify(USUARIO_LOGADO));
+          aplicarPerfilUsuario();
+          document.getElementById('login-overlay').style.display = 'none';
+          return true;
+        }
+      }
+    }
+  } catch (e) {}
   const salvo = sessionStorage.getItem('ceven_gestao_usuario');
   if (salvo) {
     try {
@@ -1586,9 +1608,10 @@ function renderizarAprovacoesModal() {
   }).join('');
 }
 
-/* SENHA DE APROVACAO DA DIRETORIA (guardada so em memoria por 2 minutos; limpa se o servidor recusar) */
+/* SENHA DE APROVACAO DA DIRETORIA (usa sessao da Central quando ativa, ou guarda em memoria por 2 minutos) */
 let SENHA_APROVACAO = '', SENHA_TS = 0;
 function hdrsAprovacao() {
+  if (SESSAO_CENTRAL) return { 'Content-Type': 'application/json' };
   if (!SENHA_APROVACAO || Date.now() - SENHA_TS > 120000) {
     const s = prompt('Senha de aprovação da Diretoria:');
     if (!s) throw new Error('Senha não informada');
@@ -1598,7 +1621,7 @@ function hdrsAprovacao() {
 }
 (function () {
   const orig = window.fetch;
-  window.fetch = async function (...a) { const r = await orig.apply(this, a); if (r.status === 401) SENHA_APROVACAO = ''; return r; };
+  window.fetch = async function (...a) { const r = await orig.apply(this, a); if (r.status === 401) { SENHA_APROVACAO = ''; SESSAO_CENTRAL = false; } return r; };
 })();
 
 async function decidirSolicitacao(id, acao) {
@@ -1843,8 +1866,8 @@ function exportarJSON() {
   dlAnchorElem.click();
 }
 
-window.addEventListener('load', () => {
-  checarLoginSalvo();
+window.addEventListener('load', async () => {
+  await checarLoginSalvo();
   carregarDados();
 });
 </script>

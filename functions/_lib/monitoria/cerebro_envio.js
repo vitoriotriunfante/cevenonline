@@ -30,42 +30,61 @@ function linhaCliente(c) {
 const sinaisDele = (v) => { const S = v.sinais || []; const d = S.filter((s) => s.criterios && s.criterios.normal); return (d.length ? d : S).slice(0, 2); };
 
 function textoVendedor(v) {
-  const L = [`🧠 *${v.nome}*, olhando o seu dia até agora:`];
-  for (const s of sinaisDele(v)) L.push(`• ${s.nome}: ${s.detalhe}`);
+  const L = [`🎯 *${v.nome}*, prioridades para destravar seu dia:`];
+  for (const s of sinaisDele(v)) L.push(`• *${s.nome}:* ${s.detalhe}`);
   if (v.incentivo) L.push('', `👉 ${v.incentivo.charAt(0).toUpperCase()}${v.incentivo.slice(1)}`);
-  // 09/12/2026 (Vitorio): cada visita do dia com cliente, check-in/out, tempo, dias sem compra, justificativa e quantas vezes seguidas
-  const VS = v.visitas || [];
-  if (VS.length) {
-    L.push('', `*Suas visitas de hoje (${VS.length}):*`);
-    for (const x of VS.slice(0, 20)) {
-      const nm = x.nome ? String(x.nome).toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()).slice(0, 32) : 'Cliente';
-      const tempo = x.ci ? `${x.ci}–${x.co || '…'}${x.min != null ? ` (${x.min} min)` : ''}` : '';
-      const res = x.vendeu ? `✅ vendeu R$ ${Math.round(x.valor).toLocaleString('pt-BR')}` : x.motivo ? `❌ ${String(x.motivo).toLowerCase()}` : '❌ sem pedido e sem justificativa';
-      const dsc = x.dias_sem_compra != null ? ` · ${x.dias_sem_compra}d sem compra` : '';
-      const seg = !x.vendeu && x.seguidas >= 2 ? ` · ⚠️ ${x.seguidas}ª vez seguida` : '';
-      L.push(`• ${nm} (#${x.cliente}) ${tempo} · ${res}${dsc}${seg}`);
-    }
-    if (VS.length > 20) L.push(`… e mais ${VS.length - 20}`);
+  const salv = (v.salvar || []).slice(0, 3);
+  if (salv.length) {
+    L.push('', '*Onde atacar primeiro (com sugestão +MIX):*');
+    for (const c of salv) L.push(linhaCliente(c));
   }
-  if ((v.salvar || []).length) { L.push('', '*Clientes da sua rota para priorizar agora:*'); for (const c of v.salvar) L.push(linhaCliente(c)); }
-  if (VS.some((x) => !x.vendeu)) L.push('', '🎙️ *Me responda aqui, por escrito ou por áudio: por que esses clientes não compraram hoje?* Eu registro e passo para o seu supervisor.');
+  const semVenda = (v.visitas || []).filter((x) => !x.vendeu).sort((a, b) => (b.seguidas || 0) - (a.seguidas || 0));
+  if (semVenda.length) {
+    L.push('', `*Visitas sem venda hoje (${semVenda.length}):*`);
+    for (const x of semVenda.slice(0, 6)) {
+      const nm = x.nome ? tt(x.nome).slice(0, 30) : 'Cliente';
+      const tempo = x.ci ? `${x.ci}${x.min != null ? ` (${x.min} min)` : ''}` : 'sem check-in';
+      const mot = x.motivo ? String(x.motivo).toLowerCase() : 'sem pedido';
+      const dsc = x.dias_sem_compra != null ? ` · ${x.dias_sem_compra}d` : '';
+      const seg = x.seguidas >= 2 ? ` · ⚠️ ${x.seguidas}ª seguida` : '';
+      L.push(`• ${nm} (#${x.cliente}) · ${tempo} · ${mot}${dsc}${seg}`);
+    }
+    if (semVenda.length > 6) L.push(`… e mais ${semVenda.length - 6} sem venda`);
+    L.push('', '🎙️ *Algum bloqueio nesses clientes?* Me diga aqui (texto ou áudio) para eu alinhar com seu supervisor.');
+  }
   return L.join('\n');
 }
 
 function textoSupervisor(sup, V) {
-  const L = [`🧠 *${sup}*, ${V.length === 1 ? 'um vendedor seu precisa' : `${V.length} vendedores seus precisam`} de você agora (${V.length === 1 ? 'já foi avisado' : 'já foram avisados'} e não mudou):`];
-  for (const v of V) {
+  const unicos = [...new Map((V || []).map((v) => [String(v.rca), v])).values()];
+  const L = [`📋 *${sup}*, ${unicos.length === 1 ? '1 vendedor precisa' : `${unicos.length} vendedores precisam`} de apoio em campo agora:`];
+  for (const v of unicos) {
     L.push('', `*${v.nome}*`);
     for (const s of sinaisDele(v)) L.push(`• ${s.nome}: ${s.detalhe}`);
-    if (v.salvar && v.salvar[0]) L.push(`Cliente para começar: ${linhaCliente(v.salvar[0]).slice(2)}`);
-    if (v.justif_seguidas && v.justif_seguidas.length) L.push(`Justificativas seguidas na rota de hoje: ${v.justif_seguidas.slice(0, 5).map((c) => `#${c.cliente} (${c.vezes}x)`).join(', ')}${v.justif_seguidas.length > 5 ? ` e mais ${v.justif_seguidas.length - 5}` : ''}. A visita não se negocia: acompanhe esses clientes.`);
+    if (v.salvar && v.salvar[0]) L.push(`Prioridade de venda: ${linhaCliente(v.salvar[0]).slice(2)}`);
+    if (v.justif_seguidas && v.justif_seguidas.length) {
+      L.push(`Justificativas repetidas: ${v.justif_seguidas.slice(0, 3).map((c) => `#${c.cliente} (${c.vezes}x)`).join(', ')}${v.justif_seguidas.length > 3 ? ` e mais ${v.justif_seguidas.length - 3}` : ''} — acompanhe junto.`);
+    }
   }
   return L.join('\n');
 }
 
 function textoGerente(fil, V) {
-  const L = [`🧠 *${fil}*: ${V.length === 1 ? 'um vendedor segue' : `${V.length} vendedores seguem`} abaixo do próprio normal depois do aviso ao vendedor e ao supervisor:`];
-  for (const v of V) L.push(`• *${v.nome}* (sup. ${v.sup || '?'}): ${(v.sinais || []).map((s) => s.nome.toLowerCase()).join(' + ') || 'nota ' + v.nota}`);
+  const L = [`📊 *${fil} — Ação gerencial*: vendedores ainda abaixo do normal após alinhamento em campo:`];
+  const porSup = new Map();
+  for (const v of V || []) {
+    const k = v.sup || 'Sem supervisor';
+    if (!porSup.has(k)) porSup.set(k, []);
+    porSup.get(k).push(v);
+  }
+  for (const [sup, Lst] of porSup) {
+    L.push('', `*Sup. ${sup}:*`);
+    for (const v of Lst) {
+      const det = sinaisDele(v).map((s) => `${s.nome} (${s.detalhe})`).join(' · ') || 'nota ' + v.nota;
+      L.push(`• *${v.nome}*: ${det}`);
+    }
+  }
+  L.push('', '👉 Alinhe com o supervisor o cliente prioritário para destravar hoje.');
   return L.join('\n');
 }
 

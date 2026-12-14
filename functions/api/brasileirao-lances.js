@@ -83,8 +83,15 @@ function achaPontuacao(chave, nivel) {
   return { nome: nivel ? nivel.toUpperCase() : 'LANCE', pontos: 0, motivo: 'Lance auditado' };
 }
 
-// Sexta Maluca — Rodada 1 (04/12/2026): tudo de positivo feito no dia vale 2x na Champions (negativos continuam 1x)
-const DIAS_PONTUACAO_DOBRO = new Set(['2026-12-04']);
+// Multiplicadores oficiais da Champions (negativos continuam 1x; apenas pontos positivos e extras multiplicam)
+const MULTIPLICADORES_DIA = {
+  '2026-12-04': 2, // Sexta Maluca — Rodada 1
+  '2026-12-14': 2, // Semana Final — Seg 14/12
+  '2026-12-15': 2, // Semana Final — Ter 15/12
+  '2026-12-16': 3, // Semana Final — Qua 16/12
+  '2026-12-17': 4, // Semana Final — Qui 17/12
+  '2026-12-18': 5, // Semana Final — Sex 18/12 Grande Final
+};
 
 export async function onRequestGet({ request, env }) {
   if (!env.DB) return resp({ erro: 'banco indisponivel' }, 503);
@@ -207,12 +214,18 @@ export async function onRequestGet({ request, env }) {
       let pont = q ? { ...pont0, pontos: pont0.pontos + q.extra, nome: pont0.nome + ' ' + q.nivel } : pont0;
       // Penalti vale -4 a partir de 06/10/2026 (Vitorio); os dias anteriores continuam -6 (nao se refaz o passado)
       if (dia >= '2026-10-06' && (l.nivel === 'penalti' || /^pen[|]/.test(String(l.chave || '').replace(/^[A-Z]{3}[|]/, '')))) pont = { ...pont, pontos: -4 };
-      const dobro = DIAS_PONTUACAO_DOBRO.has(dia) && pont.pontos > 0;
-      if (dobro) {
+      const multDia = MULTIPLICADORES_DIA[dia] || 1;
+      const mult = multDia > 1 && pont.pontos > 0 ? multDia : 1;
+      if (mult > 1) {
+        const selo = dia === '2026-12-04'
+          ? ' · 🔥 Sexta Maluca 04/12: pontuação positiva em dobro (2x)'
+          : (dia === '2026-12-18'
+            ? ' · 🏆 Grande Final 18/12: pontuação positiva em 5x'
+            : ` · 🔥 Semana Final (${mult}x na Champions)`);
         pont = {
           ...pont,
-          pontos: pont.pontos * 2,
-          motivo: pont.motivo + ' · 🔥 Sexta Maluca 04/12: pontuação positiva em dobro (2x)'
+          pontos: pont.pontos * mult,
+          motivo: pont.motivo + selo
         };
       }
       return {
@@ -236,12 +249,12 @@ export async function onRequestGet({ request, env }) {
         regra: regraDoRegulamento(l.chave, l.nivel),
         pontos_motivo: l.nivel === 'impedimento' && /[|]gps[|]/.test(String(l.chave || '')) ? 'Check-out a mais de 500 m do cadastro do cliente' : l.nivel === 'impedimento' && /[|]visita0[|]/.test(String(l.chave || '')) ? 'Visita de 00:00: check-in e check-out sem permanência' : pont.motivo,
         qualificacao: q ? q.nivel : null,
-        extra_qualificacao: q ? (dobro ? q.extra * 2 : q.extra) : 0,
-        multiplicador: dobro ? 2 : 1
+        extra_qualificacao: q ? q.extra * mult : 0,
+        multiplicador: mult
       };
     });
 
-    return resp({ dia, filial: filial || 'TODAS', dobro: DIAS_PONTUACAO_DOBRO.has(dia), total: lances.length, duplicados_removidos: duplicadosRemovidos, porNivel, lances });
+    return resp({ dia, filial: filial || 'TODAS', dobro: (MULTIPLICADORES_DIA[dia] || 1) >= 2, multiplicador_dia: MULTIPLICADORES_DIA[dia] || 1, total: lances.length, duplicados_removidos: duplicadosRemovidos, porNivel, lances });
   } catch (e) {
     return resp({ erro: 'falha ao ler lances: ' + e.message }, 500);
   }

@@ -43,6 +43,7 @@
   </div>
   <div>
     <div class="box" id="achados"></div>
+    <div class="box" id="digitar"></div>
     <div class="box" id="motivos"></div>
     <div class="box" id="padroes"></div>
   </div>
@@ -51,8 +52,10 @@
 const $ = (id) => document.getElementById(id);
 const senha = (() => { try { return sessionStorage.getItem('equipe_senha') || ''; } catch (e) { return ''; } })();
 const api = async (u, o = {}) => {   // 10/12/2026 (revisao QA): nunca fica preso em 'carregando'; sempre devolve { erro } legivel
+  const hdrs = { 'Content-Type': 'application/json' };
+  if (senha && senha !== 'sessao') hdrs['X-Equipe-Senha'] = senha;
   try {
-    const r = await fetch(u, { ...o, headers: { ...(o.headers || {}), 'X-Equipe-Senha': senha, 'Content-Type': 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(45000) });
+    const r = await fetch(u, { ...o, credentials: 'same-origin', headers: { ...(o.headers || {}), ...hdrs }, cache: 'no-store', signal: AbortSignal.timeout(45000) });
     if (r.status === 401) return { erro: 'nao autorizado' };
     let j = null; try { j = await r.json(); } catch (e) {}
     if (!r.ok) return { erro: (j && j.erro) || ('Não consegui carregar agora (servidor respondeu ' + r.status + '). Tente de novo em instantes.') };
@@ -114,7 +117,7 @@ function desenha() {
     <td class="${g.pj >= 60 ? 'ruim' : g.pj >= 45 ? 'med' : ''}">${pf(g.pj)}</td><td class="${g.psc >= 40 ? 'ruim' : g.psc >= 20 ? 'med' : ''}">${pf(g.psc)}</td><td>${pf(g.p7)}</td><td class="${g.mv != null && g.mv < 5 ? 'ruim' : ''}">${g.mv ?? '—'}</td><td class="l mut">${g.top ? esc(tt(g.top[0])) + ' (' + N(g.top[1]) + ')' : '—'}</td></tr>`).join('');
   $('tab').querySelectorAll('th').forEach((th) => th.onclick = () => { if (ord === th.dataset.k) asc = !asc; else { ord = th.dataset.k; asc = th.dataset.k === 'nome'; } desenha(); });
   $('tab').querySelectorAll('tr.r').forEach((tr) => tr.onclick = () => abre(tr.dataset.k, L.find((g) => g.k === tr.dataset.k)));
-  motivos(okF, M); padroes(okF); achados(L, T, M);
+  motivos(okF, M); padroes(okF); achados(L, T, M); pedidoDigitar(okF);
 }
 function abre(k, g) {
   // desce um nivel, filtrando pela linha clicada
@@ -160,6 +163,30 @@ function achados(L, T, M) {
   const fs = Object.entries(fil).map(([f, a]) => [f, P(a.ju, a.n)]).sort((a, b) => b[1] - a[1]);
   if (fs.length > 1) A.push(`Filial que mais justifica: <b>${fs[0][0]}</b> (${pf(fs[0][1])} da rota); a que menos: <b>${fs[fs.length - 1][0]}</b> (${pf(fs[fs.length - 1][1])}).`);
   $('achados').innerHTML = `<h3>🔎 O que os números mostram</h3><ul class="ach">${A.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+}
+function pedidoDigitar(okF) {
+  const el = $('digitar'); if (!el) return;
+  const pd = D.pedido_digitar;
+  if (!pd || !Array.isArray(pd.por_vendedor)) { el.innerHTML = '<h3>📋 Pedido a Digitar — acompanhamento de 2 dias</h3><div class="mut">Recarregue com recalcula=1 ou aguarde o cache do dia atualizar.</div>'; return; }
+  const rows = pd.por_vendedor.filter(okF);
+  const tot = rows.reduce((a, r) => ({ total: a.total + r.total, v2: a.v2 + r.virou_2d, nv: a.nv + r.nao_virou, ep: a.ep + r.em_prazo }), { total: 0, v2: 0, nv: 0, ep: 0 });
+  const venc = tot.v2 + tot.nv;
+  const casos = (pd.casos_nao_virou || []).filter(okF).slice(0, 60);
+  el.innerHTML = `<h3>📋 Pedido a Digitar — acompanhamento de 2 dias</h3>
+    <div class="mut">Conferido contra pedidos reais do CEVEN colocados em até 2 dias corridos após a justificativa.</div>
+    <div class="kpis" style="margin-top:10px">
+      <div>Total lançados<b>${N(tot.total)}</b></div>
+      <div>Virou pedido em 2d<b class="ok">${N(tot.v2)}</b><span class="mut">${pf(P(tot.v2, venc))} dos vencidos</span></div>
+      <div>Não virou (&gt;2 dias)<b class="ruim">${N(tot.nv)}</b><span class="mut">${pf(P(tot.nv, venc))} dos vencidos</span></div>
+      <div>Ainda no prazo (&le;2d)<b class="med">${N(tot.ep)}</b></div>
+    </div>` +
+    (casos.length
+      ? `<table style="margin-top:10px"><tr><th>Dia justif.</th><th>Filial</th><th class="l">Vendedor</th><th class="l">Cliente</th><th>Status</th></tr>` +
+        casos.map((c) => {
+          const vn = (D.vend[c.filial + '|' + c.rca] || {}).v;
+          return `<tr class="r" onclick="window.open('/estudo-vendedores#${esc(c.filial)}-${c.rca}','_self')"><td>${c.dia.slice(8)}/${c.dia.slice(5, 7)}</td><td>${esc(c.filial)}</td><td class="l">${c.rca}${vn ? ' - ' + esc(tt(vn)) : ''}</td><td class="l">#${esc(c.cliente)}${c.fantasia ? ' · ' + esc(tt(c.fantasia)) : ''}</td><td class="ruim">Não virou em 2d</td></tr>`;
+        }).join('') + `</table>`
+      : `<div class="mut" style="margin-top:8px">${tot.total ? '✅ Nenhum caso vencido sem pedido neste recorte.' : 'Sem registros de Pedido a Digitar neste período.'}</div>`);
 }
 $('dias').onchange = carrega; $('fil').onchange = () => { foco = null; desenha(); }; $('mot').onchange = desenha;
 carrega();

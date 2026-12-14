@@ -167,22 +167,34 @@ async function carrega() {
   $('rodape').textContent = `Árvore do CEVEN atualizada em ${ar.atualizado_em ? new Date(ar.atualizado_em).toLocaleString('pt-BR') : '—'} · Gerado em ${new Date(d.gerado_em).toLocaleString('pt-BR')} · varredura de descoberta: ciclo ${v.ciclo ?? 0}, posição ${v.pos ?? 0}${v.ciclo_fim ? ', último ciclo fechado em ' + v.ciclo_fim : ''}`;
 }
 const avisa = (t) => { const a = $('aviso'); a.textContent = t; a.style.display = 'block'; setTimeout(() => { a.style.display = 'none'; }, 5000); };
-try { $('senha').value = sessionStorage.getItem('ceven_senha_dir') || ''; $('nomeG').value = localStorage.getItem('ceven_div_nome') || ''; } catch (e) {}
+let SESSAO_DIR = false;
+try {
+  $('senha').value = sessionStorage.getItem('ceven_senha_dir') || (sessionStorage.getItem('equipe_senha') && sessionStorage.getItem('equipe_senha') !== 'sessao' ? sessionStorage.getItem('equipe_senha') : '') || '';
+  $('nomeG').value = localStorage.getItem('ceven_div_nome') || '';
+} catch (e) {}
+fetch('/api/central-auth', { credentials: 'same-origin', cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((u) => {
+  if (u && u.autenticado && (u.perfil === 'diretoria' || u.perfil === 'master')) {
+    SESSAO_DIR = true;
+    const s = $('senha'); if (s) { s.style.display = 'none'; }
+    const ng = $('nomeG'); if (ng && !ng.value && u.nome) ng.value = u.nome;
+  }
+}).catch(() => {});
 document.addEventListener('click', async (ev) => {
   const q = ev.target.closest('button[data-sid]');
   if (q) {
-    const senhaQ = $('senha').value.trim(); if (!senhaQ) { avisa('Para aprovar ou rejeitar, digite a senha da Diretoria no topo.'); $('senha').focus(); return; }
+    const senhaQ = $('senha').value.trim(); if (!senhaQ && !SESSAO_DIR) { avisa('Para aprovar ou rejeitar, digite a senha da Diretoria no topo.'); $('senha').focus(); return; }
     q.disabled = true;
     try {
-      const r = await fetch('/api/equipe-solicitacoes', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Equipe-Senha': senhaQ}, body: JSON.stringify({acao: q.dataset.a, solicitacao_id: Number(q.dataset.sid), usuario: 'Vitório Neto (Diretoria)'})});
+      const hdrs = { 'Content-Type': 'application/json' }; if (senhaQ) hdrs['X-Equipe-Senha'] = senhaQ;
+      const r = await fetch('/api/equipe-solicitacoes', {method: 'POST', credentials: 'same-origin', headers: hdrs, body: JSON.stringify({acao: q.dataset.a, solicitacao_id: Number(q.dataset.sid), usuario: 'Vitório Neto (Diretoria)'})});
       const j = await r.json();
-      if (j.sucesso) { try { sessionStorage.setItem('ceven_senha_dir', senhaQ); } catch (e) {} avisa(j.mensagem || 'Feito.'); await carrega(); } else { avisa('Não gravou: ' + (j.erro || 'erro')); q.disabled = false; }
+      if (j.sucesso) { try { if (senhaQ) sessionStorage.setItem('ceven_senha_dir', senhaQ); } catch (e) {} avisa(j.mensagem || 'Feito.'); await carrega(); } else { avisa('Não gravou: ' + (j.erro || 'erro')); q.disabled = false; }
     } catch (e) { avisa('Não consegui gravar agora.'); q.disabled = false; }
     return;
   }
   const b = ev.target.closest('button[data-r]'); if (!b) return;
   const senha = $('senha').value.trim();
-  if (!senha) { // GERENTE: vira um PEDIDO com motivo, que a Diretoria aprova
+  if (!senha && !SESSAO_DIR) { // GERENTE: vira um PEDIDO com motivo, que a Diretoria aprova
     const nomeG = $('nomeG').value.trim(); if (!nomeG) { avisa('Digite seu nome no topo da página.'); $('nomeG').focus(); return; }
     try { localStorage.setItem('ceven_div_nome', nomeG); } catch (e) {}
     const quer = b.dataset.m === '1';
@@ -190,7 +202,7 @@ document.addEventListener('click', async (ev) => {
     if (!motivo) { avisa('Pedido não enviado: o motivo é obrigatório.'); return; }
     b.disabled = true;
     try {
-      const r = await fetch('/api/equipe-solicitacoes', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({filial: b.dataset.f, rca_id: b.dataset.r, rca_nome: b.dataset.nome, tipo_acao: quer ? 'ATIVAR' : 'OCULTAR', motivo, gerente_nome: nomeG, dados_extras: b.dataset.n ? JSON.parse(b.dataset.n) : {}})});
+      const r = await fetch('/api/equipe-solicitacoes', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({filial: b.dataset.f, rca_id: b.dataset.r, rca_nome: b.dataset.nome, tipo_acao: quer ? 'ATIVAR' : 'OCULTAR', motivo, gerente_nome: nomeG, dados_extras: b.dataset.n ? JSON.parse(b.dataset.n) : {}})});
       const j = await r.json();
       if (j.sucesso) { avisa('Pedido enviado para a Diretoria aprovar.'); await carrega(); } else { avisa('Não enviou: ' + (j.erro || 'erro')); b.disabled = false; }
     } catch (e) { avisa('Não consegui enviar agora.'); b.disabled = false; }
@@ -198,7 +210,8 @@ document.addEventListener('click', async (ev) => {
   }
   b.disabled = true;
   try {
-    const r = await fetch('/api/equipe-decidir', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Equipe-Senha': senha}, body: JSON.stringify({filial: b.dataset.f, rca: b.dataset.r, mostra: b.dataset.m === '1', novo: b.dataset.n ? JSON.parse(b.dataset.n) : undefined})});
+    const hdrsD = { 'Content-Type': 'application/json' }; if (senha) hdrsD['X-Equipe-Senha'] = senha;
+    const r = await fetch('/api/equipe-decidir', {method: 'POST', credentials: 'same-origin', headers: hdrsD, body: JSON.stringify({filial: b.dataset.f, rca: b.dataset.r, mostra: b.dataset.m === '1', novo: b.dataset.n ? JSON.parse(b.dataset.n) : undefined})});
     const j = await r.json();
     if (j.sucesso) { try { sessionStorage.setItem('ceven_senha_dir', senha); } catch (e) {} avisa('Gravado: ' + b.dataset.f + ' ' + b.dataset.r + ' → ' + (j.mostra ? 'MOSTRA' : 'NÃO MOSTRA')); await carrega(); }
     else { avisa('Não gravou: ' + (j.erro || 'erro')); b.disabled = false; }

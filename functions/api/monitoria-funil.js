@@ -12,29 +12,62 @@ const j = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: 
 export async function onRequestGet({ request, env }) {
   // chave admin ou, dentro da Central, a senha da Gestao de Equipe (X-Equipe-Senha), como o /api/monitoria
   let ok = await chaveAdminOk(env, request);
-  if (!ok && request.headers.get('X-Equipe-Senha')) { const { exigeSenhaEquipe } = await import('../_lib/senha_equipe.js'); ok = !(await exigeSenhaEquipe(request, env, H)); }
+  if (!ok) { const { exigeSenhaEquipe } = await import('../_lib/senha_equipe.js'); ok = !(await exigeSenhaEquipe(request, env, H)); }
   if (!ok) return j({ erro: 'nao autorizado' }, 401);
   const u = new URL(request.url), dias = Math.min(60, Math.max(1, Number(u.searchParams.get('dias')) || 30));
   const db = env.DB, de = new Date(Date.now() - (dias + 0) * 864e5 - 3 * 3600e3).toISOString().slice(0, 10);
+  const ckKey = 'cache_monitoria_funil_' + dias;
+  if (!u.searchParams.get('recalcula')) {
+    try {
+      const c = await db.prepare('SELECT valor FROM config_flags WHERE chave = ?').bind(ckKey).first();
+      if (c && c.valor) {
+        const o = JSON.parse(c.valor);
+        if (o && o.gerado_ms && (Date.now() - o.gerado_ms) < 15 * 60 * 1000) return j({ ...o, cache: true });
+      }
+    } catch (e) {}
+  }
   try {
     // 1) envios por regra x status x hora (hora de Brasilia do envio)
     const { results: E } = await db.prepare(`SELECT regra_id regra, status, CAST(strftime('%H', datetime(enviado_em, '-3 hours')) AS INTEGER) hora, COUNT(*) n, COUNT(DISTINCT celular) pessoas
       FROM monitoria_envios WHERE data >= ? GROUP BY 1, 2, 3`).bind(de).all();
-    // 2) resposta do supervisor em ate 2h (qualquer mensagem dele depois do envio)
-    const { results: RS } = await db.prepare(`SELECT e.regra_id regra, COUNT(DISTINCT e.id) resp FROM monitoria_envios e
-      JOIN bot_msgs m ON substr(m.celular, -8) = substr(e.celular, -8) AND m.direcao = 'in' AND m.quando > datetime(e.enviado_em) AND m.quando <= datetime(e.enviado_em, '+2 hours')
-      WHERE e.data >= ? AND e.status = 'ENVIADO' GROUP BY 1`).bind(de).all();
-    // 3) acao no dado: vendedor citado (rca) com check-in ou pedido no dia seguinte; conversao do vendedor no dia do alerta e no dia seguinte
-    const { results: AC } = await db.prepare(`WITH al AS (SELECT DISTINCT 'EVENTO:' || tipo regra, dia data, filial, CAST(rca AS TEXT) rca FROM monitoria_eventos WHERE dia >= ? AND rca IS NOT NULL AND rca <> ''),
+    // 2) resposta do supervisor em ate 2h (casado em memoria por ultimos 8 digitos, evitando full-scan JOIN com substr)
+    let RS = [];
+    try {
+      const { results: envRows } = await db.prepare(`SELECT id, regra_id, celular, enviado_em FROM monitoria_envios WHERE data >= ? AND status = 'ENVIADO' AND celular IS NOT NULL AND enviado_em IS NOT NULL`).bind(de).all();
+      const { results: msgRows } = await db.prepare(`SELECT celular, quando FROM bot_msgs WHERE direcao = 'in' AND quando >= ? AND celular IS NOT NULL`).bind(de + ' 00:00:00').all();
+      const msgPorFim = new Map();
+      for (const m of msgRows || []) {
+        const fim = String(m.celular).replace(/\D/g, '').slice(-8); if (fim.length < 8) continue;
+        const ts = Date.parse(String(m.quando).includes('T') ? m.quando : String(m.quando).replace(' ', 'T') + 'Z');
+        if (!Number.isFinite(ts)) continue;
+        if (!msgPorFim.has(fim)) msgPorFim.set(fim, []);
+        msgPorFim.get(fim).push(ts);
+      }
+      const respCont = new Map();
+      for (const e of envRows || []) {
+        const fim = String(e.celular).replace(/\D/g, '').slice(-8); if (fim.length < 8) continue;
+        const tEnv = Date.parse(String(e.enviado_em).includes('T') ? e.enviado_em : String(e.enviado_em).replace(' ', 'T') + 'Z');
+        if (!Number.isFinite(tEnv)) continue;
+        const lista = msgPorFim.get(fim) || [];
+        if (lista.some((tm) => tm > tEnv && tm <= tEnv + 2 * 3600e3)) respCont.set(e.regra_id, (respCont.get(e.regra_id) || 0) + 1);
+      }
+      RS = [...respCont.entries()].map(([regra, resp]) => ({ regra, resp }));
+    } catch (e) { RS = []; }
+    // 3) acao no dado: inclui EVENTO:* e CEREBRO:* (vendedor citado com check-in ou pedido nas 24h seguintes, pela fato_visita)
+    const { results: AC } = await db.prepare(`WITH al AS (
+        SELECT DISTINCT 'EVENTO:' || tipo regra, dia data, filial, CAST(rca AS TEXT) rca FROM monitoria_eventos WHERE dia >= ? AND rca IS NOT NULL AND rca <> ''
+        UNION ALL
+        SELECT DISTINCT regra_id regra, data, filial, CAST(rca AS TEXT) rca FROM monitoria_envios WHERE data >= ? AND regra_id LIKE 'CEREBRO:%' AND status = 'ENVIADO' AND rca IS NOT NULL AND rca <> ''
+      ),
       d0 AS (SELECT dia, filial, rca, SUM(visitou) v, SUM(CASE WHEN visitou = 1 AND converteu = 1 THEN 1 ELSE 0 END) c, SUM(converteu) p FROM fato_visita WHERE dia >= ? GROUP BY 1, 2, 3)
       SELECT al.regra, COUNT(*) alertas_vend, SUM(CASE WHEN COALESCE(d1.v, 0) + COALESCE(d1.p, 0) > 0 THEN 1 ELSE 0 END) acao_24h,
         SUM(COALESCE(x.v, 0)) vis_d0, SUM(COALESCE(x.c, 0)) conv_d0, SUM(COALESCE(d1.v, 0)) vis_d1, SUM(COALESCE(d1.c, 0)) conv_d1
       FROM al LEFT JOIN d0 x ON x.dia = al.data AND x.filial = al.filial AND x.rca = al.rca
-      LEFT JOIN d0 d1 ON d1.dia = date(al.data, '+1 day') AND d1.filial = al.filial AND d1.rca = al.rca GROUP BY 1`).bind(de, de).all();
+      LEFT JOIN d0 d1 ON d1.dia = date(al.data, '+1 day') AND d1.filial = al.filial AND d1.rca = al.rca GROUP BY 1`).bind(de, de, de).all().catch(() => ({ results: [] }));
     // 4) eventos (monitoria_eventos) por tipo
-    const { results: EV } = await db.prepare(`SELECT tipo, COUNT(*) n, COUNT(DISTINCT sup_nome) sups, SUM(CASE WHEN resolvido_em IS NOT NULL THEN 1 ELSE 0 END) resolvidos, SUM(CASE WHEN tratativa IS NOT NULL THEN 1 ELSE 0 END) tratativa FROM monitoria_eventos WHERE dia >= ? GROUP BY 1`).bind(de).all();
+    const { results: EV } = await db.prepare(`SELECT tipo, COUNT(*) n, COUNT(DISTINCT sup_nome) sups, SUM(CASE WHEN resolvido_em IS NOT NULL THEN 1 ELSE 0 END) resolvidos, SUM(CASE WHEN tratativa IS NOT NULL THEN 1 ELSE 0 END) tratativa FROM monitoria_eventos WHERE dia >= ? GROUP BY 1`).bind(de).all().catch(() => ({ results: [] }));
     // 5) linha de base: conversao das visitas por dia (fato_visita) + frescor da fotografia
-    const { results: BA } = await db.prepare(`SELECT dia, SUM(visitou) vis, SUM(CASE WHEN visitou = 1 AND converteu = 1 THEN 1 ELSE 0 END) conv, SUM(justificou) jus, SUM(just_sem_visita) jsv FROM fato_visita WHERE dia >= ? GROUP BY 1 ORDER BY 1`).bind(de).all();
+    const { results: BA } = await db.prepare(`SELECT dia, SUM(visitou) vis, SUM(CASE WHEN visitou = 1 AND converteu = 1 THEN 1 ELSE 0 END) conv, SUM(justificou) jus, SUM(just_sem_visita) jsv FROM fato_visita WHERE dia >= ? GROUP BY 1 ORDER BY 1`).bind(de).all().catch(() => ({ results: [] }));
     const fatoAtualizado = await db.prepare('SELECT MAX(dia) dia, MAX(gravado_em) gravado_em FROM fato_visita').first().catch(() => null);
     // 6) placar Tratamento x Controle (experimento dez26) — 08/12/2026: lido do laboratorio (monitoria_lab_dia, atualizado no maximo 1x/h);
     //    antes varria 430 mil linhas da fato_visita a cada abertura, estourava o tempo e o placar voltava vazio
@@ -78,6 +111,8 @@ export async function onRequestGet({ request, env }) {
       if (tA) conclusoes.unshift({ tipo: 'cerebro', txt: `Cérebro: ${tA} vendedores avisados (${cerebro.map((x) => x.dia.slice(8) + '/' + x.dia.slice(5, 7) + ' ' + x.avisados).join(' · ')}); ${tM} (${Math.round(tM / tA * 100)}%) melhoraram no mesmo dia depois do aviso. Grupo de comparação (10% sem aviso) de 10 a 23/12.` });
     } catch (e) { /* sem cerebro_dia */ }
     const kpis = { conv_atual: convAtual, meta: 50, enviados: env, barrados: barr, resp_pct: env ? Math.round(resp / env * 100) : null, melhor: comDelta[0] ? { regra: nm(comDelta[0].regra), delta: comDelta[0].delta } : null };
-    return j({ de, dias, kpis, cerebro, fato_atualizado: fatoAtualizado, experimento, conclusoes, regras: [...por.values()].filter((r) => r.enviados > 0 || r.alertas_com_vendedor > 0 || r.controle > 0 || r.so_registro > 0).sort((a, b) => (b.enviados || b.gerados) - (a.enviados || a.gerados)), eventos: EV || [], base: (BA || []).map((x) => ({ ...x, conv_pct: x.vis ? Math.round(x.conv / x.vis * 1000) / 10 : null })), aviso: 'Descritivo até completar ~10 dias úteis do experimento T × C.' });
+    const payload = { gerado_ms: Date.now(), de, dias, kpis, cerebro, fato_atualizado: fatoAtualizado, experimento, conclusoes, regras: [...por.values()].filter((r) => r.enviados > 0 || r.alertas_com_vendedor > 0 || r.controle > 0 || r.so_registro > 0).sort((a, b) => (b.enviados || b.gerados) - (a.enviados || a.gerados)), eventos: EV || [], base: (BA || []).map((x) => ({ ...x, conv_pct: x.vis ? Math.round(x.conv / x.vis * 1000) / 10 : null })), aviso: 'Descritivo até completar ~10 dias úteis do experimento T × C.' };
+    await db.prepare('INSERT OR REPLACE INTO config_flags (chave, valor) VALUES (?, ?)').bind(ckKey, JSON.stringify(payload)).run().catch(() => {});
+    return j(payload);
   } catch (e) { return j({ erro: String(e.message || e).slice(0, 200) }, 500); }
 }

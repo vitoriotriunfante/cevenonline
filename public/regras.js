@@ -39,11 +39,25 @@
   // PLACAR SECRETO DA CHAMPIONS (Vitorio, 11/12/2026: "na segunda amanhece tudo oculto para supervisores e vendedores... nenhuma mensagem
   // pode sair com pontuacao, colocacao"). Lances continuam (sem pontos); o ranking ENTRE FILIAIS (Serie A) continua aberto.
   // Liga: config_flags 'champions_oculta' = 'AAAA-MM-DD' (a partir desse dia); vazio/'off' = placar aberto.
-  const SUSPENSE_PLACAR = '🤫 *Placar secreto!* Os pontos e as posições da Champions estão escondidos: ninguém sabe quem está na frente, então cada lance conta e qualquer um pode virar o jogo até o último dia. ⚽🔥\n\n_As regras não mudam: só vale o que está no sistema._';
-  const RX_PLACAR = /(\bpts\b|\bpontos?\b|\bponto\(s\)|pontua[çc][ãa]o|coloca[çc][ãa]o|posi[çc][ãa]o\s+(na|da|no)\s+(liga|champions|tabela|artilharia)|\bl[íi]der\b|lideran[çc]a\s+da\s+liga|ranking\s+da\s+(liga|champions)|artilharia|placar|\d+\s*[ºª]\s*(lugar|de\s+\d+|colocad|na\s+liga|na\s+champions|no\s+ranking)|\(\s*\d+\s*V\s+\d+\s*E\s+\d+\s*D\s*\)|\bG4\b|zona\s+de\s+rebaixamento)/i;
+  // PLACAR SECRETO DA CHAMPIONS (11/12/2026) + ACELERADORES DA SEMANA FINAL (14/12/2026):
+  // vendedor e supervisor nao veem pontos, colocacao ou placar na reta final, mas veem os multiplicadores oficiais e o chamado para continuar no jogo.
+  const SUSPENSE_PLACAR =
+    '🤫 *Placar secreto nesta Semana Final (14 a 18/12)!*\n' +
+    'Os pontos e as posições da Champions estão escondidos de propósito: ninguém sabe quem está na frente, então *cada lance conta* e qualquer um pode virar o jogo até sexta! ⚽🔥\n\n' +
+    '🚀 *Aceleradores da Semana Final* _(pontos positivos e da tabela multiplicados)_:\n' +
+    '• *Seg 14/12:* 2x\n' +
+    '• *Ter 15/12:* 2x\n' +
+    '• *Qua 16/12:* 3x\n' +
+    '• *Qui 17/12:* 4x\n' +
+    '• *Sex 18/12 (Grande Final):* 5x 🏆\n\n' +
+    '👉 Bora pra cima, positivar a rota e garantir cada pedido com check-in: quem acelerar agora decide o campeonato na última semana! 💪\n\n' +
+    '_As regras não mudam: só vale o que está no sistema._';
+  const RX_PLACAR = /(\bpts\b|\bpontos?\b|\bponto\(s\)|pontua[çc][ãa]o|coloca[çc][ãa]o|posi[çc][ãa]o\s+(na|da|no)\s+(liga|champions|tabela|artilharia)|\bl[íi]der\b|lideran[çc]a\s+da\s+liga|ranking\s+da\s+(liga|champions)|artilharia|placar(\s+acum\.)?|\d+\s*[ºª]\s*(lugar|de\s+\d+|colocad|na\s+liga|na\s+champions|na\s+filial|no\s+ranking|no\s+brasil)|\(\s*\d+\s*V\s+\d+\s*E\s+\d+\s*D\s*\)|\bG4\b|zona\s+de\s+rebaixamento|^🏆\s*\*Champions\b)/i;
+  const RX_BOILERPLATE_LIGA = /^(📌\s*\*Quer detalhar\?|\*[012]\*\s+(Meus lances|Regras da Liga|Voltar ao menu)|_Liga:\s*lances com prova|_🟢\s*Hoje\s*\(|_Essa resposta ajudou\?)/i;
   function placarOcultoAtivo(desde, hoje) { const d = String(desde || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(d) && String(hoje || '') >= d; }
   function ocultaPlacar(texto) {
     const t = String(texto || ''); if (!t) return t;
+    if (t.includes('Placar secreto nesta Semana Final') || /📜 \*Regras d[ao] (Liga|Champions)/.test(t)) return t;
     const L = t.split('\n'), fica = [];
     let tirou = 0;
     for (let l of L) {
@@ -54,7 +68,8 @@
     }
     if (fica.join('\n') !== t && !tirou) return fica.join('\n');
     if (!tirou) return t;
-    const sobra = fica.join('\n').replace(/​/g, '').replace(/[_*~\s]+/g, ' ').trim();
+    const conteudoRestante = fica.filter((l) => l.trim() && !RX_BOILERPLATE_LIGA.test(l.replace(/​/g, '').trim()));
+    const sobra = conteudoRestante.join('\n').replace(/​/g, '').replace(/[_*~\s]+/g, ' ').trim();
     if (sobra.length < 60 || tirou >= fica.filter((l) => l.trim()).length) return SUSPENSE_PLACAR;   // a mensagem era sobre a Liga
     return fica.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   }

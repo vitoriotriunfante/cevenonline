@@ -18,8 +18,15 @@ const H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 
 const j = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
 const DDL = [
   'CREATE TABLE IF NOT EXISTS estudo_flags (filial TEXT, rca TEXT, prioridade INTEGER, motivo TEXT, autor TEXT, em TEXT, PRIMARY KEY (filial, rca))',
-  'CREATE TABLE IF NOT EXISTS estudo_planos (n INTEGER PRIMARY KEY AUTOINCREMENT, filial TEXT, rca TEXT, vendedor TEXT, texto TEXT, prazo TEXT, autor TEXT, criado_em TEXT, mes_base TEXT, pct_fat_base REAL, pct_pos_base REAL, pct_rec_base REAL, enviado_para TEXT, status TEXT DEFAULT \'aberto\', resultado TEXT, fechado_em TEXT)',
+  'CREATE TABLE IF NOT EXISTS estudo_planos (n INTEGER PRIMARY KEY AUTOINCREMENT, filial TEXT, rca TEXT, vendedor TEXT, texto TEXT, prazo TEXT, autor TEXT, criado_em TEXT, mes_base TEXT, pct_fat_base REAL, pct_pos_base REAL, pct_rec_base REAL, enviado_para TEXT, status TEXT DEFAULT \'aberto\', resultado TEXT, fechado_em TEXT, escalado_em TEXT)',
 ];
+const schemaPronto = new WeakSet();
+async function garantirSchema(db) {
+  if (!db || schemaPronto.has(db)) return;
+  for (const d of DDL) await db.prepare(d).run();
+  await db.prepare('ALTER TABLE estudo_planos ADD COLUMN escalado_em TEXT').run().catch(() => {});
+  schemaPronto.add(db);
+}
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
 const mesmoNome = (a, b) => { const A = norm(a).split(' '), B = norm(b).split(' '); if (!A[0] || !B[0]) return false; return norm(a) === norm(b) || (A[0] === B[0] && A.length > 1 && B.length > 1 && A[1] === B[1]); };
 const all = async (db, q, ...b) => ((await db.prepare(q).bind(...b).all()).results || []);
@@ -73,8 +80,8 @@ async function comparaHora(db) {
 
 async function autoriza(request, env) {
   if (await chaveAdminOk(env, request)) return true;
-  if (request.headers.get('X-Equipe-Senha')) { const { exigeSenhaEquipe } = await import('../_lib/senha_equipe.js'); return !(await exigeSenhaEquipe(request, env, H)); }
-  return false;
+  const { exigeSenhaEquipe } = await import('../_lib/senha_equipe.js');
+  return !(await exigeSenhaEquipe(request, env, H));
 }
 
 // supervisor (nome) e grupo do vendedor pela Gestao de Equipe
@@ -110,11 +117,52 @@ async function enviaPlano(env, db, F, rca, vend, texto, prazo) {
   return out.join(' | ');
 }
 
+export async function escalarPlanosVencidos(env, hoje = R.hojeSP()) {
+  const db = env && env.DB; if (!db) return { total: 0, escalados: 0, detalhes: [] };
+  await garantirSchema(db);
+  const venc = await all(db, "SELECT * FROM estudo_planos WHERE status IN ('aberto', 'vencido') AND prazo IS NOT NULL AND prazo <> '' AND prazo < ? AND (escalado_em IS NULL OR escalado_em = '') ORDER BY prazo ASC, n ASC", hoje).catch(() => []);
+  let escalados = 0; const detalhes = [];
+  for (const p of venc) {
+    await db.prepare("UPDATE estudo_planos SET status = 'vencido' WHERE n = ? AND status = 'aberto'").bind(p.n).run().catch(() => {});
+    const jaTentouHoje = await db.prepare("SELECT 1 x FROM monitoria_envios WHERE regra_id = 'PLANO:escalacao_gerente' AND data = ? AND filial = ? AND rca = ? LIMIT 1").bind(hoje, p.filial, String(p.rca)).first().catch(() => null);
+    if (jaTentouHoje) { detalhes.push({ n: p.n, filial: p.filial, rca: p.rca, status: 'JA_TENTOU_HOJE' }); continue; }
+    const g = await gestao(db, p.filial, p.rca);
+    const C = await all(db, "SELECT celular, nome, papel, grupo FROM bot_contatos WHERE ativo = 1 AND COALESCE(situacao, 'ativo') = 'ativo' AND papel = 'gerente' AND upper(substr(filial, 1, 3)) = ?", p.filial).catch(() => []);
+    const gers = C.filter((x) => !g || !g.grupo || !x.grupo || norm(x.grupo) === norm(g.grupo));
+    if (!gers.length) { detalhes.push({ n: p.n, filial: p.filial, rca: p.rca, status: 'SEM_CONTATO_GERENTE' }); continue; }
+    const msg = `⚠️ *PLANO DE AÇÃO VENCIDO — ESCALADO PARA GERÊNCIA*\n• Vendedor: *${p.rca} - ${p.vendedor || ''} (${p.filial})*\n• Prazo vencido: ${String(p.prazo).split('-').reverse().join('/')}\n• Plano combinado: ${p.texto}\n• Situação: sem fechamento registrado até o prazo.\n👉 Alinhe com o supervisor e registre o retorno na Central JOTA.`;
+    let enviou = false; const stList = [];
+    for (const c of gers) {
+      let status = 'ERRO';
+      try {
+        const cota = await cotaEnvio(env, c.celular, { manual: true });
+        if (!cota.ok) status = 'BLOQUEADO_COTA';
+        else { const rt = await R.enviarTexto(R.evoCfg(env), c.celular, msg); status = rt && rt.ok ? 'ENVIADO' : 'ERRO'; }
+        if (status === 'ENVIADO') {
+          enviou = true;
+          await db.prepare("INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?, ?, 'out', ?, 'plano_acao_escalado')").bind(c.celular, c.nome, msg.slice(0, 2500)).run().catch(() => {});
+        }
+      } catch (e) { status = 'ERRO'; }
+      await db.prepare('INSERT INTO monitoria_envios (regra_id, data, celular, destino_real, papel, filial, rca, modo, texto_preview, status, enviado_em) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+        .bind('PLANO:escalacao_gerente', hoje, c.celular, c.nome, 'gerente', p.filial, String(p.rca), 'PLANO', msg.slice(0, 1800), status, new Date().toISOString()).run().catch(() => {});
+      stList.push(`${c.nome}: ${status}`);
+    }
+    if (enviou) {
+      escalados++;
+      await db.prepare('UPDATE estudo_planos SET escalado_em = ? WHERE n = ?').bind(new Date().toISOString(), p.n).run().catch(() => {});
+    }
+    detalhes.push({ n: p.n, filial: p.filial, rca: p.rca, status: stList.join(' | ') });
+  }
+  return { total: venc.length, escalados, detalhes };
+}
+
 export async function onRequest({ request, env }) {
   if (!(await autoriza(request, env))) return j({ erro: 'nao autorizado' }, 401);
   const db = env.DB;
-  for (const d of DDL) await db.prepare(d).run();
-  const u = new URL(request.url);
+  try {
+    await garantirSchema(db);
+    const u = new URL(request.url);
+    if (u.searchParams.get('escalar')) return j(await escalarPlanosVencidos(env));
   if (request.method === 'POST') {
     let b = {}; try { b = await request.json(); } catch (e) {}
     const F = String(b.filial || '').toUpperCase().slice(0, 3), rca = String(Number(b.rca || 0));
@@ -165,12 +213,11 @@ export async function onRequest({ request, env }) {
     if (S) { q += ' AND a.sup_cod = ?'; bind.push(S); }
     q += ' ORDER BY a.pct_fat';
     const L = await all(db, q, ...bind);
-    // justificativa sem check-in (30 d) vem do calculo diario da aba Justificativas, se ja existir hoje
+    // justificativa sem check-in (30 d) vem do cache diario da aba Justificativas (nao recalcula sincronamente para evitar timeout)
     const JS = new Map(); try {
-      const hj = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
-      const c = await db.prepare("SELECT valor FROM config_flags WHERE chave = 'cache_estudo_justif_30'").first(); let o = c && c.valor ? JSON.parse(c.valor) : null;
-      if (!o || o.dia !== hj) { const { calcula } = await import('./estudo-justificativas.js'); o = await calcula(db, 30); await db.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('cache_estudo_justif_30', ?)").bind(JSON.stringify(o)).run().catch(() => {}); }
-      for (const r of o.rota || []) JS.set(r.filial + '|' + r.rca, r);
+      const c = await db.prepare("SELECT valor FROM config_flags WHERE chave = 'cache_estudo_justif_30'").first();
+      const o = c && c.valor ? JSON.parse(c.valor) : null;
+      for (const r of (o && o.rota) || []) JS.set(r.filial + '|' + r.rca, r);
     } catch (e) {}
     const mixMed = medianaPor(L, 'mix_sku_cli');
     for (const v of L) { const r = JS.get(v.filial + '|' + Number(v.rca)); v.jsc_pct = r && r.ju ? r.jsc / r.ju : null; v.ju_pct = r && r.n ? r.ju / r.n : null; Object.assign(v, scoreVend(v, mixMed[v.filial])); }
@@ -250,4 +297,5 @@ export async function onRequest({ request, env }) {
       gerot: gt, iv: { vendedor: ivV, filial: ivF, brasil: ivB, melhor, mes_melhor: ultIV }, score: sc, score_regra: SCORE_REGRA });
   }
   return j({ erro: 'use ?lista=1 ou ?ficha=FIL-RCA' }, 400);
+  } catch (e) { return j({ erro: 'estudo-vendedores: ' + String((e && e.message) || e).slice(0, 250) }, 500); }
 }
