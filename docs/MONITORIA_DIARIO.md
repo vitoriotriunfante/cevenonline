@@ -4,6 +4,86 @@ Meta única até 18/12/2026: conversão de visita em pedido **35% → 50%** (Bra
 
 ---
 
+## 📅 11/12/2026 (leitura ~16:35 SP; `fato_visita` do dia parcial: 3.035 visitas contra ~3.750 nos dias cheios)
+
+### 1) Rodou hoje? (falhas primeiro)
+- 🔴 **Falha — 0 avisos reais enviados hoje a supervisores/gerentes.** `monitoria_envios` 11/12: 131 SOMBRA (`pulso_1130` 43, `bloqueados_1530` 40, `compromisso` 27, `zerados_14h` 21), 43 EVENTO SO_REGISTRO, **19 `VENDEDOR:foco` com ERRO** (enviados 07:30 SP), **0 ENVIADO**. Ontem: 109 ENVIADO + 22 ERRO. Causa do ERRO e do modo SOMBRA: sem dado (não medida aqui). Sem aviso ao tratamento, o experimento fica sem "tratamento" hoje.
+- 🔴 **Falha — cobrança do plano (`planos_cobranca`) hoje: 0 ENVIADO, 31 BLOQUEADO_COTA, 11 ERRO** (ontem 47 ENVIADO, 0 barrados). Exemplo de ERRO: Victor Hugo e Julio Cesar (TSJ).
+- 🔴 **Falha — jogo (`jogo_envios`): 0 linhas hoje** (ontem 31 ENVIADO). Pode ser ausência de jogo; sem dado para afirmar.
+- 🔴 **`plano_acao_dia` sem TPA pelo 4º dia** (08–11/12: só 10 filiais; TPA ausente).
+- 🔴 **19 linhas presas em `ENVIANDO`** (26/11 a 09/12), nenhuma resolvida.
+- ⚠️ `bot_msgs` hoje: 123 "pronta" enviadas e 5 "bloqueado"; o canal de atendimento funciona.
+
+### 2) Resultado do dia
+- Conversão Brasil hoje (parcial): **1.020/3.035 = 33,6%**. Dia cheio anterior (10/12): 39,3%. Últimos 5 dias (07–11/12, incluindo o parcial): **7.760/21.171 = 36,7%**. Faltam 13,3 p.p. para 50% até 18/12.
+- Por filial hoje (parcial): ABC 44,8%, TBE 42,0%, TCV 41,7%; fundo TCA 29,1%, **TPA 19,0% (399 vis.)**. Em 5 dias: TBL 49,3%, ABC 47,9%, TCV 46,8%; fundo MCD 30,8%, TPH 31,3% e **TPA 23,4% (2.183 vis.)**.
+- Por supervisor hoje (≥15 vis.): topo SERGIO LOPES DE OLIVEIRA (TBL) 66,7% (24), IVONEI P. DE MOURA (ABC) 64,1% (92), NEIVA C. SERRA ISOPPO (TBE) 55,9% (59). Fundo: CRISTIANO R. MACHADO (TSJ) 0% (25), ELIENAY V. DA SILVA (TCG) 5,0% (20), **LEANDRO AVILA XAVIER (TPA) 9,3% (86)**, **EDUARDO CABRAL S. DA SILVA (TPA) 14,4% (146)**.
+- Controle × tratamento (`monitoria_experimento` dez26: 28 T × 22 C; pós = 02–11/12 sem 05/12; pré = 18/11–01/12): Tratamento **37,4%** (12.693 vis.) × Controle **34,3%** (12.542); pré T 34,0% × C 32,6%. DiD = **+1,7 p.p.** (antes +2,1). **Hoje isolado (parcial) inverteu: T 32,9% × C 35,4%**, com 0 aviso enviado. Significância: não recalculada (sem dado; último p=0,425) → **não comprovado**.
+
+### 3) Hipóteses
+| # | Teste de hoje | Número | Veredito |
+|---|---|---|---|
+| H1 alerta aumenta conversão (T×C) | DiD desde 02/12 | +1,7 p.p. (T 37,4 × C 34,3); hoje T < C sem aviso enviado | **sem dado suficiente** (sem significância; hoje parcial) |
+| H2 "sem check-in" tem maior efeito | não reavaliado | sem dado | **sem dado** |
+| H3 just. só registro foi certo | não reavaliado | sem dado | **sem dado** (segue confirmada do dia 08) |
+| H4 alto volume + baixa conversão = visita de fachada | EDUARDO CABRAL (TPA), 5 dias | 801 vis., 14,1%; hoje 146 vis., 14,4% | **confirmada** (4º dia útil abaixo de 20%) |
+| H5 TPA persistente abaixo do Brasil | TPA × Brasil, 5 dias | 23,4% × 36,7% (gap 13,3 p.p.); hoje 19,0% | **confirmada** |
+| H6 gap de TPA = 2 supervisores | TPA 5 dias: EDUARDO + LEANDRO × resto | dois: 1.233 vis., **13,8%**; resto: 950 vis., **35,8%** (RAFAEL 40,8%, ROGERIO 36,8%, ANDERSON 30,7%) | **confirmada** (o resto de TPA está próximo da média Brasil) |
+| H7 ganho do Cérebro vem de supervisores já bons | DiD por faixa de conversão pré | não calculado | **sem dado** |
+
+Novas (máx. 2):
+- **H8 — Retirando TPA, o tratamento ganha mais.** Pós 02–11/12 sem TPA: T 39,7% (11.067) × C 36,7% (10.612) = +3,0 p.p.; só TPA: T 21,7% × C 21,6% (+0,1). Hipótese: o aviso não move supervisores que convertem ~14%. Teste: DiD pré/pós sem TPA, com IC. Hoje: pós sem TPA = +3,0 p.p. (pré sem TPA **sem dado**).
+- **H9 — Dia sem aviso derruba o tratamento.** Hoje T 32,9% × C 35,4% com 0 ENVIADO. Teste: comparar T−C nos dias com aviso (02–10/12) × dias sem aviso (11/12 e os próximos que falharem). Hoje: 1 dia só, parcial → **sem dado**.
+
+### 4) Ajustes recomendados (só recomendação — não mudei envio, regra nem cota)
+- **Restabelecer o envio hoje/amanhã**: 0 ENVIADO, 131 SOMBRA, 19 ERRO `VENDEDOR:foco`, cobrança com 11 ERRO e 31 barrados. Sem isso o experimento perde o braço tratado (T−C hoje = −2,5 p.p.).
+- **TPA: tirar o foco da filial e ir em 2 supervisores** — EDUARDO CABRAL (146 vis. a 14,4% hoje) e LEANDRO AVILA (86 a 9,3%): 232 visitas a ~12%. Levar a 35% = ~+52 pedidos/dia. Aviso genérico não funcionou (H8); precisa de contato direto do gerente de TPA.
+- **Corrigir a leitura de plano de TPA** (4 dias sem `plano_acao_dia`).
+- **Limpar as 19 linhas `ENVIANDO`** presas desde 26/11.
+- CRISTIANO R. MACHADO (TSJ, 0/25) e ELIENAY V. DA SILVA (TCG, 1/20): incluir na cobrança de amanhã (dia parcial; confirmar com o dia cheio).
+
+---
+
+## 📅 10/12/2026
+
+### 1) Rodou hoje? (falhas primeiro)
+- 🔴 **Falha — 22 envios `CEREBRO` com status ERRO hoje** (5 `CEREBRO:gerente`, 6 `supervisor`, 11 `vendedor`) contra 84 ENVIADO e 0 ERRO ontem (98 ENVIADO). Causa do erro: sem dado (não medida aqui). Quem mantém o envio precisa olhar.
+- 🔴 **Falha — `plano_acao_dia` sem TPA pelo 3º dia seguido** (08, 09 e 10/12: só 10 filiais; TPA ausente). TPA é a pior filial em conversão.
+- 🔴 **Envios presos em `ENVIANDO`: 19 linhas** (desde 26/11; a mais nova 09/12, `bloqueados_1530` TIAGO MARTINES OTAVIANO, MCD). O de 08/12 também segue preso. Hoje nenhum novo.
+- ⚠️ `PILOTO:compromisso`: 0 ENVIADO hoje (7 ADIADO_PRIORIDADE, 6 ADIADO_RODIZIO, 6 CONTROLE) — 3º dia sem sair. `bloqueados_1530` e `zerados_14h` ficaram 100% em SOMBRA (42 e 18).
+- ✅ Piloto: 3 ENVIADO (`pulso_1130`), 72 SOMBRA, 21 CONTROLE, 27 adiados. Vendedor 19 ENVIADO, Plano 3 ENVIADO, EVENTO 47 SO_REGISTRO.
+- ✅ Jogo (`jogo_envios`): 31 ENVIADO, 0 barrados (08/12: 7 + 6 BLOQUEADO_COTA).
+- ✅ Cobrança (`planos_cobranca`): 47 ENVIADO, 0 barrados (08/12: 19 + 24 BLOQUEADO_COTA).
+
+### 2) Resultado do dia
+- Conversão Brasil hoje: **1.384/3.665 = 37,8%**. Últimos 5 dias úteis (04,07,08,09,10/12): **6.646/18.039 = 36,8%**. Faltam 13,2 p.p. para 50% até 18/12. (Obs.: 08/12 hoje lê 38,7%, o diário anterior registrou 37,0% — o `fato_visita` foi atualizado depois.)
+- Por filial hoje (≥20 vis.): topo TCV 51,3%, TBL 48,8%, TCA 46,9%; fundo **TPA 25,1%**, MCD 28,9%, TPH 29,8%.
+- Por filial 5 dias úteis: TBL 48,3%, TCV 47,7%, ABC 45,8% … TPH 30,3%, MCD 29,8%, **TPA 23,8%**.
+- Supervisor hoje (≥15 vis.): topo KLEBERSON B. LIDUARIO (TBL) 69,6% (56), GESSANDRO SPEROTTO (TCV) 69,1% (110), IGOR R. DUARTE (TBL) 66,1% (62); fundo LEANDRO AVILA XAVIER (TPA) 14,1% (78), EDUARDO CABRAL S. DA SILVA (TPA) 15,5% (161), ALESSANDRO JUNIOR LOPES (API) 13,3% (15).
+- Controle × tratamento (`monitoria_experimento` dez26, 25 sups T × 22 C; 02–10/12, sem 05/12): Tratamento **37,7%** (11.319 vis.) × Controle **34,2%** (11.382). Pré (18/11–01/12): T 34,0% × C 32,6%. DiD calculado agora = **+2,1 p.p.** (antes +1,8). Hoje isolado: T 40,1% × C 36,8%. Teste de significância: não recalculado (sem dado); o diário anterior dava p=0,425 → seguir tratando como **não comprovado**. Obs.: o Cérebro (84 enviados) é uma camada nova; `acao_pos_alerta` está nulo nos 84 (sem dado de ação).
+
+### 3) Hipóteses
+| # | Teste de hoje | Número | Veredito |
+|---|---|---|---|
+| H1 alerta aumenta conversão (T×C) | DiD desde 02/12 | +2,1 p.p. (T 37,7 × C 34,2; pré 34,0 × 32,6) | **sem dado suficiente** (direção positiva, sem significância) |
+| H2 "sem check-in" é o alerta com maior efeito | não reavaliado hoje (exige `/api/monitoria-funil` dos 362 casos) | sem dado | **sem dado** |
+| H3 just. só registro foi certo | idem | sem dado | **sem dado** (mantém confirmada do dia 08) |
+| H4 alto volume + baixa conversão = "visita de fachada" | EDUARDO CABRAL (TPA), 161 vis. hoje | 15,5% hoje; vendedores dele 0–46% (10 rcas); nenhum alerta atinge o padrão | **confirmada em parte** (série dos 5 dias por supervisor não recalculada: sem dado) |
+| H5 TPA persistente abaixo do Brasil | TPA × Brasil | 5d: 23,8% × 36,8% (gap 13,0 p.p.); hoje 25,1% × 37,8% (12,7) | **confirmada** (pior filial hoje e nos 5 dias) |
+
+Novas (máx. 2):
+- **H6 — O gap de TPA é de 2 supervisores (EDUARDO CABRAL 15,5% e LEANDRO AVILA 14,1%), não da filial toda.** ROGERIO DORNELLES (TPA) fez 47,3% (91 vis.) hoje, ANDERSON BOLTER 28,3%. Teste: por 5 dias, conversão de TPA sem esses dois × com. Hoje: **sem dado** (começa a medir).
+- **H7 — Tratamento > controle também no 'Cérebro' (84 enviados hoje), mas o ganho vem de supervisores já bons.** Teste: DiD separado por supervisor com conversão pré >40% × ≤40%. **Sem dado** (recorte novo).
+
+### 4) Ajustes recomendados (só recomendação — não mudei envio, regra nem cota)
+- Investigar os 22 ERRO do `CEREBRO` hoje (0 ontem): se repetir amanhã, o tratamento perde cobertura e contamina o experimento.
+- Corrigir leitura de plano de TPA (3 dias sem `plano_acao_dia`) — TPA 23,8% é a maior alavanca para a meta (2.225 vis. em 5 dias).
+- Priorizar aviso/cobrança aos sup. LEANDRO AVILA XAVIER (14,1%) e EDUARDO CABRAL (15,5%, 161 vis.): juntos 239 visitas hoje a ~15%; levar a 35% = +~48 pedidos/dia.
+- `PILOTO:compromisso`: 3º dia com 0 enviado; revisar prioridade da regra.
+- Limpar as 19 linhas `ENVIANDO` presas (retry ou marcar ERRO) para não distorcer as contas de envio.
+
+---
+
 ## 📅 08/12/2026
 
 ### 1) Rodou hoje? (falhas primeiro)
