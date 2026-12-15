@@ -11,6 +11,8 @@
 //   Chave de desligar: config_flags 'jota_momentos' = 'off' -> volta a saudacao de antes (menu).
 // =========================================================================
 import { FILIAIS, N, R$, hojeSP, titulo, diasUteisRestantes, vn } from '../base.js';
+import { FILIAIS_DUPLAS, chaveGerencia, gerenciaDeRca, mapaGrupoGestao } from '../escopo.js';
+import { lerGerotMes } from './gerot_painel.js';
 import { semCompraNaRota } from './rota.js';
 // 18/11/2026: VISITA NA ROTA = a conta do Clube: check-in OU justificativa OU pedido do Clube no cliente (API 268: 4 visitas = 4 pedidos, nenhum check-in)
 const visitouC = (c) => minHM(c.checkin_horario) != null || /VISITADO|JUSTIFICADO|POSITIVADO|EFETIVADO/i.test(String(c.status || ''));
@@ -61,6 +63,12 @@ export async function planejamentoHoje(B, V) {
   if (!B || !B.env || !B.env.DB) return null;
   const hj = hojeSP(), F = [...new Set((V || []).map((v) => String(v.filial)).filter(Boolean))]; if (!F.length) return null;
   const meus = new Map((V || []).map((v) => [v.filial + '|' + v.rca, v]));
+  const getV = (fil, raw) => {
+    const k1 = fil + '|' + raw;
+    if (meus.has(k1)) return meus.get(k1);
+    const num = Number(raw);
+    return Number.isFinite(num) ? (meus.get(fil + '|' + String(num)) || null) : null;
+  };
   const qs = F.map(() => '?').join(','), db = B.env.DB;
   let R0 = [], P0 = [], B0 = [], CVD = [];
   try {
@@ -78,13 +86,19 @@ export async function planejamentoHoje(B, V) {
   const pf = new Map();
   const getF = (fil) => { if (!pf.has(fil)) pf.set(fil, { cli: 0, vend: 0, rec: 0, inat30: 0, curtos: [], prospects: 0, bloqN: 0, bloqV: 0 }); return pf.get(fil); };
   for (const [k, r] of rotMap) {
-    const v = meus.get(k), o = getF(r.filial);
+    const v = meus.get(k), gKey = v ? chaveGerencia(v) : r.filial, o = getF(gKey);
     o.cli += r.n; o.vend++; o.rec += r.rec; o.inat30 += r.inat30;
     if (v && v.varejo && r.n > 0 && r.n < 20) o.curtos.push(`${r.rca} (${r.n})`);
   }
-  const hasK = (fil, raw) => { const k1 = fil + '|' + raw; if (meus.has(k1)) return true; const num = Number(raw); return Number.isFinite(num) && meus.has(fil + '|' + String(num)); };
-  for (const p of P0) { if (hasK(p.filial, p.rca)) getF(p.filial).prospects += Number(p.n) || 0; }
-  for (const b of B0) { if (hasK(b.filial, b.rca)) { const o = getF(b.filial); o.bloqN += Number(b.n) || 0; o.bloqV += Number(b.v) || 0; } }
+  const mapa = await mapaGrupoGestao(B).catch(() => null);
+  for (const p of P0) { const v = getV(p.filial, p.rca); if (v) getF(chaveGerencia(v)).prospects += Number(p.n) || 0; }
+  for (const b of B0) {
+    const v = getV(b.filial, b.rca);
+    const gKey = v ? chaveGerencia(v) : (mapa ? gerenciaDeRca(mapa, b.filial, b.rca) : null);
+    if (v || (gKey && !gKey.endsWith('· Outros'))) {
+      const o = getF(gKey); o.bloqN += Number(b.n) || 0; o.bloqV += Number(b.v) || 0;
+    }
+  }
   if (!pf.size) return null;
   const tot = { cli: 0, vend: 0, rec: 0, inat30: 0, curtos: 0, prospects: 0, bloqN: 0, bloqV: 0 };
   for (const o of pf.values()) { tot.cli += o.cli; tot.vend += o.vend; tot.rec += o.rec; tot.inat30 += o.inat30; tot.curtos += o.curtos.length; tot.prospects += o.prospects; tot.bloqN += o.bloqN; tot.bloqV += o.bloqV; }
@@ -668,6 +682,9 @@ export async function respMomentoDiretoria(B, c, Ev, momentoForcado = null) {
   } catch (e) { /* sem clube hoje */ }
 
   const Vr = V.filter((v) => v.varejo);
+  const gmGerot = await lerGerotMes(B).catch(() => null);
+  const gerMap = new Map(((gmGerot && gmGerot.G) || []).map((g) => [g.filial, g]));
+  const porFilTot = [];
   const porFil = [];
   for (const sig of FILIAIS) {
     const Tf = TODOS.filter((v) => v.filial === sig);
@@ -681,9 +698,45 @@ export async function respMomentoDiretoria(B, c, Ev, momentoForcado = null) {
     const dF = ((Ev.porFilial && Ev.porFilial[sig] && Ev.porFilial[sig].macro && Ev.porFilial[sig].macro.dig) || soma(Tf, (v) => v.dig)) || (ch ? ch.dig : 0);
     const pedF = (Ev.porFilial && Ev.porFilial[sig] && Ev.porFilial[sig].macro && Ev.porFilial[sig].macro.pedidos) || (ch ? ch.ped : 0);
     const zF = Vf.filter((v) => v.zerado).length;
-    if (mF > 0 || dF > 0) porFil.push({ sig, mF, fF, pF, vdF, dF, pedF, zF, pct: mF ? vdF / mF : 0 });
+    if (mF > 0 || dF > 0) porFilTot.push({ sig, mF, fF, pF, vdF, dF, pedF, zF, pct: mF ? vdF / mF : 0 });
+
+    if (!FILIAIS_DUPLAS.has(sig)) {
+      if (mF > 0 || dF > 0) porFil.push({ sig, mF, fF, pF, vdF, dF, pedF, zF, pct: mF ? vdF / mF : 0 });
+    } else {
+      const grpSet = new Set();
+      for (const v of Tf) grpSet.add(chaveGerencia(v));
+      for (const g of (gmGerot && gmGerot.G) || []) if (g.filialBase === sig) grpSet.add(g.filial);
+      const outSig = `${sig} · Outros`;
+      let sumD = 0, sumVd = 0, sumM = 0;
+      for (const gRot of grpSet) {
+        if (gRot === outSig) continue;
+        const Tg = Tf.filter((v) => chaveGerencia(v) === gRot);
+        const Vg = Vf.filter((v) => chaveGerencia(v) === gRot);
+        const gx = gerMap.get(gRot);
+        const gmF = (gx && gx.meta != null) ? gx.meta : soma(Tg, (v) => v.meta);
+        const gfF = (gx && gx.fat != null) ? gx.fat : soma(Tg, (v) => v.fat);
+        const gpF = (gx && gx.cart != null) ? gx.cart : soma(Tg, (v) => v.pend);
+        const gvdF = gfF + gpF;
+        const gdF = soma(Tg, (v) => v.dig);
+        const gpedF = soma(Tg, (v) => v.ped);
+        const gzF = Vg.filter((v) => v.zerado).length;
+        sumD += gdF; sumVd += gvdF; sumM += gmF;
+        if (gmF > 0 || gdF > 0 || gvdF > 0) porFil.push({ sig: gRot, mF: gmF, fF: gfF, pF: gpF, vdF: gvdF, dF: gdF, pedF: gpedF, zF: gzF, pct: gmF ? gvdF / gmF : 0 });
+      }
+      const remD = dF - sumD, remVd = vdF - sumVd, remM = mF - sumM;
+      if (Math.abs(remD) > 100 || Math.abs(remVd) > 1000 || Math.abs(remM) > 1000) {
+        const TgO = Tf.filter((v) => chaveGerencia(v) === outSig);
+        const VgO = Vf.filter((v) => chaveGerencia(v) === outSig);
+        const gxO = gerMap.get(outSig);
+        const omF = (gxO && gxO.meta != null) ? gxO.meta : Math.max(0, remM);
+        const ofF = (gxO && gxO.fat != null) ? gxO.fat : Math.max(0, fF - soma(Tf.filter((v) => chaveGerencia(v) !== outSig), (v) => v.fat));
+        const opF = (gxO && gxO.cart != null) ? gxO.cart : Math.max(0, pF - soma(Tf.filter((v) => chaveGerencia(v) !== outSig), (v) => v.pend));
+        const ovdF = ofF + opF;
+        porFil.push({ sig: outSig, mF: omF, fF: ofF, pF: opF, vdF: ovdF, dF: Math.max(0, remD), pedF: Math.max(0, pedF - soma(Tf.filter((v) => chaveGerencia(v) !== outSig), (v) => v.ped)), zF: VgO.filter((v) => v.zerado).length, pct: omF ? ovdF / omF : 0 });
+      }
+    }
   }
-  const fat = porFil.reduce((a, f) => a + f.fF, 0), pend = porFil.reduce((a, f) => a + f.pF, 0), meta = porFil.reduce((a, f) => a + f.mF, 0), vd = fat + pend;
+  const fat = porFilTot.reduce((a, f) => a + f.fF, 0), pend = porFilTot.reduce((a, f) => a + f.pF, 0), meta = porFilTot.reduce((a, f) => a + f.mF, 0), vd = fat + pend;
   const du = diasUteisGerot().restantes; let porDia = 0; try { const { kpisMes } = await import('../../fatos/index.js'); const K = await kpisMes(B.env.DB, { nivel: 'brasil' }); porDia = K && K.nec != null ? K.nec : 0; } catch (e) { porDia = 0; }   /* 23/11/2026: max(0, soma das metas - soma das captacoes) / dias restantes (3.8) */
   const { tot, pass } = diasUteisMes(), esp = tot ? (pass / tot * 100) : 0;
   const prVd = meta ? (vd / meta * 100) : 0;
@@ -701,14 +754,17 @@ export async function respMomentoDiretoria(B, c, Ev, momentoForcado = null) {
     if (gr && gr.meta) { recPos = Number(gr.positivados || 0); recMeta = Number(gr.meta || 0); }
   } catch (e) { /* sem recorrencia */ }
 
-  const dig = porFil.reduce((a, f) => a + f.dF, 0) || (Ev.macro && Ev.macro.dig) || soma(V, (v) => v.dig);
-  const ped = porFil.reduce((a, f) => a + f.pedF, 0) || (Ev.macro && Ev.macro.pedidos) || soma(V, (v) => v.ped);
+  const dig = porFilTot.reduce((a, f) => a + f.dF, 0) || (Ev.macro && Ev.macro.dig) || soma(V, (v) => v.dig);
+  const ped = porFilTot.reduce((a, f) => a + f.pedF, 0) || (Ev.macro && Ev.macro.pedidos) || soma(V, (v) => v.ped);
   const visF = soma(Vr, (v) => v.visF), visP = soma(Vr, (v) => v.visP), zerados = Vr.filter((v) => v.zerado).length;
 
+  const ehAbertura = momento === 'abertura';
   const L = [ABRE_D[momento][ix](n), ''];
   if (new Date(hojeSP() + 'T12:00:00Z').getUTCDay() === 0) L.push('📅 _Hoje é domingo (filiais paradas; números até o último dia útil)._', '');
-  const ont = await ontemClubeResumo(B, TODOS, true);
-  if (ont) L.push(`📅 *Último dia útil (${ont.fmt}, Clube):* *${R$(ont.val)}* em *${N(ont.ped)}* pedidos` + (ont.rot ? ` · ${N(ont.vis)}/${N(ont.rot)} visitas` : ''));
+  if (ehAbertura) {
+    const ont = await ontemClubeResumo(B, TODOS, true);
+    if (ont) L.push(`📅 *Último dia útil (${ont.fmt}, Clube):* *${R$(ont.val)}* em *${N(ont.ped)}* pedidos` + (ont.rot ? ` · ${N(ont.vis)}/${N(ont.rot)} visitas` : ''));
+  }
 
   if (meta > 0) {
     L.push(`💰 *Vendido (fat. + a faturar):* *${pc(vd, meta)}* da meta (${R$(vd)} de ${R$(meta)})`);
@@ -718,8 +774,7 @@ export async function respMomentoDiretoria(B, c, Ev, momentoForcado = null) {
   }
   if (mpos > 0) L.push(`👥 *Positivação (GEROT):* *${N(pos)} de ${N(mpos)}* (${pc(pos, mpos)})` + (recMeta > 0 ? ` · 🔄 Recorrência: *${N(recPos)} de ${N(recMeta)}* (${pc(recPos, recMeta)})` : ''));
   // 24/11/2026 (Vitorio): na ABERTURA nao mostrar venda/zerados de hoje — mostrar OPORTUNIDADES do dia (visitas, <20, TAG recorrencia, +30d, prospects, bloqueados).
-  const ehAbertura = momento === 'abertura';
-  const PLN = ehAbertura ? await planejamentoHoje(B, V).catch(() => null) : null;
+  const PLN = ehAbertura ? await planejamentoHoje(B, TODOS).catch(() => null) : null;
   if (ehAbertura) {
     if (PLN) {
       const p = PLN.tot;
@@ -749,10 +804,10 @@ export async function respMomentoDiretoria(B, c, Ev, momentoForcado = null) {
     }
   } catch (e) { /* sem liga */ }
 
-  // Por filial: 11 filiais ordenadas por % vendido (fat + a faturar / meta)
+  // Por filial / gerencia: 14 carteiras ordenadas por % vendido (fat + a faturar / meta)
   porFil.sort((a, b) => b.pct - a.pct);
   if (porFil.length) {
-    L.push('', ehAbertura ? '*Por filial (% vendido · fat. · oportunidades hoje):*' : '*Por filial (% vendido · fat. · hoje):*');
+    L.push('', ehAbertura ? '*Por filial / gerência (% vendido · fat. · oportunidades hoje):*' : '*Por filial / gerência (% vendido · fat. · hoje):*');
     for (const f of porFil) {
       const p0 = PLN && PLN.porFilial.get(f.sig);
       if (ehAbertura) {
@@ -764,14 +819,16 @@ export async function respMomentoDiretoria(B, c, Ev, momentoForcado = null) {
         L.push(`• *${f.sig}* ${pc(f.vdF, f.mF)} (fat ${pc(f.fF, f.mF)}) · hoje ${R$(f.dF)}` + (visP > 0 ? ` · ${f.zF} zer.` : ''));
       }
     }
-    const pior = porFil[porFil.length - 1];
+    const reaisF = porFil.filter((x) => !String(x.sig).endsWith('· Outros'));
+    const poolF = reaisF.length ? reaisF : porFil;
+    const pior = poolF[poolF.length - 1];
     const obs = [];
     if (pior) obs.push(`cobrar *${pior.sig}* (${pc(pior.vdF, pior.mF)} da meta, a mais atrás)`);
     if (ehAbertura) {
-      const maisInat = PLN ? [...PLN.porFilial.entries()].filter(([, o]) => o.inat30 > 0).sort((a, b) => b[1].inat30 - a[1].inat30)[0] : null;
+      const maisInat = PLN ? [...PLN.porFilial.entries()].filter(([k, o]) => o.inat30 > 0 && !k.endsWith('· Outros')).sort((a, b) => b[1].inat30 - a[1].inat30)[0] : null;
       if (maisInat && (!pior || maisInat[0] !== pior.sig)) obs.push(`atacar *${maisInat[0]}* (${N(maisInat[1].inat30)} +30d e 🔄 ${N(maisInat[1].rec)} rec. na rota)`);
     } else {
-      const maisZer = visP > 0 ? porFil.slice().sort((a, b) => b.zF - a.zF)[0] : null;
+      const maisZer = visP > 0 ? poolF.slice().sort((a, b) => b.zF - a.zF)[0] : null;
       if (maisZer && maisZer.zF > 0 && (!pior || maisZer.sig !== pior.sig)) obs.push(`destravar *${maisZer.sig}* (${maisZer.zF} zerados em rota)`);
     }
     if (obs.length) L.push('', `💡 *Leitura do Jota:* ${obs.join(' e ')}.`);

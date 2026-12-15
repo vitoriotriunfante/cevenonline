@@ -3,9 +3,8 @@
 // O QUE É: resumo, hoje, supervisor, vendedor, quanto falta.
 // Parte do JOTA (functions/api/whatsapp/bot.js), dividido por assunto em 25/10/2026. Mesmas regras: nunca inventar nem estimar.
 // =========================================================================
-import { sn } from '../escopo.js';
 import { N, P, R$, SUGESTAO, VAREJO, diasUteisRestantes, hojeSP, nome2, sem, titulo, vn } from '../base.js';
-import { agrupa, kpisDoEscopo, listaNomes, pctTxt, rcasEquipeGestao, rcasGrupoGestao, supChave, supNome, supReal } from '../escopo.js';
+import { FILIAIS_DUPLAS, agrupa, chaveGerencia, kpisDoEscopo, listaNomes, pctTxt, rcasEquipeGestao, rcasGrupoGestao, sn, supChave, supNome, supReal } from '../escopo.js';
 import { diasUteisMes } from './gestao.js';
 import { diasUteis as diasUteisGerot } from '../../fatos/dias.js';
 import { kpisMes } from '../../fatos/index.js';
@@ -90,24 +89,48 @@ export async function respResumo(B, E) {
     const V = E.vend.filter((v) => v.varejo); const z = V.filter((v) => v.zerado);
     // BRASIL PELO GEROT (Vitorio, 17/11/2026: "ta errado sua tendencia... incluir pendentes (carteira)... comparativos... e positivacao, que e o meu foco"):
     // mes = GEROT (faturado + carteira, ritmo de captacao do GEROT, mes passado ate o mesmo dia, meses fechados, positivacao com A-1/3M/M-1/Bench); hoje = Clube.
+    const VtotBr = E.vend.concat(E.ocultos || []);
+    const digG = new Map();
+    const mgrByFil = new Map();
+    for (const v of VtotBr) {
+      const k = chaveGerencia(v);
+      digG.set(k, (digG.get(k) || 0) + (v.dig || 0));
+      if (!mgrByFil.has(v.filial)) mgrByFil.set(v.filial, new Set());
+      mgrByFil.get(v.filial).add(k);
+    }
+    if (E.porFilial) {
+      for (const [fil, dados] of Object.entries(E.porFilial)) {
+        if (!dados || !dados.macro) continue;
+        if (!FILIAIS_DUPLAS.has(fil)) digG.set(fil, dados.macro.dig || digG.get(fil) || 0);
+        else {
+          let sumD = 0;
+          for (const k of (mgrByFil.get(fil) || [])) if (!k.endsWith('· Outros')) sumD += (digG.get(k) || 0);
+          const remD = (dados.macro.dig || 0) - sumD;
+          if (Math.abs(remD) > 1) digG.set(`${fil} · Outros`, (digG.get(`${fil} · Outros`) || 0) + remD);
+        }
+      }
+    }
     const PG = await import('./gerot_painel.js'), GB = await PG.lerGerotMes(B).catch(() => null);
     if (GB && GB.T.fat != null) {
-      const digF = new Map(F.map((f) => [f.filial, f.digitado_hoje || 0]));
-      const ord = GB.F.slice().sort((a, b) => ((b.cap || 0) / (b.ideal || 1)) - ((a.cap || 0) / (a.ideal || 1))), pior = ord[ord.length - 1];
+      const listaG = (GB.G && GB.G.length) ? GB.G : GB.F;
+      const ord = listaG.slice().sort((a, b) => ((b.cap || 0) / (b.ideal || 1)) - ((a.cap || 0) / (a.ideal || 1)));
+      const reaisOrd = ord.filter((x) => !String(x.filial).endsWith('· Outros'));
+      const pior = (reaisOrd.length ? reaisOrd : ord)[(reaisOrd.length ? reaisOrd : ord).length - 1];
       return [`📊 *Brasil — 11 filiais* (${hora})`, ...PG.linhasVendas(GB, GB.T), ...PG.linhasPositivacao(GB, GB.T),
         `📝 Hoje (Clube): *${R$(t.dig)}* em *${N((E.macro && E.macro.pedidos) || (E.vend ? E.vend.reduce((a, v) => a + (v.ped || 0), 0) : 0))}* pedidos`, ...(V.some((v) => v.visP > 0) ? [`🚶 Rota do varejo hoje: ${N(V.reduce((a, v) => a + v.visF, 0))} de ${N(V.reduce((a, v) => a + v.visP, 0))} visitas · zerados: ${z.length}`] : []),
-        '', '*Por filial (melhor ritmo primeiro):*', ...ord.map((f) => PG.linhaFilial(f) + ` · hoje ${R$(digF.get(f.filial) || 0)}`),
-        '', SUGESTAO + (pior && pior.ideal ? `olhar ${pior.filial} (ritmo ${((pior.cap || 0) / pior.ideal * 100).toFixed(1).replace('.', ',')}% do ideal), a mais atrás no mês.` : 'acompanhar as filiais mais atrás.'),
+        '', '*Por filial / gerência (melhor ritmo primeiro):*', ...ord.map((f) => PG.linhaFilial(f) + ` · hoje ${R$(digG.get(f.filial) || 0)}`),
+        '', SUGESTAO + (pior && pior.ideal ? `olhar ${pior.filial} (ritmo ${((pior.cap || 0) / pior.ideal * 100).toFixed(1).replace('.', ',')}% do ideal), a mais atrás no mês.` : 'acompanhar as gerências mais atrás.'),
         '_Peça uma filial (ex.: "TPH"), "positivação", "tendência", "zerados", "hoje", "liga"._', PG.fonteGerot(GB)].join('\n');
     }
+    const Gfb = [...agrupa(VtotBr, (v) => chaveGerencia(v))].map(([k, x]) => ({ k, ...x })).filter((x) => x.meta || x.fat || x.dig || !x.k.endsWith('· Outros'));
     const L = [`📊 *Brasil — 11 filiais* (${hora})`, `💰 Faturado: *${R$(t.fat)}* de ${R$(t.meta)} → *${P(t.fat, t.meta)}*`, `⏳ Pendente: ${R$(t.pend)} · 📈 Tendência (conta do Jota, sem o GEROT): *${tendBr.toFixed(1).replace('.', ',')}%*`, `👥 Positivação: ${N(t.pos)} de ${N(t.mpos)} (${P(t.pos, t.mpos)})`,
-      `📝 Digitado hoje: *${R$(t.dig)}* em *${N((E.macro && E.macro.pedidos) || (E.vend ? E.vend.reduce((a, v) => a + (v.ped || 0), 0) : 0))}* pedidos`, ...(V.some((v) => v.visP > 0) ? [`🚶 Rota do varejo hoje: ${N(V.reduce((a, v) => a + v.visF, 0))} de ${N(V.reduce((a, v) => a + v.visP, 0))} visitas · zerados: ${z.length}`] : []), '', '*Por filial (% da meta faturada):*'];
-    for (const f of F.slice().sort((a, b) => (b.faturado / b.meta_fat) - (a.faturado / a.meta_fat))) {
-      const zf = V.filter((v) => v.filial === f.filial && v.zerado).length;
-      L.push(`• *${f.filial}* ${P(f.faturado || 0, f.meta_fat)} · ${R$(f.faturado)} · pend. ${R$(f.pendente)} · hoje ${R$(f.digitado_hoje)}` + (V.some((v) => v.visP > 0) ? ` · ${zf} zerado(s)` : ''));
+      `📝 Digitado hoje: *${R$(t.dig)}* em *${N((E.macro && E.macro.pedidos) || (E.vend ? E.vend.reduce((a, v) => a + (v.ped || 0), 0) : 0))}* pedidos`, ...(V.some((v) => v.visP > 0) ? [`🚶 Rota do varejo hoje: ${N(V.reduce((a, v) => a + v.visF, 0))} de ${N(V.reduce((a, v) => a + v.visP, 0))} visitas · zerados: ${z.length}`] : []), '', '*Por filial / gerência (% da meta faturada):*'];
+    for (const f of Gfb.slice().sort((a, b) => (b.meta ? b.fat / b.meta : -1) - (a.meta ? a.fat / a.meta : -1))) {
+      L.push(`• *${f.k}* ${P(f.fat || 0, f.meta)} · ${R$(f.fat)} · pend. ${R$(f.pend)} · hoje ${R$(digG.get(f.k) ?? f.dig)}` + (V.some((v) => v.visP > 0) ? ` · ${f.zerados} zerado(s)` : ''));
     }
-    const pior = F.slice().sort((a, b) => (a.faturado / a.meta_fat) - (b.faturado / b.meta_fat))[0];
-    L.push('', SUGESTAO + (pior ? `olhar ${pior.filial} (${P(pior.faturado || 0, pior.meta_fat)} da meta), a mais atrás no mês.` : 'acompanhar as filiais mais atrás.'), '_Peça uma filial (ex.: "TPH"), "zerados", "hoje", "liga", "ajuda"._');
+    const reaisFb = Gfb.filter((x) => x.meta > 0 && !x.k.endsWith('· Outros'));
+    const pior = reaisFb.slice().sort((a, b) => (a.fat / a.meta) - (b.fat / b.meta))[0];
+    L.push('', SUGESTAO + (pior ? `olhar ${pior.k} (${P(pior.fat || 0, pior.meta)} da meta), a mais atrás no mês.` : 'acompanhar as gerências mais atrás.'), '_Peça uma filial (ex.: "TPH"), "zerados", "hoje", "liga", "ajuda"._');
     return L.join('\n');
   }
   // BASE UNICA NA FILIAL (auditoria 12/11/2026): o /api/saude so tem a leitura do CEVEN de hoje (sem Clube nem reserva): o gerente via digitado zero ou o da madrugada.
@@ -194,16 +217,59 @@ export async function respHoje(B, E, t) {
   // 23/11/2026 (Vitorio: 'onde ta 42 milhoes precisa colocar que e Faturado X + Carteira Y = Z'): o faturado (garantido) vem separado da carteira (pode ser cortada/excluida)
   const linhaGerot = ofi && ofi.meta ? `📊 Mês: faturado *${R$(ofi.fat)}* (${P(ofi.fat, ofi.meta)}) + carteira ${R$(ofi.pend)} = *${R$(ofiVend)}* de ${R$(ofi.meta)} (*${P(ofiVend, ofi.meta)}*) · ` + (ofi.ritmo != null ? txtRitmo(ofi.ritmo) : '📈 Ritmo: sem captação do GEROT') : '';
   if (E.nacional) {
-    const G = [...agrupa(V, (v) => v.filial)].sort((a, b) => b[1].dig - a[1].dig);
+    const VtotH = (soVarejo ? E.vend.filter((v) => v.varejo) : E.vend).concat(soVarejo ? [] : (E.ocultos || []));
+    const digMap = new Map(), pedMap = new Map();
+    for (const v of VtotH) {
+      const k = chaveGerencia(v);
+      digMap.set(k, (digMap.get(k) || 0) + (v.dig || 0));
+      pedMap.set(k, (pedMap.get(k) || 0) + (v.ped || 0));
+    }
+    const gm = agrupa(V, (v) => chaveGerencia(v));
+    for (const k of digMap.keys()) if (!gm.has(k) && !k.endsWith('· Outros')) gm.set(k, { V: [], dig: 0, ped: 0, visF: 0, visP: 0, comVenda: 0, zerados: 0 });
+    for (const [k, x] of gm) { x.dig = digMap.get(k) || 0; x.ped = pedMap.get(k) || 0; }
+    if (!soVarejo && E.porFilial) {
+      for (const [fil, dados] of Object.entries(E.porFilial)) {
+        if (!dados || !dados.macro) continue;
+        if (!FILIAIS_DUPLAS.has(fil)) {
+          const x = gm.get(fil) || { V: [], dig: 0, ped: 0, visF: 0, visP: 0, comVenda: 0, zerados: 0 };
+          x.dig = dados.macro.dig; x.ped = dados.macro.pedidos;
+          gm.set(fil, x);
+        } else {
+          let sumD = 0, sumP = 0;
+          for (const [k, x] of gm) if ((k === fil || k.startsWith(`${fil} · `)) && !k.endsWith('· Outros')) { sumD += x.dig; sumP += x.ped; }
+          const remD = (dados.macro.dig || 0) - sumD, remP = (dados.macro.pedidos || 0) - sumP;
+          const kOut = `${fil} · Outros`;
+          const curOut = gm.get(kOut);
+          if (Math.abs(remD) > 1 || remP > 0) {
+            const x = curOut || { V: [], dig: 0, ped: 0, visF: 0, visP: 0, comVenda: 0, zerados: 0 };
+            x.dig = Math.max(0, remD); x.ped = Math.max(0, remP);
+            gm.set(kOut, x);
+          } else if (curOut && curOut.dig <= 1 && curOut.ped <= 0 && curOut.visP <= 0 && curOut.zerados <= 0) {
+            gm.delete(kOut);
+          }
+        }
+      }
+    }
+    for (const [k, x] of [...gm.entries()]) {
+      if (k.endsWith('· Outros') && !x.dig && !x.ped && !x.visP && !x.zerados) gm.delete(k);
+    }
+    let G = [...gm.entries()].sort((a, b) => b[1].dig - a[1].dig);
     const tot = { ...(agrupa(V, () => 'x').get('x') || { dig: 0, ped: 0, visF: 0, visP: 0, comVenda: 0, zerados: 0 }) };
-    if (!soVarejo) { tot.dig = E.macro.dig; tot.ped = E.macro.pedidos; for (const g of G) { const m = E.porFilial[g[0]].macro; g[1].dig = m.dig; g[1].ped = m.pedidos; } G.sort((a, b) => b[1].dig - a[1].dig); }
+    if (!soVarejo) { tot.dig = E.macro.dig; tot.ped = E.macro.pedidos; }
     const semClube = (E.filiais || []).filter((f) => E.porFilial && E.porFilial[f] && (E.porFilial[f].clubeFalhou || (!E.porFilial[f].clubeLidoEm && B && B._clube)));
     if (semClube.length && B && B.env && B.env.DB) {
       try {
         const { lerClubeBrasil } = await import('../../clube.js');
         const cb = await lerClubeBrasil(B.env, hojeSP());
         if (cb && cb.size && !soVarejo) {
-          for (const g of G) if (semClube.includes(g[0]) && cb.has(g[0])) { const r = cb.get(g[0]); g[1].dig = Number(r.dig) || g[1].dig; g[1].ped = Number(r.ped) || g[1].ped; }
+          for (const fSem of semClube) {
+            if (!cb.has(fSem)) continue;
+            const r = cb.get(fSem);
+            if (!FILIAIS_DUPLAS.has(fSem)) {
+              const hit = G.find(([k]) => k === fSem);
+              if (hit) { hit[1].dig = Number(r.dig) || hit[1].dig; hit[1].ped = Number(r.ped) || hit[1].ped; }
+            }
+          }
           tot.dig = G.reduce((a, [, x]) => a + (x.dig || 0), 0);
           tot.ped = G.reduce((a, [, x]) => a + (x.ped || 0), 0);
           G.sort((a, b) => b[1].dig - a[1].dig);
@@ -212,9 +278,13 @@ export async function respHoje(B, E, t) {
     }
     const avisoClube = semClube.length ? `⚠️ Rota/zerados sem leitura completa em: ${semClube.join(', ')} (peça novamente em 10s)` : null;
     if (/TICKET/.test(t)) return [`🧾 *Ticket médio de hoje — Brasil${rot}*: *${tot.ped ? R$(tot.dig / tot.ped) : 'sem dado'}* (${R$(tot.dig)} ÷ ${N(tot.ped)} pedidos)`, ...G.map(([f, x]) => `• ${f}: ${x.ped ? R$(x.dig / x.ped) : 'sem dado'}`)].join('\n');
-    return [`📝 *Hoje no Brasil${rot}* (${hora})`, `Digitado: *${R$(tot.dig)}* em *${N(tot.ped)}* pedidos${tot.ped ? ' · ticket ' + R$(tot.dig / tot.ped) : ''}`, ...(linhaGerot ? [linhaGerot] : []), ...(tot.visP ? [`Visitas da rota: ${N(tot.visF)} de ${N(tot.visP)} (com venda na rota: ${N(tot.comVenda)}) · zerados: ${tot.zerados}`] : []), '', '*Por filial:*',   /* dia sem rota nao fala de visita nem zerado (Vitorio, 31/10/2026: "hoje e venda") */
+    const gReais = G.filter(([k]) => !k.endsWith('· Outros'));
+    const poolSug = gReais.length ? gReais : G;
+    const alvoZer = (poolSug.slice().sort((a, b) => b[1].zerados - a[1].zerados)[0] || [''])[0];
+    const alvoDig = (poolSug.slice().sort((a, b) => a[1].dig - b[1].dig)[0] || [''])[0];
+    return [`📝 *Hoje no Brasil${rot}* (${hora})`, `Digitado: *${R$(tot.dig)}* em *${N(tot.ped)}* pedidos${tot.ped ? ' · ticket ' + R$(tot.dig / tot.ped) : ''}`, ...(linhaGerot ? [linhaGerot] : []), ...(tot.visP ? [`Visitas da rota: ${N(tot.visF)} de ${N(tot.visP)} (com venda na rota: ${N(tot.comVenda)}) · zerados: ${tot.zerados}`] : []), '', '*Por filial / gerência:*',   /* dia sem rota nao fala de visita nem zerado (Vitorio, 31/10/2026: "hoje e venda") */
       ...G.map(([f, x]) => `• *${f}* ${R$(x.dig)} · ${x.ped} ped.` + (tot.visP ? ` · visitas ${x.visF}/${x.visP} · ${x.zerados} zerado(s)` : '')),
-      soVarejo ? '' : '_Totais com todos os canais; peça "hoje rota" para só o varejo._', avisoClube, SUGESTAO + (tot.visP ? `ver os zerados da filial com mais vendedores sem pedido: ${(G.slice().sort((a, b) => b[1].zerados - a[1].zerados)[0] || [''])[0]}.` : `acionar a filial com menos venda digitada hoje: ${(G.slice().sort((a, b) => a[1].dig - b[1].dig)[0] || [''])[0]}.`)].filter((x) => x !== null).join('\n');
+      soVarejo ? '' : '_Totais com todos os canais; peça "hoje rota" para só o varejo._', avisoClube, SUGESTAO + (tot.visP ? `ver os zerados da gerência com mais vendedores sem pedido: ${alvoZer}.` : `acionar a gerência com menos venda digitada hoje: ${alvoDig}.`)].filter((x) => x !== null).join('\n');
   }
   const Vtotais = V.concat(E.ocultos || []);
   const tot = { ...(agrupa(Vtotais, () => 'x').get('x') || { dig: 0, ped: 0, visF: 0, visP: 0, comVenda: 0, zerados: 0 }) };

@@ -6,6 +6,7 @@
 //   vendedor) e faturado ate a data contra o mes passado ate a mesma data. Nada estimado; sem dado = diz que nao tem.
 // ==========================================================================================
 import { N, R$, hojeSP, titulo, FILIAIS } from '../base.js';
+import { FILIAIS_DUPLAS, gerenciaDeRca, mapaGrupoGestao } from '../escopo.js';
 
 const pc = (a, b) => (b ? (a / b * 100).toFixed(1).replace('.', ',') + '%' : '—');
 const nomeCurto = (s) => titulo(String(s || '').replace(/^(CLT|PJ)\s*-?\s*/i, '').toLowerCase()).split(' ').filter((w) => !/^(De|Da|Do|Dos|Das|E)$/.test(w)).slice(0, 2).join(' ');
@@ -27,14 +28,27 @@ export async function respDevolucaoGerot(B, esc) {
     if (esc.rca) R = (await db.prepare(`SELECT filial k, vendedor nome, SUM(json_extract(dados, '$.${K}')) d FROM gerot_vendedor_mes WHERE mes = ? AND rca = ? AND filial IN (${qs(F)}) GROUP BY filial`).bind(mes, String(esc.rca), ...F).all()).results || [];
     else if (esc.supCod) R = (await db.prepare(`SELECT rca || ' - ' || vendedor k, SUM(json_extract(dados, '$.${K}')) d FROM gerot_vendedor_mes WHERE mes = ? AND filial = ? AND cod_sup = ? GROUP BY rca`).bind(mes, F[0], String(esc.supCod)).all()).results || [];
     else if (F.length === 1) R = (await db.prepare(`SELECT cod_sup || ' - ' || supervisor k, SUM(json_extract(dados, '$.${K}')) d FROM gerot_supervisor_mes WHERE mes = ? AND filial = ? GROUP BY cod_sup`).bind(mes, F[0]).all()).results || [];
-    else R = (await db.prepare(`SELECT filial k, SUM(json_extract(dados, '$.${K}')) d FROM gerot_filial_mes WHERE mes = ? AND filial IN (${qs(F)}) GROUP BY filial`).bind(mes, ...F).all()).results || [];
+    else {
+      const fSing = F.filter((f) => !FILIAIS_DUPLAS.has(f)), fDup = F.filter((f) => FILIAIS_DUPLAS.has(f));
+      const [rSing, rDup, mapa] = await Promise.all([
+        fSing.length ? db.prepare(`SELECT filial k, SUM(json_extract(dados, '$.${K}')) d FROM gerot_filial_mes WHERE mes = ? AND filial IN (${qs(fSing)}) GROUP BY filial`).bind(mes, ...fSing).all() : Promise.resolve({ results: [] }),
+        fDup.length ? db.prepare(`SELECT filial, rca, SUM(json_extract(dados, '$.${K}')) d FROM gerot_vendedor_mes WHERE mes = ? AND filial IN (${qs(fDup)}) GROUP BY filial, rca`).bind(mes, ...fDup).all() : Promise.resolve({ results: [] }),
+        fDup.length ? mapaGrupoGestao(B).catch(() => null) : Promise.resolve(null),
+      ]);
+      R = [...(rSing.results || [])];
+      if ((rDup.results || []).length) {
+        const gd = new Map();
+        for (const r of rDup.results) { const gk = gerenciaDeRca(mapa, r.filial, r.rca); gd.set(gk, (gd.get(gk) || 0) + (Number(r.d) || 0)); }
+        for (const [k, d] of gd) if (!k.endsWith('· Outros') || d > 0) R.push({ k, d });
+      }
+    }
   } catch (e) { return null; }
   R = R.filter((x) => Number(x.d) > 0).sort((a, b) => b.d - a.d);
   const tot = R.reduce((a, x) => a + Number(x.d), 0), pos = await fontesG(db);
   if (!R.length) return `↩️ *Devoluções no mês — ${esc.nome}*: nenhuma devolução no GEROT em ${mes.slice(5)}/${mes.slice(0, 4)}.`;
-  const rot = esc.rca ? 'Por filial' : esc.supCod ? 'Por vendedor' : F.length === 1 ? 'Por supervisor' : 'Por filial';
+  const rot = esc.rca ? 'Por filial' : esc.supCod ? 'Por vendedor' : F.length === 1 ? 'Por supervisor' : 'Por filial / gerência';
   const lim = (s) => (F.length === 1 || esc.rca ? titulo(String(s).toLowerCase()).replace(/^(\d+) - /, '$1 - ') : s);
-  return [`↩️ *Devoluções no mês — ${esc.nome}*: *${R$(tot)}*`, `*${rot}:*`, ...R.slice(0, 15).map((x) => `• ${lim(x.k)}: ${R$(x.d)} (${pc(x.d, tot)})`), ...(R.length > 15 ? [`… e mais ${R.length - 15}`] : []),
+  return [`↩️ *Devoluções no mês — ${esc.nome}*: *${R$(tot)}*`, `*${rot}:*`, ...R.slice(0, 20).map((x) => `• ${lim(x.k)}: ${R$(x.d)} (${pc(x.d, tot)})`), ...(R.length > 20 ? [`… e mais ${R.length - 20}`] : []),
     '', `_GEROT${pos ? ' (' + pos + ')' : ''} · todas as contas, igual à tela de Devoluções. Por motivo: peça *devolução por motivo*._`].join('\n');
 }
 
@@ -43,12 +57,37 @@ export async function respMargemGerot(B, filiais, nome, rcas = null) {
   const db = B.env && B.env.DB; if (!db) return null;
   const F = filiais && filiais.length ? filiais : FILIAIS;
   // 22/11/2026 (auditoria: gerente de GRUPO via a margem da filial inteira): com rcas, soma so os vendedores do grupo/equipe
-  let R = []; try { R = rcas && rcas.length ? ((await db.prepare(`SELECT filial, json_object('Margem de contribuição (R$)', SUM(json_extract(dados, '$.\"Margem de contribuição (R$)\"')), 'Faturado líquido (R$)', SUM(json_extract(dados, '$.\"Faturado líquido (R$)\"'))) dados FROM gerot_vendedor_mes WHERE mes = ? AND filial IN (${qs(F)}) AND rca IN (${qs(rcas)}) GROUP BY filial`).bind(mesAtual(), ...F, ...rcas.map(String)).all()).results || []) : ((await db.prepare(`SELECT filial, dados FROM gerot_filial_mes WHERE mes = ? AND filial IN (${qs(F)})`).bind(mesAtual(), ...F).all()).results || []); } catch (e) { return null; }
-  const L = R.map((r) => { const d = J(r.dados); return { f: r.filial, m: Number(d['Margem de contribuição (R$)']) || 0, fat: Number(d['Faturado líquido (R$)']) || 0 }; }).filter((x) => x.fat || x.m);
+  let L = [];
+  try {
+    if (rcas && rcas.length) {
+      const R = (await db.prepare(`SELECT filial, json_object('Margem de contribuição (R$)', SUM(json_extract(dados, '$.\"Margem de contribuição (R$)\"')), 'Faturado líquido (R$)', SUM(json_extract(dados, '$.\"Faturado líquido (R$)\"'))) dados FROM gerot_vendedor_mes WHERE mes = ? AND filial IN (${qs(F)}) AND rca IN (${qs(rcas)}) GROUP BY filial`).bind(mesAtual(), ...F, ...rcas.map(String)).all()).results || [];
+      L = R.map((r) => { const d = J(r.dados); return { f: r.filial, m: Number(d['Margem de contribuição (R$)']) || 0, fat: Number(d['Faturado líquido (R$)']) || 0 }; });
+    } else if (F.length > 1) {
+      const fSing = F.filter((f) => !FILIAIS_DUPLAS.has(f)), fDup = F.filter((f) => FILIAIS_DUPLAS.has(f));
+      const [rSing, rDup, mapa] = await Promise.all([
+        fSing.length ? db.prepare(`SELECT filial, dados FROM gerot_filial_mes WHERE mes = ? AND filial IN (${qs(fSing)})`).bind(mesAtual(), ...fSing).all() : Promise.resolve({ results: [] }),
+        fDup.length ? db.prepare(`SELECT filial, rca, json_extract(dados, '$.\"Margem de contribuição (R$)\"') m, json_extract(dados, '$.\"Faturado líquido (R$)\"') fat FROM gerot_vendedor_mes WHERE mes = ? AND filial IN (${qs(fDup)})`).bind(mesAtual(), ...fDup).all() : Promise.resolve({ results: [] }),
+        fDup.length ? mapaGrupoGestao(B).catch(() => null) : Promise.resolve(null),
+      ]);
+      for (const r of rSing.results || []) { const d = J(r.dados); L.push({ f: r.filial, m: Number(d['Margem de contribuição (R$)']) || 0, fat: Number(d['Faturado líquido (R$)']) || 0 }); }
+      const gm = new Map();
+      for (const r of rDup.results || []) {
+        const gk = gerenciaDeRca(mapa, r.filial, r.rca);
+        const cur = gm.get(gk) || { f: gk, m: 0, fat: 0 };
+        cur.m += Number(r.m) || 0; cur.fat += Number(r.fat) || 0;
+        gm.set(gk, cur);
+      }
+      for (const x of gm.values()) if (!x.f.endsWith('· Outros') || x.fat || x.m) L.push(x);
+    } else {
+      const R = (await db.prepare(`SELECT filial, dados FROM gerot_filial_mes WHERE mes = ? AND filial IN (${qs(F)})`).bind(mesAtual(), ...F).all()).results || [];
+      L = R.map((r) => { const d = J(r.dados); return { f: r.filial, m: Number(d['Margem de contribuição (R$)']) || 0, fat: Number(d['Faturado líquido (R$)']) || 0 }; });
+    }
+    L = L.filter((x) => x.fat || x.m);
+  } catch (e) { return null; }
   if (!L.length) return `💹 *Margem — ${nome}*: sem a margem no GEROT agora.`;
   const tm = L.reduce((a, x) => a + x.m, 0), tf = L.reduce((a, x) => a + x.fat, 0), pos = await fontesG(db);
   return [`💹 *Margem de contribuição — ${nome}* · ${mesAtual().slice(5)}/${mesAtual().slice(0, 4)}`, `Total *${R$(tm)}* · *${pc(tm, tf)}* do faturado líquido (${R$(tf)})`,
-    ...(L.length > 1 ? ['', '*Por filial (maior % primeiro):*', ...L.sort((a, b) => (b.m / (b.fat || 1)) - (a.m / (a.fat || 1))).map((x) => `• *${x.f}*: ${R$(x.m)} · *${pc(x.m, x.fat)}*`)] : []),
+    ...(L.length > 1 ? ['', '*Por filial / gerência (maior % primeiro):*', ...L.sort((a, b) => (b.m / (b.fat || 1)) - (a.m / (a.fat || 1))).map((x) => `• *${x.f}*: ${R$(x.m)} · *${pc(x.m, x.fat)}*`)] : []),
     '', `_GEROT${pos ? ' (' + pos + ')' : ''} · margem de contribuição sobre o faturado líquido. Visível só para diretoria e gerentes._`].join('\n');
 }
 
@@ -57,10 +96,16 @@ export async function respCarteiraStatus(B, filiais, rcas, nome, soBloq, porFil,
   // 21/11/2026: R$ de cada status e motivo = o do GEROT (Valor item = preco unitario em centavos x Qt a faturar). Nunca o Clube (pedido do Clube pode ser cortado/reprovado).
   const db = B.env && B.env.DB; if (!db) return null;
   const F = filiais && filiais.length ? filiais : FILIAIS;
-  let R = [], V = [];
+  let R = [], V = [], mapa = null;
   try {
-    R = (await db.prepare(`SELECT c.filial, c.situacao, COALESCE(NULLIF(c.motivo, ''), '') motivo, COUNT(*) n, 0 v, 0 sv, SUM(c.valor) vg, SUM(CASE WHEN c.entrada <= date('now', '-3 hours', '-8 days') THEN 1 ELSE 0 END) atr, SUM(CASE WHEN c.entrada <= date('now', '-3 hours', '-8 days') THEN c.valor ELSE 0 END) atrv FROM gerot_carteira c WHERE c.filial IN (${qs(F)})${rcas && rcas.length ? ` AND c.rca IN (${qs(rcas)})` : ''} GROUP BY c.filial, c.situacao, motivo`).bind(...F, ...(rcas || [])).all()).results || [];
-    V = (await db.prepare(`SELECT filial, dados FROM gerot_filial_mes WHERE mes = ? AND filial IN (${qs(F)})`).bind(mesAtual(), ...F).all()).results || [];
+    const [rRes, vRes, mRes] = await Promise.all([
+      db.prepare(`SELECT c.filial, CASE WHEN c.filial IN ('MCD','TPH','TPA') THEN c.rca ELSE '' END rca, c.situacao, COALESCE(NULLIF(c.motivo, ''), '') motivo, COUNT(*) n, 0 v, 0 sv, SUM(c.valor) vg, SUM(CASE WHEN c.entrada <= date('now', '-3 hours', '-8 days') THEN 1 ELSE 0 END) atr, SUM(CASE WHEN c.entrada <= date('now', '-3 hours', '-8 days') THEN c.valor ELSE 0 END) atrv FROM gerot_carteira c WHERE c.filial IN (${qs(F)})${rcas && rcas.length ? ` AND c.rca IN (${qs(rcas)})` : ''} GROUP BY c.filial, CASE WHEN c.filial IN ('MCD','TPH','TPA') THEN c.rca ELSE '' END, c.situacao, motivo`).bind(...F, ...(rcas || [])).all(),
+      db.prepare(`SELECT filial, dados FROM gerot_filial_mes WHERE mes = ? AND filial IN (${qs(F)})`).bind(mesAtual(), ...F).all(),
+      F.length > 1 ? mapaGrupoGestao(B).catch(() => null) : Promise.resolve(null),
+    ]);
+    R = rRes.results || [];
+    V = vRes.results || [];
+    mapa = mRes;
   } catch (e) { return null; }
   if (!R.length) return `💼 *Carteira — ${nome}*: nenhum pedido em aberto na Carteira Total do GEROT.`;
   // 21/11/2026 (Vitorio: 'e so olhar nos arquivos do GEROT'): R$ = o do PROPRIO GEROT (preco x qt a faturar) quando a soma bate com a 'Carteira pendente' do GEROT (5%);
@@ -75,7 +120,8 @@ export async function respCarteiraStatus(B, filiais, rcas, nome, soBloq, porFil,
     const s = titulo(String(r.situacao || 'Sem situação').toLowerCase()); const x = porSit.get(s) || { n: 0, v: 0, sv: 0, mot: new Map(), fil: new Map() };
     x.n += r.n; x.v += Number(r.v) || 0; x.sv += Number(r.sv) || 0; x.atr = (x.atr || 0) + (Number(r.atr) || 0); x.atrv = (x.atrv || 0) + (Number(r.atrv) || 0);
     if (r.motivo) { const m = titulo(limpaMot(r.motivo).toLowerCase()), y = x.mot.get(m) || { n: 0, v: 0 }; y.n += r.n; y.v += Number(r.v) || 0; x.mot.set(m, y); }
-    const z = x.fil.get(r.filial) || { n: 0, v: 0 }; z.n += r.n; z.v += Number(r.v) || 0; x.fil.set(r.filial, z); porSit.set(s, x);
+    const gk = F.length > 1 && mapa ? gerenciaDeRca(mapa, r.filial, r.rca) : r.filial;
+    const z = x.fil.get(gk) || { n: 0, v: 0 }; z.n += r.n; z.v += Number(r.v) || 0; x.fil.set(gk, z); porSit.set(s, x);
   }
   const tot = R.reduce((a, r) => a + r.n, 0), val = V.reduce((a, r) => a + (Number(J(r.dados)['Carteira pendente (R$)']) || 0), 0);
   // 21/11/2026 (Vitorio pediu 'pedido bloqueados' e veio a carteira inteira): so os bloqueados; o resto vira uma linha
@@ -91,12 +137,12 @@ export async function respCarteiraStatus(B, filiais, rcas, nome, soBloq, porFil,
     const ms = [...x.mot].sort((a, b) => b[1].v - a[1].v || b[1].n - a[1].n);
     for (const [m, y] of ms.slice(0, 8)) L.push(`   • ${m}: ${N(y.n)}${usaG ? ' · ' + R$(y.v) : ''}`);
     if (ms.length > 8) L.push(`   _… e mais ${ms.length - 8} motivo(s)_`);
-    if (F.length > 1 && /BLOQ/i.test(s)) L.push(`   _por filial: ${[...x.fil].sort((a, b) => b[1].v - a[1].v || b[1].n - a[1].n).map(([f, z]) => `${f} ${usaG ? R$(z.v) : N(z.n)}`).join(' · ')}_`);
+    if (F.length > 1 && /BLOQ/i.test(s)) L.push(`   _por filial / gerência: ${[...x.fil].sort((a, b) => b[1].v - a[1].v || b[1].n - a[1].n).map(([f, z]) => `${f} ${usaG ? R$(z.v) : N(z.n)}`).join(' · ')}_`);
   }
   // 22/11/2026 (Vitorio: "Pedidos Bloqueados abertos por filial" veio igual ao anterior): quadro filial x situacao
   if (porFil && F.length > 1) {
-    const fs = new Map(); for (const r of R) { if (soBloq && !/BLOQ/i.test(r.situacao)) continue; const o = fs.get(r.filial) || { com: 0, fin: 0, out: 0, n: 0, v: 0 }; const k = /COMERC/i.test(r.situacao) ? 'com' : /FINANC/i.test(r.situacao) ? 'fin' : 'out'; o[k] += r.n; o.n += r.n; o.v += Number(r.v) || 0; fs.set(r.filial, o); }
-    L.push('', '*Por filial:*', ...[...fs].sort((a, b) => b[1].v - a[1].v || b[1].n - a[1].n).map(([f, o]) => `• *${f}*: ${N(o.n)} ped.${usaG ? ' · *' + R$(o.v) + '*' : ''} (comercial ${N(o.com)} · financeiro ${N(o.fin)}${soBloq ? '' : ' · outros ' + N(o.out)})`));
+    const fs = new Map(); for (const r of R) { if (soBloq && !/BLOQ/i.test(r.situacao)) continue; const gk = mapa ? gerenciaDeRca(mapa, r.filial, r.rca) : r.filial; const o = fs.get(gk) || { com: 0, fin: 0, out: 0, n: 0, v: 0 }; const k = /COMERC/i.test(r.situacao) ? 'com' : /FINANC/i.test(r.situacao) ? 'fin' : 'out'; o[k] += r.n; o.n += r.n; o.v += Number(r.v) || 0; fs.set(gk, o); }
+    L.push('', '*Por filial / gerência:*', ...[...fs].filter(([k, o]) => !k.endsWith('· Outros') || o.n > 0).sort((a, b) => b[1].v - a[1].v || b[1].n - a[1].n).map(([f, o]) => `• *${f}*: ${N(o.n)} ped.${usaG ? ' · *' + R$(o.v) + '*' : ''} (comercial ${N(o.com)} · financeiro ${N(o.fin)}${soBloq ? '' : ' · outros ' + N(o.out)})`));
   }
   if (resto.length) L.push('', `_Resto da carteira: ${resto.sort((a, b) => b[1].n - a[1].n).map(([s, x]) => `${s.toLowerCase()} ${N(x.n)}`).join(' · ')} — peça *carteira por status* para ver tudo._`);
   L.push('', usaG ? '_Carteira Total do GEROT (status, motivo e R$). Valor de um pedido: mande o número._' : '_Carteira Total do GEROT (status e motivo). O R$ por situação entra na próxima carga do GEROT._');
@@ -165,8 +211,9 @@ _Carteira Total do GEROT · ${await fontesG(db) || 'sem hora'}_`;
   if (modo === 'total') { const fat = soma(A.filter((r) => /MONTAD|LIBERAD/i.test(r.situacao))), bq = soma(A.filter((r) => /BLOQ/i.test(r.situacao))); if (!tipo) L.push(bq.n ? `🚫 Bloqueados (financeiro + comercial): ${fmt(bq)}` : '🚫 Bloqueados: nenhum (R$ 0 · 0 ped.)'); L.push(`✅ Faturável (montado + liberado): ${fmt(fat)}`); }
   const nac = papel === 'diretoria' && F.length > 1 && !abrir;
   if (nac) {
-    L.push('', '*Por filial:*');
-    for (const [f, x, Lf] of grp(A, (r) => r.filial)) { const b = Lf.filter((r) => ehBloq(r.situacao)), fi = soma(b.filter((r) => /FINANC/i.test(r.situacao))), co = soma(b.filter((r) => /COMERC/i.test(r.situacao)));
+    const mapaN = await mapaGrupoGestao(B).catch(() => null);
+    L.push('', '*Por filial / gerência:*');
+    for (const [f, x, Lf] of grp(A, (r) => mapaN ? gerenciaDeRca(mapaN, r.filial, r.rca) : r.filial)) { const b = Lf.filter((r) => ehBloq(r.situacao)), fi = soma(b.filter((r) => /FINANC/i.test(r.situacao))), co = soma(b.filter((r) => /COMERC/i.test(r.situacao)));
       L.push(`• *${f}*: ${fmt(x)}` + (modo === 'bloq' && !tipo ? ` (fin. ${R$(fi.v)}/${N(fi.n)} · com. ${R$(co.v)}/${N(co.n)})` : modo === 'total' ? ` · bloqueado ${R$(fi.v + co.v)}/${N(fi.n + co.n)}` : '')); }
     L.push('', `_Para abrir uma filial (motivos, supervisores, vendedores): *${modo === 'bloq' ? 'bloqueados' : 'carteira'} TPH*._`);
   } else {
@@ -474,15 +521,37 @@ export async function respFilialXIndustria(B, filiais) {
   const db = B.env && B.env.DB; if (!db) return null;
   const F = filiais && filiais.length ? filiais : FILIAIS, mes = mesAtual();
   const K = (k) => `SUM(json_extract(dados, '$."${k}"'))`;
-  let R = []; try { R = (await db.prepare(`SELECT filial, fornecedor, ${K('Meta (R$)')} m, ${K('Faturado líquido (R$)')} f, ${K('Carteira pendente (R$)')} c FROM gerot_vendas WHERE mes = ? AND filial IN (${qs(F)}) GROUP BY filial, fornecedor`).bind(mes, ...F).all()).results || []; } catch (e) { return null; }
+  let R = [], mapa = null;
+  try {
+    const [rRes, mRes] = await Promise.all([
+      db.prepare(`SELECT filial, CASE WHEN filial IN ('MCD','TPH','TPA') THEN rca ELSE '' END rca, fornecedor, ${K('Meta (R$)')} m, ${K('Faturado líquido (R$)')} f, ${K('Carteira pendente (R$)')} c FROM gerot_vendas WHERE mes = ? AND filial IN (${qs(F)}) GROUP BY filial, CASE WHEN filial IN ('MCD','TPH','TPA') THEN rca ELSE '' END, fornecedor`).bind(mes, ...F).all(),
+      F.length > 1 ? mapaGrupoGestao(B).catch(() => null) : Promise.resolve(null),
+    ]);
+    R = rRes.results || [];
+    mapa = mRes;
+  } catch (e) { return null; }
   if (!R.length) return null;
   let nomeF = (n) => titulo(String(n || '').replace(/^[A-Z]\s*-\s*/, '').replace(/#\d+.*$/, '').toLowerCase()).trim().split(' ').slice(0, 2).join(' ');
   try { const { nomeForn } = await import('./metas_industria.js'); if (nomeForn) { const cru = nomeF; nomeF = (n) => nomeForn(n) || cru(n); } } catch (e) { /* nome cru */ }
-  const pf = new Map(); for (const x of R) { const o = pf.get(x.filial) || { m: 0, v: 0, ind: [] }; const m = Number(x.m) || 0, v = (Number(x.f) || 0) + (Number(x.c) || 0); o.m += m; o.v += v; if (m > 0) o.ind.push({ n: nomeF(x.fornecedor), m, v }); pf.set(x.filial, o); }
+  const pf = new Map();
+  for (const x of R) {
+    const gk = F.length > 1 && mapa ? gerenciaDeRca(mapa, x.filial, x.rca) : x.filial;
+    const o = pf.get(gk) || { m: 0, v: 0, indMap: new Map() };
+    const m = Number(x.m) || 0, v = (Number(x.f) || 0) + (Number(x.c) || 0);
+    o.m += m; o.v += v;
+    if (m > 0 || v > 0) {
+      const fn = nomeF(x.fornecedor);
+      const curI = o.indMap.get(fn) || { n: fn, m: 0, v: 0 };
+      curI.m += m; curI.v += v;
+      o.indMap.set(fn, curI);
+    }
+    pf.set(gk, o);
+  }
   const p = (v, m) => (m ? Math.round(v / m * 100) + '%' : '—');
-  const L = [`🏭 *Filial × indústria* · ${mes.slice(5)}/${mes.slice(0, 4)}`, '_% = (faturado + a faturar) ÷ meta · as 6 indústrias de maior meta de cada filial_', ''];
-  for (const [f, o] of [...pf].sort((a, b) => (b[1].v / (b[1].m || 1)) - (a[1].v / (a[1].m || 1)))) {
-    L.push(`*${f}* ${p(o.v, o.m)}: ${o.ind.sort((a, b) => b.m - a.m).slice(0, 6).map((x) => `${x.n} ${p(x.v, x.m)}`).join(' · ')}`);
+  const L = [`🏭 *Filial / gerência × indústria* · ${mes.slice(5)}/${mes.slice(0, 4)}`, '_% = (faturado + a faturar) ÷ meta · as 6 indústrias de maior meta de cada carteira_', ''];
+  for (const [f, o] of [...pf].filter(([k, y]) => !k.endsWith('· Outros') || y.m > 0 || y.v > 0).sort((a, b) => (b[1].v / (b[1].m || 1)) - (a[1].v / (a[1].m || 1)))) {
+    const inds = [...o.indMap.values()].filter((x) => x.m > 0).sort((a, b) => b.m - a.m).slice(0, 6);
+    L.push(`*${f}* ${p(o.v, o.m)}: ${inds.map((x) => `${x.n} ${p(x.v, x.m)}`).join(' · ')}`);
   }
   L.push('', '_GEROT · peça "indústrias de TPH" para todas as indústrias de uma filial._');
   return L.join(String.fromCharCode(10));
@@ -503,7 +572,29 @@ export async function respMixGerot(B, esc, mes0, pediuMeta) {
     if (esc.rca) { R = (await db.prepare(`SELECT mes, filial, rca || ' - ' || vendedor k, json_extract(dados, '$.${K}') m, json_extract(dados, '$.${KP}') p FROM gerot_vendedor_mes WHERE mes IN (?, ?) AND rca = ? AND filial IN (${qs(F)})`).bind(mes, ant, String(esc.rca), ...F).all()).results || []; rot = ''; }
     else if (esc.rcas && esc.rcas.length) { R = (await db.prepare(`SELECT mes, filial, rca || ' - ' || vendedor k, json_extract(dados, '$.${K}') m, json_extract(dados, '$.${KP}') p FROM gerot_vendedor_mes WHERE mes IN (?, ?) AND filial = ? AND rca IN (${qs(esc.rcas)})`).bind(mes, ant, F[0], ...esc.rcas).all()).results || []; rot = 'Por vendedor'; }
     else if (F.length === 1) { R = (await db.prepare(`SELECT mes, filial, cod_sup || ' - ' || supervisor k, json_extract(dados, '$.${K}') m, json_extract(dados, '$.${KP}') p FROM gerot_supervisor_mes WHERE mes IN (?, ?) AND filial = ?`).bind(mes, ant, F[0]).all()).results || []; rot = 'Por supervisor'; }
-    else { R = (await db.prepare(`SELECT mes, filial, filial k, json_extract(dados, '$.${K}') m, json_extract(dados, '$.${KP}') p FROM gerot_filial_mes WHERE mes IN (?, ?) AND filial IN (${qs(F)})`).bind(mes, ant, ...F).all()).results || []; rot = 'Por filial'; }
+    else {
+      const fSing = F.filter((f) => !FILIAIS_DUPLAS.has(f)), fDup = F.filter((f) => FILIAIS_DUPLAS.has(f));
+      const [rSing, rDup, mapa] = await Promise.all([
+        fSing.length ? db.prepare(`SELECT mes, filial, filial k, json_extract(dados, '$.${K}') m, json_extract(dados, '$.${KP}') p FROM gerot_filial_mes WHERE mes IN (?, ?) AND filial IN (${qs(fSing)})`).bind(mes, ant, ...fSing).all() : Promise.resolve({ results: [] }),
+        fDup.length ? db.prepare(`SELECT mes, filial, rca, json_extract(dados, '$.${K}') m, json_extract(dados, '$.${KP}') p FROM gerot_vendedor_mes WHERE mes IN (?, ?) AND filial IN (${qs(fDup)})`).bind(mes, ant, ...fDup).all() : Promise.resolve({ results: [] }),
+        fDup.length ? mapaGrupoGestao(B).catch(() => null) : Promise.resolve(null),
+      ]);
+      R = [...(rSing.results || [])];
+      if ((rDup.results || []).length) {
+        const gm = new Map();
+        for (const r of rDup.results) {
+          if (r.m == null || Number(r.p) <= 0) continue;
+          const gk = gerenciaDeRca(mapa, r.filial, r.rca);
+          const mk = `${r.mes}|${r.filial}|${gk}`;
+          const cur = gm.get(mk) || { mes: r.mes, filial: r.filial, k: gk, sumSku: 0, sumCli: 0 };
+          cur.sumSku += Number(r.m) * Number(r.p);
+          cur.sumCli += Number(r.p);
+          gm.set(mk, cur);
+        }
+        for (const g of gm.values()) if (!g.k.endsWith('· Outros') && g.sumCli > 0) R.push({ mes: g.mes, filial: g.filial, k: g.k, m: g.sumSku / g.sumCli, p: g.sumCli });
+      }
+      rot = 'Por filial / gerência';
+    }
   } catch (e) { return null; }
   const atual = R.filter((x) => x.mes === mes && x.m != null), prev = new Map(R.filter((x) => x.mes === ant).map((x) => [x.filial + '|' + x.k, x.m]));
   if (!atual.length) return `🧺 *Mix de produto — ${esc.nome}* (${nm(mes)}): o GEROT não tem mix para esse ${esc.rca ? 'vendedor' : 'recorte'} no mês.`;
@@ -514,7 +605,7 @@ export async function respMixGerot(B, esc, mes0, pediuMeta) {
     return [`🧺 *Mix de produto — ${esc.nome}* (${nm(mes)})`, ...atual.map((x) => { const p = prev.get(x.filial + '|' + x.k); return `• ${tit(x.k)}${atual.length > 1 || esc.nacional ? ' (' + x.filial + ')' : ''}: *${mx(x.m)}* produtos/cliente${x.p != null ? ' · ' + N(x.p) + ' clientes' : ''} · ${nm(ant)}: ${mx(p)}${seta(x.m, p)}`; }), ...metaTxt, '', rod].join('\n');
   }
   atual.sort((a, b) => Number(a.m) - Number(b.m));
-  return [`🧺 *Mix de produto — ${esc.nome}* (${nm(mes)}) · ${rot.toLowerCase()}, do menor para o maior`, ...atual.slice(0, 40).map((x) => { const p = prev.get(x.filial + '|' + x.k); return `• ${rot === 'Por filial' ? x.k : tit(x.k)}: *${mx(x.m)}*${x.p != null ? ' · ' + N(x.p) + ' cli.' : ''} · ${nm(ant)} ${mx(p)}${seta(x.m, p)}`; }), ...(atual.length > 40 ? [`… e mais ${atual.length - 40}`] : []), ...metaTxt, '', rod, '_Peça "mix do vendedor 123" para abrir um deles._'].join('\n');
+  return [`🧺 *Mix de produto — ${esc.nome}* (${nm(mes)}) · ${rot.toLowerCase()}, do menor para o maior`, ...atual.slice(0, 40).map((x) => { const p = prev.get(x.filial + '|' + x.k); return `• ${rot.startsWith('Por filial') ? x.k : tit(x.k)}: *${mx(x.m)}*${x.p != null ? ' · ' + N(x.p) + ' cli.' : ''} · ${nm(ant)} ${mx(p)}${seta(x.m, p)}`; }), ...(atual.length > 40 ? [`… e mais ${atual.length - 40}`] : []), ...metaTxt, '', rod, '_Peça "mix do vendedor 123" para abrir um deles._'].join('\n');
 }
 
 // ---------- CURVA NEGATIVA DE UMA INDUSTRIA (GEROT Cliente x Industria) ----------

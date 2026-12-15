@@ -3,10 +3,9 @@
 // O QUE É: rota do dia, a visitar, zerados, visitas, ranking, positivação, devolução.
 // Parte do JOTA (functions/api/whatsapp/bot.js), dividido por assunto em 25/10/2026. Mesmas regras: nunca inventar nem estimar.
 // =========================================================================
-import { sn } from '../escopo.js';
 import R from '../../../../public/regras.js'; // regras unicas (public/regras.js)
 import { N, P, R$, SUGESTAO, diasUteisRestantes, hojeSP, nome2, sem, titulo, vn } from '../base.js';
-import { agrupa, listaNomes, pctTxt, pessoaReal, supChave, supNome, supReal } from '../escopo.js';
+import { agrupa, chaveGerencia, listaNomes, pctTxt, pessoaReal, sn, supChave, supNome, supReal } from '../escopo.js';
 import { totaisOficiais } from './resumo.js';
 
 // DETALHE DO DETALHE (Vitorio, 25/10/2026): "quais clientes ela visitou e nao vendeu? quais as justificativas?" -> cliente a cliente, com check-in, tempo e motivo
@@ -89,13 +88,13 @@ export async function respZerados(E, B = null) {
   if (!Z.length && !SV.length) return `✅ *Zerados hoje — ${E.nome}: 0.* Todo o varejo com rota já vendeu hoje.${FORA.length ? `\n\nℹ️ _Fora dos zerados: *${FORA.length}* vendedor(es) já venderam hoje (fora da rota), sem check-in na rota. Escreva *sem visita* para ver._` : ''}`;
   const J = await justif30(B, E), j30 = (v) => (J.get(v.filial + '|' + v.rca) || []).length;
   const L = [`⚠️ *Zerados hoje — ${E.nome}* (varejo com rota)`, `🚨 Sem nenhuma visita: *${SV.length}* · 🟡 visitou e não vendeu: *${Z.length}*`];
-  // 29/11/2026 (Vitorio: "eu pergunto zerados e vc nao agrupa por filial"): no Brasil, abre por FILIAL (pior primeiro) e dentro dela por supervisor
+  // 29/11/2026 (Vitorio: "eu pergunto zerados e vc nao agrupa por filial"): no Brasil, abre por FILIAL/GERENCIA (pior primeiro) e dentro dela por supervisor
   const porSup = (lista, fmt) => { const G = [...agrupa(lista, (v) => supChave(v, false))].sort((a, b) => b[1].V.length - a[1].V.length); for (const [k, x] of G) { L.push(`*${supNome(k)}* (${x.V.length}):`); for (const v of x.V) L.push(fmt(v)); } };
   const bloco = (lista, fmt) => { if (!E.nacional) return porSup(lista, fmt);
-    const F = new Map(); for (const v of lista) { if (!F.has(v.filial)) F.set(v.filial, []); F.get(v.filial).push(v); }
+    const F = new Map(); for (const v of lista) { const gk = chaveGerencia(v); if (!F.has(gk)) F.set(gk, []); F.get(gk).push(v); }
     for (const [fil, V] of [...F].sort((a, b) => b[1].length - a[1].length)) { L.push('', `🏢 *${fil}* — ${V.length}`); porSup(V, fmt); } };
-  if (E.nacional) { const F = new Map(); for (const v of SV.concat(Z)) { const o = F.get(v.filial) || { sv: 0, z: 0 }; if (v.semVisita) o.sv++; else o.z++; F.set(v.filial, o); }
-    L.push('', '*Por filial* (sem visita · visitou sem vender):', ...[...F].sort((a, b) => (b[1].sv + b[1].z) - (a[1].sv + a[1].z)).map(([fil, o]) => `• *${fil}*: ${o.sv} · ${o.z}`)); }
+  if (E.nacional) { const F = new Map(); for (const v of SV.concat(Z)) { const gk = chaveGerencia(v); const o = F.get(gk) || { sv: 0, z: 0 }; if (v.semVisita) o.sv++; else o.z++; F.set(gk, o); }
+    L.push('', '*Por filial / gerência* (sem visita · visitou sem vender):', ...[...F].sort((a, b) => (b[1].sv + b[1].z) - (a[1].sv + a[1].z)).map(([fil, o]) => `• *${fil}*: ${o.sv} · ${o.z}`)); }
   if (SV.length) {
     L.push('', `🚨 *SEM NENHUMA VISITA E SEM VENDA (${SV.length})* — o pior: rota parada`);
     bloco(SV, (v) => `• ${vn(v)} · 0 de ${v.visP} clientes`);
@@ -143,7 +142,7 @@ export async function respVisitadosSemCompra(E, B) {
 export function respVisitas(E) {
   const V = E.vend.filter((v) => v.varejo); const x = agrupa(V, () => 'x').get('x');
   if (!x) return 'Sem dado de rota agora.';
-  const G = [...agrupa(V, (v) => E.nacional ? v.filial : supChave(v, false))].filter(([k]) => supReal(k)).sort((a, b) => (b[1].visF / (b[1].visP || 1)) - (a[1].visF / (a[1].visP || 1)));
+  const G = [...agrupa(V, (v) => E.nacional ? chaveGerencia(v) : supChave(v, false))].filter(([k]) => !k.endsWith('· Outros') && supReal(k)).sort((a, b) => (b[1].visF / (b[1].visP || 1)) - (a[1].visF / (a[1].visP || 1)));
   const pm = V.reduce((a, v) => [a[0] + v.visRealMes, a[1] + v.visPlanMes], [0, 0]);
   return [`🚶 *Rota do varejo — ${E.nome}*`, `Hoje: *${N(x.visF)} de ${N(x.visP)}* visitas (${P(x.visF, x.visP)}) · com venda ${N(x.comVenda)} → conversão *${P(x.comVenda, x.visF)}* das realizadas`, `Mês: ${N(pm[0])} de ${N(pm[1])} visitas (eficiência ${P(pm[0], pm[1])})`, `Sem nenhuma visita hoje: ${x.semVisita}`, '',
     ...G.map(([k, y]) => `• ${E.nacional ? k : nome2(k)}: ${y.visF}/${y.visP} (${P(y.visF, y.visP)}) · conv. ${P(y.comVenda, y.visF)}`),
@@ -184,10 +183,19 @@ export async function respPositivacao(B, E) {
   // ABRE UM NIVEL ABAIXO DE QUEM PERGUNTA (26/10/2026, Priscila: "pq ja nao respondeu aberto?"): diretoria -> filiais; gerente -> supervisores; supervisor -> vendedores
   const porVend = !!E.supervisor;
   const G = porVend ? E.vend.filter((v) => (v.metaPos || 0) > 0).map((v) => [vn(v), { pos: v.pos || 0, metaPos: Math.round(v.metaPos) }]).sort((a, b) => (b[1].pos / (b[1].metaPos || 1)) - (a[1].pos / (a[1].metaPos || 1)))
-    : [...agrupa(E.vend, (v) => E.nacional ? v.filial : supChave(v, false))].filter(([k]) => supReal(k));
+    : [...agrupa(E.vend, (v) => E.nacional ? chaveGerencia(v) : supChave(v, false))].filter(([k]) => !k.endsWith('· Outros') && supReal(k));
   // 23/11/2026 (dicionario 3.9, conflito 7): linha de filial = positivacao da filial no GEROT; linha de supervisor = clientes distintos da equipe (regra 4). Nunca a soma dos vendedores.
   if (!porVend && B.env && B.env.DB) {
-    if (E.nacional) { const { kpisMes } = await import('../../fatos/index.js'); const K = await kpisMes(B.env.DB, { nivel: 'brasil' }); if (K && K.porFilial) for (const [k, y] of G) { const f = K.porFilial[k]; if (f) { y.pos = f.pos || 0; y.metaPos = f.metaPos || 0; } } }
+    if (E.nacional) {
+      const [{ kpisMes }, { lerGerotMes }] = await Promise.all([import('../../fatos/index.js'), import('./gerot_painel.js')]);
+      const [K, GM] = await Promise.all([kpisMes(B.env.DB, { nivel: 'brasil' }).catch(() => null), lerGerotMes(B).catch(() => null)]);
+      const gmMap = new Map(((GM && GM.G) || []).map((g) => [g.filial, g]));
+      for (const [k, y] of G) {
+        const gRow = gmMap.get(k);
+        if (gRow && (gRow.pos != null || gRow.metaPos != null)) { y.pos = gRow.pos || 0; if (gRow.metaPos != null) y.metaPos = gRow.metaPos; }
+        else if (K && K.porFilial && K.porFilial[k]) { const f = K.porFilial[k]; y.pos = f.pos || 0; y.metaPos = f.metaPos || 0; }
+      }
+    }
     else {
       const [PG, supRows] = await Promise.all([
         positivacaoPorGrupos(B.env.DB, E.filiais[0], new Map(G.map(([k, y]) => [k, y.V.map((v) => v.rca)]))),
@@ -253,16 +261,16 @@ export function respDevolucao(E, t = '') {
   // 'hoje' so quando colado em devolucao ('devolucao de hoje', 'hoje a devolucao'); 'hoje eu olhei... 3 milhoes de devolucao' e do MES
   if (/DEVOLU\w*\s+(DE\s+|DO\s+)?(HOJE|HJ)\b|\b(HOJE|HJ)\s+(\w+\s+){0,2}DEVOLU|ENTRADAS?\s+HOJE/.test(t) && !/MILH|COMO ASSIM/.test(t)) {
     const Vh = E.vend.filter((v) => v.devHoje > 0).sort((a, b) => b.devHoje - a.devHoje); const toth = E.vend.reduce((a, v) => a + (v.devHoje || 0), 0);
-    const Gh = [...agrupa(E.vend, (v) => E.nacional ? v.filial : supChave(v, false))].map(([k, y]) => [k, y.V.reduce((a, v) => a + (v.devHoje || 0), 0)]).filter(([, x]) => x > 0).sort((a, b) => b[1] - a[1]);
+    const Gh = [...agrupa(E.vend, (v) => E.nacional ? chaveGerencia(v) : supChave(v, false))].map(([k, y]) => [k, y.V.reduce((a, v) => a + (v.devHoje || 0), 0)]).filter(([, x]) => x > 0).sort((a, b) => b[1] - a[1]);
     if (!toth) return `↩️ *Devoluções de hoje — ${E.nome}*: nenhuma nota de devolução com data de hoje até agora.`;
     const cliHoje = new Set(E.vend.flatMap((v) => (v.devHojeCli || []).map((c) => v.filial + '|' + c))).size;   /* "quantos clientes deram devolucao hoje?" (31/10/2026) */
-    return [`↩️ *Devoluções de hoje — ${E.nome}*: *${R$(toth)}* em *${N(cliHoje)} cliente(s)*`, `*Por ${E.nacional ? 'filial' : 'supervisor'}:*`, ...Gh.slice(0, 11).map(([k, x]) => `• ${E.nacional ? k : nome2(k)}: ${R$(x)}`),
+    return [`↩️ *Devoluções de hoje — ${E.nome}*: *${R$(toth)}* em *${N(cliHoje)} cliente(s)*`, `*Por ${E.nacional ? 'filial / gerência' : 'supervisor'}:*`, ...Gh.slice(0, 16).map(([k, x]) => `• ${E.nacional ? k : nome2(k)}: ${R$(x)}`),
       '*Vendedores:*', ...Vh.slice(0, 10).map((v) => `• ${nome2(v.nome)} (${v.rca}) ${E.nacional ? v.filial : ''}: ${R$(v.devHoje)}`)].join('\n');
   }
   const V = E.vend.filter((v) => v.dev > 0).sort((a, b) => b.dev - a.dev); const tot = E.vend.reduce((a, v) => a + v.dev, 0);
-  const G = [...agrupa(E.vend, (v) => E.nacional ? v.filial : supChave(v, false))].filter(([, y]) => y.dev > 0).sort((a, b) => b[1].dev - a[1].dev);
+  const G = [...agrupa(E.vend, (v) => E.nacional ? chaveGerencia(v) : supChave(v, false))].filter(([, y]) => y.dev > 0).sort((a, b) => b[1].dev - a[1].dev);
   const notas = E.vend.flatMap((v) => v.devolucoes.map((d) => ({ ...d, vend: v.nome }))).filter((d) => d && (d.valor || d.vl_total || d.total));
-  return [`↩️ *Devoluções no mês — ${E.nome}*: *${R$(tot)}*`, `*Por ${E.nacional ? 'filial' : 'supervisor'}:*`, ...G.slice(0, 10).map(([k, y]) => `• ${E.nacional ? k : nome2(k)}: ${R$(y.dev)}`),
+  return [`↩️ *Devoluções no mês — ${E.nome}*: *${R$(tot)}*`, `*Por ${E.nacional ? 'filial / gerência' : 'supervisor'}:*`, ...G.slice(0, 16).map(([k, y]) => `• ${E.nacional ? k : nome2(k)}: ${R$(y.dev)}`),
     // pediu a abertura por supervisor no Brasil (sabatina 01/11/2026); "nao pediu" avisa que o total e de todos os motivos, em vez de parecer filtrado
     ...(E.nacional && /SUPERVISOR/.test(t) ? ['*Por supervisor:*', ...[...agrupa(E.vend, (v) => supChave(v, true))].filter(([k, y]) => supReal(k) && y.dev > 0).sort((a, b) => b[1].dev - a[1].dev).slice(0, 15).map(([k, y]) => `• ${supNome(k)}: ${R$(y.dev)}`)] : []),
     ...(/NAO PEDIU/.test(t) ? ['_Atenção: estes totais incluem todos os motivos, não só "cliente não pediu". Peça *devoluções por motivo* para a separação no Brasil._'] : []),
@@ -820,10 +828,11 @@ export function respSemVisita(E) {
     if (!lista.length) return `📍 *${tituloCanal}*: todos com rota hoje já fizeram visita.`;
     const porF = new Map();
     for (const v of lista) {
-      const f = porF.get(v.filial) || new Map();
+      const gk = chaveGerencia(v);
+      const f = porF.get(gk) || new Map();
       const s = v.supervisor || 'sem supervisor';
       (f.get(s) || f.set(s, []).get(s)).push(v);
-      porF.set(v.filial, f);
+      porF.set(gk, f);
     }
     const L = [`🚶 *${tituloCanal} — Sem visita hoje* (${lista.length} vendedores):`];
     for (const [f, S] of [...porF].sort((a, b) => [...b[1].values()].flat().length - [...a[1].values()].flat().length)) {

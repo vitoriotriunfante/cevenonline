@@ -32,8 +32,20 @@ export async function respBomDiaGestao(B, nivel, esc) {
   // filhos (prioridades): supervisor -> vendedores da equipe; gerente -> equipes da Gestao (soma dos vendedores); diretoria -> filiais
   let filhos = [];
   try {
-    if (nivel === 'diretoria') filhos = ((await db.prepare(`SELECT filial, dados FROM gerot_filial_mes WHERE mes = ? AND filial IN (${qs(F)})`).bind(mes, ...F).all()).results || []).map((r) => ({ k: r.filial, ...ler(J(r.dados)) }));
-    else {
+    if (nivel === 'diretoria') {
+      const { lerGerotMes } = await import('./gerot_painel.js');
+      const gm = await lerGerotMes(B, F).catch(() => null);
+      if (gm && gm.G && gm.G.length) {
+        filhos = gm.G.filter((x) => !String(x.filial).endsWith('· Outros')).map((x) => ({
+          k: x.filial,
+          meta: x.meta || 0, fat: x.fat || 0, cart: x.cart || 0,
+          cap: x.cap, ideal: x.ideal, nec: x.nec, capM1: x.capM1,
+          pos: x.pos, posC: x.posC, metaPos: x.metaPos, posM1: x.posM1,
+        }));
+      } else {
+        filhos = ((await db.prepare(`SELECT filial, dados FROM gerot_filial_mes WHERE mes = ? AND filial IN (${qs(F)})`).bind(mes, ...F).all()).results || []).map((r) => ({ k: r.filial, ...ler(J(r.dados)) }));
+      }
+    } else {
       const VG = (await F8.vendedoresGerot(db, F[0], mes)) || [], por = new Map();
       const supDe = new Map(gestao.map((v) => [String(Number(v.rca)), String(v.supervisor || '')]));
       for (const x of VG) {

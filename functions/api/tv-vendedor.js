@@ -226,10 +226,13 @@ async function lerCentral(env, id, maxIdadeMs, filial, comReserva = false) {
       if (R0.length) {
         const s = (k) => { let t = 0, ok = false; for (const r of R0) { const x = r.d?.[k]; const v = x == null || x === '' ? NaN : Number(x); if (Number.isFinite(v)) { t += v; ok = true; } } return ok ? t : null; };
         const mx = (k) => { let best = null; for (const r of R0) { const x = r.d?.[k]; const v = x == null || x === '' ? NaN : Number(x); if (Number.isFinite(v) && (best == null || v > best)) best = v; } return best; };
+        const pendenteGerot = s('Carteira pendente (R$)');
         let cart = null;
-        try { const c = await env.DB.prepare('SELECT SUM(valor) v, COUNT(*) n FROM gerot_carteira WHERE filial = ? AND COALESCE(rca_int, CAST(rca AS INTEGER)) = ?').bind(sig, Number(id) || 0).first(); cart = c && c.n ? Number(c.v) || 0 : 0; } catch {}
+        if (pendenteGerot == null) {
+          try { const c = await env.DB.prepare('SELECT SUM(valor) v, COUNT(*) n FROM gerot_carteira WHERE filial = ? AND rca_int = ?').bind(sig, Number(id) || 0).first(); cart = c && c.n ? Number(c.v) || 0 : 0; } catch {}
+        }
         const nm = String(R0[0].vendedor || '').replace(/^\s*\d+\s*-\s*/, '').trim() || null;
-        dashFinal = { nome: nm, financeiro: { meta: s('Meta (R$)'), faturado: s('Faturado líquido (R$)'), pendente: s('Carteira pendente (R$)') ?? cart, devolucao: s('Devolução (R$)') }, positivacao: { meta: mx('Meta de positivação') ?? mx('Meta clientes'), realizado: mx('Positivação (filial + CNPJ)') ?? mx('Positivação (filial)') } };
+        dashFinal = { nome: nm, financeiro: { meta: s('Meta (R$)'), faturado: s('Faturado líquido (R$)'), pendente: pendenteGerot ?? cart, devolucao: s('Devolução (R$)') }, positivacao: { meta: mx('Meta de positivação') ?? mx('Meta clientes'), realizado: mx('Positivação (filial + CNPJ)') ?? mx('Positivação (filial)') } };
         reforco = { dashboard: { fonte: 'GEROT', em: R0.map((r) => r.em).filter(Boolean).sort().pop() || null } };
       }
     } catch {}

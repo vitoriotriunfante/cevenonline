@@ -46,14 +46,25 @@ function x1bPosLiberacao(A, B) {
   return { teste: 'X1b Cortes/bonificações pós-liberação (LIBERADO/MONTADO/FATURADO)', tolerancia_pct: 0.5, status: st, linhas };
 }
 const mapa = (rows) => new Map(rows.filter((r) => r.f && String(r.f).trim()).map((r) => [String(r.f).toUpperCase(), Number(r.v) || 0]));
+let memGate = { chave: '', exp: 0, val: null };
 
 export async function gate3way(db, { dia, ontem, mes }) {
   if (!db) return null;
-  const [clubePre, partnerPre, clubePos, partnerPos, partnerOntem, gerotOntem, devG, devP, fila, cursor] = await Promise.all([
-    todos(db, "SELECT UPPER(c.filial) f, SUM(c.total) v FROM clube_pedido c WHERE c.dia = ? AND COALESCE(c.excluido,'') NOT LIKE 'S%' AND COALESCE(c.operacao,'VENDA') = 'VENDA' AND EXISTS (SELECT 1 FROM ceven_api_pedidos p WHERE UPPER(p.filial) = UPPER(c.filial) AND p.dia = c.dia AND p.numero = c.pedido_winthor AND COALESCE(UPPER(p.status),'') IN ('BLOQUEADO','PENDENTE')) GROUP BY 1", dia),
-    todos(db, "SELECT UPPER(p.filial) f, SUM(p.valor_digitado) v FROM ceven_api_pedidos p WHERE p.dia = ? AND COALESCE(UPPER(p.status),'') IN ('BLOQUEADO','PENDENTE') AND EXISTS (SELECT 1 FROM clube_pedido c WHERE UPPER(c.filial) = UPPER(p.filial) AND c.dia = p.dia AND c.pedido_winthor = p.numero AND COALESCE(c.operacao,'VENDA') = 'VENDA' AND COALESCE(c.excluido,'') NOT LIKE 'S%') GROUP BY 1", dia),
-    todos(db, "SELECT UPPER(c.filial) f, SUM(c.total) v FROM clube_pedido c WHERE c.dia = ? AND COALESCE(c.excluido,'') NOT LIKE 'S%' AND COALESCE(c.operacao,'VENDA') = 'VENDA' AND EXISTS (SELECT 1 FROM ceven_api_pedidos p WHERE UPPER(p.filial) = UPPER(c.filial) AND p.dia = c.dia AND p.numero = c.pedido_winthor AND COALESCE(UPPER(p.status),'') IN ('LIBERADO','MONTADO','FATURADO')) GROUP BY 1", dia),
-    todos(db, "SELECT UPPER(p.filial) f, SUM(p.valor_digitado) v FROM ceven_api_pedidos p WHERE p.dia = ? AND COALESCE(UPPER(p.status),'') IN ('LIBERADO','MONTADO','FATURADO') AND EXISTS (SELECT 1 FROM clube_pedido c WHERE UPPER(c.filial) = UPPER(p.filial) AND c.dia = p.dia AND c.pedido_winthor = p.numero AND COALESCE(c.operacao,'VENDA') = 'VENDA' AND COALESCE(c.excluido,'') NOT LIKE 'S%') GROUP BY 1", dia),
+  const chave = `${dia}|${ontem}|${mes}`;
+  if (memGate.val && memGate.chave === chave && Date.now() < memGate.exp) return memGate.val;
+  const [joinX1, partnerOntem, gerotOntem, devG, devP, fila, cursor] = await Promise.all([
+    todos(db, `SELECT UPPER(c.filial) f,
+        SUM(CASE WHEN UPPER(COALESCE(p.status,'')) IN ('BLOQUEADO','PENDENTE') THEN c.total ELSE 0 END) c_pre,
+        SUM(CASE WHEN UPPER(COALESCE(p.status,'')) IN ('BLOQUEADO','PENDENTE') THEN p.valor_digitado ELSE 0 END) p_pre,
+        SUM(CASE WHEN UPPER(COALESCE(p.status,'')) IN ('LIBERADO','MONTADO','FATURADO') THEN c.total ELSE 0 END) c_pos,
+        SUM(CASE WHEN UPPER(COALESCE(p.status,'')) IN ('LIBERADO','MONTADO','FATURADO') THEN p.valor_digitado ELSE 0 END) p_pos
+      FROM clube_pedido c
+      INNER JOIN ceven_api_pedidos p
+        ON p.filial = c.filial AND p.numero = c.pedido_winthor AND p.dia = c.dia
+      WHERE c.dia = ?
+        AND COALESCE(c.excluido,'') NOT LIKE 'S%'
+        AND COALESCE(c.operacao,'VENDA') = 'VENDA'
+      GROUP BY c.filial`, dia),
     todos(db, 'SELECT UPPER(filial) f, SUM(valor_faturado) v FROM ceven_api_pedidos WHERE dia = ? AND valor_faturado IS NOT NULL GROUP BY 1', ontem),
     todos(db, "SELECT filial f, json_extract(dados, '$.\"Faturado Dia (R$)\"') v FROM gerot_filial_dia WHERE data = ? AND json_extract(dados, '$.\"Faturado Dia (R$)\"') IS NOT NULL", ontem),
     todos(db, 'SELECT filial f, SUM(valor) v FROM gerot_devolucao_motivo WHERE mes = ? GROUP BY 1', mes),
@@ -61,19 +72,30 @@ export async function gate3way(db, { dia, ontem, mes }) {
     todos(db, "SELECT UPPER(filial) f, COUNT(*) n, SUM(total) v FROM clube_pedido WHERE dia = ? AND sincronizado = 'Não' AND COALESCE(excluido,'') NOT LIKE 'S%' AND data_inicial IS NOT NULL AND (julianday('now') - julianday(replace(data_inicial,' ','T'))) * 24 > 5 GROUP BY 1", dia),
     todos(db, 'SELECT bloco, filial, ultimo_sync_em, status, linhas, erro FROM ceven_api_cursor'),
   ]);
+  const clubePre = new Map(), partnerPre = new Map(), clubePos = new Map(), partnerPos = new Map();
+  for (const r of joinX1) {
+    const f = r.f && String(r.f).trim().toUpperCase();
+    if (!f) continue;
+    if (Number(r.c_pre) > 0) clubePre.set(f, Number(r.c_pre));
+    if (Number(r.p_pre) > 0) partnerPre.set(f, Number(r.p_pre));
+    if (Number(r.c_pos) > 0) clubePos.set(f, Number(r.c_pos));
+    if (Number(r.p_pos) > 0) partnerPos.set(f, Number(r.p_pos));
+  }
   // INT1: data_inicial vem em horário de Brasília; julianday('now') é UTC → 2 h de fila = 5 h de diferença (3 h de fuso).
   const filaTot = fila.reduce((t, r) => ({ n: t.n + (Number(r.n) || 0), v: t.v + (Number(r.v) || 0) }), { n: 0, v: 0 });
   const int1 = { teste: 'INT1 fila Clube→Winthor > 2h', status: filaTot.n >= 20 || filaTot.v >= 50000 ? 'critico' : filaTot.n ? 'atencao' : 'ok', pedidos: filaTot.n, valor: Math.round(filaTot.v * 100) / 100, por_filial: fila };
   const erros = cursor.filter((c) => c.status && !/^ok/i.test(c.status));
   const p1 = { teste: 'P1 coletor CEVEN Partner', status: !cursor.length ? 'sem_dado' : erros.length ? 'atencao' : 'ok', blocos: cursor.length, com_erro: erros.map((e) => ({ bloco: e.bloco, filial: e.filial, erro: String(e.erro || '').slice(0, 160) })), ultimo_sync: cursor.map((c) => c.ultimo_sync_em).filter(Boolean).sort().pop() || null };
   const testes = [
-    comparar('X1 Clube × Partner pedidos hoje (pré-corte: BLOQUEADO/PENDENTE)', 0.5, mapa(clubePre), mapa(partnerPre), 'clube', 'partner'),
-    x1bPosLiberacao(mapa(clubePos), mapa(partnerPos)),
+    comparar('X1 Clube × Partner pedidos hoje (pré-corte: BLOQUEADO/PENDENTE)', 0.5, clubePre, partnerPre, 'clube', 'partner'),
+    x1bPosLiberacao(clubePos, partnerPos),
     comparar('X2 GEROT × Partner faturado ontem', 2, mapa(gerotOntem), mapa(partnerOntem), 'gerot', 'partner'),
     comparar('X4 GEROT × Partner devoluções do mês', 2, mapa(devG), mapa(devP), 'gerot', 'partner'),
     int1, p1,
   ];
   const ordem = { critico: 4, divergente: 3, atencao: 2, parcial: 1, ok: 0, sem_dado: 0 };
   const pior = testes.reduce((m, t) => (ordem[t.status] > ordem[m] ? t.status : m), 'ok');
-  return { status: pior, testes };
+  const out = { status: pior, testes };
+  memGate = { chave, exp: Date.now() + 300000, val: out };
+  return out;
 }

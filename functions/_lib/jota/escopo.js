@@ -3,7 +3,7 @@
 // O QUE É: quem pode ver o quê (diretoria, gerente, supervisor, vendedor) e quem é a pessoa citada na pergunta.
 // Parte do JOTA (functions/api/whatsapp/bot.js), dividido por assunto em 25/10/2026. Mesmas regras: nunca inventar nem estimar.
 // =========================================================================
-import { FRX, VAREJO, hojeSP, nome2, sem, so, vn } from './base.js';
+import { FRX, VAREJO, hojeSP, nome2, sem, so, titulo, vn } from './base.js';
 import { CAMPO, diasUteis, vendedoresGerot, supervisoresGerot } from '../fatos/index.js';
 
 const rcaN = (r) => (/^\d+$/.test(String(r ?? '').trim()) ? String(Number(r)) : String(r ?? '').trim());
@@ -378,7 +378,14 @@ export function achaPessoa(E, t) {
   // aquele vendedor ou quando vem escrito "RCA/COD/codigo/vendedor 483". Numero solto ("top 10", "3 dias") nunca vira vendedor.
   // SUPERVISOR PELO CODIGO (27/10/2026, Priscila "meta da supervisora 97" pegou o vendedor 97): "supervisor(a) N" = o supervisor de codigo N
   const ms = t.match(/SUPERVISORA?\s*(?:COD(?:IGO)?\s*)?(\d{1,4})\b/);
-  if (ms) { const v0 = E.vend.find((v) => String(v.supCod || '') === ms[1] || String(SUPCOD.get(sem(v.supervisor)) || '') === ms[1]); if (v0) return { tipo: 'sup', alvo: { nome: v0.supervisor, filial: v0.filial }, empate: [{ nome: v0.supervisor, filial: v0.filial }] }; }
+  if (ms) {
+    const v0 = E.vend.find((v) => String(v.supCod || '') === ms[1] || String(SUPCOD.get(sem(v.supervisor)) || '') === ms[1]);
+    if (v0) return { tipo: 'sup', alvo: { nome: v0.supervisor, filial: v0.filial }, empate: [{ nome: v0.supervisor, filial: v0.filial }] };
+    if (E.grupo && E.outros && E.outros.length) {
+      const vo = E.outros.find((v) => String(v.supCod || '') === ms[1] || String(SUPCOD.get(sem(v.supervisor)) || '') === ms[1]);
+      if (vo) return { tipo: 'outro_grupo', alvo: vo, nomeAlvo: `Sup. ${ms[1]}${vo.supervisor ? ' - ' + nome2(vo.supervisor) : ''}` };
+    }
+  }
   // VARIAS MENSAGENS JUNTAS ("100. 103. 1119"): vale o ULTIMO numero citado (o que a pessoa pediu por ultimo), nao o primeiro (27/10/2026, Priscila)
   const tSemMilhar = t.replace(/R\$\s*[\d.]+(?:,\d+)?/gi, ' ').replace(/\b\d{1,3}\.\d{3}\b/g, ' ').replace(/\b\d{1,2}\/\d{1,2}\b/g, ' ');
   for (const n of (tSemMilhar.match(/\b\d{1,5}\b/g) || []).reverse()) {
@@ -389,9 +396,10 @@ export function achaPessoa(E, t) {
     // Setor explícito de outro supervisor da mesma filial (28/10/2026: Francisco perguntou "setor 378" e recebia consolidado da equipe)
     // Para vendedores de outros supervisores, EXIGE termo explícito (RCA, COD, SETOR, VENDEDOR) para nunca vazar por número solto/formatação
     const citouSetorOuRca = new RegExp(`(^|\\W)(RCA|COD|CODIGO|VENDEDORA?|VEND|SETOR|ROTA|PROSPEC|PROSPECCAO|${FRX.source})\\W*\\s*${n}\\b`, 'i').test(t);
-    if (citouSetorOuRca && E.outros && E.outros.length) {
+    if (E.outros && E.outros.length) {
       const o = E.outros.find((v) => String(v.rca) === n);
-      if (o) return { tipo: 'vend', alvo: o, empate: [o], outroSupervisor: true };
+      if (o && E.grupo && (citouSetorOuRca || score(o.nome) >= 1)) return { tipo: 'outro_grupo', alvo: o, nomeAlvo: `${o.rca} - ${nome2(o.nome)}` };
+      if (o && citouSetorOuRca && !E.grupo) return { tipo: 'vend', alvo: o, empate: [o], outroSupervisor: true };
     }
   }
   if (!toks.length) return null;   /* 26/10/2026: so DEPOIS do codigo ("vendedor 59" nao tem palavra de nome e saia vazio) */
@@ -406,10 +414,18 @@ export function achaPessoa(E, t) {
   }).map((v) => [v, score(v.nome)]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]);
   if (bs.length && (querAberturaVend || querSup || !querVend || !bv.length || bs[0][1] >= bv[0][1])) return { tipo: 'sup', alvo: bs[0][0], empate: bs.filter((x) => x[1] === bs[0][1]).map((x) => x[0]) };
   if (bv.length) return { tipo: 'vend', alvo: bv[0][0], empate: bv.filter((x) => x[1] === bv[0][1]).map((x) => x[0]) };
-  // Vendedor de outro supervisor citado por nome (ex.: supervisor pergunta por nome de alguém que não é da equipe dele)
-  if (!bv.length && E.outros && E.outros.length) {
-    const bo = E.outros.filter((v) => !/^(GERENTE|VAGO|RCA\b|VENDA |SUPERVIS)/i.test(String(v.nome || ''))).map((v) => [v, score(v.nome)]).filter((x) => x[1] >= 1).sort((a, b) => b[1] - a[1]);
-    if (bo.length) return { tipo: 'vend', alvo: bo[0][0], empate: bo.filter((x) => x[1] === bo[0][1]).map((x) => x[0]), outroSupervisor: true };
+  // Supervisor ou vendedor de outro grupo/supervisor citado por nome
+  if (E.outros && E.outros.length) {
+    if (E.grupo) {
+      const supsO = [...new Map(E.outros.filter((v) => v.supervisor && supReal(v.supervisor)).map((v) => [v.filial + '|' + v.supervisor, { nome: v.supervisor, filial: v.filial }])).values()];
+      const bso = supsO.map((s) => [s, score(s.nome)]).filter((x) => x[1] >= 1).sort((a, b) => b[1] - a[1]);
+      if (bso.length) return { tipo: 'outro_grupo', alvo: bso[0][0], nomeAlvo: `Sup. ${nome2(bso[0][0].nome)}` };
+      const bvo = E.outros.filter((v) => !/^(GERENTE|VAGO|RCA\b|VENDA |SUPERVIS)/i.test(String(v.nome || ''))).map((v) => [v, score(v.nome)]).filter((x) => x[1] >= 1).sort((a, b) => b[1] - a[1]);
+      if (bvo.length) return { tipo: 'outro_grupo', alvo: bvo[0][0], nomeAlvo: `${bvo[0][0].rca} - ${nome2(bvo[0][0].nome)}` };
+    } else if (!bv.length) {
+      const bo = E.outros.filter((v) => !/^(GERENTE|VAGO|RCA\b|VENDA |SUPERVIS)/i.test(String(v.nome || ''))).map((v) => [v, score(v.nome)]).filter((x) => x[1] >= 1).sort((a, b) => b[1] - a[1]);
+      if (bo.length) return { tipo: 'vend', alvo: bo[0][0], empate: bo.filter((x) => x[1] === bo[0][1]).map((x) => x[0]), outroSupervisor: true };
+    }
   }
   // NOME COM ERRO DE DIGITACAO/AUDIO (27/10/2026: Evandro "Branda" = Brenda; "Josiane" = Joseanne): so com "vendedor(a)" na frente, 1 letra de diferenca no 1o nome
   // (ou som parecido: s/z, y/i, sem h), e so se for um unico vendedor; nunca adivinha entre varios
@@ -421,4 +437,130 @@ export function achaPessoa(E, t) {
     if (cand.length === 1) return { tipo: 'vend', alvo: cand[0], empate: cand };
   }
   return null;
+}
+
+// =========================================================================
+// GERENCIAS NAS FILIAIS DUPLAS (MCD, TPH, TPA) — 14 carteiras no Brasil
+// =========================================================================
+export const FILIAIS_DUPLAS = new Set(['MCD', 'TPH', 'TPA']);
+const ROTULO_GRUPO = {
+  FABIO: 'Fábio',
+  VAGNER: 'Vagner',
+  RADKE: 'Radke',
+  ANDERSON: 'Anderson',
+  CLEVERSON: 'Cleverson',
+  ADRIANO: 'Adriano',
+};
+const SUP_GRUPO_FALLBACK = {
+  MCD: { '62': 'CLEVERSON', '548': 'CLEVERSON', '542': 'CLEVERSON', '93': 'CLEVERSON', '35': 'ADRIANO', '57': 'ADRIANO', '112': 'ADRIANO' },
+  TPH: { '47': 'VAGNER', '50': 'VAGNER', '547': 'VAGNER', '51': 'VAGNER', '103': 'VAGNER', '541': 'VAGNER', '96': 'VAGNER', '92': 'FABIO', '81': 'FABIO', '102': 'FABIO', '540': 'FABIO', '97': 'FABIO' },
+  TPA: { '29': 'RADKE', '30': 'RADKE', '31': 'RADKE', '33': 'RADKE', '34': 'RADKE', '88': 'RADKE', '119': 'RADKE', '544': 'ANDERSON', '545': 'ANDERSON' },
+};
+
+export function rotuloGerencia(filial, grupo) {
+  const f = String(filial || '').slice(0, 3).toUpperCase();
+  if (!FILIAIS_DUPLAS.has(f)) return f;
+  const g = sem(grupo || '').trim();
+  return g ? `${f} · ${ROTULO_GRUPO[g] || titulo(g.toLowerCase())}` : `${f} · Outros`;
+}
+
+export function chaveGerencia(v) {
+  return rotuloGerencia(v && v.filial, v && v.grupo);
+}
+
+export async function mapaGrupoGestao(B) {
+  if (B && B._mapaGrupoGestao) return B._mapaGrupoGestao;
+  const prom = (async () => {
+    const porRca = new Map();
+    const porSup = new Map();
+    const porSupCod = new Map();
+    const gruposFilial = new Map();
+    const metasPosGrupo = new Map();
+    const addLink = (fil, rca, sup, supCod, grp) => {
+      const f = String(fil || '').slice(0, 3).toUpperCase();
+      const g = sem(grp || '').trim();
+      if (!FILIAIS_DUPLAS.has(f) || !g) return;
+      const rN = rca != null && String(rca).trim() !== '' ? rcaN(rca) : '';
+      if (rN) {
+        porRca.set(`${f}|${rN}`, g);
+        if (!gruposFilial.has(f)) gruposFilial.set(f, new Map());
+        const gm = gruposFilial.get(f);
+        if (!gm.has(g)) gm.set(g, new Set());
+        gm.get(g).add(rN);
+      }
+      const sN = sem(sup || '').trim();
+      if (sN && !porSup.has(`${f}|${sN}`)) porSup.set(`${f}|${sN}`, g);
+      const cN = supCod != null && String(supCod).trim() !== '' ? String(Number(supCod) || supCod).trim() : '';
+      if (cN && !porSupCod.has(`${f}|${cN}`)) porSupCod.set(`${f}|${cN}`, g);
+    };
+
+    const db = B && B.env && B.env.DB;
+    let cfg = null;
+    if (db) {
+      try {
+        B._cfgGestao = B._cfgGestao || db.prepare('SELECT conteudo_json FROM config_equipe_soberana LIMIT 1').first();
+        const row = await B._cfgGestao;
+        if (row && row.conteudo_json) cfg = JSON.parse(row.conteudo_json || '{}');
+      } catch (e) { /* fallback para mostra */ }
+    }
+    if (!cfg || !cfg.filiais) {
+      try { if (B && typeof B.mostra === 'function') cfg = await B.mostra(); } catch (e) { cfg = null; }
+    }
+    if (cfg && cfg.metas_pos_grupo) {
+      for (const [k, val] of Object.entries(cfg.metas_pos_grupo)) {
+        const parts = String(k).split('|');
+        if (parts.length === 2) metasPosGrupo.set(`${parts[0].toUpperCase()}|${sem(parts[1])}`, Number(val) || 0);
+      }
+    }
+    if (cfg && cfg.filiais) {
+      for (const [k, L] of Object.entries(cfg.filiais)) {
+        const f = String(k).split('_')[0].toUpperCase();
+        if (!FILIAIS_DUPLAS.has(f)) continue;
+        for (const v of L || []) {
+          if (!v || v.rca == null) continue;
+          const fb = SUP_GRUPO_FALLBACK[f] && v.sup_cod != null ? SUP_GRUPO_FALLBACK[f][String(Number(v.sup_cod) || v.sup_cod)] : '';
+          addLink(f, v.rca, v.supervisor, v.sup_cod, v.grupo || fb);
+        }
+      }
+    }
+    if (db) {
+      try {
+        const { results } = await db.prepare("SELECT filial, rca, sup_id, sup_nome FROM arvore_supervisores WHERE filial IN ('MCD','TPH','TPA')").all();
+        for (const a of results || []) {
+          const f = String(a.filial || '').slice(0, 3).toUpperCase();
+          const rN = rcaN(a.rca);
+          if (porRca.has(`${f}|${rN}`)) continue;
+          const cN = a.sup_id != null ? String(Number(a.sup_id) || a.sup_id).trim() : '';
+          const g = (cN && porSupCod.get(`${f}|${cN}`))
+            || (cN && SUP_GRUPO_FALLBACK[f] && SUP_GRUPO_FALLBACK[f][cN])
+            || (a.sup_nome ? porSup.get(`${f}|${sem(a.sup_nome)}`) : '')
+            || '';
+          if (g) addLink(f, rN, a.sup_nome, cN, g);
+        }
+      } catch (e) { /* sem arvore_supervisores */ }
+    }
+    return { porRca, porSup, porSupCod, gruposFilial, metasPosGrupo };
+  })();
+  if (B) B._mapaGrupoGestao = prom;
+  return prom;
+}
+
+export function gerenciaDeRca(mapa, filial, rca) {
+  const f = String(filial || '').slice(0, 3).toUpperCase();
+  if (!FILIAIS_DUPLAS.has(f)) return f;
+  const rN = rca != null && String(rca).trim() !== '' ? rcaN(rca) : '';
+  const g = mapa && mapa.porRca && rN ? mapa.porRca.get(`${f}|${rN}`) : '';
+  return rotuloGerencia(f, g);
+}
+
+export function gerenciaDeSup(mapa, filial, supNome, supCod) {
+  const f = String(filial || '').slice(0, 3).toUpperCase();
+  if (!FILIAIS_DUPLAS.has(f)) return f;
+  const cN = supCod != null && String(supCod).trim() !== '' ? String(Number(supCod) || supCod).trim() : '';
+  const sN = sem(supNome || '').trim();
+  const g = (cN && mapa && mapa.porSupCod && mapa.porSupCod.get(`${f}|${cN}`))
+    || (cN && SUP_GRUPO_FALLBACK[f] && SUP_GRUPO_FALLBACK[f][cN])
+    || (sN && mapa && mapa.porSup && mapa.porSup.get(`${f}|${sN}`))
+    || '';
+  return rotuloGerencia(f, g);
 }

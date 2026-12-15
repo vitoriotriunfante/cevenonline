@@ -578,7 +578,18 @@ export async function respostaInterna(B, c, texto, anteriores) {
         else if (chave === '__prospect__') { const Ev = await carregaEscopo(B, esc), v = Ev.vend[0]; const { respProspectsPorCnae } = await import('./respostas/segmentos_pastas.js'); r = v ? await respProspectsPorCnae(B, v, null) : 'Não achei os seus dados na base agora.'; }
         else if (chave === '__liga__') { const Ev = await carregaEscopo(B, esc), v = Ev.vend[0]; r = v ? await respLiga(B, Ev, v, t, c.papel) : 'Não achei os seus dados na base agora.'; }
         else if (chave === '__regras__') { const { respRegrasLiga } = await import('./respostas/liga_mix.js'); r = await respRegrasLiga(B, c.papel); }
-        else if (chave === '__produto__') r = (await interno('metas das industrias')) + '\n\n👉 Para um produto, mande *tem <produto>* (ex.: *tem Toblerone*).';
+        else if (chave === '__produto__') {
+          let rInd = null;
+          try {
+            const Ev = await carregaEscopo(B, esc), v0 = Ev && Ev.vend && Ev.vend[0];
+            if (v0) {
+              const PI = await import('./respostas/painel_industrias.js');
+              rInd = await PI.respPainelIndustrias(B.env, B, { fil: v0.filial, rca: String(v0.rca) }).catch(() => null);
+            }
+          } catch (e) { rInd = null; }
+          if (!rInd) rInd = await interno('metas das industrias');
+          r = String(rInd || '🏭 Não encontrei metas por indústria cadastradas no GEROT neste mês.') + '\n\n👉 Para um produto, mande *tem <produto>* (ex.: *tem Toblerone*).';
+        }
         else if (chave === '__ficha__') r = 'Mande o *código*, *CNPJ* ou *nome do cliente* (ex.: *cliente #12345* ou *cliente Mercado Costa*) que eu abro a ficha com o histórico e o que oferecer.';
         else if (['__carteira__', '__campanhas__', '__mixrota__', '__rota__'].includes(chave)) {
           const Ev = await carregaEscopo(B, esc), v = Ev.vend[0];
@@ -724,10 +735,19 @@ export async function respostaInterna(B, c, texto, anteriores) {
     if (c && (/^(diretoria|ceo)$/i.test(String(c.papel || '')) || ehGerP) && !B.semIndice && !ehAnaliticaExec) {
       const ultD = String(B.ultOut || ''), mg = ultD.match(/〔G:([^〕]*)〕/), nmD = t.match(/^\W*(\d{1,2})\W*$/);
       const PI0 = await import('./respostas/painel_industrias.js');
-      const trava = (cam) => (ehGerP ? { ...cam, fil: String(c.filial) } : cam);
+      const grpGer = ehGerP ? (c.grupo || null) : null;
+      const trava = (cam) => (ehGerP ? { ...cam, fil: String(c.filial), grupo: grpGer } : cam);
       const PI = {
         respPainelIndustrias: (env, b, cam) => PI0.respPainelIndustrias(env, b, trava(cam)),
-        respPainelNumero: async (env, b, m, k) => { const p = m.split('|'); if (ehGerP && p[1] && p[1] !== String(c.filial)) return null; const r = await PI0.respPainelNumero(env, b, m, k); if (ehGerP && r && /〔G:[^|]*\|\|/.test(r)) return PI0.respPainelIndustrias(env, b, { mes: p[0], fil: String(c.filial) }); return r; }
+        respPainelNumero: async (env, b, m, k) => {
+          const p = m.split('|');
+          if (ehGerP && p[1] && p[1] !== String(c.filial)) return null;
+          if (ehGerP && grpGer && k === 0 && !p[2] && !p[3] && !p[4]) return null;
+          const mNorm = ehGerP ? [p[0] || '', String(c.filial), p[2] || '', p[3] || '', p[4] || '', p[5] || '', grpGer || ''].join('|') : m;
+          const r = await PI0.respPainelNumero(env, b, mNorm, k);
+          if (ehGerP && r && /〔G:[^|]*\|\|/.test(r)) return PI0.respPainelIndustrias(env, b, { mes: p[0], fil: String(c.filial), grupo: grpGer });
+          return r;
+        }
       };
       if (mg && nmD) { const r = await PI.respPainelNumero(B.env, B, mg[1], Number(nmD[1])); if (r) return r; }
       const MESES_P = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
@@ -866,6 +886,9 @@ export async function respostaInterna(B, c, texto, anteriores) {
     // = a mesma resposta que o vendedor recebe pelo menu (o mesmo codigo, os mesmos numeros). Ex.: 'prospeccao Tamara TCV 352' = item 10 da Tamara.
     if (!rcaV && c && c.papel && c.papel !== 'vendedor' && !B.semIndice && /\b(VENDEDORA?|RCA|SETOR|COD)\b|\b\d{2,5}\b|[A-Z]{3,} [A-Z]{3,}/.test(t)) {
       const E0 = await carregaEscopo(B, esc), pessoa = achaPessoa(E0, t);
+      if (pessoa && pessoa.tipo === 'outro_grupo') {
+        return `🔒 *${pessoa.nomeAlvo}* pertence a outra gerência da filial ${esc.filiais[0] || c.filial || ''}. Você tem acesso apenas à carteira de *${esc.nome}*.`;
+      }
       if (pessoa && pessoa.tipo === 'vend' && !(pessoa.outroSupervisor && c.papel === 'supervisor')) {
         const { temaDoTexto, MENU_VENDEDOR } = await import('./respostas/liga_mix.js');
         const sT = String(t).replace(new RegExp('\\b(' + sem(String(pessoa.alvo.nome || '')).split(/\s+/).filter((w) => w.length > 2).join('|') + ')\\b', 'g'), ' ');
@@ -1613,6 +1636,9 @@ _Devolução do mês no GEROT (${E.nome}): *${R$(tot)}*. Os motivos acima cobrem
   // CONTINUACAO DA CONVERSA (Vitorio, 27/10/2026: "pergunto como foi o dia do vendedor X... dai pergunto e o mes, vc respondeu outra coisa totalmente diferente"):
   // pergunta curta ou que comeca com "e ..." sem pessoa citada herda o vendedor/supervisor da ultima pergunta (a mais recente primeiro).
   if (!pessoa && (/^E\b/.test(t) || t.split(/\s+/).filter(Boolean).length <= 4) && !/\bEQUIPE\b|\bTIME\b|\bFILIAL\b|\bBRASIL\b|TODAS|VENDEDORES|ZERADOS|RANKING|\b(TBE|TSJ|TPH|ABC|TBL|API|MCD|TCV|TCA|TPA|TCG)\b|\bCLIENTE\b.{0,20}\d|\bROTA\b|\bVISITAS?\b|^(VENDAS?|VENDA)\s*(HOJE|HJ)?$/i.test(t))   /* "equipe agora" depois do vendedor 32 = a equipe (27/10/2026) */ for (const h of (anteriores || [])) { pessoa = achaPessoa(E, sem(h)); if (pessoa) break; }
+  if (pessoa && pessoa.tipo === 'outro_grupo') {
+    return `🔒 *${pessoa.nomeAlvo}* pertence a outra gerência da filial ${esc.filiais[0] || c.filial || ''}. Você tem acesso apenas à carteira de *${esc.nome}*.`;
+  }
   if (pessoa && pessoa.outroSupervisor && c.papel === 'supervisor') {
     const nome = nome2(c.nome);
     const equipe = c.supervisor ? `Equipe ${nome2(c.supervisor)}` : 'sua equipe';

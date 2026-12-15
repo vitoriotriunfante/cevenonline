@@ -940,5 +940,182 @@ secao('21. Placar secreto da Champions (Vitorio, 11/12/2026): vendedor/superviso
   ok(ler('public/centraljota.html').includes("x.tipo !== 'celular' && (x.tela === 'tv' || x.tela === 'matriz')"), 'card de TVs na Central conta TVs e telas Matriz nao-celular');
 }
 
+secao('22. JOTA opcao 12 (Industrias do vendedor) + debounce nao gruda numero do menu (14/12/2026)');
+{
+  const botSrc = ler('functions/api/whatsapp/bot.js');
+  ok(botSrc.includes("-25 seconds") && !botSrc.includes("'-3 minutes'") && botSrc.includes('ehOpcaoMenuNum'), 'bot.js usa janela de 25s e nunca gruda opcao numerica do menu (ex.: 0 + 12)');
+  ok(/INSERT INTO bot_msgs \(celular, nome, direcao, texto, tipo\)[\s\S]{0,300}catch/.test(botSrc), 'bot.js faz retry ao gravar mensagem out no D1');
+  const entSrc = ler('functions/_lib/jota/entende.js');
+  ok(entSrc.includes("chave === '__produto__'") && entSrc.includes('painel_industrias.js'), 'entende.js chama painel_industrias direto na opcao 12 (__produto__)');
+
+  const { respPainelIndustrias } = await imp('functions/_lib/jota/respostas/painel_industrias.js');
+  let chamouRv = 0, chamouMostra = 0, sqlVendas = '';
+  const rows380 = [
+    { filial: 'TCA', rca: '380', vendedor: 'VINICIUS MARTINS BATISTA', cod_sup: '3', supervisor: 'JOSE JUNIOR', dados: JSON.stringify({ Fornecedor: 'FERRERO DO BRASIL IND DOCEIRA E ALIMENTAR LTDA #19950', 'Meta (R$)': 64400, 'Faturado líquido (R$)': 55281.13, 'Carteira pendente (R$)': 20159.06, 'Positivação (filial + CNPJ)': 60 }) },
+    { filial: 'TCA', rca: '380', vendedor: 'VINICIUS MARTINS BATISTA', cod_sup: '3', supervisor: 'JOSE JUNIOR', dados: JSON.stringify({ Fornecedor: 'PEPSICO DO BRASIL LTDA #14024', 'Meta (R$)': 15400, 'Faturado líquido (R$)': 7488.21, 'Carteira pendente (R$)': 2713.55, 'Positivação (filial + CNPJ)': 29 }) },
+    { filial: 'TCA', rca: '380', vendedor: 'VINICIUS MARTINS BATISTA', cod_sup: '3', supervisor: 'JOSE JUNIOR', dados: JSON.stringify({ Fornecedor: 'DURACELL COML IMP BRASIL #9066', 'Meta (R$)': 9800, 'Faturado líquido (R$)': 3721.31, 'Carteira pendente (R$)': 1116.9, 'Positivação (filial + CNPJ)': 10 }) }
+  ];
+  const envMock = {
+    DB: {
+      prepare(sql) {
+        return {
+          bind() {
+            return {
+              async all() { if (/FROM gerot_vendas/i.test(sql)) { sqlVendas = sql; return { results: rows380 }; } return { results: [] }; },
+              async first() {
+                if (/gerot_coleta_status/i.test(sql)) return { posicao: 'Atual · 14/12 16:00' };
+                if (/gerot_vendedor_mes/i.test(sql)) return { p: 69, m: 112 };
+                return null;
+              }
+            };
+          }
+        };
+      }
+    }
+  };
+  const BMock = { rv: async () => { chamouRv++; return null; }, mostra: async () => { chamouMostra++; return null; } };
+  const txt = await respPainelIndustrias(envMock, BMock, { fil: 'TCA', rca: '380' });
+  ok(/Indústrias — 380/.test(txt) && /Com meta \(3\):/.test(txt) && /Ferrero/.test(txt) && /Pepsico/i.test(txt), 'respPainelIndustrias devolve metas por industria do vendedor 380');
+  ok(sqlVendas.includes('CAST(rca AS INTEGER)') && chamouRv === 0 && chamouMostra === 0, 'respPainelIndustrias filtra rca no SQL e nao chama B.rv()/B.mostra() sem uso');
+}
+
+secao('23. Abertura por gerencia (MCD, TPH, TPA) nas respostas do Brasil + Bom dia vs Boa tarde/noite');
+{
+  const { rotuloGerencia, chaveGerencia, gerenciaDeRca, FILIAIS_DUPLAS } = await imp('functions/_lib/jota/escopo.js');
+  const { respHoje } = await imp('functions/_lib/jota/respostas/resumo.js');
+  const { respZerados, respVisitas, respSemVisita, respDevolucao } = await imp('functions/_lib/jota/respostas/rota.js');
+  const { respondeFicha } = await imp('functions/_lib/jota/motor_ficha.js');
+  const { respMomentoDiretoria } = await imp('functions/_lib/jota/respostas/momentos.js');
+
+  ok(FILIAIS_DUPLAS.has('MCD') && FILIAIS_DUPLAS.has('TPH') && FILIAIS_DUPLAS.has('TPA') && !FILIAIS_DUPLAS.has('API'), 'FILIAIS_DUPLAS contem MCD, TPH e TPA');
+  ok(rotuloGerencia('API', '') === 'API' && rotuloGerencia('TPH', 'FABIO') === 'TPH · Fábio' && rotuloGerencia('TPH', 'VAGNER') === 'TPH · Vagner', 'rotuloGerencia formata filial simples e dupla');
+  ok(rotuloGerencia('TPA', 'RADKE') === 'TPA · Radke' && rotuloGerencia('TPA', 'ANDERSON') === 'TPA · Anderson' && rotuloGerencia('MCD', 'CLEVERSON') === 'MCD · Cleverson' && rotuloGerencia('MCD', 'ADRIANO') === 'MCD · Adriano' && rotuloGerencia('TPH', '') === 'TPH · Outros', 'rotuloGerencia cobre os 6 gerentes + fallback Outros');
+  ok(chaveGerencia({ filial: 'TPH', grupo: 'VAGNER' }) === 'TPH · Vagner', 'chaveGerencia le filial + grupo');
+
+  const mapaMock = { porRca: new Map([['TPH|101', 'VAGNER'], ['TPH|102', 'FABIO']]) };
+  ok(gerenciaDeRca(mapaMock, 'TPH', '0101') === 'TPH · Vagner' && gerenciaDeRca(mapaMock, 'TPH', '999') === 'TPH · Outros' && gerenciaDeRca(mapaMock, 'API', '1') === 'API', 'gerenciaDeRca normaliza RCA e devolve gerencia');
+
+  const mkV = (filial, grupo, rca, nome, sup, dig, ped, visF, visP, zerado, fat = 10000, pend = 2000, meta = 20000, dev = 0) => ({
+    filial, grupo, rca: String(rca), nome, supervisor: sup, canal: 'ROTA', varejo: true,
+    dig, ped, visF, visP, comVenda: ped, zerado, semVisita: zerado && visF === 0, vendeuHoje: !zerado,
+    fat, pend, meta, dev, devHoje: dev, devHojeCli: dev ? ['C1'] : [], devolucoes: [], pos: 10, metaPos: 20,
+    visRealMes: visF, visPlanMes: visP, ehVendedorReal: true,
+  });
+  const vendBr = [
+    mkV('API', '', 1, 'Marcos API', 'Sup API', 200000, 50, 30, 35, false, 800000, 100000, 1000000, 1000),
+    mkV('TPH', 'VAGNER', 10, 'Lucas Vagner', 'Lucas', 250000, 80, 90, 100, false, 900000, 100000, 1000000, 500),
+    mkV('TPH', 'FABIO', 20, 'Edi Fabio', 'Edi', 110000, 40, 20, 60, true, 300000, 50000, 900000, 2500),
+    mkV('TPH', 'FABIO', 21, 'Priscila Fabio', 'Priscila', 0, 0, 10, 40, true, 200000, 20000, 600000, 0),
+    mkV('TPA', 'RADKE', 30, 'Douglas Radke', 'Douglas', 220000, 60, 50, 60, false, 700000, 100000, 800000, 0),
+    mkV('TPA', 'ANDERSON', 40, 'Leandro Anderson', 'Leandro', 80000, 20, 0, 30, true, 150000, 10000, 500000, 0),
+    mkV('MCD', 'CLEVERSON', 50, 'Thiago Clev', 'Thiago', 120000, 35, 40, 50, false, 500000, 50000, 700000, 0),
+    mkV('MCD', 'ADRIANO', 60, 'Alyfer Adriano', 'Alyfer', 90000, 25, 30, 40, false, 400000, 40000, 600000, 0),
+  ];
+  const porFil = {
+    API: { macro: { dig: 200000, pedidos: 50, devHoje: 1000 } },
+    TPH: { macro: { dig: 360000, pedidos: 120, devHoje: 2500 } },
+    TPA: { macro: { dig: 300000, pedidos: 80, devHoje: 0 } },
+    MCD: { macro: { dig: 210000, pedidos: 60, devHoje: 0 } },
+  };
+  const EBr = {
+    nacional: true, nome: 'Brasil', filiais: ['API', 'TPH', 'TPA', 'MCD'],
+    vend: vendBr, ocultos: [], outros: [],
+    macro: { dig: 1070000, pedidos: 310, devHoje: 3500 },
+    porFilial: porFil,
+  };
+  const BBr = {
+    saude: async () => ({ hora_sp: '19:02' }),
+    lances: async () => null,
+    liga: async () => null,
+    mostra: async () => null,
+    sups: async (f) => ({ supervisores: f === 'TPH' ? [{ nome: 'LUCAS', cod: '50', fez_compromisso: true, iniciou_ret: true }, { nome: 'EDI', cod: '81', fez_compromisso: false, iniciou_ret: false }] : [] }),
+    env: {
+      DB: {
+        prepare(sql) {
+          const isDiaAnt = /clube_venda_dia[\s\S]*dia </i.test(sql) || /SELECT MAX\(dia\)/i.test(sql);
+          return {
+            bind() {
+              return {
+                async all() {
+                  if (isDiaAnt) return { results: [{ dia: '2026-12-11' }] };
+                  return { results: [] };
+                },
+                async first() {
+                  if (/clube_venda_dia WHERE dia = \?/i.test(sql)) return { val: 4100000, ped: 2500, vis: 3000, rot: 3500, com: 200 };
+                  return null;
+                }
+              };
+            }
+          };
+        }
+      }
+    }
+  };
+
+  const hojeTxt = await respHoje(BBr, EBr, 'HOJE');
+  ok(hojeTxt.includes('*Por filial / gerência:*') && hojeTxt.includes('TPH · Vagner') && hojeTxt.includes('TPH · Fábio') && hojeTxt.includes('TPA · Radke') && hojeTxt.includes('TPA · Anderson') && hojeTxt.includes('MCD · Cleverson') && hojeTxt.includes('MCD · Adriano'), 'respHoje separa as 6 gerencias nas filiais duplas');
+  ok(hojeTxt.includes('• *API* R$ 200.000'), 'respHoje mantem filiais unicas intactas (API)');
+  ok(/Sugestão do Jota:.*TPH · Fábio/.test(hojeTxt), 'respHoje aponta zerados exatamente para TPH · Fábio (nao para TPH inteira)');
+
+  const zerTxt = await respZerados(EBr, null);
+  ok(zerTxt.includes('*Por filial / gerência*') && zerTxt.includes('🏢 *TPH · Fábio*') && zerTxt.includes('🏢 *TPA · Anderson*') && !zerTxt.includes('TPH · Vagner'), 'respZerados agrupa zerados por gerencia exata');
+
+  const visTxt = respVisitas(EBr);
+  ok(visTxt.includes('TPH · Vagner:') && visTxt.includes('TPH · Fábio:'), 'respVisitas separa TPH Vagner vs Fabio');
+
+  const semVisTxt = respSemVisita(EBr);
+  ok(semVisTxt.includes('*TPA · Anderson*'), 'respSemVisita agrupa por gerencia (TPA · Anderson)');
+
+  const devTxt = respDevolucao(EBr, 'DEVOLUCOES DO MES');
+  ok(devTxt.includes('*Por filial / gerência:*') && devTxt.includes('• TPH · Fábio: R$ 2.500') && devTxt.includes('• TPH · Vagner: R$ 500'), 'respDevolucao abre devolucoes por gerencia');
+
+  const fichaTxt = respondeFicha(EBr, { indicadores: ['faturado'], abertura: 'filial', ordem: 'melhor', quantidade: 15 });
+  ok(fichaTxt.includes('*Por filial / gerência') && fichaTxt.includes('TPH · Vagner:') && fichaTxt.includes('TPH · Fábio:'), 'motor_ficha abertura filial abre por gerencia');
+
+  const momAbert = await respMomentoDiretoria(BBr, { nome: 'Vitório' }, EBr, 'abertura');
+  const momTarde = await respMomentoDiretoria(BBr, { nome: 'Vitório' }, EBr, 'meio');
+  const momNoite = await respMomentoDiretoria(BBr, { nome: 'Vitório' }, EBr, 'fechamento');
+  ok(momAbert.texto.includes('Último dia útil'), 'momentoDiretoria Bom dia mostra Ultimo dia util');
+  ok(!momTarde.texto.includes('Último dia útil') && !momNoite.texto.includes('Último dia útil'), 'momentoDiretoria Boa tarde e Boa noite NAO mostram dia anterior');
+  ok(momNoite.texto.includes('*Por filial / gerência') && momNoite.texto.includes('TPH · Vagner') && momNoite.texto.includes('TPH · Fábio'), 'momentoDiretoria abre gerencias nas filiais duplas');
+}
+
+secao('24. Blindagem D1 (gate_3way/tv-vendedor/lab/justificativas) e escopo de gerencia (MCD/TPH/TPA)');
+{
+  const g3 = ler('functions/_lib/gate_3way.js');
+  ok(!/EXISTS\s*\(SELECT 1 FROM ceven_api_pedidos p WHERE UPPER\(p\.filial\)/i.test(g3) && g3.includes('INNER JOIN ceven_api_pedidos p') && g3.includes('300000'), 'gate_3way usa INNER JOIN direto sem UPPER() correlacionado e tem cache 5min');
+  const tvv = ler('functions/api/tv-vendedor.js');
+  ok(!tvv.includes('COALESCE(rca_int, CAST(rca AS INTEGER))') && tvv.includes('pendenteGerot == null'), 'tv-vendedor so consulta gerot_carteira quando necessario e usa rca_int indexado');
+  const sd = ler('functions/api/saude.js');
+  ok(sd.includes('max-age=60') && sd.includes('Date.now() + 60000'), 'saude.js com cache de 60s');
+  const ev = ler('functions/_lib/monitoria/eventos.js'), pl = ler('functions/_lib/monitoria/piloto.js'), cb = ler('functions/_lib/monitoria/cerebro.js'), lb = ler('functions/_lib/monitoria/laboratorio.js');
+  ok(!ev.includes('substr(data_hora, 1, 10)') && !pl.includes('substr(data_hora, 1, 10)'), 'eventos.js e piloto.js usam coluna indexada dia em vez de substr(data_hora)');
+  ok(cb.includes("date(?, '-60 days')"), 'cerebro.js diasBase limita varredura em 60 dias');
+  ok(lb.includes('WITH agg AS'), 'laboratorio.js pre-agrega fato_visita em CTE antes do JOIN');
+
+  const { achaPessoa } = await imp('functions/_lib/jota/escopo.js');
+  const E_clev = {
+    filiais: ['MCD'], grupo: 'CLEVERSON', nacional: false, nome: 'MCD · Cleverson',
+    vend: [{ filial: 'MCD', grupo: 'CLEVERSON', rca: '442', nome: 'MARCELO MALESKI', supervisor: 'TIAGO MARTINES OTAVIANO', supCod: '542', canal: 'ROTA' }],
+    ocultos: [],
+    outros: [{ filial: 'MCD', grupo: 'ADRIANO', rca: '431', nome: 'JACKSON MARQUES DA SILVA', supervisor: 'ALYFER PEREIRA MENDES', supCod: '35', canal: 'AS' }],
+  };
+  const pOutVend = achaPessoa(E_clev, 'VENDEDOR JACKSON');
+  const pOutRca = achaPessoa(E_clev, 'VENDEDOR 431');
+  const pOutSup = achaPessoa(E_clev, 'SUPERVISOR ALYFER');
+  const pOutSupCod = achaPessoa(E_clev, 'SUPERVISOR 35');
+  const pProp = achaPessoa(E_clev, 'MARCELO MALESKI');
+  ok(pOutVend && pOutVend.tipo === 'outro_grupo', 'gerente com grupo NAO recebe vendedor de outra gerencia (outro_grupo)');
+  ok(pOutRca && pOutRca.tipo === 'outro_grupo', 'gerente com grupo NAO recebe RCA de outra gerencia (outro_grupo)');
+  ok(pOutSup && pOutSup.tipo === 'outro_grupo' && pOutSupCod && pOutSupCod.tipo === 'outro_grupo', 'gerente com grupo NAO recebe supervisor por nome nem codigo de outra gerencia');
+  ok(pProp && pProp.tipo === 'vend' && pProp.alvo.rca === '442', 'gerente recebe normalmente vendedor do proprio grupo');
+
+  const piSrc = ler('functions/_lib/jota/respostas/painel_industrias.js');
+  const giSrc = ler('functions/_lib/jota/respostas/gerot_industria.js');
+  const entSrc = ler('functions/_lib/jota/entende.js');
+  ok(piSrc.includes('cam.grupo') && piSrc.includes('mapaGrupoGestao') && piSrc.includes('pertenceGrupo') && piSrc.includes('|(cam.inds || []).join') || piSrc.includes('grupoRaw] = marcador.split'), 'painel_industrias filtra por grupo e preserva grupo no 7o campo do marcador');
+  ok(piSrc.includes('grupoRaw] = marcador.split') && giSrc.includes('esc.grupo') && entSrc.includes('grpGer'), 'entende.js e gerot_industria.js propagam trava de grupo do gerente');
+}
+
 console.log(`\nRESULTADO: ${total - falhas} de ${total} verificacoes OK` + (falhas ? ` | ${falhas} FALHARAM` : ''));
 process.exit(falhas ? 1 : 0);

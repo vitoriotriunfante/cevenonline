@@ -5,7 +5,7 @@
 // =========================================================================
 import R from '../../../../public/regras.js'; // regras unicas (public/regras.js)
 import { N, P, R$, SUGESTAO, hojeSP, nome2, sem } from '../base.js';
-import { supReal } from '../escopo.js';
+import { FILIAIS_DUPLAS, chaveGerencia, gerenciaDeRca, gerenciaDeSup, mapaGrupoGestao, supReal } from '../escopo.js';
 
 // ---------- OPERACAO DO DIA (como o WhatsApp 17:00/18:30; Vitorio 26/10/2026: "veja como tem muita coisa que precisa aprender") ----------
 // Cortes e bloqueados: /api/pedidos-dia com a MESMA regra do motor do WhatsApp (pipeline/ceven_unified_engine.js). Reativados (+30 d) e recorrencia: lances do dia.
@@ -19,10 +19,15 @@ export function valorCorte(v) {
   return c;
 }
 export async function operacao(B, E) {
-  const [pd, lc] = await Promise.all([B.pedidosDia(), B.lances()]);
+  const [pd, lc, mapa] = await Promise.all([B.pedidosDia(), B.lances(), mapaGrupoGestao(B).catch(() => null)]);
   const rcas = new Set(E.vend.map((v) => v.filial + '|' + v.rca));
+  const vendMap = new Map(E.vend.concat(E.ocultos || []).map((v) => [v.filial + '|' + Number(v.rca), v]));
   const dentro = (fil, rca) => E.filiais.includes(fil) && (!(E.grupo || E.supervisor || E.rca) || rcas.has(fil + '|' + rca));
-  const chave = (fil, rca) => { if (E.nacional) return fil; const v = E.vend.find((x) => x.filial === fil && x.rca === String(rca)); return (v && v.supervisor) || 'sem supervisor'; };
+  const chave = (fil, rca) => {
+    const v = vendMap.get(fil + '|' + Number(rca)) || E.vend.find((x) => x.filial === fil && x.rca === String(rca));
+    if (E.nacional) return v ? chaveGerencia(v) : (mapa ? gerenciaDeRca(mapa, fil, rca) : fil);
+    return (v && v.supervisor) || 'sem supervisor';
+  };
   const G = {}; const g = (k) => G[k] || (G[k] = { dig: 0, ped: 0, cortes: 0, nCortes: 0, bloq: 0, nBloq: 0, reat: 0, rec: 0, devHoje: 0, varejo: 0, vendeu: 0 });
   for (const v of (pd && pd.pedidos) || []) {
     if (!dentro(v.filial, v.rca)) continue;
@@ -37,8 +42,29 @@ export async function operacao(B, E) {
     if (tipo === 'gol_inativo') g(chave(l.filial, l.rca)).reat++;
     if (l.nivel === 'defesa') g(chave(l.filial, l.rca)).rec++;
   }
-  for (const v of E.vend) { const x = g(E.nacional ? v.filial : (v.supervisor || 'sem supervisor')); x.dig += v.dig; x.ped += v.ped; x.devHoje += v.devHoje; if (v.varejo && v.visP > 0) { x.varejo++; if (v.vendeuHoje) x.vendeu++; } }
-  if (E.nacional) for (const f of E.filiais) { const m = E.porFilial[f].macro; const x = g(f); x.dig = m.dig; x.ped = m.pedidos; x.devHoje = m.devHoje; }
+  for (const v of E.vend) { const x = g(E.nacional ? chaveGerencia(v) : (v.supervisor || 'sem supervisor')); x.dig += v.dig; x.ped += v.ped; x.devHoje += v.devHoje; if (v.varejo && v.visP > 0) { x.varejo++; if (v.vendeuHoje) x.vendeu++; } }
+  if (E.nacional) {
+    for (const f of E.filiais) {
+      const m = (E.porFilial && E.porFilial[f] && E.porFilial[f].macro) || { dig: 0, pedidos: 0, devHoje: 0 };
+      if (!FILIAIS_DUPLAS.has(f)) {
+        const x = g(f); x.dig = m.dig; x.ped = m.pedidos; x.devHoje = m.devHoje;
+      } else {
+        const keysF = Object.keys(G).filter((k) => k.startsWith(`${f} · `) && !k.endsWith('· Outros'));
+        const sumD = keysF.reduce((a, k) => a + (G[k].dig || 0), 0);
+        const sumP = keysF.reduce((a, k) => a + (G[k].ped || 0), 0);
+        const sumDev = keysF.reduce((a, k) => a + (G[k].devHoje || 0), 0);
+        const remD = (m.dig || 0) - sumD, remP = (m.pedidos || 0) - sumP, remDev = (m.devHoje || 0) - sumDev;
+        const kOut = `${f} · Outros`;
+        if (Math.abs(remD) > 1 || remP > 0 || Math.abs(remDev) > 1 || G[kOut]) {
+          const xo = g(kOut);
+          xo.dig = Math.max(0, remD); xo.ped = Math.max(0, remP); xo.devHoje = Math.max(0, remDev);
+        }
+      }
+    }
+    for (const k of Object.keys(G)) {
+      if (k.endsWith('· Outros') && !G[k].dig && !G[k].ped && !G[k].cortes && !G[k].bloq && !G[k].devHoje) delete G[k];
+    }
+  }
   const T = Object.values(G).reduce((a, x) => { for (const k in x) a[k] = (a[k] || 0) + x[k]; return a; }, {});
   if (!E.grupo && !E.supervisor && !E.rca && !E.nacional) { T.dig = E.macro.dig; T.ped = E.macro.pedidos; T.devHoje = E.macro.devHoje; }
   return { G, T, semPedidos: !pd, semLances: !lc };
@@ -55,7 +81,7 @@ export async function respOperacao(B, E, t) {
   const foco = /CORTE/.test(t) ? 'cortes' : /BLOQUE|RETID/.test(t) ? 'bloq' : /REATIV|INATIV/.test(t) ? 'reat' : /RECORR/.test(t) ? 'rec' : /DEVOLU/.test(t) ? 'devHoje' : 'dig';
   const nomes = { cortes: 'cortes', bloq: 'bloqueados', reat: 'reativados', rec: 'recorrência', devHoje: 'devoluções de hoje', dig: 'digitado' };
   const S = Object.entries(G).filter(([k]) => E.nacional || supReal(k)).sort((a, b) => b[1][foco] - a[1][foco]);
-  L.push('', `*${E.nacional ? 'Por filial' : 'Por supervisor'} (ordem: ${nomes[foco]}):*`);
+  L.push('', `*${E.nacional ? 'Por filial / gerência' : 'Por supervisor'} (ordem: ${nomes[foco]}):*`);
   S.forEach(([k, x], i) => L.push(`${i < 3 ? ['🥇', '🥈', '🥉'][i] : '•'} *${E.nacional ? k : nome2(k)}* ${R$(x.dig)} · ${x.ped} ped. · reat. ${x.reat} · rec. ${x.rec} · cortes ${R$(x.cortes)} · bloq. ${R$(x.bloq)}`));
   const mb = S.slice().sort((a, b) => b[1].bloq - a[1].bloq)[0];
   L.push('', SUGESTAO + (mb && mb[1].bloq > 0 ? `${R$(mb[1].bloq)} bloqueados em ${E.nacional ? mb[0] : nome2(mb[0])}: liberar com o crédito hoje para faturar.` : 'sem bloqueio relevante; foco nos zerados.'));
@@ -71,9 +97,21 @@ export async function respRecorrenciaLances(B, E) {
 }
 // GESTAO DE CAMPO por filial (como o WhatsApp 11:30): compromisso e RET em %
 export async function respGestaoCampo(B, E) {
-  const R = await Promise.all(E.filiais.map((f) => B.sups(f).then((j) => ({ f, S: ((j && j.supervisores) || []).filter((x) => !/^GERENTE/i.test(x.nome)) }))));
-  const linhas = R.map(({ f, S }) => ({ f, n: S.length, c: S.filter((x) => x.fez_compromisso).length, r: S.filter((x) => x.iniciou_ret).length })).filter((x) => x.n);
-  const tot = linhas.reduce((a, x) => ({ n: a.n + x.n, c: a.c + x.c, r: a.r + x.r }), { n: 0, c: 0, r: 0 });
+  const [mapa, R] = await Promise.all([
+    mapaGrupoGestao(B).catch(() => null),
+    Promise.all(E.filiais.map((f) => B.sups(f).then((j) => ({ f, S: ((j && j.supervisores) || []).filter((x) => !/^GERENTE/i.test(x.nome)) })))),
+  ]);
+  const grp = new Map();
+  for (const { f, S } of R) {
+    for (const x of S) {
+      const k = mapa ? gerenciaDeSup(mapa, f, x.nome, x.cod || x.sup_cod) : f;
+      const o = grp.get(k) || { f: k, n: 0, c: 0, r: 0 };
+      o.n++; if (x.fez_compromisso) o.c++; if (x.iniciou_ret) o.r++;
+      grp.set(k, o);
+    }
+  }
+  const linhas = [...grp.values()].filter((x) => x.n && !String(x.f).endsWith('· Outros'));
+  const tot = [...grp.values()].reduce((a, x) => ({ n: a.n + x.n, c: a.c + x.c, r: a.r + x.r }), { n: 0, c: 0, r: 0 });
   linhas.sort((a, b) => (b.c / b.n + b.r / b.n) - (a.c / a.n + a.r / a.n));
   return [`📋 *Gestão de campo — ${E.nome}*`, `👥 Supervisores: ${tot.n} · 📝 Compromissos: *${tot.c} de ${tot.n}* (${P(tot.c, tot.n)}) · 🚗 Em rota (RET): *${tot.r} de ${tot.n}* (${P(tot.r, tot.n)})`, '',
     ...linhas.map((x, i) => `${i < 3 ? ['🥇', '🥈', '🥉'][i] : '🏢'} ${x.f}: 📝 ${x.c}/${x.n} (${P(x.c, x.n)}) · 🚗 ${x.r}/${x.n} (${P(x.r, x.n)})`), '', '_Peça "quem não fez RET" para os nomes._'].join('\n');

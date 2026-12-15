@@ -3,10 +3,9 @@
 // O QUE É: comparação com o mês passado, dias sem pedido, clientes sem comprar.
 // Parte do JOTA (functions/api/whatsapp/bot.js), dividido por assunto em 25/10/2026. Mesmas regras: nunca inventar nem estimar.
 // =========================================================================
-import { sn } from '../escopo.js';
 import { ehFeriado } from '../../feriados.js';
 import { N, R$, SUGESTAO, hojeSP, nome2, sem, so, titulo, vn } from '../base.js';
-import { pessoaReal, supReal } from '../escopo.js';
+import { gerenciaDeRca, mapaGrupoGestao, pessoaReal, sn, supReal } from '../escopo.js';
 import { SEM_VENDAS, achaIndustria, achaProdutos, dIso, nomeIndustria, somaPor, vendasEscopo } from './vendas.js';
 
 // ---------- PERIODOS E COMPARACAO COM O MES PASSADO (Vitorio, 25/10/2026: "dados do dia, da semana, do mes... comparacao com mes passado...
@@ -123,17 +122,19 @@ async function ontemClube(B, E, ultVendasNum) {
     const vis = filtrados.reduce((a, r) => a + (Number(r.visitas_rota) || 0), 0);
     const rot = filtrados.reduce((a, r) => a + (Number(r.roteiros) || 0), 0);
     if (E.nacional) {
+      const mapa = await mapaGrupoGestao(B).catch(() => null);
       const pf = new Map();
       for (const r of filtrados) {
-        const x = pf.get(r.filial) || { val: 0, ped: 0, vis: 0, rot: 0 };
+        const gk = gerenciaDeRca(mapa, r.filial, r.rca);
+        const x = pf.get(gk) || { val: 0, ped: 0, vis: 0, rot: 0 };
         x.val += Number(r.total_pedido) || 0; x.ped += Number(r.ped_total) || 0;
         x.vis += Number(r.visitas_rota) || 0; x.rot += Number(r.roteiros) || 0;
-        pf.set(r.filial, x);
+        pf.set(gk, x);
       }
-      const linhasF = [...pf.entries()].sort((a, b) => b[1].val - a[1].val).map(([f, x]) => `• *${f}*: ${R$(x.val)} · ${N(x.ped)} ped.${x.rot ? ` · ${N(x.vis)}/${N(x.rot)} vis.` : ''}`);
+      const linhasF = [...pf.entries()].filter(([k, x]) => !k.endsWith('· Outros') || x.val > 0 || x.ped > 0).sort((a, b) => b[1].val - a[1].val).map(([f, x]) => `• *${f}*: ${R$(x.val)} · ${N(x.ped)} ped.${x.rot ? ` · ${N(x.vis)}/${N(x.rot)} vis.` : ''}`);
       const topV = filtrados.filter((r) => (Number(r.total_pedido) || 0) > 0).sort((a, b) => b.total_pedido - a.total_pedido).slice(0, 5)
         .map((r) => `• ${r.filial} · ${r.rca} - ${titulo(r.nome)}: ${R$(r.total_pedido)} (${N(r.ped_total)} ped.)`);
-      return [`🧾 *Ontem (${fmt}) — Brasil* (Clube da Venda): *${R$(tot)}* em *${N(ped)}* pedidos` + (rot ? ` · ${N(vis)}/${N(rot)} visitas` : ''), '', '*Por filial:*', ...linhasF, ...(topV.length ? ['', '*Top 5 vendedores:*', ...topV] : [])].join('\n');
+      return [`🧾 *Ontem (${fmt}) — Brasil* (Clube da Venda): *${R$(tot)}* em *${N(ped)}* pedidos` + (rot ? ` · ${N(vis)}/${N(rot)} visitas` : ''), '', '*Por filial / gerência:*', ...linhasF, ...(topV.length ? ['', '*Top 5 vendedores:*', ...topV] : [])].join('\n');
     }
     const comVenda = filtrados.filter((r) => (Number(r.total_pedido) || 0) > 0).sort((a, b) => b.total_pedido - a.total_pedido);
     const nomeV = (r) => { const v = E.vend.find((y) => y.filial === r.filial && String(y.rca) === String(r.rca)); return v ? vn(v) : `${r.rca} - ${titulo(r.nome)}`; };

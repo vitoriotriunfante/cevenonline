@@ -4,6 +4,7 @@
 // Parte do JOTA (functions/api/whatsapp/bot.js), dividido por assunto em 25/10/2026. Mesmas regras: nunca inventar nem estimar.
 // =========================================================================
 import { FILIAIS, N, P, R$, SUGESTAO, hojeSP, nome2, sem, titulo, vn } from '../base.js';
+import { chaveGerencia, gerenciaDeRca, mapaGrupoGestao } from '../escopo.js';
 import { fraca } from '../base.js';
 import { extrasTempo } from './metas_industria.js';
 
@@ -313,7 +314,18 @@ export async function respPedidosStatus(B, E, t) {
   // STATUS COM IDADE (Vitorio, 31/10/2026: "ja ia ligar para todos os gerentes" por uma lista velha): diz quantos foram conferidos na ultima hora; nunca parece "agora" sem ser
   // 10/11/2026 (Marcelo/API 'quanto com bloqueio comercial?'): o CEVEN tem so o status BLOQUEADO, sem o motivo (credito x comercial); nunca afirmar o motivo
   const L = [cabeçalho, ...(ehBloqueado ? ['_A base mostra só "bloqueado", sem dizer se é crédito ou comercial._'] : []), `Total: *${P.length} pedido(s)* · *${R$(tot)}*`, ...(ehAberto ? [`_Status da última conferência de cada pedido (hora ao lado) · ${confHora} de ${P0.length} conferidos na última hora._`] : [])];
-  if (E.nacional) { const pf = new Map(); for (const p of P) { const x = pf.get(p.filial) || { n: 0, v: 0 }; x.n++; x.v += Number(p.total_clube || p.valor) || 0; pf.set(p.filial, x); } L.push('', '*Por filial:*', ...[...pf].sort((a, b) => b[1].v - a[1].v).map(([f, x]) => `• *${f}*: ${x.n} pedido(s) · ${R$(x.v)}`)); }
+  if (E.nacional) {
+    const mapa = await mapaGrupoGestao(B).catch(() => null);
+    const pf = new Map();
+    for (const p of P) {
+      const mv = meus.get(p.filial + '|' + p.rca);
+      const gk = mv ? chaveGerencia(mv) : gerenciaDeRca(mapa, p.filial, p.rca);
+      const x = pf.get(gk) || { n: 0, v: 0 };
+      x.n++; x.v += Number(p.total_clube || p.valor) || 0;
+      pf.set(gk, x);
+    }
+    L.push('', '*Por filial / gerência:*', ...[...pf].sort((a, b) => b[1].v - a[1].v).map(([f, x]) => `• *${f}*: ${x.n} pedido(s) · ${R$(x.v)}`));
+  }
   L.push('');
   let n = 0;
   for (const [k, ps] of [...porV].sort((a, b) => b[1].length - a[1].length)) {

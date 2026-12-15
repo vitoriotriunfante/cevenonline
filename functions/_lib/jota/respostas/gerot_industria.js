@@ -8,6 +8,7 @@
 //   listas numeradas; a indústria é reconhecida por PALAVRA INTEIRA (nunca "contém", que casou Condor com Aeroflex em 09/11).
 // =========================================================================
 import { R$, sem, titulo, nome2, FILIAIS, hojeSP } from '../base.js';
+import { FILIAIS_DUPLAS, gerenciaDeRca, mapaGrupoGestao, rotuloGerencia } from '../escopo.js';
 import { DE_PARA_INDUSTRIAS } from '../dicionario_industrias.js';
 
 const MESES = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
@@ -39,13 +40,17 @@ export function entendeGerot(texto, nomes, hoje = hojeSP(), anterior = null) {
   }
   for (const n of nomes) { const k = chavesDe(n)[0]; if (k && k.length >= 4 && !SO_POR_APELIDO.has(k) && palavra(t, k)) achadas.add(n); }
   // mesma 1ª palavra em nomes diferentes (SUPER FOODS x SUPER SAUDE): se a 2ª palavra de algum estiver na frase, fica só ele
-  { const porK = new Map(); for (const n of achadas) { const k = chavesDe(n)[0]; if (!porK.has(k)) porK.set(k, []); porK.get(k).push(n); }
-    for (const ns of porK.values()) { if (ns.length < 2) continue; const com2 = ns.filter((n) => { const k2 = chavesDe(n)[1]; return k2 && palavra(t, k2); }); if (com2.length) ns.filter((n) => !com2.includes(n)).forEach((n) => achadas.delete(n)); } }
+  {
+    const porK = new Map(); for (const n of achadas) { const k = chavesDe(n)[0]; if (!porK.has(k)) porK.set(k, []); porK.get(k).push(n); }
+    for (const ns of porK.values()) { if (ns.length < 2) continue; const com2 = ns.filter((n) => { const k2 = chavesDe(n)[1]; return k2 && palavra(t, k2); }); if (com2.length) ns.filter((n) => !com2.includes(n)).forEach((n) => achadas.delete(n)); }
+  }
   // MARS PET x MARS CHOCO (Vitorio, 11/11/2026: 'nao resolveu mars pet e mars choco'): no GEROT sao MASTERFOODS #13127 (pet) e MASTERFOODS ... CHOC #13136.
   // 'choco/chocolate' = so a CHOC; 'pet' = so a outra; 'mars' sozinho = as duas.
-  { const ms = [...achadas].filter((n) => /MASTERFOODS/i.test(n));
+  {
+    const ms = [...achadas].filter((n) => /MASTERFOODS/i.test(n));
     if (ms.length > 1 && /\bCHOC\w*/.test(t)) ms.filter((n) => !/CHOC/i.test(n)).forEach((n) => achadas.delete(n));
-    else if (ms.length > 1 && /\bPET\b/.test(t)) ms.filter((n) => /CHOC/i.test(n)).forEach((n) => achadas.delete(n)); }
+    else if (ms.length > 1 && /\bPET\b/.test(t)) ms.filter((n) => /CHOC/i.test(n)).forEach((n) => achadas.delete(n));
+  }
   const industrias = [...achadas];
   const porIndustria = /INDUSTRI|FORNECEDOR/.test(t);
   if (!industrias.length && !porIndustria && !(anterior && /^\W*\w+\W*$/.test(sem(texto)))) return null;   // não é pergunta de indústria
@@ -82,7 +87,7 @@ export function entendeGerot(texto, nomes, hoje = hojeSP(), anterior = null) {
 function escopo(c) {
   const p = String((c && c.papel) || '').toLowerCase();
   if (p === 'diretoria' || p === 'ceo') return { tudo: true };
-  if (p === 'gerente') return { filial: c.filial };
+  if (p === 'gerente') return { filial: c.filial, grupo: c.grupo || null };
   if (p === 'supervisor') return { filial: c.filial, sup: c.rca || null, supNome: c.supervisor || c.nome };
   if (p === 'vendedor') return { filial: c.filial, rca: c.rca };
   return { nada: true };
@@ -120,9 +125,25 @@ export async function respGerotIndustria(env, texto, c, anteriorTexto = null) {
   const st = await db.prepare('SELECT posicao, em FROM gerot_coleta_status WHERE mes = ? ORDER BY id DESC LIMIT 1').bind(mes).first().catch(() => null);
   const pos = st && st.posicao ? st.posicao.replace(/^Atual\s*·\s*/, '') : null;
   const fonte = `_Fonte: GEROT${pos ? ' · posição ' + pos : ''}. Sem meta cadastrada = "sem dado"._`;
-  const onde = filiais.length ? filiais.join(', ') : 'Brasil (11 filiais)';
+  const onde = esc.grupo && filiais.length === 1 && FILIAIS_DUPLAS.has(filiais[0]) ? rotuloGerencia(filiais[0], esc.grupo) : filiais.length ? filiais.join(', ') : 'Brasil (11 filiais)';
   if (!L || !L.length) return `🏭 *${q.industrias.length ? titulo(limpaNome(q.industrias[0])) : 'Indústrias'}* — ${onde} · ${nm}\nNão há linha dessa indústria no GEROT para esse recorte e mês. Não vou estimar.\n\n${fonte}`;
-  const rows = L.map((r) => { const d = JSON.parse(r.dados || '{}'); return { ...r, forn: d.Fornecedor, meta: F(d, 'Meta (R$)'), fat: F(d, 'Faturado líquido (R$)') || 0, cart: F(d, 'Carteira pendente (R$)'), pos: F(d, 'Positivação (filial + CNPJ)') || 0 }; });
+  let rows = L.map((r) => { const d = JSON.parse(r.dados || '{}'); return { ...r, forn: d.Fornecedor, meta: F(d, 'Meta (R$)'), fat: F(d, 'Faturado líquido (R$)') || 0, cart: F(d, 'Carteira pendente (R$)'), pos: F(d, 'Positivação (filial + CNPJ)') || 0 }; });
+  if (esc.grupo && filiais.length === 1 && FILIAIS_DUPLAS.has(filiais[0])) {
+    const mapa = await mapaGrupoGestao({ env }).catch(() => null);
+    const gAlvo = sem(esc.grupo).trim();
+    if (mapa && gAlvo) {
+      rows = rows.filter((r) => {
+        const rN = /^\d+$/.test(String(r.rca ?? '').trim()) ? String(Number(r.rca)) : String(r.rca ?? '').trim();
+        const gR = mapa.porRca && rN ? mapa.porRca.get(`${r.filial}|${rN}`) : '';
+        if (gR) return gR === gAlvo;
+        const cN = r.cod_sup != null && String(r.cod_sup).trim() !== '' ? String(Number(r.cod_sup) || r.cod_sup).trim() : '';
+        const gC = mapa.porSupCod && cN ? mapa.porSupCod.get(`${r.filial}|${cN}`) : '';
+        if (gC) return gC === gAlvo;
+        return false;
+      });
+    }
+    if (!rows.length) return `🏭 *${q.industrias.length ? titulo(limpaNome(q.industrias[0])) : 'Indústrias'}* — ${onde} · ${nm}\nEsta indústria não faz parte da carteira desta gerência (sem meta nem venda no mês).\n\n${fonte}`;
+  }
   const soma = (rs, k) => rs.reduce((a, r) => a + (r[k] || 0), 0);
   const temCart = rows.some((r) => r.cart != null);
   const agrupa = (rs, chave, rot) => { const m = new Map(); for (const r of rs) { const k = chave(r); if (!m.has(k)) m.set(k, { rot: rot(r), rs: [] }); m.get(k).rs.push(r); } return [...m.values()].map((g) => ({ rot: g.rot, meta: soma(g.rs, 'meta'), fat: soma(g.rs, 'fat'), cart: temCart ? soma(g.rs, 'cart') : null, pos: soma(g.rs, 'pos') })); };
@@ -150,8 +171,10 @@ export async function respGerotIndustria(env, texto, c, anteriorTexto = null) {
     L2.push('', '_Lista = vendedores com linha da indústria no GEROT no mês (meta, faturado ou carteira)._');
   };
   if (recorte === 'filial') {
-    const gs = agrupa(rows, (r) => r.filial, (r) => r.filial).sort((a, b) => b.fat - a.fat);
-    L2.push('*Por filial:*'); gs.forEach((g, i) => L2.push(`${i + 1}. *${g.rot}*: ${R$(g.fat)}${pct(g)} · ${g.pos} positivações`));
+    const mapa = await mapaGrupoGestao({ env }).catch(() => null);
+    const rotF = (r) => (mapa ? gerenciaDeRca(mapa, r.filial, r.rca) : r.filial);
+    const gs = agrupa(rows, rotF, rotF).filter((g) => !String(g.rot).endsWith('· Outros') || g.meta > 0 || g.fat > 0).sort((a, b) => b.fat - a.fat);
+    L2.push('*Por filial / gerência:*'); gs.forEach((g, i) => L2.push(`${i + 1}. *${g.rot}*: ${R$(g.fat)}${pct(g)} · ${g.pos} positivações`));
   } else if (recorte === 'supervisor' || recorte === 'supervisor_vendedor') {
     // Supervisor = Gestao de Equipe; so quem atende a industria; resto = fora das equipes / ajustes
     const cfgS = new Map();

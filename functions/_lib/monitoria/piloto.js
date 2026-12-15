@@ -171,7 +171,7 @@ async function textoJustificativa30d(ctx) {
   if (!rcas.length) return null;
   const inRca = rcas.join(',');
   const [J, pdRows] = await Promise.all([
-    db.prepare(`SELECT CAST(rca AS INTEGER) r, cliente, fantasia, razao, dias_sem_comprar, motivo, data_hora FROM clube_justificativa WHERE filial = ? AND CAST(rca AS INTEGER) IN (${inRca}) AND substr(data_hora, 1, 10) = ? AND dias_sem_comprar > 30 ORDER BY dias_sem_comprar DESC`).bind(fil, hoje).all().then((x) => x.results || []).catch(() => []),
+    db.prepare(`SELECT CAST(rca AS INTEGER) r, cliente, fantasia, razao, dias_sem_comprar, motivo, data_hora FROM clube_justificativa WHERE filial = ? AND CAST(rca AS INTEGER) IN (${inRca}) AND dia = ? AND dias_sem_comprar > 30 ORDER BY dias_sem_comprar DESC`).bind(fil, hoje).all().then((x) => x.results || []).catch(() => []),
     db.prepare(`SELECT CAST(rca AS INTEGER) r, cliente FROM clube_pedido WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inRca})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
   ]);
   const comprouHoje = new Set(pdRows.map((p) => `${p.r}|${String(p.cliente || '')}`));

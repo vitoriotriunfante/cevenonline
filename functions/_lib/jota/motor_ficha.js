@@ -5,7 +5,7 @@
 // ESTADO: NÃO LIGADO. Só roda na comparação de testes/motor_ficha_comparar.mjs. Entra no JOTA por indicador, depois de provar que acerta mais.
 // =========================================================================
 import { N, R$, sem, titulo } from './base.js';
-import { agrupa, supChave, supNome, supReal, pessoaReal } from './escopo.js';
+import { agrupa, chaveGerencia, supChave, supNome, supReal, pessoaReal } from './escopo.js';
 
 const IND = {
   faturado: { re: /\bFATUR|\bVENDA|\bVENDEU|\bVENDI|\bVENDEMOS/, nome: 'Faturado', v: (x) => x.fat, fmt: R$ },
@@ -55,12 +55,12 @@ export function respondeFicha(E0, f) {
   if (!f.abertura) return [cab, ...total].join('\n');
   // quem so ve a propria equipe nao abre por filial nem por supervisor: nao existe essa abertura no escopo dele
   if ((f.abertura === 'filial' && E.filiais.length < 2) || (f.abertura === 'supervisor' && (E.supervisor || E.rca))) return null;
-  const grupos = f.abertura === 'filial' ? [...agrupaLista(E.vend, (v) => v.filial)].map(([g, L]) => [g, L])
+  const grupos = f.abertura === 'filial' ? [...agrupaLista(E.vend, (v) => chaveGerencia(v))].filter(([g]) => !g.endsWith('· Outros')).map(([g, L]) => [g, L])
     : f.abertura === 'supervisor' ? [...agrupaLista(E.vend, (v) => supChave(v, E.nacional))].filter(([g]) => supReal(g)).map(([g, L]) => [supNome(g), L])
     : E.vend.filter(pessoaReal).map((v) => [`${v.rca} - ${titulo(v.nome)}`, [v]]);
   const lin = grupos.map(([g, L]) => ({ g, ...linha(k0, L) })).sort((a, b) => chaveOrdem(k0, f.ordem === 'pior' ? a : b) - chaveOrdem(k0, f.ordem === 'pior' ? b : a));
-  const n = f.quantidade || (f.ordem ? 5 : 15), vis = lin.slice(0, n);
-  return [cab, ...total, '', `*Por ${f.abertura}${f.ordem ? ` — ${f.ordem === 'pior' ? 'piores' : 'melhores'}` : ''}:*`, ...vis.map((x, i) => `${i + 1}. ${x.g}: ${x.txt}`), lin.length > vis.length ? `_Mostrando ${vis.length} de ${lin.length}._` : ''].filter((x) => x !== '').join('\n');
+  const n = f.quantidade || (f.ordem ? 5 : (f.abertura === 'filial' ? 16 : 15)), vis = lin.slice(0, n);
+  return [cab, ...total, '', `*Por ${f.abertura === 'filial' ? 'filial / gerência' : f.abertura}${f.ordem ? ` — ${f.ordem === 'pior' ? 'piores' : 'melhores'}` : ''}:*`, ...vis.map((x, i) => `${i + 1}. ${x.g}: ${x.txt}`), lin.length > vis.length ? `_Mostrando ${vis.length} de ${lin.length}._` : ''].filter((x) => x !== '').join('\n');
 }
 function agrupaLista(V, chave) { const m = new Map(); for (const v of V) { const k = chave(v); if (!m.has(k)) m.set(k, []); m.get(k).push(v); } return m; }
 export { agrupa };

@@ -91,7 +91,7 @@ async function detectar(db, fil, hoje, hl, E) {
     }
   }
   // E2 justificativa com check-in e check-out no mesmo minuto, em cliente que compra
-  const J = await todos(db, `SELECT CAST(rca AS INTEGER) r, cliente, fantasia, razao, motivo, data_hora, dias_sem_comprar FROM clube_justificativa WHERE filial = ? AND substr(data_hora, 1, 10) = ? AND CAST(rca AS INTEGER) IN (${inR})`, fil, hoje);
+  const J = await todos(db, `SELECT CAST(rca AS INTEGER) r, cliente, fantasia, razao, motivo, data_hora, dias_sem_comprar FROM clube_justificativa WHERE filial = ? AND dia = ? AND CAST(rca AS INTEGER) IN (${inR})`, fil, hoje);
   if (J.length) {
     const K = await todos(db, `SELECT CAST(rca AS INTEGER) r, cliente, tipo, data_hora FROM clube_checkin WHERE dia = ? AND CAST(rca AS INTEGER) IN (${[...new Set(J.map((j) => j.r))].join(',')})`, hoje);
     const par = new Map(); for (const k of K) { const c = `${k.r}|${k.cliente}`; const o = par.get(c) || {}; if (k.tipo === 'CHECKIN' && (!o.ci || k.data_hora < o.ci)) o.ci = k.data_hora; if (k.tipo === 'CHECKOUT' && (!o.co || k.data_hora > o.co)) o.co = k.data_hora; par.set(c, o); }
@@ -203,7 +203,7 @@ export async function executarEventos(origin, env, opts0 = {}) {
   // PADRAO: justifica quase toda visita nos ultimos 5 dias uteis (Florentino TPH 100: 32 visitas, 32 justificativas)
   { const ini = diasUteisAntes(hoje, 4).at(-1), rr = [...E.vend.keys()].filter((r) => r && r !== 'NaN').join(',');
     if (rr) { const VV = await todos(db, `SELECT CAST(rca AS INTEGER) r, SUM(visitas_rota) v, SUM(ped_rota) p FROM clube_venda_dia WHERE filial = ? AND dia >= ? AND dia <= ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1`, fil, ini, hoje);
-      const JJ = new Map((await todos(db, `SELECT CAST(rca AS INTEGER) r, COUNT(*) n FROM clube_justificativa WHERE filial = ? AND substr(data_hora, 1, 10) >= ? AND substr(data_hora, 1, 10) <= ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1`, fil, ini, hoje)).map((x) => [String(x.r), Number(x.n)]));
+      const JJ = new Map((await todos(db, `SELECT CAST(rca AS INTEGER) r, COUNT(*) n FROM clube_justificativa WHERE filial = ? AND dia >= ? AND dia <= ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1`, fil, ini, hoje)).map((x) => [String(x.r), Number(x.n)]));
       // motivo mais usado (5 dias uteis) e clientes justificados em 3+ dias diferentes nos ultimos 15 dias
       const MM = new Map(); for (const x of await todos(db, `SELECT CAST(rca AS INTEGER) r, motivo m, COUNT(*) n FROM clube_justificativa WHERE filial = ? AND dia >= ? AND dia <= ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1, 2`, fil, ini, hoje)) { const k = String(x.r), o = MM.get(k) || { t: 0, m: '', n: 0 }; o.t += Number(x.n); if (Number(x.n) > o.n) { o.n = Number(x.n); o.m = x.m; } MM.set(k, o); }
       const ini15 = diasUteisAntes(hoje, 10).at(-1), RC = new Map();

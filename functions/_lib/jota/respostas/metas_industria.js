@@ -4,6 +4,7 @@
 // Parte do JOTA (functions/api/whatsapp/bot.js), dividido por assunto em 25/10/2026. Mesmas regras: nunca inventar nem estimar.
 // =========================================================================
 import { FILIAIS, N, P, R$, SUGESTAO, nome2, sem, titulo, vn } from '../base.js';
+import { rotuloGerencia } from '../escopo.js';
 import { MESES, delta, vendasAnterior } from './periodos.js';
 import { PARADAS } from './vendas.js';
 
@@ -55,8 +56,8 @@ export async function respMetasIndustria(B, E, t, pessoa) {
   const L = [...G].filter(([, x]) => x.meta > 0 || x.metaPos > 0);
   const corte = RV.cutoff ? RV.cutoff.split('-').reverse().slice(0, 2).join('/') : '?';
   const cab = `🏆 *Metas das indústrias — ${quem}* · ${MESES[+RV.mes.slice(5, 7)]} · _apuração até ${corte}_`;
-  // filial de cada codigo (Gestao de Equipe): para o Brasil por filial e para dizer onde a industria tem meta
-  const mo = await B.mostra(); const filDe = new Map(); for (const [k, Lm] of Object.entries((mo && mo.filiais) || {})) for (const v of Lm) filDe.set(String(v.rca), k.split('_')[0]);
+  // gerencia / filial de cada codigo (Gestao de Equipe): para o Brasil por gerencia e para dizer onde a industria tem meta
+  const mo = await B.mostra(); const filDe = new Map(); for (const [k, Lm] of Object.entries((mo && mo.filiais) || {})) { const f0 = k.split('_')[0]; for (const v of Lm) filDe.set(String(v.rca), rotuloGerencia(f0, v.grupo)); }
   if (!L.length) {
     if (!alvoI.size) return `${cab}\nNenhuma meta por indústria cadastrada para ${quem} neste mês.`;
     const onde = [...new Set(RV.metas.filter((m) => alvoI.has(m[1]) && m[3] === 1).map((m) => filDe.get(m[0]) || 'fora da Gestão'))].sort();
@@ -71,7 +72,7 @@ export async function respMetasIndustria(B, E, t, pessoa) {
       if (x.pv.size > 1 && E.nacional && !pessoa) {   /* Brasil: por filial (soma dos vendedores, sem rateio) */
         const pf = new Map(); for (const [c, y] of x.pv) { const f = filDe.get(c) || 'fora da Gestão'; const z = pf.get(f) || { meta: 0, fat: 0 }; z.meta += y.meta; z.fat += y.fat; pf.set(f, z); }
         const lf = [...pf].filter(([, y]) => y.meta > 0).sort((a, b) => b[1].fat / b[1].meta - a[1].fat / a[1].meta);
-        out.push(`*Por filial* (${lf.filter(([, y]) => y.fat >= y.meta).length} de ${lf.length} já bateram o faturado):`, ...lf.map(([f, y]) => `• ${f}: ${R$(y.fat)} de ${R$(y.meta)} (${P(y.fat, y.meta)})`));
+        out.push(`*Por filial / gerência* (${lf.filter(([, y]) => y.fat >= y.meta).length} de ${lf.length} já bateram o faturado):`, ...lf.map(([f, y]) => `• ${f}: ${R$(y.fat)} de ${R$(y.meta)} (${P(y.fat, y.meta)})`));
       } else if (x.pv.size > 1) {
         const nm = new Map(E.vend.map((v) => [String(v.rca), v]));
         const pv = [...x.pv].filter(([, y]) => y.meta > 0).sort((a, b) => b[1].fat / (b[1].meta || 1) - a[1].fat / (a[1].meta || 1));

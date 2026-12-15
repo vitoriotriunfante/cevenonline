@@ -5,6 +5,7 @@
 // Só lê D1 (clube_venda_dia, clube_pedido, ceven_api_pedidos, gerot_cadastro_clientes). Zero CEVEN legado.
 // =========================================================================
 import { FILIAIS, N, P, R$, SUGESTAO, hojeSP, nome2, titulo, vn } from '../base.js';
+import { FILIAIS_DUPLAS, gerenciaDeRca, mapaGrupoGestao } from '../escopo.js';
 
 const MESES_UP = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
 const pct1 = (v) => (v == null || !Number.isFinite(v) ? 'sem dado' : v.toFixed(1).replace('.', ',') + '%');
@@ -138,6 +139,7 @@ export async function respCadastrosNovos(B, c, E, t, filCit = null) {
 
   try {
     let rows = [];
+    let porGer = false;
     if (scopedRca) {
       const rcas = [...new Set(V.map((v) => Number(v.rca)).filter((n) => Number.isInteger(n) && n > 0))];
       if (!rcas.length) return `Sem vendedores vinculados ao seu escopo para consultar cadastros de ${mesFmt(mes)}.`;
@@ -146,6 +148,29 @@ export async function respCadastrosNovos(B, c, E, t, filCit = null) {
          FROM gerot_cadastro_clientes WHERE mes = ? AND filial IN (${qs}) AND rca <> '' AND CAST(rca AS INTEGER) IN (${rcas.join(',')})`
       ).bind(mes, ...fils).all();
       rows = (res.results || []).filter((r) => vendMap.has(`${r.filial}|${r.rca_i}`));
+    } else if (fils.length > 1) {
+      const fSing = fils.filter((f) => !FILIAIS_DUPLAS.has(f)), fDup = fils.filter((f) => FILIAIS_DUPLAS.has(f));
+      const [rSing, rDup, mapa] = await Promise.all([
+        fSing.length ? B.env.DB.prepare(`SELECT filial, sup_cod, rca, cadastrados, ja_compraram, bloqueados, excluidos, saldo FROM gerot_cadastro_clientes WHERE mes = ? AND filial IN (${fSing.map(() => '?').join(',')}) AND COALESCE(sup_cod,'') = '' AND COALESCE(rca,'') = ''`).bind(mes, ...fSing).all() : Promise.resolve({ results: [] }),
+        fDup.length ? B.env.DB.prepare(`SELECT filial, sup_cod, rca, cadastrados, ja_compraram, bloqueados, excluidos, saldo FROM gerot_cadastro_clientes WHERE mes = ? AND filial IN (${fDup.map(() => '?').join(',')}) AND COALESCE(rca,'') <> ''`).bind(mes, ...fDup).all() : Promise.resolve({ results: [] }),
+        fDup.length ? mapaGrupoGestao(B).catch(() => null) : Promise.resolve(null),
+      ]);
+      rows = [...(rSing.results || [])];
+      if ((rDup.results || []).length) {
+        porGer = true;
+        const gm = new Map();
+        for (const r of rDup.results) {
+          const gk = gerenciaDeRca(mapa, r.filial, r.rca);
+          const cur = gm.get(gk) || { filial: gk, sup_cod: '', rca: '', cadastrados: 0, ja_compraram: 0, bloqueados: 0, excluidos: 0, saldo: 0 };
+          cur.cadastrados += Number(r.cadastrados) || 0;
+          cur.ja_compraram += Number(r.ja_compraram) || 0;
+          cur.bloqueados += Number(r.bloqueados) || 0;
+          cur.excluidos += Number(r.excluidos) || 0;
+          cur.saldo += Number(r.saldo) || 0;
+          gm.set(gk, cur);
+        }
+        for (const x of gm.values()) if (!x.filial.endsWith('· Outros') || x.cadastrados > 0) rows.push(x);
+      }
     } else {
       const res = await B.env.DB.prepare(
         `SELECT filial, sup_cod, rca, cadastrados, ja_compraram, bloqueados, excluidos, saldo
@@ -171,13 +196,13 @@ export async function respCadastrosNovos(B, c, E, t, filCit = null) {
     ];
 
     if (rows.length > 1) {
-      L.push('', scopedRca ? '*Por vendedor (mais cadastros):*' : '*Por filial:*');
+      L.push('', scopedRca ? '*Por vendedor (mais cadastros):*' : porGer ? '*Por filial / gerência:*' : '*Por filial:*');
       const ord = rows.slice().sort((a, b) => (Number(b.cadastrados) || 0) - (Number(a.cadastrados) || 0));
-      for (const r of ord.slice(0, 12)) {
+      for (const r of ord.slice(0, 16)) {
         const nm = scopedRca ? vn(vendMap.get(`${r.filial}|${r.rca_i}`)) : r.filial;
         L.push(`• *${nm}*: *${N(r.cadastrados)}* novos (${N(r.ja_compraram)} compraram · bloq. ${N(r.bloqueados)})`);
       }
-      if (ord.length > 12) L.push(`_+${ord.length - 12} registros_`);
+      if (ord.length > 16) L.push(`_+${ord.length - 16} registros_`);
     }
     const pendente = Math.max(0, tot.cad - tot.comp);
     L.push('', SUGESTAO + (pendente > 0 ? `ativar a 1ª compra dos *${N(pendente)}* cadastros novos que ainda não faturaram.` : 'manter o ritmo de prospecção e abertura de novos PDVs.'));

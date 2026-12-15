@@ -24,14 +24,21 @@ export async function garanteLab(db) {
 export async function atualizaLab(db, { desde = null } = {}) {
   await garanteLab(db);
   const hoje = hojeSP(), de = desde || menosDias(hoje, 1), agora = new Date().toISOString();
-  const r = await db.prepare(`INSERT INTO monitoria_lab_dia (periodo, dia, filial, sup_nome, braco, vis, conv, em)
-    SELECT e.periodo, f.dia, e.filial, e.sup_nome, e.braco, SUM(f.visitou), SUM(CASE WHEN f.visitou = 1 AND f.converteu = 1 THEN 1 ELSE 0 END), ?
-      FROM monitoria_experimento e JOIN fato_visita f ON f.filial = e.filial AND UPPER(TRIM(f.sup_nome)) = UPPER(TRIM(e.sup_nome))
-     WHERE e.periodo = ? AND f.dia >= ? AND f.dia <= ?
-     GROUP BY e.periodo, f.dia, e.filial, e.sup_nome, e.braco
+  const r = await db.prepare(`WITH agg AS (
+      SELECT dia, filial, UPPER(TRIM(sup_nome)) AS sn, SUM(visitou) AS vis,
+             SUM(CASE WHEN visitou = 1 AND converteu = 1 THEN 1 ELSE 0 END) AS conv
+        FROM fato_visita
+       WHERE dia >= ? AND dia <= ?
+       GROUP BY dia, filial, UPPER(TRIM(sup_nome))
+    )
+    INSERT INTO monitoria_lab_dia (periodo, dia, filial, sup_nome, braco, vis, conv, em)
+    SELECT e.periodo, agg.dia, e.filial, e.sup_nome, e.braco, agg.vis, agg.conv, ?
+      FROM monitoria_experimento e
+      JOIN agg ON agg.filial = e.filial AND agg.sn = UPPER(TRIM(e.sup_nome))
+     WHERE e.periodo = ?
     ON CONFLICT (periodo, dia, filial, sup_nome) DO UPDATE SET vis = excluded.vis, conv = excluded.conv, braco = excluded.braco, em = excluded.em
      WHERE monitoria_lab_dia.vis IS NOT excluded.vis OR monitoria_lab_dia.conv IS NOT excluded.conv OR monitoria_lab_dia.braco IS NOT excluded.braco`)
-    .bind(agora, PERIODO, de, hoje).run();
+    .bind(de, hoje, agora, PERIODO).run();
   await db.prepare("INSERT INTO config_flags (chave, valor) VALUES ('monitoria_lab_em', ?) ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor").bind(agora).run();
   return { de, ate: hoje, gravadas: (r.meta && r.meta.changes) || 0 };
 }

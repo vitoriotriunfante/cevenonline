@@ -7,8 +7,9 @@
 //   positivacao e seus comparativos A-1, 3M, M-1, Bench); gerot_vendas (faturado dos meses fechados: M-1, media 3M, A-1).
 // RITMO = o do GEROT: captacao do mes / meta ideal de captacao de hoje. Nao e projecao do Jota: e a regua do GEROT. Nada estimado.
 // ==========================================================================================
-import { N, R$, hojeSP } from '../base.js';
-import { diasUteis, filiaisGerot, historicoFilialGerot, posicaoGerot } from '../../fatos/index.js';
+import { N, R$, hojeSP, sem } from '../base.js';
+import { FILIAIS_DUPLAS, gerenciaDeRca, mapaGrupoGestao, rotuloGerencia } from '../escopo.js';
+import { diasUteis, filiaisGerot, historicoFilialGerot, posicaoGerot, positivacaoPorGrupos, vendedoresGerot } from '../../fatos/index.js';
 
 const K = {
   fat: 'Faturado líquido (R$)', cart: 'Carteira pendente (R$)', fc: 'Faturado + Carteira (R$)', meta: 'Meta (R$)',
@@ -27,31 +28,132 @@ const rotMes = (mes) => `${NOME_MES[Number(mes.slice(5)) - 1]}/${mes.slice(2, 4)
 // LE O MES DO GEROT: por filial e total (soma). filiais = null => todas
 export async function lerGerotMes(B, filiais = null) {
   if (!B || !B.env || !B.env.DB) return null;
-  const db = B.env.DB, mes = hojeSP().slice(0, 7);
-  let R = await filiaisGerot(db, mes).catch(() => null); if (!R) return null;
-  if (filiais && filiais.length) R = R.filter((r) => filiais.includes(r.filial));
-  if (!R.length) return null;
-  const F = R.map((r) => { const d = r.d || {}; const o = { filial: r.filial }; for (const [k, lab] of Object.entries(K)) o[k] = num(d, lab); o.bench = (() => { const kb = Object.keys(d).find((x) => /^Positivação Bench/i.test(x)); return kb ? { rot: kb.replace(/^Positivação Bench\s*/i, ''), v: Number(d[kb]) } : null; })(); return o; });
-  const T = { filial: 'Brasil' };
-  for (const k of Object.keys(K)) { const vs = F.map((x) => x[k]).filter((x) => x != null); T[k] = vs.length ? vs.reduce((a, b) => a + b, 0) : null; }
-  if (F.length > 1 && T.meta != null && T.cap != null) { const du = diasUteis(); T.nec = du.restantes > 0 ? Math.max(0, T.meta - T.cap) / du.restantes : 0; }
-  const bs = F.map((x) => x.bench).filter(Boolean); T.bench = bs.length ? { rot: bs[0].rot, v: bs.reduce((a, b) => a + b.v, 0) } : null;
-  if (T.fc == null && T.fat != null) T.fc = (T.fat || 0) + (T.cart || 0);
-  for (const x of F) if (x.fc == null && x.fat != null) x.fc = (x.fat || 0) + (x.cart || 0);
-  // faturado dos meses fechados (gerot_vendas): M-1, media dos 3 ultimos, mesmo mes do ano passado
-  const meses = [mesMenos(mes, 1), mesMenos(mes, 2), mesMenos(mes, 3), mesMenos(mes, 12)];
-  const H = new Map();
-  try {
-    const results = await historicoFilialGerot(db, meses, filiais);
-    for (const r of results || []) H.set(r.mes + '|' + r.filial, Number(r.fat) || 0);
-  } catch (e) { /* sem historico: sem comparativo de faturado */ }
-  const hist = (fil) => { const v = (m) => (fil ? H.get(m + '|' + fil) : [...H.entries()].filter(([k]) => k.startsWith(m + '|')).reduce((a, [, x]) => a + x, 0)) ?? null;
-    const tem = (m) => (fil ? H.has(m + '|' + fil) : [...H.keys()].some((k) => k.startsWith(m + '|')));
-    const m1 = tem(meses[0]) ? v(meses[0]) : null, tres = [0, 1, 2].every((i) => tem(meses[i])) ? (v(meses[0]) + v(meses[1]) + v(meses[2])) / 3 : null, a1 = tem(meses[3]) ? v(meses[3]) : null;
-    return { m1, tres, a1 }; };
-  T.hist = hist(null); for (const x of F) x.hist = hist(x.filial);
-  const pos = await posicaoGerot(db, mes).catch(() => null);
-  return { mes, F, T, pos, meses };
+  const cacheK = Array.isArray(filiais) && filiais.length ? filiais.join(',') : 'BR';
+  B._gerotMesCache = B._gerotMesCache || new Map();
+  if (B._gerotMesCache.has(cacheK)) return B._gerotMesCache.get(cacheK);
+  const prom = (async () => {
+    const db = B.env.DB, mes = hojeSP().slice(0, 7);
+    let R = await filiaisGerot(db, mes).catch(() => null); if (!R) return null;
+    if (filiais && filiais.length) R = R.filter((r) => filiais.includes(r.filial));
+    if (!R.length) return null;
+    const F = R.map((r) => { const d = r.d || {}; const o = { filial: r.filial }; for (const [k, lab] of Object.entries(K)) o[k] = num(d, lab); o.bench = (() => { const kb = Object.keys(d).find((x) => /^Positivação Bench/i.test(x)); return kb ? { rot: kb.replace(/^Positivação Bench\s*/i, ''), v: Number(d[kb]) } : null; })(); return o; });
+    const T = { filial: 'Brasil' };
+    for (const k of Object.keys(K)) { const vs = F.map((x) => x[k]).filter((x) => x != null); T[k] = vs.length ? vs.reduce((a, b) => a + b, 0) : null; }
+    if (F.length > 1 && T.meta != null && T.cap != null) { const du = diasUteis(); T.nec = du.restantes > 0 ? Math.max(0, T.meta - T.cap) / du.restantes : 0; }
+    const bs = F.map((x) => x.bench).filter(Boolean); T.bench = bs.length ? { rot: bs[0].rot, v: bs.reduce((a, b) => a + b.v, 0) } : null;
+    if (T.fc == null && T.fat != null) T.fc = (T.fat || 0) + (T.cart || 0);
+    for (const x of F) if (x.fc == null && x.fat != null) x.fc = (x.fat || 0) + (x.cart || 0);
+    const meses = [mesMenos(mes, 1), mesMenos(mes, 2), mesMenos(mes, 3), mesMenos(mes, 12)];
+    const H = new Map();
+    try {
+      const results = await historicoFilialGerot(db, meses, filiais);
+      for (const r of results || []) H.set(r.mes + '|' + r.filial, Number(r.fat) || 0);
+    } catch (e) { /* sem historico: sem comparativo de faturado */ }
+    const hist = (fil) => { const v = (m) => (fil ? H.get(m + '|' + fil) : [...H.entries()].filter(([k]) => k.startsWith(m + '|')).reduce((a, [, x]) => a + x, 0)) ?? null;
+      const tem = (m) => (fil ? H.has(m + '|' + fil) : [...H.keys()].some((k) => k.startsWith(m + '|')));
+      const m1 = tem(meses[0]) ? v(meses[0]) : null, tres = [0, 1, 2].every((i) => tem(meses[i])) ? (v(meses[0]) + v(meses[1]) + v(meses[2])) / 3 : null, a1 = tem(meses[3]) ? v(meses[3]) : null;
+      return { m1, tres, a1 }; };
+    T.hist = hist(null); for (const x of F) x.hist = hist(x.filial);
+
+    // Abertura por gerencia (14 carteiras no Brasil) nas filiais duplas (MCD, TPH, TPA)
+    let G = [];
+    const duplasAlvo = F.length > 1 ? F.filter((f) => FILIAIS_DUPLAS.has(f.filial)) : [];
+    const mapa = duplasAlvo.length ? await mapaGrupoGestao(B).catch(() => null) : null;
+    const vgPorFil = new Map(), pgPorFil = new Map();
+    if (duplasAlvo.length && mapa) {
+      const du = diasUteis();
+      await Promise.all(duplasAlvo.map(async (f) => {
+        const VG = await vendedoresGerot(db, f.filial, mes).catch(() => []);
+        if (!VG || !VG.length) return;
+        vgPorFil.set(f.filial, VG);
+        const rcasMap = new Map();
+        const gm = mapa.gruposFilial && mapa.gruposFilial.get(f.filial);
+        if (gm) for (const [g, s] of gm.entries()) rcasMap.set(rotuloGerencia(f.filial, g), [...s]);
+        for (const row of VG) {
+          const rot = gerenciaDeRca(mapa, f.filial, row.rca);
+          if (!rcasMap.has(rot)) rcasMap.set(rot, []);
+          const rStr = String(row.rca);
+          if (!rcasMap.get(rot).includes(rStr)) rcasMap.get(rot).push(rStr);
+        }
+        const pg = await positivacaoPorGrupos(db, f.filial, rcasMap, mes).catch(() => new Map());
+        pgPorFil.set(f.filial, { pg, du });
+      }));
+    }
+    for (const f of F) {
+      const VG = vgPorFil.get(f.filial);
+      if (!VG || !VG.length || F.length <= 1) {
+        G.push({ ...f, filialBase: f.filial, grupo: null });
+        continue;
+      }
+      const buckets = new Map();
+      const { pg, du } = pgPorFil.get(f.filial) || { pg: new Map(), du: diasUteis() };
+      for (const row of VG) {
+        const rot = gerenciaDeRca(mapa, f.filial, row.rca);
+        const cur = buckets.get(rot) || { rot, meta: 0, fat: 0, cart: 0, cap: 0, capM1: 0, dev: 0, corte: 0 };
+        const d = row.d || {};
+        cur.meta += num(d, K.meta) || 0;
+        cur.fat += num(d, K.fat) || 0;
+        cur.cart += num(d, K.cart) || 0;
+        cur.cap += num(d, K.cap) || 0;
+        cur.capM1 += num(d, K.capM1) || 0;
+        cur.dev += num(d, K.dev) || 0;
+        cur.corte += num(d, K.corte) || 0;
+        buckets.set(rot, cur);
+      }
+      let sumFc = 0, sumFat = 0, sumCart = 0, sumMeta = 0, sumCap = 0;
+      const outRot = `${f.filial} · Outros`;
+      for (const [rot, b] of buckets.entries()) {
+        if (rot === outRot) continue;
+        const fc = b.fat + b.cart;
+        sumFc += fc; sumFat += b.fat; sumCart += b.cart; sumMeta += b.meta; sumCap += b.cap;
+        const grpKey = sem(rot.split('·')[1] || '');
+        const pInfo = pg && pg.get(rot);
+        const mPosG = mapa.metasPosGrupo ? mapa.metasPosGrupo.get(`${f.filial}|${grpKey}`) : null;
+        G.push({
+          filial: rot,
+          filialBase: f.filial,
+          grupo: grpKey || null,
+          meta: b.meta,
+          fat: b.fat,
+          cart: b.cart,
+          fc,
+          cap: b.cap,
+          ideal: du.total ? (b.meta * du.decorridos) / du.total : null,
+          nec: du.restantes > 0 ? Math.max(0, b.meta - b.cap) / du.restantes : 0,
+          capM1: b.capM1 || null,
+          pos: pInfo ? pInfo.pos : null,
+          posC: pInfo ? pInfo.posC : null,
+          metaPos: mPosG || null,
+          posM1: null, pos3M: null, posA1: null, bench: null, hist: {}
+        });
+      }
+      const resFc = (f.fc || 0) - sumFc;
+      const resMeta = (f.meta || 0) - sumMeta;
+      const outBucket = buckets.get(outRot);
+      if (outBucket && (Math.abs(resFc) > 1000 || Math.abs(resMeta) > 1000)) {
+        const fcO = outBucket.fat + outBucket.cart;
+        const pOut = pg && pg.get(outRot);
+        G.push({
+          filial: outRot,
+          filialBase: f.filial,
+          grupo: null,
+          meta: outBucket.meta,
+          fat: outBucket.fat,
+          cart: outBucket.cart,
+          fc: fcO,
+          cap: outBucket.cap,
+          ideal: du.total ? (outBucket.meta * du.decorridos) / du.total : null,
+          pos: pOut ? pOut.pos : null,
+          posC: pOut ? pOut.posC : null,
+          metaPos: null, hist: {}
+        });
+      }
+    }
+    const pos = await posicaoGerot(db, mes).catch(() => null);
+    return { mes, F, G, T, pos, meses };
+  })();
+  B._gerotMesCache.set(cacheK, prom);
+  return prom;
 }
 
 // LINHAS DO MES (vendas + ritmo + comparativos) para um total (Brasil ou filial)
@@ -93,18 +195,20 @@ export function linhaFilial(x) {
 export async function respBrasilGerot(B, filiais = null, titulo = null) {
   const G = await lerGerotMes(B, filiais); if (!G) return null;
   const x = filiais && filiais.length === 1 ? G.F[0] : G.T;
+  const lista = (G.G && G.G.length) ? G.G : G.F;
   const L = [`📊 *${titulo || (filiais && filiais.length === 1 ? filiais[0] : 'Brasil — 11 filiais')}* · ${rotMes(G.mes)}`, ...linhasVendas(G, x), ...linhasPositivacao(G, x)];
-  if (!(filiais && filiais.length === 1) && G.F.length > 1) { L.push('', '*Por filial (melhor ritmo primeiro):*'); for (const f of G.F.slice().sort((a, b) => ((b.cap || 0) / (b.ideal || 1)) - ((a.cap || 0) / (a.ideal || 1)))) L.push(linhaFilial(f)); }
+  if (!(filiais && filiais.length === 1) && G.F.length > 1) { L.push('', '*Por filial / gerência (melhor ritmo primeiro):*'); for (const f of lista.slice().sort((a, b) => ((b.cap || 0) / (b.ideal || 1)) - ((a.cap || 0) / (a.ideal || 1)))) L.push(linhaFilial(f)); }
   L.push('', fonteGerot(G));
   return L.join('\n');
 }
 export async function respPositivacaoGerot(B, filiais = null) {
   const G = await lerGerotMes(B, filiais); if (!G) return null;
   const um = filiais && filiais.length === 1, x = um ? G.F[0] : G.T;
+  const lista = (G.G && G.G.length) ? G.G : G.F;
   const L = [`👥 *Positivação — ${um ? filiais[0] : 'Brasil'}* · ${rotMes(G.mes)}`, ...linhasPositivacao(G, x)];
   if (!um && G.F.length > 1) {
-    L.push('', '*Por filial (com carteira ÷ meta · vs M-1 mês inteiro):*');
-    for (const f of G.F.slice().sort((a, b) => ((b.posC || b.pos || 0) / (b.metaPos || 1)) - ((a.posC || a.pos || 0) / (a.metaPos || 1)))) L.push(`• *${f.filial}*: ${N(f.posC || f.pos || 0)}${f.metaPos ? ` de ${N(f.metaPos)} (${pct(f.posC || f.pos || 0, f.metaPos)})` : ''}${f.posM1 ? ` · M-1 ${N(f.posM1)} (${delta(f.posC || f.pos || 0, f.posM1)})` : ''}`);
+    L.push('', '*Por filial / gerência (com carteira ÷ meta · vs M-1 mês inteiro):*');
+    for (const f of lista.slice().sort((a, b) => ((b.posC || b.pos || 0) / (b.metaPos || 1)) - ((a.posC || a.pos || 0) / (a.metaPos || 1)))) L.push(`• *${f.filial}*: ${N(f.posC || f.pos || 0)}${f.metaPos ? ` de ${N(f.metaPos)} (${pct(f.posC || f.pos || 0, f.metaPos)})` : ''}${f.posM1 ? ` · M-1 ${N(f.posM1)} (${delta(f.posC || f.pos || 0, f.posM1)})` : ''}`);
   }
   L.push('', fonteGerot(G));
   return L.join('\n');

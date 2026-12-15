@@ -294,8 +294,12 @@ async function trataMensagem({ request, env }) {
     await new Promise((ok) => setTimeout(ok, conversaAberta ? 3500 : 20000));
     const depois = await env.DB.prepare("SELECT id FROM bot_msgs WHERE celular = ? AND direcao = 'in' AND id > ? LIMIT 1").bind(cel, meuId).first().catch(() => null);
     if (depois) return new Response('ok');
-    const { results: pend } = await env.DB.prepare("SELECT texto FROM bot_msgs WHERE celular = ? AND direcao = 'in' AND id <= ? AND id > COALESCE((SELECT MAX(id) FROM bot_msgs WHERE celular = ? AND direcao IN ('out','erro','figurinha')), 0) AND quando >= datetime('now', '-3 minutes') ORDER BY id").bind(cel, meuId, cel).all().catch(() => ({ results: [] }));
-    if (pend && pend.length > 1) texto = pend.map((p) => String(p.texto || '').replace(/^\[áudio\]\s*/, '')).join('. ');
+    const ehOpcaoMenuNum = /^\s*\d{1,2}(?:[.,]\d{1,2})?\s*$/.test(String(texto || ''));
+    if (!ehOpcaoMenuNum) {
+      const { results: pend } = await env.DB.prepare("SELECT texto FROM bot_msgs WHERE celular = ? AND direcao = 'in' AND id <= ? AND id > COALESCE((SELECT MAX(id) FROM bot_msgs WHERE celular = ? AND direcao IN ('out','erro','figurinha')), 0) AND quando >= datetime('now', '-25 seconds') ORDER BY id").bind(cel, meuId, cel).all().catch(() => ({ results: [] }));
+      const pendLimpo = (pend || []).filter((p, i, a) => i === a.length - 1 || !/^\s*\d{1,2}(?:[.,]\d{1,2})?\s*$/.test(String(p.texto || '')));
+      if (pendLimpo.length > 1) texto = pendLimpo.map((p) => String(p.texto || '').replace(/^\[áudio\]\s*/, '')).join('. ');
+    }
   }
   const B = criaBase(u.origin, env);
   let resp = null, tipo = 'pronta';
@@ -562,7 +566,12 @@ async function trataMensagem({ request, env }) {
     if (!ei.ok) { e = ei; try { await env.DB.prepare('CREATE TABLE IF NOT EXISTS bot_envio_fila (id INTEGER PRIMARY KEY AUTOINCREMENT, celular TEXT, numero TEXT, nome TEXT, texto TEXT, tipo TEXT, tentativas INTEGER DEFAULT 0, criado_em TEXT DEFAULT CURRENT_TIMESTAMP)').run(); await env.DB.prepare('INSERT INTO bot_envio_fila (celular, numero, nome, texto, tipo) VALUES (?,?,?,?,?)').bind(cel, String(numEnvio), c ? c.nome : null, limpaTags(partes[i]), tipo).run(); } catch (x) { /* fica o registro de erro abaixo */ } } }
   resp = partes.join('\n\n');
   if (!e.ok) { try { await env.DB.prepare('INSERT INTO bot_msgs (celular, nome, direcao, texto) VALUES (?,?,?,?)').bind(cel, c.nome, 'debug', 'falha de envio: ' + String(e.status || '') + ' ' + String(e.erro || JSON.stringify(e.resposta || '')).slice(0, 500)).run(); } catch (x) {} }
-  await env.DB.prepare('INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?,?,?,?,?)').bind(cel, c.nome, e.ok ? 'out' : 'erro', resp.slice(0, 4000), tipo).run();
+  try {
+    await env.DB.prepare('INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?,?,?,?,?)').bind(cel, c.nome, e.ok ? 'out' : 'erro', resp.slice(0, 4000), tipo).run();
+  } catch (errLog) {
+    await new Promise((ok) => setTimeout(ok, 300));
+    await env.DB.prepare('INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?,?,?,?,?)').bind(cel, c.nome, e.ok ? 'out' : 'erro', resp.slice(0, 4000), tipo).run().catch(() => {});
+  }
   // figurinha: pacote quando pedido ou contextual (no maximo 1 a cada 2 h por pessoa)
   const ehLoteFig = /pacote (com as|oficial com as|de) figurinhas|Figurinhas Oficiais do Jota/i.test(resp);
   if (ehLoteFig && e.ok) {

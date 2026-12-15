@@ -13,7 +13,7 @@ import R from '../../public/regras.js';
 const CORS = {
   'Content-Type': 'application/json; charset=utf-8',
   'Access-Control-Allow-Origin': '*',
-  'Cache-Control': 'public, max-age=10, s-maxage=10, stale-while-revalidate=5'
+  'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=30'
 };
 const FILIAIS = ['ABC', 'API', 'MCD', 'TBE', 'TBL', 'TCA', 'TCG', 'TCV', 'TPA', 'TPH', 'TSJ'];
 
@@ -302,6 +302,6 @@ export async function onRequestGet({ env, request }) {
     whatsapp: wpp ? { dia_util: wpp.dia_util, horarios: wpp.horarios || [], erro: wpp.erro || null } : null,
     versao: versao ? versao.version : null
   };
-  memSaude = { exp: Date.now() + 15000, json: JSON.stringify(outObj) };
+  memSaude = { exp: Date.now() + 60000, json: JSON.stringify(outObj) };
   return new Response(memSaude.json, { headers: CORS });
 }

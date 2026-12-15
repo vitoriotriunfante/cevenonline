@@ -30,7 +30,7 @@ const LIMIAR = 4;   // nota a partir da qual o cerebro "teria alertado"
 
 // dias trabalhados anteriores (seg-sab com rota)
 async function diasBase(db, filial, hoje, n = 20) {
-  return (await todos(db, 'SELECT DISTINCT dia FROM fato_visita WHERE filial = ? AND dia < ? AND planejada = 1 ORDER BY dia DESC LIMIT ?', filial, hoje, n)).map((x) => x.dia);
+  return (await todos(db, "SELECT DISTINCT dia FROM fato_visita WHERE filial = ? AND dia >= date(?, '-60 days') AND dia < ? AND planejada = 1 ORDER BY dia DESC LIMIT ?", filial, hoje, hoje, n)).map((x) => x.dia);
 }
 
 export async function rodaCerebro(env, { filial, grava = true } = {}) {
