@@ -41,6 +41,7 @@
   details summary { cursor:pointer; }
   .presets button { font-size:13px; }
 </style>
+<script src="/clarity.js"></script>
 </head>
 <body>
 <header>
@@ -48,6 +49,8 @@
   <select id="mes"></select>
   <select id="fil"><option value="">Todas as filiais</option></select>
   <select id="sup"><option value="">Todos os supervisores</option></select>
+  <select id="canal"><option value="">Todos os canais</option><option value="VJ">Varejo (VJ)</option><option value="AS">Auto-Serviço (AS)</option></select>
+  <select id="vinc"><option value="">CLT + PJ</option><option value="clt">Só CLT</option><option value="pj">Só PJ</option></select>
   <input id="busca" placeholder="vendedor ou código" size="14">
   <span class="presets" id="presets"></span>
   <button id="bPlanos">📋 Monitorar planos</button>
@@ -102,8 +105,8 @@ async function carrega() {
 }
 function filtrados() {
   if (!D || !Array.isArray(D.vendedores)) return [];
-  const b = $('busca').value.trim().toUpperCase();
-  let L = D.vendedores.filter((v) => (!$('sup').value || v.filial + '|' + v.sup_cod === $('sup').value) && (!b || String(v.vendedor || '').toUpperCase().includes(b) || String(Number(v.rca)) === b));
+  const b = $('busca').value.trim().toUpperCase(), cVal = $('canal').value, vVal = $('vinc').value;
+  let L = D.vendedores.filter((v) => (!$('sup').value || v.filial + '|' + v.sup_cod === $('sup').value) && (!cVal || (cVal === 'VJ' ? v.eh_varejo : !v.eh_varejo)) && (!vVal || (vVal === 'pj' ? v.eh_pj : !v.eh_pj)) && (!b || String(v.vendedor || '').toUpperCase().includes(b) || String(Number(v.rca)) === b));
   if (preset === 'pri') L = L.filter((v) => v.prioridade);
   if (preset === 'planos') L = L.filter((v) => v.planos);
   if (preset === 'semci') L = L.filter((v) => v.jsc_pct != null);
@@ -113,15 +116,15 @@ function filtrados() {
 }
 function desenha() {
   $('presets').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.p === preset));
-  const L = filtrados(), fechado = L.some((v) => v.mes_fechado);
-  $('info').textContent = `${L.length} vendedores · ${mesBR(D.mes)}${L.some((v) => !v.mes_fechado) ? ' (mês aberto: faturamento pela tendência do GEROT)' : ''}`;
-  const C = [['', 'prioridade'], ['Vendedor', 'vendedor', 'l'], ['Score', 'score'], ['Result.', 'score_res', '', 1], ['Comport.', 'score_comp', '', 1], ['Fil', 'filial', 'l', 1], ['Canal', 'canal', 'l', 1], ['Fat (tend.)', 'fat_usado', '', 1], ['Pos', 'pct_pos', '', 1], ['Recomp', 'pct_rec', '', 1], ['Mix', 'mix_sku_cli', '', 1], ['Eficácia', 'eficacia_pct', '', 1], ['Justif. sem check-in', 'jsc_pct', '', 1], ['Dias +MIX', 'mix_app_dias', '', 1], ['Dias JOTA', 'jota_dias', '', 1]];
+  const L = filtrados(), abertoMes = L.some((v) => !v.mes_fechado);
+  $('info').textContent = `${L.length} vendedores · ${mesBR(D.mes)}${D.excluidos_n ? ` · ${D.excluidos_n} supervisor(es)/ocultos fora da análise` : ''}${abertoMes ? ' (mês aberto: faturamento pela tendência e positivação com carteira)' : ''}`;
+  const C = [['', 'prioridade'], ['Vendedor', 'vendedor', 'l'], ['Score', 'score'], ['Result.', 'score_res', '', 1], ['Comport.', 'score_comp', '', 1], ['Fil', 'filial', 'l', 1], ['Canal', 'canal', 'l', 1], ['Fat (tend.)', 'fat_usado', '', 1], [abertoMes ? 'Pos (capt.)' : 'Pos', 'pos_usado', '', 1], ['Recomp', 'pct_rec', '', 1], ['Mix', 'mix_sku_cli', '', 1], ['Eficácia', 'eficacia_pct', '', 1], ['Justif. sem check-in', 'jsc_pct', '', 1], ['Dias +MIX', 'mix_app_dias', '', 1], ['Dias JOTA', 'jota_dias', '', 1]];
   $('tab').innerHTML = '<tr>' + C.map(([t, k, l, so]) => `<th class="${l || ''} ${so ? 'so-lista' : ''}" data-k="${k}">${t}${ord === k ? (asc ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>' +
     L.map((v) => `<tr class="r${aberto === v.filial + '-' + Number(v.rca) ? ' sel' : ''}" data-id="${v.filial}-${Number(v.rca)}"><td>${v.prioridade ? '🚩' : ''}${v.planos ? '📋' : ''}</td><td class="l">${Number(v.rca)} - ${esc(tt(v.vendedor))} <span class="mut">${v.filial}</span></td>
-      <td class="${cs(v.score)}"><b>${v.score ?? '—'}</b></td><td class="so-lista ${cs(v.score_res)}">${v.score_res ?? '—'}</td><td class="so-lista ${cs(v.score_comp)}">${v.score_comp ?? '—'}</td><td class="l so-lista">${v.filial}</td><td class="l so-lista">${esc(v.canal)}</td>
-      <td class="so-lista ${cor(v.fat_usado)}">${pc(v.fat_usado)}</td><td class="so-lista ${cor(v.pct_pos)}">${pc(v.pct_pos)}</td><td class="so-lista ${cor(v.pct_rec)}">${pc(v.pct_rec)}</td><td class="so-lista">${v.mix_sku_cli != null ? Number(v.mix_sku_cli).toFixed(1) : '—'}</td><td class="so-lista">${pc(v.eficacia_pct)}</td>
+      <td class="${cs(v.score)}"><b>${v.score ?? '—'}</b></td><td class="so-lista ${cs(v.score_res)}">${v.score_res ?? '—'}</td><td class="so-lista ${cs(v.score_comp)}">${v.score_comp ?? '—'}</td><td class="l so-lista">${v.filial}</td><td class="l so-lista">${esc(v.canal)}${v.eh_pj ? ' <span class="tag">PJ</span>' : ''}</td>
+      <td class="so-lista ${cor(v.fat_usado)}" title="${v.captacao != null ? 'Fat+Cart ' + rs(v.captacao) + (v.pct_fat_cap != null ? ' (' + pc(v.pct_fat_cap) + ')' : '') : ''}">${pc(v.fat_usado)}</td><td class="so-lista ${cor(v.pos_usado ?? v.pct_pos)}">${pc(v.pos_usado ?? v.pct_pos)}</td><td class="so-lista ${cor(v.pct_rec)}">${pc(v.pct_rec)}</td><td class="so-lista">${v.mix_sku_cli != null ? Number(v.mix_sku_cli).toFixed(1) : '—'}</td><td class="so-lista">${pc(v.eficacia_pct)}</td>
       <td class="so-lista ${v.jsc_pct >= 0.4 ? 'ruim' : v.jsc_pct >= 0.2 ? 'med' : ''}">${pc(v.jsc_pct)}</td><td class="so-lista">${v.mix_app_dias ?? '—'}</td><td class="so-lista">${v.jota_dias ?? '—'}</td></tr>`).join('') +
-    `<tr><td colspan="15" class="l mut so-lista">Score 0-100 = Resultado (60) + Comportamento (40): ${D.score_regra.map((x) => `${esc(x[1])} ${x[2]}`).join(' · ')}. Item sem dado sai da conta (nada é estimado).</td></tr>`;
+    `<tr><td colspan="15" class="l mut so-lista">Score 0-100 = Resultado (60) + Comportamento (40): ${D.score_regra.map((x) => `${esc(x[1])} ${x[2]}`).join(' · ')}. AS e PJ não são pontuados em rota/check-in. Item sem dado sai da conta (nada é estimado).</td></tr>`;
   $('tab').querySelectorAll('th').forEach((th) => th.onclick = () => { if (ord === th.dataset.k) asc = !asc; else { ord = th.dataset.k; asc = true; } desenha(); });
   $('tab').querySelectorAll('tr.r').forEach((tr) => tr.onclick = () => ficha(tr.dataset.id));
 }
@@ -129,8 +132,12 @@ function fechaFicha() { aberto = null; $('main').className = 'lista'; history.re
 
 // ------------------------------- FICHA -------------------------------
 let F = null, blocoAberto = 'iv';
+let DIAS_CACHE = new Map(), DIA_DET_CACHE = new Map(), DIA_SEL = null, DIA_MES = null;
+const DIA_SEM = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const diaSem = (d) => { const dt = new Date(d + 'T12:00:00Z'); return isNaN(dt) ? '' : (DIA_SEM[dt.getUTCDay()] || ''); };
 async function ficha(id) {
-  aberto = id; $('main').className = 'ficha'; history.replaceState(null, '', '#' + id); desenha();
+  aberto = id; DIA_SEL = null; DIA_MES = ($('mes') && $('mes').value) || (D && D.mes) || '';
+  $('main').className = 'ficha'; history.replaceState(null, '', '#' + id); desenha();
   $('ficha').innerHTML = '<div class="box mut">Carregando…</div>';
   F = await api('/api/estudo-vendedores?ficha=' + id);
   if (F.erro) { $('ficha').innerHTML = `<div class="box">${esc(msgErro(F.erro))}</div>`; return; }
@@ -147,17 +154,35 @@ function pinta() {
     <div style="min-width:260px"><table>${(f.score_regra || []).map((r, i) => `<tr><td class="l mut">${esc(r[1])} <span class="tag">${r[2]}</span></td><td class="${cs(s.score_itens && s.score_itens[i])}">${s.score_itens && s.score_itens[i] != null ? s.score_itens[i] : '—'}</td></tr>`).join('')}</table></div></div>`);
   // RV
   const tend = gt.tend != null ? Number(gt.tend) : null;
-  H.push(`<div class="box"><h3>4 metas do RV — ${mesBR(m.mes)} <small>${m.mes_fechado ? 'mês fechado' : 'mês aberto: faturamento pela TENDÊNCIA do GEROT (captação ÷ ideal de hoje)'}</small></h3><div class="kpis">
-    <div>Faturamento — tendência<b class="${cor(m.mes_fechado ? m.pct_fat : tend)}">${pc(m.mes_fechado ? m.pct_fat : tend)}</b><span class="mut">captação ${rs(gt.captacao)} · ideal hoje ${rs(gt.ideal)}<br>tendência estatística ${rs(gt.tend_rs)} · meta ${rs(gt.meta || m.meta_fat)}<br>faturado até agora ${rs(m.fat_liq)} (${pc(m.pct_fat)})</span></div>
-    <div>Positivação<b class="${cor(m.pct_pos)}">${pc(m.pct_pos)}</b><span class="mut">${m.pos ?? '—'} de ${m.meta_pos ?? '—'} clientes${gt.pos_capt != null ? `<br>com captação: ${gt.pos_capt_n ?? '—'} (${pc(Number(gt.pos_capt))})` : ''}</span></div>
+  const abertoAtual = !m.mes_fechado;
+  const clM = (f.cliven || []).find((x) => x.mes === m.mes) || (f.cliven || []).slice(-1)[0] || null;
+  const cadM = (f.cadastros || []).find((x) => x.mes === m.mes) || null;
+  const cartTot = (clM && clM.clientes_carteira) || gt.carteira_total || null;
+  const fatCardHtml = abertoAtual
+    ? `<div>Faturamento + Carteira (Captação)<b class="${cor(gt.pct_fat_cart ?? tend)}">${pc(gt.pct_fat_cart ?? tend)}</b><span class="mut">captação ${rs(gt.fat_cart ?? gt.captacao)} de ${rs(gt.meta || m.meta_fat)} · tendência GEROT ${pc(tend)}<br>ideal hoje ${rs(gt.ideal)} · projeção ${rs(gt.tend_rs)}<br>faturado ${rs(m.fat_liq)} (${pc(m.pct_fat)}) + carteira ${rs(gt.carteira)}</span></div>`
+    : `<div>Faturamento<b class="${cor(m.pct_fat)}">${pc(m.pct_fat)}</b><span class="mut">faturado ${rs(m.fat_liq)} de ${rs(gt.meta || m.meta_fat)}</span></div>`;
+  const cartInfo = cartTot ? `<br>carteira total: <b>${cartTot}</b>${clM ? ` (${clM.clientes_ativos} ativos · ${clM.clientes_bloq} bloq.)` : ''} · aprov. ${pc(m.pos != null ? m.pos / cartTot : null)}${(abertoAtual && gt.pos_cart != null) ? ` (${pc(gt.pos_cart / cartTot)} c/ cart.)` : ''}` : '';
+  const posCardHtml = (abertoAtual && gt.pos_cart != null && gt.pct_pos_cart != null)
+    ? `<div>Positivação<b class="${cor(gt.pct_pos_cart)}">${pc(gt.pct_pos_cart)}</b><span class="mut"><b>${gt.pos_cart}</b> de ${gt.meta_pos || m.meta_pos || '—'} clientes (com carteira)<br>faturados: ${m.pos ?? '—'} de ${m.meta_pos ?? '—'} (${pc(m.pct_pos)})${cartInfo}</span></div>`
+    : `<div>Positivação<b class="${cor(m.pct_pos)}">${pc(m.pct_pos)}</b><span class="mut">${m.pos ?? '—'} de ${m.meta_pos ?? '—'} clientes${cartInfo}</span></div>`;
+  H.push(`<div class="box"><h3>4 metas do RV — ${mesBR(m.mes)} <small>${m.mes_fechado ? 'mês fechado' : 'mês aberto: Faturado + Carteira (Captação) e Positivação + Carteira'}</small></h3><div class="kpis">
+    ${fatCardHtml}
+    ${posCardHtml}
     <div>Recompra<b class="${cor(m.pct_rec)}">${pc(m.pct_rec)}</b><span class="mut">${m.rec_positivados ?? '—'} de ${m.rec_meta ?? '—'}</span></div>
     <div>Mix SKU/cliente<b>${m.mix_sku_cli != null ? Number(m.mix_sku_cli).toFixed(1) : '—'}</b><span class="mut">ticket ${rs(m.ticket)}</span></div></div></div>`);
   // cards (resumo) -> clicar abre o detalhe
   const conv = v.rota ? Math.round(100 * v.compr / v.rota) : null, nCI = (fu.ci_comprou || 0) + (fu.ci_justif || 0) + (fu.ci_nada || 0);
   const ultF = f.focos && f.focos.length ? f.focos : [];
+  const posRefCart = (clM && abertoAtual && gt.pos_cart != null) ? gt.pos_cart : (clM ? clM.positivados : null);
+  const cartSub = [
+    clM && clM.clientes_carteira ? `aprov. ${pc(posRefCart != null ? posRefCart / clM.clientes_carteira : null)} (${clM.clientes_ativos} ativos)` : '',
+    cadM ? `${cadM.cadastrados} cadastro(s) no mês (${cadM.ja_compraram} comp.)` : ''
+  ].filter(Boolean).join(' · ') || 'carteira Cliven e cadastros novos';
   const cards = [
     ['iv', '📊 IVs do GEROT', f.iv.vendedor.length ? `${f.iv.vendedor.length} meses` : 'sem dado', `eficácia ${pcIV((f.iv.vendedor.slice(-1)[0] || {}).eficacia_pct)} · carteira visitada ${pcIV((f.iv.vendedor.slice(-1)[0] || {}).carteira_visitada_pct)}`],
-    ['evol', '📈 Evolução mês a mês', `${f.meses.length} ${f.meses.length === 1 ? 'mês' : 'meses'}`, f.meses.length < 4 ? `base do estudo desde ago/2026; ele aparece a partir de ${mesBR((f.meses[0] || {}).mes)}` : 'fat, pos, recompra, eficácia…'],
+    ['dias', '📅 Dia a dia', 'ver por dia', 'check-in, pedidos e justificativas dia a dia'],
+    ['evol', '📈 Evolução mês a mês', `${f.meses.length} ${f.meses.length === 1 ? 'mês' : 'meses'}`, f.meses.length < 4 ? `base do estudo desde ago/2026; ele aparece a partir de ${mesBR((f.meses[0] || {}).mes)}` : 'fat/capt, pos, carteira, cadastros…'],
+    ['cart', '🗂️ Carteira & Cadastros', clM ? `${clM.clientes_carteira} na carteira` : (gt.carteira_total ? `${gt.carteira_total} na carteira` : 'sem dado'), cartSub],
     ['vis', '🚶 Visitas (60 dias)', `${conv ?? '—'}% compraram`, `${v.rota ?? 0} clientes na rota · check-in em ${nCI} · <b class="ruim">${fu.sci_justif || 0} justificados sem check-in</b>`],
     ['jseg', '⚠️ Justificativas seguidas', `${f.justif_seguidas.length} clientes`, 'clientes justificados 2+ vezes seguidas'],
     ['sem30', '⏳ +30 dias sem compra', `${f.sem_compra_30_n} de ${f.carteira_rota_n}`, 'clientes da rota, pelo ticket' + (f.sem_historico_n ? ` · ${f.sem_historico_n} sem histórico de compra` : '')],
@@ -171,19 +196,46 @@ function pinta() {
   $('ficha').querySelectorAll('.card').forEach((c) => c.onclick = () => { blocoAberto = c.dataset.b; pinta(); });
   $('fGrava').onclick = async () => { const r = await api('/api/estudo-vendedores', { method: 'POST', body: JSON.stringify({ acao: 'flag', filial: f.filial, rca: f.rca, prioridade: $('fPri').checked, motivo: $('fMot').value }) }); if (r.ok) { await carrega(); ficha(aberto); } else alert(r.erro); };
   ligaPlano();
+  if (blocoAberto === 'dias') carregaDias(DIA_MES || ($('mes') && $('mes').value) || '');
 }
 const IVN = [['eficiencia_pct', 'Eficiência', 'p'], ['eficacia_pct', 'Eficácia', 'p'], ['hora_checkin', '1º check-in', 't'], ['hora_checkout', 'Últ. checkout', 't'], ['min_visita', 'Tempo de visita (min)', 'n'], ['min_rota', 'Tempo de rota (min)', 'n'], ['hora_ped1', '1º pedido', 't'], ['pct_ped18', 'Pedidos após 18h', 'p'], ['venda_captada', 'Venda captada', 'r'], ['venda_sem_visita', 'Venda sem visita', 'r'], ['pct_sem_visita', '% sem visita', 'p'], ['cobertura_pdv_pct', 'Cobertura de PDV', 'p'], ['carteira_visitada_pct', 'Carteira visitada', 'p']];
 const fmtIV = (x, t) => x == null ? '—' : t === 'p' ? pc(x > 1.5 ? x / 100 : x) : t === 'r' ? rs(x) : t === 'n' ? Math.round(x) : esc(x);
 function detalhe(b) {
   const f = F, fu = f.funil || {}, v = f.visitas60 || {};
+  if (b === 'dias') {
+    return '<div class="box" id="boxDias"><div class="mut">Carregando dias do mês…</div></div><div id="diaDetalheBox"></div>';
+  }
   if (b === 'iv') {
     const V = f.iv.vendedor, mF = f.iv.filial.find((x) => x.mes === f.iv.mes_melhor) || f.iv.filial.slice(-1)[0] || {}, mB = f.iv.brasil.find((x) => x.mes === f.iv.mes_melhor) || f.iv.brasil.slice(-1)[0] || {};
     if (!V.length) return '<div class="box mut">O GEROT não tem os IVs deste vendedor.</div>';
     return `<div class="box"><h3>📊 IVs do GEROT (Visão Campo) <small>meses dele · e no último mês: filial, Brasil e o melhor vendedor do Brasil</small></h3><table><tr><th class="l">Indicador</th>${V.map((x) => `<th>${mesBR(x.mes)}</th>`).join('')}<th>${f.filial}</th><th>Brasil</th><th class="l">Melhor do Brasil (${mesBR(f.iv.mes_melhor)})</th></tr>` +
       IVN.map(([k, n, t]) => `<tr><td class="l">${n}</td>${V.map((x) => `<td>${fmtIV(x[k], t)}</td>`).join('')}<td class="mut">${fmtIV(mF[k], t)}</td><td class="mut">${fmtIV(mB[k], t)}</td><td class="l mut">${f.iv.melhor[k] ? fmtIV(f.iv.melhor[k].v, t) + ' · ' + esc(tt(f.iv.melhor[k].quem)) : '—'}</td></tr>`).join('') + '</table></div>';
   }
-  if (b === 'evol') return `<div class="box"><h3>📈 Evolução mês a mês <small>a base do estudo começa em ago/2026; vendedor novo tem menos meses</small></h3><table><tr><th class="l">Mês</th><th>Fat</th><th>Pos</th><th>Recompra</th><th>Mix</th><th>Eficácia</th><th>Eficiência</th><th>Devolução</th><th>Justificativas</th><th>Lances</th><th>Dias usando +MIX</th><th>Dias usando JOTA</th></tr>${f.meses.map((x) => `<tr><td class="l">${mesBR(x.mes)}${x.mes_fechado ? '' : ' <span class="tag">aberto</span>'}</td><td class="${cor(x.pct_fat)}">${pc(x.pct_fat)}</td><td class="${cor(x.pct_pos)}">${pc(x.pct_pos)}</td><td class="${cor(x.pct_rec)}">${pc(x.pct_rec)}</td><td>${x.mix_sku_cli != null ? Number(x.mix_sku_cli).toFixed(1) : '—'}</td><td>${pc(x.eficacia_pct)}</td><td>${pc(x.eficiencia_pct)}</td><td>${x.devol_pct != null ? (100 * x.devol_pct).toFixed(1) + '%' : '—'}</td><td>${x.justif_n ?? '—'}</td><td>${x.lances_n ?? '—'}</td><td>${x.mix_app_dias ?? '—'}</td><td>${x.jota_dias ?? '—'}</td></tr>`).join('')}</table>
-    <div class="mut">Dias usando +MIX = dias do mês em que ele abriu o app +MIX. Dias usando JOTA = dias em que ele escreveu para o JOTA.</div></div>`;
+  if (b === 'evol') {
+    const gt = f.gerot || {}, tend = gt.tend != null ? Number(gt.tend) : null;
+    const clByM = new Map((f.cliven || []).map((x) => [x.mes, x])), cadByM = new Map((f.cadastros || []).map((x) => [x.mes, x]));
+    return `<div class="box"><h3>📈 Evolução mês a mês <small>no mês aberto, mostra Faturado + Carteira e Positivação + Carteira junto com o faturado</small></h3><table><tr><th class="l">Mês</th><th>Fat</th><th>Pos</th><th>Recompra</th><th>Mix</th><th>Eficácia</th><th>Eficiência</th><th>Devolução</th><th>Justificativas</th><th>Lances</th><th>Fat/Capt (R$)</th><th>Carteira</th><th>Aprov. Cart.</th><th>Cadastros</th><th>Dias +MIX</th><th>Dias JOTA</th></tr>${f.meses.map((x) => {
+      const cl = clByM.get(x.mes), cad = cadByM.get(x.mes);
+      const fatCel = !x.mes_fechado ? `<td class="${cor(gt.pct_fat_cart ?? tend)}">${pc(gt.pct_fat_cart ?? tend)}<br><span class="mut">fat ${pc(x.pct_fat)}${tend != null ? ' · tend ' + pc(tend) : ''}</span></td>` : `<td class="${cor(x.pct_fat)}">${pc(x.pct_fat)}</td>`;
+      const posCel = !x.mes_fechado ? `<td class="${cor(gt.pct_pos_cart ?? x.pct_pos)}">${pc(gt.pct_pos_cart ?? x.pct_pos)}<br><span class="mut">fat ${pc(x.pct_pos)}</span></td>` : `<td class="${cor(x.pct_pos)}">${pc(x.pct_pos)}</td>`;
+      const posRef = !x.mes_fechado && gt.pos_cart != null ? gt.pos_cart : (cl ? cl.positivados : null);
+      return `<tr><td class="l">${mesBR(x.mes)}${x.mes_fechado ? '' : ' <span class="tag">aberto</span>'}</td>${fatCel}${posCel}<td class="${cor(x.pct_rec)}">${pc(x.pct_rec)}</td><td>${x.mix_sku_cli != null ? Number(x.mix_sku_cli).toFixed(1) : '—'}</td><td>${pc(x.eficacia_pct)}</td><td>${pc(x.eficiencia_pct)}</td><td>${x.devol_pct != null ? (100 * x.devol_pct).toFixed(1) + '%' : '—'}</td><td>${x.justif_n ?? '—'}</td><td>${x.lances_n ?? '—'}</td><td>${rs(!x.mes_fechado && gt.fat_cart != null ? gt.fat_cart : x.fat_liq)}</td><td>${cl ? cl.clientes_carteira : '—'}</td><td>${cl && cl.clientes_carteira && posRef != null ? pc(posRef / cl.clientes_carteira) : '—'}</td><td>${cad ? `${cad.cadastrados} (${cad.ja_compraram} comp.)` : '—'}</td><td>${x.mix_app_dias ?? '—'}</td><td>${x.jota_dias ?? '—'}</td></tr>`;
+    }).join('')}</table>
+    <div class="mut">Dias +MIX = dias do mês em que abriu o app +MIX. Dias JOTA = dias em que escreveu para o JOTA.</div></div>`;
+  }
+  if (b === 'cart') {
+    const gt = f.gerot || {}, mByM = new Map((f.meses || []).map((x) => [x.mes, x])), clByM = new Map((f.cliven || []).map((x) => [x.mes, x])), cadByM = new Map((f.cadastros || []).map((x) => [x.mes, x]));
+    const ms = [...new Set([...mByM.keys(), ...clByM.keys(), ...cadByM.keys()])].sort();
+    return `<div class="box"><h3>🗂️ Carteira Total (Cliven) & Cadastros Mês a Mês <small>aproveitamento sobre a carteira completa e ritmo de novos clientes</small></h3><table><tr><th class="l">Mês</th><th>Carteira Total</th><th>Ativos</th><th>Bloq.</th><th>Positivados</th><th>Meta Pos</th><th>Aprov. Carteira</th><th>Cadastros Novos</th><th>Já Compraram</th><th>% 1ª Compra</th><th>Saldo Cad.</th><th>Faturado / Captação</th></tr>${ms.map((mesK) => {
+      const xm = mByM.get(mesK) || {}, cl = clByM.get(mesK) || {}, cad = cadByM.get(mesK) || {};
+      const abertoM = xm.mes && !xm.mes_fechado;
+      const posUs = abertoM && gt.pos_cart != null ? gt.pos_cart : (cl.positivados ?? xm.pos);
+      const valUs = abertoM && gt.fat_cart != null ? gt.fat_cart : (xm.fat_liq ?? cl.fat_mes);
+      const posTxt = posUs != null ? (abertoM && gt.pos_cart != null && xm.pos != null ? `${posUs} <span class="mut">(${xm.pos} fat.)</span>` : posUs) : '—';
+      return `<tr><td class="l">${mesBR(mesK)}${abertoM ? ' <span class="tag">aberto</span>' : ''}</td><td><b>${cl.clientes_carteira ?? '—'}</b></td><td>${cl.clientes_ativos ?? '—'}</td><td>${cl.clientes_bloq ?? '—'}</td><td>${posTxt}</td><td>${xm.meta_pos ?? '—'}</td><td>${cl.clientes_carteira && posUs != null ? pc(posUs / cl.clientes_carteira) : '—'}</td><td><b>${cad.cadastrados ?? '—'}</b></td><td>${cad.ja_compraram ?? '—'}</td><td>${cad.cadastrados ? pc((cad.ja_compraram || 0) / cad.cadastrados) : '—'}</td><td>${cad.saldo ?? '—'}</td><td>${rs(valUs)}</td></tr>`;
+    }).join('')}</table>
+    <div class="mut" style="margin-top:6px">Carteira total e aproveitamento vêm do Cliven (GEROT). Cadastros novos vêm do GEROT Cadastro de Clientes (quantidade e 1ª compra); o R$ mostrado é o total do vendedor no mês (o GEROT ainda não envia o R$ isolado só dos novos CNPJs).</div></div>`;
+  }
   if (b === 'vis') {
     const tot = v.rota || 0, P2 = (x) => tot ? Math.round(100 * (x || 0) / tot) + '%' : '—', ch = f.comp_hora || {}, hF = (ch.filial || {})[f.filial] || {}, hB = ch.brasil || {}, hM = (ch.melhor || {}).h || {};
     const hs = [...new Set([...f.por_hora.map((h) => h.h), ...Object.keys(hB).map(Number)])].filter((h) => h >= 6 && h <= 20).sort((a, b) => a - b), eu = {}; for (const h of f.por_hora) eu[h.h] = [h.n, h.c];
@@ -232,6 +284,88 @@ function ligaPlano() {
   $('ficha').querySelectorAll('[data-fecha]').forEach((b) => b.onclick = async () => { const res = prompt('Resultado do plano (o que aconteceu)?'); if (res == null) return; await api('/api/estudo-vendedores', { method: 'POST', body: JSON.stringify({ acao: 'plano_status', n: b.dataset.fecha, status: 'fechado', resultado: res }) }); ficha(aberto); });
   if ($('todosPlanos')) $('todosPlanos').onclick = (e) => { e.preventDefault(); planos(); };
 }
+async function carregaDias(mes) {
+  const box = $('boxDias'); if (!box || !F) return;
+  const ms = [...new Set([...(F.meses || []).map((m) => m.mes), (D && D.mes), new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 7)].filter(Boolean))].sort().reverse();
+  const mSel = (mes && ms.includes(mes)) ? mes : (ms[0] || new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 7));
+  DIA_MES = mSel;
+  const k = `${F.filial}-${F.rca}|${mSel}`;
+  let data = DIAS_CACHE.get(k);
+  if (!data) {
+    box.innerHTML = '<div class="mut">Carregando dia a dia de ' + esc(mesBR(mSel)) + '…</div>';
+    data = await api(`/api/estudo-vendedores?dia_a_dia=${F.filial}-${F.rca}&mes=${mSel}`);
+    if (data.erro) { box.innerHTML = `<div class="ruim">${esc(msgErro(data.erro))}</div>`; return; }
+    DIAS_CACHE.set(k, data);
+  }
+  const dias = data.dias || [];
+  const trab = dias.filter((d) => (d.visitas_rota || 0) > 0 || (d.cli_ci || 0) > 0 || (d.ped_total || 0) > 0);
+  const totDig = dias.reduce((s, d) => s + (Number(d.total_pedido) || 0), 0);
+  const totPed = dias.reduce((s, d) => s + (Number(d.ped_total) || 0), 0);
+  const totVis = dias.reduce((s, d) => s + (Number(d.visitas_rota) || 0), 0);
+  const totRot = dias.reduce((s, d) => s + (Number(d.roteiros) || 0), 0);
+  const totJus = dias.reduce((s, d) => s + (Number(d.just_n) || 0), 0);
+  const totSci = dias.reduce((s, d) => s + (Number(d.sci_just) || 0), 0);
+  const selHtml = `<select id="diaMesSel">${ms.map((m) => `<option value="${esc(m)}"${m === mSel ? ' selected' : ''}>${esc(mesBR(m))}</option>`).join('')}</select>`;
+  const fmtHM = (m) => m == null ? '—' : `${Math.round(m)} min (${Math.floor(m / 60)}h${String(Math.round(m) % 60).padStart(2, '0')})`;
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+      <h3 style="margin:0">📅 Dia a dia — ${esc(mesBR(mSel))} <small>clique em qualquer dia para abrir a linha do tempo hora a hora</small></h3>
+      <div>Mês: ${selHtml}</div></div>
+    <div class="kpis" style="margin-bottom:10px">
+      <div>Dias com atividade<b>${trab.length}</b><span class="mut">${dias.length} dias com registro</span></div>
+      <div>Roteiro × Visitas<b>${totVis} / ${totRot}</b><span class="mut">${totRot ? Math.round(100 * totVis / totRot) + '% eficiência' : 'sem roteiro'}</span></div>
+      <div>Digitado (Clube)<b>${rs(totDig)}</b><span class="mut">${totPed} pedidos no mês</span></div>
+      <div>Justificativas<b>${totJus}</b><span class="mut">${totSci ? `<b class="ruim">${totSci} sem check-in</b>` : 'sem registro sem check-in'}</span></div>
+    </div>` +
+    (dias.length ? `<table><tr><th class="l">Dia</th><th>1º CI</th><th>Últ. CO</th><th>Tempo rota</th><th>Roteiro</th><th>Visitas</th><th>Efic.</th><th>Ped. (R+F)</th><th>Eficác.</th><th>Mix/Ped</th><th>Digitado</th><th>Justif.</th><th>+MIX</th></tr>` +
+      dias.map((d) => `<tr class="r${DIA_SEL === d.dia ? ' sel' : ''}" data-dia="${esc(d.dia)}"><td class="l"><b>${dBR(d.dia)}</b> <span class="mut">(${diaSem(d.dia)})</span></td><td>${esc(d.h_ini || '—')}</td><td>${esc(d.h_fim || '—')}</td><td>${fmtHM(d.tempo_rota_min)}</td><td>${d.roteiros ?? '—'}</td><td>${d.visitas_rota ?? '—'}</td><td>${pcIV(d.eficiencia)}</td><td>${d.ped_total != null ? `${d.ped_total} <span class="mut">(${d.ped_rota ?? 0}+${d.ped_fora ?? 0})</span>` : '—'}</td><td>${pcIV(d.eficacia)}</td><td>${d.media_sku != null ? Number(d.media_sku).toFixed(1) : '—'}</td><td><b>${d.total_pedido != null ? rs(d.total_pedido) : '—'}</b></td><td>${d.just_n ?? 0}${d.sci_just ? ` <span class="ruim">(${d.sci_just} s/ CI)</span>` : ''}</td><td>${d.cliques_mix ?? 0}</td></tr>`).join('') + `</table>`
+      : '<div class="mut">Sem registros diários gravados para este mês.</div>');
+  $('diaMesSel').onchange = () => { DIA_SEL = null; const dbx = $('diaDetalheBox'); if (dbx) dbx.innerHTML = ''; carregaDias($('diaMesSel').value); };
+  box.querySelectorAll('tr[data-dia]').forEach((tr) => tr.onclick = () => abreDiaDetalhe(tr.dataset.dia));
+  if (DIA_SEL && dias.some((d) => d.dia === DIA_SEL)) abreDiaDetalhe(DIA_SEL);
+}
+async function abreDiaDetalhe(dia) {
+  const detBox = $('diaDetalheBox'); if (!detBox || !F) return;
+  DIA_SEL = dia;
+  const box = $('boxDias');
+  if (box) box.querySelectorAll('tr[data-dia]').forEach((tr) => tr.classList.toggle('sel', tr.dataset.dia === dia));
+  const k = `${F.filial}-${F.rca}|${dia}`;
+  let det = DIA_DET_CACHE.get(k);
+  if (!det) {
+    detBox.innerHTML = `<div class="box mut">Carregando linha do tempo de ${dBR(dia)}…</div>`;
+    det = await api(`/api/estudo-vendedores?dia_detalhe=${F.filial}-${F.rca}&dia=${dia}`);
+    if (det.erro) { detBox.innerHTML = `<div class="box ruim">${esc(msgErro(det.erro))}</div>`; return; }
+    DIA_DET_CACHE.set(k, det);
+  }
+  const vis = det.visitas || [], ped = det.pedidos || [], jus = det.justificativas || [], sem = det.sem_acao || [], tl = det.timeline || [];
+  const pedSci = ped.filter((p) => !p.com_checkin).length;
+  const jusSci = jus.filter((j) => !j.com_checkin).length;
+  const pedTot = ped.reduce((s, p) => s + (Number(p.total) || 0), 0);
+  const ic = { visita: '🚶 Visita', pedido: '💰 Pedido', justificativa: '📝 Justif.' };
+  detBox.innerHTML = `<div class="box"><h3>🔍 Raio-X de ${dBR(dia)} (${diaSem(dia)}) <small>cronologia completa de check-ins, pedidos e justificativas</small></h3>
+    <div class="kpis" style="margin-bottom:10px">
+      <div>Check-ins<b>${vis.length}</b><span class="mut">${vis.filter((v) => v.min_visita != null && v.min_visita < 5).length} curta(s) (&lt;5 min)</span></div>
+      <div>Pedidos<b>${ped.length} (${rs(pedTot)})</b><span class="mut">${pedSci ? `<b class="med">${pedSci} fora de visita (sem CI)</b>` : 'todos com check-in'}</span></div>
+      <div>Justificativas<b>${jus.length}</b><span class="mut">${jusSci ? `<b class="ruim">${jusSci} sem check-in</b>` : 'todas com check-in'}</span></div>
+      <div>Na rota sem ação<b>${sem.length}</b><span class="mut">clientes do roteiro do dia</span></div>
+    </div>` +
+    (tl.length ? `<table><tr><th class="l">Hora</th><th class="l">Evento</th><th class="l">Cliente</th><th class="l">Detalhe</th></tr>` +
+      tl.map((x) => {
+        let detTxt = '';
+        if (x.tipo === 'visita') {
+          const dTxt = x.min_visita != null ? ` · <b class="${x.min_visita < 5 ? 'ruim' : ''}">${x.min_visita} min</b>` : '';
+          detTxt = `check-in ${esc(x.hora || '—')}${x.hora_co ? ` → checkout ${esc(x.hora_co)}` : ' · sem checkout'}${dTxt}`;
+        } else if (x.tipo === 'pedido') {
+          detTxt = `<b>${rs(x.total)}</b> · ped. ${esc(x.pedido || '—')}${x.tipo_bloqueio && !/^Normal$/i.test(x.tipo_bloqueio) ? ` · <span class="med">${esc(x.tipo_bloqueio)}</span>` : ''}${!x.com_checkin ? ' · <span class="tag">sem check-in</span>' : ''}`;
+        } else {
+          detTxt = `${esc(tt(x.motivo))}${x.dias_sem_comprar != null ? ` · ${x.dias_sem_comprar}d sem compra` : ''}${!x.com_checkin ? ' · <span class="tag ruim">sem check-in</span>' : ''}`;
+        }
+        return `<tr><td class="l"><b>${esc(x.hora || '—')}</b></td><td class="l">${ic[x.tipo] || esc(x.tipo)}</td><td class="l">${esc(tt(x.nome) || 'Cliente')} <span class="mut">#${esc(x.cliente)}</span></td><td class="l">${detTxt}</td></tr>`;
+      }).join('') + `</table>` : '<div class="mut">Sem check-ins, pedidos ou justificativas gravados neste dia.</div>') +
+    (sem.length ? `<details style="margin-top:10px"><summary><b>Clientes da rota sem ação neste dia (${sem.length})</b></summary>
+      <table style="margin-top:6px"><tr><th class="l">Cliente</th><th class="l">Bairro / Cidade</th><th class="l">Recorrência</th></tr>` +
+      sem.map((c) => `<tr><td class="l">${esc(tt(c.nome) || 'Cliente')} <span class="mut">#${esc(c.cliente)}</span></td><td class="l mut">${esc([c.bairro, c.cidade].filter(Boolean).map(tt).join(' · ') || '—')}</td><td class="l mut">${esc(c.recorrencia || '—')}</td></tr>`).join('') +
+      `</table></details>` : '') + `</div>`;
+}
 // ------------------------------- MONITOR DE PLANOS -------------------------------
 async function planos() {
   aberto = null; $('main').className = 'ficha'; desenha(); $('ficha').innerHTML = '<div class="box mut">Carregando…</div>';
@@ -245,7 +379,7 @@ async function planos() {
   $('ficha').querySelectorAll('tr.r').forEach((tr) => tr.onclick = () => { blocoAberto = 'plano'; ficha(tr.dataset.id); });
 }
 $('bPlanos').onclick = planos;
-$('mes').onchange = carrega; $('fil').onchange = carrega; $('sup').onchange = desenha; $('busca').oninput = desenha;
+$('mes').onchange = carrega; $('fil').onchange = carrega; $('sup').onchange = desenha; $('canal').onchange = desenha; $('vinc').onchange = desenha; $('busca').oninput = desenha;
 carrega();
 // Ordenar qualquer tabela da ficha clicando no cabecalho (as da lista principal ja tem data-k)
 (function () {

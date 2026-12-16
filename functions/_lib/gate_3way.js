@@ -52,6 +52,16 @@ export async function gate3way(db, { dia, ontem, mes }) {
   if (!db) return null;
   const chave = `${dia}|${ontem}|${mes}`;
   if (memGate.val && memGate.chave === chave && Date.now() < memGate.exp) return memGate.val;
+  try {
+    const rowC = await db.prepare("SELECT valor FROM config_flags WHERE chave = 'cache_gate_3way'").first();
+    if (rowC && rowC.valor) {
+      const pC = JSON.parse(rowC.valor);
+      if (pC && pC.chave === chave && pC.val && (Date.now() - Number(pC.ts || 0)) < 300000) {
+        memGate = { chave, exp: Number(pC.ts) + 300000, val: pC.val };
+        return pC.val;
+      }
+    }
+  } catch (e) {}
   const [joinX1, partnerOntem, gerotOntem, devG, devP, fila, cursor] = await Promise.all([
     todos(db, `SELECT UPPER(c.filial) f,
         SUM(CASE WHEN UPPER(COALESCE(p.status,'')) IN ('BLOQUEADO','PENDENTE') THEN c.total ELSE 0 END) c_pre,
@@ -97,5 +107,8 @@ export async function gate3way(db, { dia, ontem, mes }) {
   const pior = testes.reduce((m, t) => (ordem[t.status] > ordem[m] ? t.status : m), 'ok');
   const out = { status: pior, testes };
   memGate = { chave, exp: Date.now() + 300000, val: out };
+  try {
+    await db.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('cache_gate_3way', ?)").bind(JSON.stringify({ chave, ts: Date.now(), val: out })).run();
+  } catch (e) {}
   return out;
 }

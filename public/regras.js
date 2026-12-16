@@ -52,7 +52,7 @@
     '• *Sex 18/12 (Grande Final):* 5x 🏆\n\n' +
     '👉 Bora pra cima, positivar a rota e garantir cada pedido com check-in: quem acelerar agora decide o campeonato na última semana! 💪\n\n' +
     '_As regras não mudam: só vale o que está no sistema._';
-  const RX_PLACAR = /(\bpts\b|\bpontos?\b|\bponto\(s\)|pontua[çc][ãa]o|coloca[çc][ãa]o|posi[çc][ãa]o\s+(na|da|no)\s+(liga|champions|tabela|artilharia)|\bl[íi]der\b|lideran[çc]a\s+da\s+liga|ranking\s+da\s+(liga|champions)|artilharia|placar(\s+acum\.)?|\d+\s*[ºª]\s*(lugar|de\s+\d+|colocad|na\s+liga|na\s+champions|na\s+filial|no\s+ranking|no\s+brasil)|\(\s*\d+\s*V\s+\d+\s*E\s+\d+\s*D\s*\)|\bG4\b|zona\s+de\s+rebaixamento|^🏆\s*\*Champions\b)/i;
+  const RX_PLACAR = /(\bpts\b|\bpontos\b(?!\s+(de\s+(ataque|aten[çc][ãa]o|venda|melhoria|apoio|contato)|fortes?|fracos?|percentuais))|\b\d+\s*ponto\b|\bponto\s+(na|da|no)\s+(liga|champions|tabela)|\bponto\(s\)|pontua[çc][ãa]o|coloca[çc][ãa]o|posi[çc][ãa]o\s+(na|da|no)\s+(liga|champions|tabela|artilharia)|\bl[íi]der\b|lideran[çc]a\s+da\s+liga|ranking\s+da\s+(liga|champions)|artilharia|placar(\s+acum\.)?|\d+\s*[ºª]\s*(lugar|de\s+\d+|colocad|na\s+liga|na\s+champions|na\s+filial|no\s+ranking|no\s+brasil)|\(\s*\d+\s*V\s+\d+\s*E\s+\d+\s*D\s*\)|\bG4\b|zona\s+de\s+rebaixamento|^🏆\s*\*Champions\b)/i;
   const RX_BOILERPLATE_LIGA = /^(📌\s*\*Quer detalhar\?|\*[012]\*\s+(Meus lances|Regras da Liga|Voltar ao menu)|_Liga:\s*lances com prova|_🟢\s*Hoje\s*\(|_Essa resposta ajudou\?)/i;
   function placarOcultoAtivo(desde, hoje) { const d = String(desde || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(d) && String(hoje || '') >= d; }
   function ocultaPlacar(texto) {

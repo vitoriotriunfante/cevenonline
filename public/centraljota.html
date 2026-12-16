@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Central JOTA</title>
+<script src="/clarity.js"></script>
 <link rel="manifest" href="/app-jota/manifest.webmanifest"><meta name="theme-color" content="#111827">
 <link rel="icon" href="/app-jota/icone-192.png" type="image/png"><link rel="apple-touch-icon" href="/app-jota/icone-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="JOTA">
@@ -25,7 +26,7 @@ header{display:flex;align-items:center;gap:6px;padding:8px 12px;padding-top:max(
 .t{background:transparent;color:var(--mut);border:1px solid transparent;border-radius:8px;padding:7px 10px;cursor:pointer;font-size:14px;min-height:36px}
 .t:hover{background:var(--card2);color:var(--txt)}.t.on{background:var(--marca);color:var(--marcaTxt);font-weight:700}
 .sep{width:1px;height:22px;background:var(--borda);margin:0 4px}
-#sair,#tema{margin-left:0;border-color:var(--borda);color:var(--txt)}#tema{margin-left:auto}
+#sair,#tema,#atualizar{margin-left:0;border-color:var(--borda);color:var(--txt)}#tema{margin-left:auto}
 main{flex:1;position:relative;min-height:0}iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg);display:none}iframe.on{display:block}
 #login{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:9}
 #login form{background:var(--card);padding:28px;border-radius:16px;width:min(340px,90vw);border:1px solid var(--borda);box-shadow:var(--sombra);text-align:center}
@@ -79,7 +80,7 @@ button.c{width:100%;text-align:left;color:inherit;display:flex;flex-direction:co
   #barra button.on i{filter:none}.grade{grid-template-columns:1fr}#inicio{padding:10px}.n{font-size:22px}#convBtn{font-size:17px}
 }
 </style></head><body>
-<div id="login"><form id="f" autocomplete="on"><img src="/jota/figurinhas/01_oi_eu_sou_o_jota.webp" alt="JOTA"><div style="font-weight:800;font-size:20px">Central JOTA</div><img src="/app-jota/triunfante.png" alt="Triunfante" style="width:110px;height:auto;border-radius:0;background:none;margin:6px 0 0">
+<div id="login" data-clarity-mask="true"><form id="f" autocomplete="on"><img src="/jota/figurinhas/01_oi_eu_sou_o_jota.webp" alt="JOTA"><div style="font-weight:800;font-size:20px">Central JOTA</div><img src="/app-jota/triunfante.png" alt="Triunfante" style="width:110px;height:auto;border-radius:0;background:none;margin:6px 0 0">
 <div id="lgTit" style="font-weight:700;margin-top:10px">Entrar</div>
 <input id="lgCel" type="tel" inputmode="tel" autocomplete="tel" placeholder="Celular corporativo com DDD">
 <input id="lgEmail" type="email" autocomplete="email" placeholder="E-mail @triunfante.com.br" style="display:none">
@@ -88,7 +89,7 @@ button.c{width:100%;text-align:left;color:inherit;display:flex;flex-direction:co
 <button id="lgBtn">Entrar</button><div id="e"></div>
 <div class="lgLinks"><a href="#" id="lgPrim">Primeiro acesso</a> · <a href="#" id="lgEsq">Esqueci a senha</a></div>
 </form></div>
-<header id="abas"><div class="marca"><img src="/app-jota/icone-192.png" alt="">Central <span>JOTA</span><img src="/app-jota/triunfante.png" alt="Triunfante" style="width:auto;height:26px;border-radius:0;background:none;margin-left:4px"></div><button class="t" id="tema" aria-label="Trocar tema">☀️</button><button class="t" id="sair">Sair</button></header>
+<header id="abas"><div class="marca"><img src="/app-jota/icone-192.png" alt="">Central <span>JOTA</span><img src="/app-jota/triunfante.png" alt="Triunfante" style="width:auto;height:26px;border-radius:0;background:none;margin-left:4px"></div><button class="t" id="tema" aria-label="Trocar tema">☀️</button><button class="t" id="atualizar" title="Atualizar tela atual" aria-label="Atualizar tela atual">↻ Atualizar</button><button class="t" id="sair">Sair</button></header>
 <main id="area"><div id="inicio"><button id="convBtn"><img src="/jota/figurinhas/02_conta_comigo.webp" alt=""><span>💬 Converse comigo<small>Funciona mesmo com o WhatsApp do JOTA fora: a resposta sai aqui, pronta para copiar ou mandar pelo seu WhatsApp</small></span></button><div id="faixa">Carregando…</div><div class="grade" id="cards"></div></div></main><nav id="barra" aria-label="Navegação"></nav><div id="folha"><div class="fx"></div></div>
 <script>
 // ABAS (10/12/2026, decisao do Vitorio apos a revisao: nomes de tarefa + 5 grupos; no celular, barra embaixo)
@@ -115,6 +116,7 @@ const abas = document.getElementById('abas'), area = document.getElementById('ar
 const valida = (id) => ABAS.some(a => a[0] === id) ? id : 'inicio';
 function mostrar(id, semHistorico) {
   id = valida(id);
+  try { if (typeof window.clarity === 'function') { window.clarity('set', 'tela', id); window.clarity('event', 'aba_' + id); } } catch (e) {}
   document.querySelectorAll('.t[data-id]').forEach(b => b.classList.toggle('on', b.dataset.id === id));
   const g = (ABAS.find(a => a[0] === id) || [])[3];
   document.querySelectorAll('#barra button').forEach(b => b.classList.toggle('on', b.dataset.g === g));
@@ -143,22 +145,19 @@ function abrirFolha(g) {
   f.classList.add('on');
 }
 function fecharFolha() { const f = document.getElementById('folha'); if (f) f.classList.remove('on'); }
-// 09/12/2026 (Vitorio: "sem atualizacao e por ai vai"): a aba aberta se atualiza sozinha a cada 2 min, so quando ninguem mexeu nela
-// no ultimo 1,5 min e nao ha campo em edicao (Equipe, planos e comentarios nao perdem o que esta sendo digitado).
-const mexeu = {};
+// Atualizacao manual (15/12/2026): removido o auto-reload de 2 min que apagava busca/filtros abertos e consumia leituras no D1.
 function vigia(fr) {
   try { const d = fr.contentDocument, st = d.createElement('style'); st.textContent = '@media (max-width:760px){html,body{max-width:100vw;overflow-x:hidden}table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}img,canvas,svg,iframe{max-width:100%!important;height:auto}pre{white-space:pre-wrap}}'; d.head.appendChild(st);
     // Fase 4 (11/12/2026): visual unico claro dentro da Central (public/central-embed.css) e sem cabecalhos duplicados
     d.documentElement.dataset.central = '1'; d.documentElement.dataset.pg = fr.contentWindow.location.pathname.replace(/^\/|\.html$/g, ''); temaNaAba(d, tema());
-    if (!d.getElementById('cjEmb')) { const l = d.createElement('link'); l.id = 'cjEmb'; l.rel = 'stylesheet'; l.href = '/central-embed.css?v=2'; d.head.appendChild(l); } } catch (e) {}
-  try { const d = fr.contentDocument; ['click', 'keydown', 'input', 'scroll', 'touchstart'].forEach((ev) => d.addEventListener(ev, () => { mexeu[fr.id] = Date.now(); }, true)); } catch (e) { /* outra origem: sem vigia */ }
+    if (!d.getElementById('cjEmb')) { const l = d.createElement('link'); l.id = 'cjEmb'; l.rel = 'stylesheet'; l.href = '/central-embed.css?v=2'; d.head.appendChild(l); }
+    d.querySelectorAll('input[type=password]').forEach(function (el) { el.setAttribute('data-clarity-mask', 'true'); }); } catch (e) {}
 }
-setInterval(() => {
-  const fr = document.querySelector('iframe.on'); if (!fr || document.hidden) return;
-  if (Date.now() - (mexeu[fr.id] || fr._carregou || 0) < 90000) return;
-  try { const d = fr.contentDocument, a = d && d.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) return; if (d && [...d.querySelectorAll('textarea,input[type=text]')].some((x) => x.value && x.dataset.sujo)) return; } catch (e) {}
+document.getElementById('atualizar').onclick = () => {
+  if (document.getElementById('inicio').classList.contains('on')) { carregarInicio(); return; }
+  const fr = document.querySelector('iframe.on'); if (!fr) return;
   try { fr.contentWindow.location.reload(); } catch (e) { fr.src = fr.src; }
-}, 120000);
+};
 // abas do computador, agrupadas
 { let gAnt = null;
   ABAS.forEach(([id, nome, , g, desc]) => {
@@ -224,6 +223,14 @@ async function entrarComSessao(u) {
   EU = u; const ok = await entrar('sessao');
   if (ok !== true) { $l('e').textContent = 'Não consegui abrir a Central agora. Tente de novo.'; return; }
   sessionStorage.setItem('ceven_gestao_usuario', JSON.stringify({ perfil: 'DIRETORIA', nome: u.nome, isDiretoria: true }));
+  try {
+    if (typeof window.clarity === 'function' && u) {
+      var cid = String(u.id || (u.perfil || 'user') + '_' + String(u.nome || '').trim().toLowerCase().replace(/\s+/g, '_').slice(0, 32));
+      window.clarity('identify', cid, null, location.hash.slice(1) || 'inicio', String(u.nome || 'Usuario'));
+      if (u.perfil) window.clarity('set', 'perfil', String(u.perfil));
+      if (u.filial) window.clarity('set', 'filial', String(u.filial));
+    }
+  } catch (e) {}
   if (u.perfil === 'master') mostraBotaoAcessos();
 }
 document.getElementById('f').onsubmit = async (ev) => {
@@ -394,7 +401,7 @@ async function legendaUniverso() {
     el.textContent = '👥 ' + u.legenda + ' (mês ' + u.mes + ') · ativo = venda ou atividade no mês; supervisor = com ao menos 1 vendedor ativo';
   } catch (e) {}
 }
-setInterval(() => { if (document.getElementById('inicio').classList.contains('on')) carregarInicio(); }, 60000);
+setInterval(() => { if (!document.hidden && document.getElementById('inicio').classList.contains('on')) carregarInicio(); }, 300000);
 
 // APLICATIVO (Vitorio, 10/12/2026: 'ja transforma ele num aplicativo'): PWA instalavel; botao 'Instalar app' aparece quando o navegador permite
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/app-jota-sw.js', { scope: '/centraljota' }).catch(() => {});

@@ -13,7 +13,8 @@
 export const NAO_SUPERVISORES = [
   { nome: 'FABIO FURLAN MACHADO', filial: 'TBL', motivo: 'É o gerente de TBL (Fábio Machado); os vendedores são ligados direto a ele. Não é supervisor no CEVEN.' },
   { nome: 'RODRIGO BERTONI', filial: 'TPH', motivo: 'Não é supervisor no CEVEN; os 2 vendedores ficam ligados direto ao gerente (Fábio Colares).' },
-  { nome: 'ALESSANDRO DE OLIVEIRA ALMEIDA', filial: 'TBE', motivo: 'Não é supervisor no CEVEN; os 2 vendedores ficam ligados direto ao gerente (Diego).' }
+  { nome: 'ALESSANDRO DE OLIVEIRA ALMEIDA', filial: 'TBE', motivo: 'Não é supervisor no CEVEN; os 2 vendedores ficam ligados direto ao gerente (Diego).' },
+  { nome: 'ROBERTO OTFINOSKI', filial: 'TCV', motivo: 'Oculto na Gestão de Equipe (transição para gerente); não entra como supervisor em Compromisso/RET nem nas TVs.' }
 ];
 const DECIDIDO = { por: 'Vitório Neto (Diretoria)', em: '2026-10-04' };
 

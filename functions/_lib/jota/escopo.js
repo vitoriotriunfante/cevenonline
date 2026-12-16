@@ -216,8 +216,16 @@ export async function vendedoresDaFilial(B, filial, grupo, supervisor, soRca) {
       aVisitar: Array.isArray(r.roteiro) && !(!r.rota_clube && pd0 && pd0._fonte === 'clube' && !(Date.now() - Date.parse(String(r.roteiro_em || '').replace(' ', 'T') + 'Z') < 45 * 60000)) ? r.roteiro.filter((c) => String(c.data_visita || '').slice(0, 10) === hojeSP() && /^(ABERTO|AGENDADO)$/i.test(String(c.status || '')) && !c.checkin_horario) : [] };
 
     const ehMeuGrupo = !grupo || String(e.grupo || '').toUpperCase() === String(grupo).toUpperCase();
-    const sSup = sem(supervisor || ''), sESup = sem(e.supervisor || '');
-    const ehMeuSup = !supervisor || (sESup && (sESup === sSup || (sSup.length >= 4 && sESup.length >= 4 && (sESup.includes(sSup) || sSup.includes(sESup))) || (sSup.split(/\s+/)[0] && sSup.split(/\s+/)[0] === sESup.split(/\s+/)[0] && sSup.split(/\s+/).pop() === sESup.split(/\s+/).pop())));
+    const sSupRaw = sem(supervisor || ''), sSup = sem(semVago(supervisor || ''));
+    const bateSup = (cand) => {
+      const cRaw = sem(cand || ''), c = sem(semVago(cand || ''));
+      if (!c) return false;
+      if (cRaw === sSupRaw || c === sSup) return true;
+      if (sSup.length >= 4 && c.length >= 4 && (c.includes(sSup) || sSup.includes(c))) return true;
+      const p1 = sSup.split(/\s+/), p2 = c.split(/\s+/);
+      return !!(p1[0] && p1[0] === p2[0] && p1.length > 1 && p2.length > 1 && p1[p1.length - 1] === p2[p2.length - 1]);
+    };
+    const ehMeuSup = !supervisor || bateSup(e.supervisor) || bateSup(e.supGestao) || (e.sup_cod && /^\d+$/.test(sSupRaw) && String(e.sup_cod) === sSupRaw);
     const ehMeuRca = !soRca || String(rca) === String(soRca);
     if (!ehMeuGrupo || !ehMeuSup || !ehMeuRca) {
       outros.push(vObj);
@@ -263,7 +271,16 @@ export async function vendedoresDaFilial(B, filial, grupo, supervisor, soRca) {
 // RCAs da equipe de um supervisor NA GESTÃO DE EQUIPE + árvore viva GEROT/CEVEN (inclui quem não está na leitura do CEVEN)
 export async function rcasEquipeGestao(B, filial, supNome) {
   const SG = await supervisorGestao(B, filial); if (!SG) return [];
-  const s = sem(supNome || ''), mapa = SG.supEfetivo || SG.sup; return [...mapa.entries()].filter(([, x]) => sem(x) === s).map(([r]) => r);
+  const sRaw = sem(supNome || ''), s = sem(semVago(supNome || ''));
+  const bate = (x) => {
+    const xRaw = sem(x || ''), xN = sem(semVago(x || ''));
+    return !!xN && (xRaw === sRaw || xN === s || (s.length >= 4 && xN.length >= 4 && (xN.includes(s) || s.includes(xN))));
+  };
+  const out = new Set();
+  const mapa = SG.supEfetivo || SG.sup;
+  for (const [r, x] of mapa.entries()) if (bate(x)) out.add(r);
+  if (SG.arvSup) for (const [r, a] of SG.arvSup.entries()) if (a && bate(a.supervisor)) out.add(r);
+  return [...out];
 }
 // RCAs de um grupo de gerente (MCD/TPH) NA GESTAO DE EQUIPE + árvore viva GEROT/CEVEN
 export async function rcasGrupoGestao(B, filial, grupo) {

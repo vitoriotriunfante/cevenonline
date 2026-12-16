@@ -370,9 +370,10 @@ export async function onRequestGet({ request, env }) {
       let igualAnterior = true;   // sem como comparar (sem banco/sem historico): mantem o comportamento antigo
       if (env && env.DB) {
         try {
+          const sigAnt = String(filial || '').replace(/1$/, '').toUpperCase();
           const { results: ant } = await env.DB.prepare(
-            'SELECT total_pedido AS dig, ped_rota AS pos, visitas_rota AS vis FROM clube_venda_dia WHERE rca = ? AND dia < ? AND dia >= date(?, \'-7 days\')'
-          ).bind(String(id), hojeSP, hojeSP).all();
+            'SELECT total_pedido AS dig, ped_rota AS pos, visitas_rota AS vis FROM clube_venda_dia WHERE filial = ? AND rca = ? AND dia < ? AND dia >= date(?, \'-7 days\')'
+          ).bind(sigAnt, String(id), hojeSP, hojeSP).all();
           if (ant && ant.length) {
             const d = Math.round(Number(prod.dia.dig_pedido) || 0), p = Number(prod.dia.positivacao) || 0, v = Number(prod.dia.visitas_na_rota) || 0;
             igualAnterior = ant.some((r) => Math.round(r.dig) === d && r.pos === p && r.vis === v);

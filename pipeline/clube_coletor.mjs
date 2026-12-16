@@ -20,12 +20,18 @@ const num = (s) => { const t = String(s || '').replace(/[R$\s%]/g, ''); const ne
 
 async function tabelaCodigo(page, esperaMs = 30000) {
   const fim = Date.now() + esperaMs;
+  let vaziasSeguidas = 0;
   while (Date.now() < fim) {
     await page.waitForTimeout(800);
     const T = await page.evaluate(() => [...document.querySelectorAll('table')].map((t) => ({ cab: [...t.querySelectorAll('thead th')].map((x) => x.innerText.trim().replace(/\s+/g, ' ')), linhas: [...t.querySelectorAll('tbody tr')].map((r) => [...r.children].map((c) => c.innerText.trim().replace(/\s+/g, ' '))) }))).catch(() => []);
     const t = T.find((x) => x.cab[0] === 'Código' || x.cab[0] === 'Unidade');
     if (t && t.linhas.length && /^\d+$/.test((t.linhas[0] || [])[0] || '')) return t.linhas.filter((l) => /^\d+$/.test(l[0]));
-    if (t && t.linhas.length === 1 && /Nenhum/i.test(t.linhas[0].join(' '))) return [];
+    if (t && t.linhas.length === 1 && /Nenhum|Sem registro|Vazio/i.test(t.linhas[0].join(' '))) return [];
+    if (t && (!t.linhas.length || (t.linhas.length === 1 && !t.linhas[0].join('').trim()))) {
+      if (++vaziasSeguidas >= 5) return [];
+    } else {
+      vaziasSeguidas = 0;
+    }
   }
   return null;   // nao carregou: falha (nunca vira zero)
 }

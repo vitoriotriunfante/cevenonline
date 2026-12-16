@@ -14,7 +14,11 @@ for (const d of dias) {
   const fils = q(`SELECT DISTINCT filial FROM clube_roteiro WHERE dia='${d}'`).results.map((r) => r.filial).filter((f) => /^[A-Z]{3}$/.test(f));
   let tot = 0;
   for (const f of fils) {
-    const c = ins.split(':DIA').join(d).replace(`WHERE r.dia='${d}'`, `WHERE r.dia='${d}' AND r.filial='${f}'`);
+    const c = ins.split(':DIA').join(d)
+      .replace(`FROM cliente_pedido_hist WHERE dia='${d}'`, `FROM cliente_pedido_hist WHERE filial='${f}' AND dia='${d}'`)
+      .replace(`WHERE dia='${d}' AND motivo<>'PEDIDO A DIGITAR'`, `WHERE filial='${f}' AND dia='${d}' AND motivo<>'PEDIDO A DIGITAR'`)
+      .replace(`FROM cliente_pedido_hist WHERE dia<'${d}'`, `FROM cliente_pedido_hist WHERE filial='${f}' AND dia<'${d}'`)
+      .replace(`WHERE r.dia='${d}'`, `WHERE r.dia='${d}' AND r.filial='${f}'`);
     for (let t = 1; t <= 3; t++) { try { const r = q(c); tot += (r.meta && r.meta.changes) || 0; break; } catch (e) { console.log(d, f, 'tentativa', t, String(e.stdout || e.message).slice(-120).replace(/s+/g, ' ')); await espera(15000 * t); } }
     await espera(10000);
   }

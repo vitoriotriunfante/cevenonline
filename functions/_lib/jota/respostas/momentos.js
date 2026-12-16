@@ -138,8 +138,10 @@ async function ontemClubeResumo(B, V, nacional = false) {
 // Traz status e tem_checkin por cliente (sem horario). Visitado = check-in na leitura individual OU na rota do gerente.
 async function rotaGerente(B, v) {
   const M = new Map(); if (!B.env || !B.env.DB) return M;
-  try { const { results } = await B.env.DB.prepare('SELECT json FROM rota_gerente_dia WHERE data_ref = ? AND filial = ?').bind(hojeSP(), String(v.filial)).all();
-    for (const r of results || []) { let a = []; try { a = JSON.parse(r.json); } catch (e) { continue; } for (const c of a) if (String(c.id_representante) === String(v.rca)) M.set(String(c.id_cliente), c); } } catch (e) { /* sem tabela */ }
+  try {
+    const { results } = await B.env.DB.prepare('SELECT json FROM rota_gerente_dia WHERE data_ref = ? AND filial = ?').bind(hojeSP(), String(v.filial)).all();
+    for (const r of results || []) { let a = []; try { a = JSON.parse(r.json); } catch (e) { continue; } for (const c of a) if (String(c.id_representante) === String(v.rca)) M.set(String(c.id_cliente), c); }
+  } catch (e) { /* sem tabela */ }
   return M;
 }
 // DIA DO VENDEDOR CLIENTE A CLIENTE PELO CLUBE (Vitorio, 16/11/2026: "vendeu para 3 e para quais nao vendeu? quais deixou na mesa? quais nem visitou?").
@@ -244,7 +246,7 @@ export function linhasDiaClube(D, momento) {
   const parado = D.semPed.find((x) => Number(x.dias) > 30);
   const acao = parado ? `👉 *${momento === 'meio' ? 'Hoje à tarde' : 'Amanhã cedo'}:* ligar para *${parado.nome}* (${N(parado.dias)} dias sem comprar) e marcar o pedido.`
     : D.naoVis ? `👉 *${momento === 'meio' ? 'Hoje à tarde' : 'Amanhã'}:* ${D.naoVisNomes && D.naoVisNomes.length ? `visitar ou ligar para *${D.naoVisNomes.slice(0, 2).map((x) => x.nome).join('* e *')}*` : `${N(D.naoVis)} cliente(s) da rota ficaram sem visita: encaixar ou ligar`}.`
-    : D.semPed.length ? `👉 *Próxima visita:* ${D.semPed.length} cliente(s) visitados sem pedido; ligar para quem estava com comprador ausente.` : null;
+      : D.semPed.length ? `👉 *Próxima visita:* ${D.semPed.length} cliente(s) visitados sem pedido; ligar para quem estava com comprador ausente.` : null;
   if (acao) L.push('', acao);
   if (D.lido) L.push(`_Clube da Venda · ${D.lido}_`);
   return { L, temPerda: !!(D.semPed.length || D.naoVis) };
@@ -291,11 +293,11 @@ export async function focoDoDia(B, v, sem) {
 
 const ABRE = {
   plano: [(n) => `☀️ Bom dia, ${n}! Bora pra mais um dia de jogo.`, (n) => `☀️ Bom dia, ${n}! Separei o seu plano de hoje.`, (n) => `Bom dia, ${n}! ☀️ Olha como você começa o dia:`, (n) => `☀️ Opa, ${n}, bom dia! Seu resumo antes de pegar a estrada:`,
-    (n) => `Bom dia, ${n}! 💪 Aqui vai o seu ponto de partida de hoje.`, (n) => `☀️ ${n}, bom dia! Antes do primeiro cliente, dá uma olhada:`, (n) => `Bom dia, ${n}! ⚽ O time conta com você hoje. Seus números:`, (n) => `☀️ Bom dia, ${n}! Café na mão? Seu dia em poucas linhas:`],
+  (n) => `Bom dia, ${n}! 💪 Aqui vai o seu ponto de partida de hoje.`, (n) => `☀️ ${n}, bom dia! Antes do primeiro cliente, dá uma olhada:`, (n) => `Bom dia, ${n}! ⚽ O time conta com você hoje. Seus números:`, (n) => `☀️ Bom dia, ${n}! Café na mão? Seu dia em poucas linhas:`],
   meio: [(n) => `🍽️ E aí, ${n}! Metade do dia: olha como está.`, (n) => `Opa, ${n}! 🍽️ Hora de ver a manhã e planejar a tarde.`, (n) => `🍽️ ${n}, boa! Seu meio de dia em resumo:`, (n) => `Fala, ${n}! 🍽️ Como foi a manhã e o que falta:`,
-    (n) => `🍽️ Oi, ${n}! Pausa rápida para o placar do dia:`, (n) => `${n}, bom te ver! 🍽️ Seu dia até agora:`, (n) => `🍽️ Tudo certo, ${n}? Aqui vai o seu parcial:`, (n) => `Opa, ${n}! ⚽ Fim do primeiro tempo. O placar:`],
+  (n) => `🍽️ Oi, ${n}! Pausa rápida para o placar do dia:`, (n) => `${n}, bom te ver! 🍽️ Seu dia até agora:`, (n) => `🍽️ Tudo certo, ${n}? Aqui vai o seu parcial:`, (n) => `Opa, ${n}! ⚽ Fim do primeiro tempo. O placar:`],
   fechamento: [(n) => `🌙 Fechando o dia, ${n}! Olha o que você fez hoje:`, (n) => `🌙 ${n}, missão do dia: aqui vai o seu balanço.`, (n) => `Boa, ${n}! 🌙 Seu dia em números:`, (n) => `🌙 Fim de jogo, ${n}! Seu resultado de hoje:`,
-    (n) => `${n}, dia batalhado! 🌙 O resumo:`, (n) => `🌙 Oi, ${n}! Como foi o seu dia:`, (n) => `🌙 Valeu pelo dia, ${n}! Olha o placar:`, (n) => `${n}, apito final! 🌙 Seu dia:`],
+  (n) => `${n}, dia batalhado! 🌙 O resumo:`, (n) => `🌙 Oi, ${n}! Como foi o seu dia:`, (n) => `🌙 Valeu pelo dia, ${n}! Olha o placar:`, (n) => `${n}, apito final! 🌙 Seu dia:`],
 };
 const FECHA = {
   plano: ['Bora pra cima! 🚀', 'Bom trabalho hoje! 💪', 'Conta comigo no caminho. ⚽', 'Foco nesses 5 e o dia rende! 🎯', 'Vamos juntos! 🙌', 'Boas vendas! 🛒', 'Hoje é dia de positivar! ✅', 'Sucesso na rota! 🚗'],
@@ -435,11 +437,11 @@ export function qualMomentoEquipe(V) {
 
 const ABRE_S = {
   abertura: [(n) => `☀️ Bom dia, ${n}! O plano da sua equipe hoje:`, (n) => `☀️ ${n}, bom dia! Antes do time sair, olha o placar:`, (n) => `Bom dia, ${n}! ⚽ Sua equipe começa assim:`, (n) => `☀️ Opa, ${n}! Seu ponto de partida com o time:`,
-    (n) => `Bom dia, ${n}! 💪 Onde a equipe está e onde focar:`, (n) => `☀️ ${n}, bom dia! O resumo do time em poucas linhas:`, (n) => `Bom dia, ${n}! 🎯 O dia da equipe começa aqui:`, (n) => `☀️ Bom dia, ${n}! Café na mão? O time hoje:`],
+  (n) => `Bom dia, ${n}! 💪 Onde a equipe está e onde focar:`, (n) => `☀️ ${n}, bom dia! O resumo do time em poucas linhas:`, (n) => `Bom dia, ${n}! 🎯 O dia da equipe começa aqui:`, (n) => `☀️ Bom dia, ${n}! Café na mão? O time hoje:`],
   meio: [(n) => `🍽️ ${n}, metade do dia! Como está o time:`, (n) => `Opa, ${n}! 🍽️ O parcial da equipe:`, (n) => `🍽️ E aí, ${n}! Onde agir agora:`, (n) => `${n}, boa! 🍽️ A manhã da equipe em resumo:`,
-    (n) => `🍽️ Oi, ${n}! O time até agora:`, (n) => `Fala, ${n}! ⚽ Fim do primeiro tempo da equipe:`, (n) => `🍽️ ${n}, pausa rápida: o placar do time:`, (n) => `Opa, ${n}! 🍽️ Quem precisa de você agora:`],
+  (n) => `🍽️ Oi, ${n}! O time até agora:`, (n) => `Fala, ${n}! ⚽ Fim do primeiro tempo da equipe:`, (n) => `🍽️ ${n}, pausa rápida: o placar do time:`, (n) => `Opa, ${n}! 🍽️ Quem precisa de você agora:`],
   fechamento: [(n) => `🌙 Fechando o dia, ${n}! O balanço da equipe:`, (n) => `🌙 ${n}, apito final! Como o time foi:`, (n) => `Boa, ${n}! 🌙 O dia da equipe em números:`, (n) => `🌙 Fim de jogo, ${n}! O resultado do time:`,
-    (n) => `${n}, dia batalhado! 🌙 O resumo da equipe:`, (n) => `🌙 Oi, ${n}! Como foi o dia do time:`, (n) => `🌙 Valeu pelo dia, ${n}! O placar da equipe:`, (n) => `${n}, missão do dia! 🌙 A equipe:`],
+  (n) => `${n}, dia batalhado! 🌙 O resumo da equipe:`, (n) => `🌙 Oi, ${n}! Como foi o dia do time:`, (n) => `🌙 Valeu pelo dia, ${n}! O placar da equipe:`, (n) => `${n}, missão do dia! 🌙 A equipe:`],
 };
 const FECHA_S = {
   abertura: ['Bora com o time! 🚀', 'Bom jogo hoje! ⚽', 'Conta comigo! 💪', 'Foco na RET e o dia rende! 🎯', 'Vamos juntos! 🙌', 'Boas vendas para a equipe! 🛒', 'Hoje é dia de positivar! ✅', 'Sucesso, técnico! 🏆'],
@@ -552,11 +554,11 @@ export function supervisoresDaEquipe(V) {
 }
 const ABRE_G = {
   abertura: [(n, f) => `☀️ Bom dia, ${n}! A ${f} começa o dia assim:`, (n, f) => `Bom dia, ${n}! ⚽ O plano da ${f} hoje:`, (n, f) => `☀️ ${n}, bom dia! Onde a ${f} está e onde focar:`, (n, f) => `☀️ Opa, ${n}! Seu ponto de partida na ${f}:`,
-    (n, f) => `Bom dia, ${n}! 💪 A ${f} em poucas linhas:`, (n, f) => `☀️ Bom dia, ${n}! O placar da ${f}:`, (n, f) => `Bom dia, ${n}! 🎯 O dia da ${f} começa aqui:`, (n, f) => `☀️ ${n}, café na mão? A ${f} hoje:`],
+  (n, f) => `Bom dia, ${n}! 💪 A ${f} em poucas linhas:`, (n, f) => `☀️ Bom dia, ${n}! O placar da ${f}:`, (n, f) => `Bom dia, ${n}! 🎯 O dia da ${f} começa aqui:`, (n, f) => `☀️ ${n}, café na mão? A ${f} hoje:`],
   meio: [(n, f) => `🍽️ ${n}, metade do dia! Como está a ${f}:`, (n, f) => `Opa, ${n}! 🍽️ O parcial da ${f}:`, (n, f) => `🍽️ E aí, ${n}! Onde agir na ${f}:`, (n, f) => `${n}, boa! 🍽️ A manhã da ${f}:`,
-    (n, f) => `🍽️ Oi, ${n}! A ${f} até agora:`, (n, f) => `Fala, ${n}! ⚽ Fim do primeiro tempo da ${f}:`, (n, f) => `🍽️ ${n}, o placar da ${f}:`, (n, f) => `Opa, ${n}! 🍽️ Quem precisa de você na ${f}:`],
+  (n, f) => `🍽️ Oi, ${n}! A ${f} até agora:`, (n, f) => `Fala, ${n}! ⚽ Fim do primeiro tempo da ${f}:`, (n, f) => `🍽️ ${n}, o placar da ${f}:`, (n, f) => `Opa, ${n}! 🍽️ Quem precisa de você na ${f}:`],
   fechamento: [(n, f) => `🌙 Fechando o dia, ${n}! O balanço da ${f}:`, (n, f) => `🌙 ${n}, apito final na ${f}:`, (n, f) => `Boa, ${n}! 🌙 O dia da ${f} em números:`, (n, f) => `🌙 Fim de jogo, ${n}! A ${f} hoje:`,
-    (n, f) => `${n}, dia batalhado! 🌙 A ${f}:`, (n, f) => `🌙 Oi, ${n}! Como foi o dia da ${f}:`, (n, f) => `🌙 Valeu pelo dia, ${n}! O placar da ${f}:`, (n, f) => `${n}, missão do dia! 🌙 A ${f}:`],
+  (n, f) => `${n}, dia batalhado! 🌙 A ${f}:`, (n, f) => `🌙 Oi, ${n}! Como foi o dia da ${f}:`, (n, f) => `🌙 Valeu pelo dia, ${n}! O placar da ${f}:`, (n, f) => `${n}, missão do dia! 🌙 A ${f}:`],
 };
 export async function respMomentoGerente(B, c, Ev, momentoForcado = null) {
   const V = (Ev && Ev.vend ? Ev.vend : []).filter((v) => v.ehVendedorReal !== false);
@@ -613,9 +615,11 @@ export async function respMomentoGerente(B, c, Ev, momentoForcado = null) {
     if (momento === 'fechamento') { try { const lc = await B.lances(); const rcas = new Set(V.map((v) => v.filial + '|' + v.rca)); const hj = lc ? (lc.lances || []).filter((l) => rcas.has(l.filial + '|' + String(l.rca))) : []; if (hj.length) L.push(`⚽ Liga hoje: *${hj.reduce((a, l) => a + (l.pontos || 0), 0)} pontos* da ${filial}`); } catch (e) { /* sem liga */ } }
   }
   L.push('', '*Supervisores:*');
-  S.forEach(([s, Vs], i) => { const vs = visitas(Vs), d = soma(Vs, (v) => v.dig), m = soma(Vs, (v) => v.meta);
+  S.forEach(([s, Vs], i) => {
+    const vs = visitas(Vs), d = soma(Vs, (v) => v.dig), m = soma(Vs, (v) => v.meta);
     const extra = momento === 'abertura' ? `${m ? pc(soma(Vs, vend), m) + ' da meta' : 'sem meta'}${st[i] && st[i].compromisso === false ? ' · ⏰ sem compromisso' : st[i] && st[i].compromisso ? ' · ✅' : ''}` : `hoje ${R$(d)}${vs.p ? ` · ${vs.f}/${vs.p} visitas` : ''}${m ? ` · ${pc(soma(Vs, vend), m)} da meta` : ''}`;
-    L.push(`${i + 1}. *${titulo(s.split(' ').slice(0, 2).join(' '))}* · ${extra}`); });
+    L.push(`${i + 1}. *${titulo(s.split(' ').slice(0, 2).join(' '))}* · ${extra}`);
+  });
   if (momento !== 'abertura') { const ordem = S.map(([s, Vs]) => [s, soma(Vs, (v) => v.dig)]).sort((a, b) => b[1] - a[1]); if (ordem.length > 1) L.push('', `🏆 Melhor do dia: *${titulo(ordem[0][0].split(' ')[0])}* (${R$(ordem[0][1])}) · 👀 atenção: *${titulo(ordem[ordem.length - 1][0].split(' ')[0])}* (${R$(ordem[ordem.length - 1][1])})`); }
   L.push('', '👉 *Digite o número do supervisor* para abrir a equipe dele.', '', FECHA_S[momento === 'abertura' ? 'abertura' : momento][(ix + 3) % 8], '_Quer ver mais? Escreva *mais*._', `〔MG:${momento}〕`);
   const comemora = momento === 'fechamento' ? (porDia > 0 && dig >= porDia) : momento === 'meio' ? (porDia > 0 && dig >= porDia * 0.5) : (ix % 2 === 0);
@@ -813,7 +817,7 @@ export async function respMomentoDiretoria(B, c, Ev, momentoForcado = null) {
       if (ehAbertura) {
         const opp = !p0 ? 'sem rota carregada hoje'
           : p0.cli > 0 ? `${N(p0.cli)} vis. · 🔄 ${N(p0.rec)} rec. · ⏳ ${N(p0.inat30)} +30d` + (p0.curtos.length ? ` · ⚠️ ${p0.curtos.length} <20v` : '') + (p0.bloqN ? ` · 🔒 ${p0.bloqN} blq.` : '')
-          : [p0.prospects ? `🆕 ${N(p0.prospects)} prosp.` : '', p0.bloqN ? `🔒 ${p0.bloqN} blq.` : ''].filter(Boolean).join(' · ') || 'sem rota carregada hoje';
+            : [p0.prospects ? `🆕 ${N(p0.prospects)} prosp.` : '', p0.bloqN ? `🔒 ${p0.bloqN} blq.` : ''].filter(Boolean).join(' · ') || 'sem rota carregada hoje';
         L.push(`• *${f.sig}* ${pc(f.vdF, f.mF)} (fat ${pc(f.fF, f.mF)}) · ${opp}`);
       } else {
         L.push(`• *${f.sig}* ${pc(f.vdF, f.mF)} (fat ${pc(f.fF, f.mF)}) · hoje ${R$(f.dF)}` + (visP > 0 ? ` · ${f.zF} zer.` : ''));
@@ -901,10 +905,10 @@ export async function respVespertinaSupervisor(B, c, Ev) {
     const acao = x.dig === 0 && x.visF === 0
       ? `Ligar agora para destravar a rota${alvos[0] ? ` começando por ${alvos[0]}` : ''}.`
       : x.dig === 0
-      ? `Cobrar conversão ainda hoje${alvos[0] ? ` (priorizar ${alvos[0]})` : ''}.`
-      : `Acompanhar os próximos atendimentos para subir a conversão de ${pc(x.ped, x.visF)}.`;
+        ? `Cobrar conversão ainda hoje${alvos[0] ? ` (priorizar ${alvos[0]})` : ''}.`
+        : `Acompanhar os próximos atendimentos para subir a conversão de ${pc(x.ped, x.visF)}.`;
     blocos.push([
-      `📉 *${i + 1}º ponto de ataque — ${vn(x.v)}*`,
+      `👤 *${i + 1}º vendedor para atacar — ${vn(x.v)}*`,
       `💰 Hoje: *${R$(x.dig)}* em *${N(x.ped)}* ${x.ped === 1 ? 'pedido' : 'pedidos'}` + (x.pctMes != null ? ` · mês ${pc(x.pctMes, 1)}` : ''),
       `🚶 Rota: ${visTxt}` + (x.just ? ` · ${N(x.just)} ${x.just === 1 ? 'justificativa' : 'justificativas'}` : ''),
       ...(alvos.length ? [`🎯 *Atacar:* ${alvos.join(' · ')}`] : []),
