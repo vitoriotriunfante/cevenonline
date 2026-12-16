@@ -8,34 +8,36 @@ O QUE É: estudo do uso do +MIX (Vitório, 20/10/2026): quem usa, quanto mix e f
 DADOS: até ontem, gerados pelo GitHub (analises/gerar_dados_mix.js -> public/dados_mix.json). Não é ao vivo e não pontua na Liga.
 "USOU O +MIX" = o cliente comprou no mês um produto NOVO para ele (não comprou nos 60 dias antes) que estava na recomendação do +MIX dele.
 -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
-  :root{--bg:#06101f;--card:#0d1b30;--card2:#11223b;--line:#1d3152;--tx:#e6eefb;--mut:#8aa0c2;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--acc:#38bdf8;--a:#38bdf8;--b:#f59e0b;--q1:#2a4466;--q2:#3f6ea3;--q3:#5c9be0;--q4:#9cc9ff}
-  @media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#eef3fa;--card:#fff;--card2:#f4f7fc;--line:#d5e0ef;--tx:#0d1b30;--mut:#5b6f8f;--q1:#c9def7;--q2:#8ab8ec;--q3:#4a8fd6;--q4:#1d5fa8}}
-  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:Segoe UI,system-ui,sans-serif}
-  .wrap{max-width:none;margin:0 auto;padding:20px clamp(16px,2vw,40px) 48px}
+  :root{--bg:#F0F2F4;--card:#FFFFFF;--card2:#F8F9FA;--line:#E2E6EA;--tx:#262626;--mut:#6B7275;--ok:#15803D;--warn:#B45309;--bad:#C1121C;--acc:#C1121C;--a:#0284C7;--b:#D97706;--q1:#CBD5E1;--q2:#94A3B8;--q3:#475569;--q4:#C1121C}
+  :root[data-theme="dark"]{--bg:#06101f;--card:#0d1b30;--card2:#11223b;--line:#1d3152;--tx:#e6eefb;--mut:#8aa0c2;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--acc:#38bdf8;--a:#38bdf8;--b:#f59e0b;--q1:#2a4466;--q2:#3f6ea3;--q3:#5c9be0;--q4:#9cc9ff}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:'Inter',Segoe UI,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:none;margin:0 auto;padding:20px clamp(16px,2vw,36px) 48px}
   header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end}
-  h1{margin:0;font-size:26px}.sub{color:var(--mut);font-size:13.5px;margin-top:4px}
-  nav.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 6px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:500}
-  nav.tabs button{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer}
-  nav.tabs button.on{background:var(--acc);color:#04202e;border-color:var(--acc)}
+  h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em}.sub{color:var(--mut);font-size:13px;margin-top:4px}
+  nav.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 8px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:500;border-bottom:1px solid var(--line)}
+  nav.tabs button{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 14px;font-weight:600;font-size:13px;cursor:pointer;font-family:inherit;transition:all .15s}
+  nav.tabs button:hover{border-color:var(--acc);color:var(--acc)}
+  nav.tabs button.on{background:var(--acc);color:#FFFFFF;border-color:var(--acc)}
   section{display:none}section.on{display:block}
-  h2{font-size:14px;letter-spacing:.6px;text-transform:uppercase;color:var(--acc);margin:26px 0 10px}
-  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:10px}
-  .k{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}.k b{display:block;font-size:26px}.k span{font-size:12px;color:var(--mut)}
-  .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;overflow-x:auto}
+  h2{font-size:13px;letter-spacing:.5px;text-transform:uppercase;color:var(--acc);margin:24px 0 10px;font-weight:800}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-top:10px}
+  .k{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.03)}.k b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em}.k span{font-size:12px;color:var(--mut)}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;box-shadow:0 1px 2px rgba(0,0,0,.03)}
   .g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media (max-width:900px){.g2{grid-template-columns:1fr}}
-  table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{padding:7px 7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
   #tv td:nth-child(2),#tv td:nth-child(3){white-space:normal;min-width:120px;max-width:220px}#tv th{white-space:normal;vertical-align:bottom}
-  th:first-child,td:first-child,th.l,td.l{text-align:left}th{color:var(--mut);font-size:11.5px;text-transform:uppercase;cursor:pointer}
+  th:first-child,td:first-child,th.l,td.l{text-align:left}th{color:var(--mut);font-size:11px;font-weight:700;text-transform:uppercase;cursor:pointer;user-select:none}th[data-k]:hover{color:var(--acc)}
   .bar{height:7px;border-radius:5px;background:var(--line);overflow:hidden;min-width:70px;margin-top:3px}.bar i{display:block;height:100%;background:var(--ok)}
   .leg{color:var(--mut);font-size:12.5px;line-height:1.55;margin-top:10px}
   .ctl{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center}
-  select,input{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13.5px;max-width:100%}
+  select,input{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;max-width:100%}
   .ver{font-weight:800}.up{color:var(--ok)}.dn{color:var(--bad)}
-  .chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;margin:1px 0}
+  .chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;margin:1px 0}
   .cA{color:var(--a)}.cB{color:var(--b)}
   .compGrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(420px,1fr);gap:20px;align-items:start}@media (min-width:2200px){.compGrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
   #compBox .g2{grid-template-columns:1fr}#compBox .box{overflow-x:visible}#compBox td.l{white-space:normal}
@@ -224,7 +226,7 @@ DADOS: até ontem, gerados pelo GitHub (analises/gerar_dados_mix.js -> public/da
   <section id="s-vend">
     <div class="ctl"><select id="fFil"><option value="">Todas as filiais</option></select><select id="fSup"><option value="">Todos os supervisores</option></select>
       <select id="fFaixa"><option value="">Todo uso do +MIX</option><option value="0-5">Uso até 5%</option><option value="5-15">Uso 5% a 15%</option><option value="15-100">Uso acima de 15%</option></select>
-      <select id="fPerfil"><option value="">Todos os perfis (cliques × conv.)</option><option value="clicou">Clicou no +MIX (Admin)</option><option value="clicou_e_converteu">Clicou + converteu</option><option value="converteu_sem_clicar">Converteu sem clicar</option><option value="sem_uso">Sem clique e sem conversão</option></select>
+      <select id="fPerfil"><option value="">Todos os canais</option><option value="jota">Usou via JOTA (+MIX)</option><option value="ambos">Admin + JOTA</option><option value="clicou">Clicou no +MIX (Admin)</option><option value="clicou_e_converteu">Clicou + converteu</option><option value="converteu_sem_clicar">Converteu sem clicar</option><option value="sem_uso">Sem clique e sem conversão</option></select>
       <input id="fBusca" placeholder="Buscar vendedor"><span class="sub" id="fCont"></span></div>
     <div class="box"><table id="tv"></table></div>
   </section>
@@ -290,26 +292,68 @@ async function carrega(mes) {
     optAtual.textContent = `${NOMES_MES[mm] || D.mes}/${ano}${ateTxt}`;
   }
   const R = D.resumo;
+  // Busca uso do +MIX no Admin + JOTA em paralelo (/api/mix-uso) e enriquece cada vendedor com canal real + disponível × vendido
+  let usoApi = null;
+  try {
+    const hdr = {};
+    try { const s = sessionStorage.getItem('equipe_senha'); if (s) hdr['X-Equipe-Senha'] = s; } catch {}
+    const ru = await fetch('/api/mix-uso?mes=' + encodeURIComponent(D.mes), { credentials: 'same-origin', headers: hdr });
+    if (ru.ok) usoApi = await ru.json();
+  } catch {}
+  window._USO_MIX = usoApi;
+  const mapaUso = (usoApi && usoApi.por_vendedor) || {};
+  for (const v of D.vendedores) {
+    const k1 = `${String(v.filial || '').toUpperCase()}|${Number(v.rca) || v.rca}`;
+    const u = mapaUso[k1] || {};
+    v.cliques_mix_mes = Math.max(Number(v.cliques_mix_mes) || 0, Number(u.cliques_admin) || 0);
+    v.dias_clique_mix_mes = Math.max(Number(v.dias_clique_mix_mes) || 0, Number(u.dias_admin) || 0);
+    v.jota_mix_msgs = Number(u.jota_msgs) || 0;
+    v.jota_mix_dias = Number(u.jota_dias) || 0;
+    v.jota_mix_pronta = Number(u.jota_pronta) || 0;
+    v.jota_mix_proativo = Number(u.jota_proativo) || 0;
+    const temAdm = v.cliques_mix_mes > 0, temJota = v.jota_mix_msgs > 0, conv = (v.skus_mix_vendidos || 0) > 0;
+    v.canal_uso = (temAdm && temJota) ? 'ambos' : temJota ? 'jota' : temAdm ? 'admin' : conv ? 'carteira' : 'sem_uso';
+    if (v.rec_total > 0 && v.conversao_pct == null) v.conversao_pct = Math.round((v.skus_mix_vendidos || 0) / v.rec_total * 1000) / 10;
+  }
+
   const mesLabel = nomeMesAno(D.mes), fech = mesSelecionado !== 'atual';
   $('sub').textContent = `Mês ${D.mes} · dados até ${D.dados_ate.split('-').reverse().join('/')} · só Varejo · ${nf(R.vendedores)} vendedores · gerado em ${new Date(D.gerado_em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}`;
-  $('insResumo').innerHTML = `<b>✅ Uso do +MIX REAL — ${esc(mesLabel)}${fech ? ' (Fechamento)' : ' (Em andamento)'}.</b> A lista do +MIX de cada cliente é gravada <b>antes da visita</b>. "Usou" = o cliente comprou um produto <b>novo</b> (não comprado nos 60 dias anteriores) que já constava na lista gravada <b>antes</b> daquela compra. ${fech ? 'Mês fechado até ' + esc(D.dados_ate.split('-').reverse().join('/')) + '.' : Number((D.dados_ate || '').slice(8, 10)) <= 15 ? 'Início de mês (1ª quinzena até ' + esc(D.dados_ate.split('-').reverse().join('/')) + '): a base de conversão e de dobradinha amadurece conforme os dias avançam.' : 'Base acumulada até ' + esc(D.dados_ate.split('-').reverse().join('/')) + '.'} Vendedores com menos de 3 clientes elegíveis ficam sem % de uso.`;
-  $('kpis').innerHTML = [[nf(R.clientes_com_mix), 'clientes que compraram depois de ter a lista gravada'], [nf(R.clientes_que_usaram), 'compraram produto NOVO que estava no +MIX'],
-    [pc(R.clientes_com_mix ? R.clientes_que_usaram / R.clientes_com_mix * 100 : null), 'taxa de uso geral'], [nf(R.skus_mix_vendidos), 'produtos novos vendidos via +MIX']]
-    .map(([v, t]) => `<div class="k"><b>${v}</b><span>${t}</span></div>`).join('');
-  if (D.grupos_acesso && D.grupos_acesso.length) {
-    $('blocoAcessos').innerHTML = `<h2>Monitoramento real: Cliques no +MIX (Admin CEVEN) × Conversão nos clientes</h2>
-      <div class="kpis" style="margin-bottom:12px">` +
-      [[nf(R.vendedores_clicaram_mes || 0), 'vendedores clicaram no +MIX no mês (Admin)'],
-       [nf(R.cliques_mix_mes_total || 0), 'cliques monitorados no +MIX no mês'],
-       [nf(R.vendedores_clicaram_e_conv || 0), 'clicaram no +MIX e converteram'],
-       [nf(R.vendedores_conv_sem_clicar || 0), 'converteram itens do +MIX sem clicar (Jota/carteira)']]
-        .map(([v, t]) => `<div class="k"><b>${v}</b><span>${t}</span></div>`).join('') +
-      `</div><div class="box"><table><thead><tr><th class="l">Grupo (Cliques Admin × Conversão nos clientes)</th><th>Vendedores</th><th>Cliques +MIX (mês)</th><th>Uso +MIX (%)</th><th>SKUs via +MIX</th><th>Mix/cli</th><th>R$/cli</th><th>% Meta Fat.</th><th>% Meta Pos.</th><th>Liga</th></tr></thead><tbody>` +
-      D.grupos_acesso.map((g) => `<tr><td class="l"><b>${esc(g.grupo)}</b></td><td>${nf(g.vendedores)}</td><td>${nf(g.cliques_mes)}</td><td>${pc(g.uso_pct)}</td><td>${nf(g.skus_mix_vendidos)}</td><td>${nf(g.mix_medio, 1)}</td><td>${brl(g.faturado_por_cliente)}</td><td>${pc(g.pct_meta_fat)}</td><td>${pc(g.pct_meta_pos)}</td><td>${nf(g.liga_pts, 1)}</td></tr>`).join('') +
-      `</tbody></table><div class="leg">Separa quem realmente clicou no botão <b>+MIX</b> dentro do app CEVEN (monitorado pelo Admin) de quem vendeu itens recomendados sem clicar no app (por ex., atendendo carteira ou usando o Jota).</div></div>`;
-  } else {
-    $('blocoAcessos').innerHTML = '';
-  }
+  $('insResumo').innerHTML = `<b>✅ Uso do +MIX REAL (Admin CEVEN + JOTA) — ${esc(mesLabel)}${fech ? ' (Fechamento)' : ' (Em andamento)'}.</b> A lista do +MIX de cada cliente é gravada <b>antes da visita</b>. Agora consolidamos o que foi visto no <b>Admin CEVEN</b>, o que o vendedor pediu/recebeu via <b>JOTA (+MIX)</b> e quantos dos <b>SKUs disponíveis</b> viraram venda real.`;
+  const totDisp = D.vendedores.reduce((s, v) => s + (v.rec_total || 0), 0);
+  const totVend = D.vendedores.reduce((s, v) => s + (v.skus_mix_vendidos || 0), 0);
+  const convGeral = totDisp ? (totVend / totDisp * 100) : null;
+  const nJotaV = D.vendedores.filter((v) => v.jota_mix_msgs > 0).length;
+  const totJotaM = D.vendedores.reduce((s, v) => s + (v.jota_mix_msgs || 0), 0);
+  const nAdmV = D.vendedores.filter((v) => v.cliques_mix_mes > 0).length;
+  const totAdmC = D.vendedores.reduce((s, v) => s + (v.cliques_mix_mes || 0), 0);
+  $('kpis').innerHTML = [
+    [nf(R.clientes_com_mix), 'clientes com lista +MIX gravada'],
+    [nf(totDisp), 'SKUs disponíveis no +MIX (sugestões)'],
+    [nf(totVend), `SKUs novos vendidos (${pc(convGeral)} conversão)`],
+    [pc(R.clientes_com_mix ? R.clientes_que_usaram / R.clientes_com_mix * 100 : null), 'taxa de uso geral (clientes)'],
+    [nf(nJotaV), `vendedores usaram +MIX no JOTA (${nf(totJotaM)} msgs)`],
+    [nf(nAdmV), `vendedores clicaram no Admin (${nf(totAdmC)} cliques)`]
+  ].map(([v, t]) => `<div class="k"><b>${v}</b><span>${t}</span></div>`).join('');
+
+  // Matriz consolidada por Canal Real (Admin + JOTA + Disponível × Vendido)
+  const CANAIS_ORD = [
+    ['ambos', 'Admin + JOTA (ambos os canais)'],
+    ['jota', 'Via JOTA (+MIX no WhatsApp)'],
+    ['admin', 'Via Admin CEVEN (cliques no app)'],
+    ['carteira', 'Converteu sem clique/JOTA (carteira)'],
+    ['sem_uso', 'Sem uso e sem conversão']
+  ];
+  const medL = (L, fn) => { const a = L.map(fn).filter((y) => y != null && !isNaN(y)); return a.length ? a.reduce((s, y) => s + y, 0) / a.length : null; };
+  const linhasCanal = CANAIS_ORD.map(([k, lab]) => {
+    const L = D.vendedores.filter((v) => v.canal_uso === k);
+    const disp = L.reduce((s, v) => s + (v.rec_total || 0), 0);
+    const vend = L.reduce((s, v) => s + (v.skus_mix_vendidos || 0), 0);
+    return { k, lab, n: L.length, cliq: L.reduce((s, v) => s + (v.cliques_mix_mes || 0), 0), jota: L.reduce((s, v) => s + (v.jota_mix_msgs || 0), 0), disp, vend, conv: disp ? vend / disp * 100 : null, uso: medL(L, (v) => v.uso_pct), mix: medL(L, (v) => v.mix_medio), mFat: medL(L, (v) => v.pct_meta_fat), mPos: medL(L, (v) => v.pct_meta_pos), rec: medL(L, (v) => v.ja_eram_clientes_pct), liga: medL(L, (v) => v.liga_pts) };
+  }).filter((g) => g.n > 0);
+  $('blocoAcessos').innerHTML = `<h2>Monitoramento completo: Cliques Admin + Views JOTA (+MIX) × SKUs Disponíveis e Vendidos</h2>
+    <div class="box"><table><thead><tr><th class="l">Canal de adoção do +MIX</th><th>Vendedores</th><th>Cliques Admin</th><th>Msgs JOTA +MIX</th><th>SKUs Disp.</th><th>SKUs Vend.</th><th>% Conv.</th><th>Uso +MIX (%)</th><th>Mix/cli</th><th>% Meta Fat.</th><th>% Meta Pos.</th><th>Recompra</th><th>Liga</th></tr></thead><tbody>` +
+    linhasCanal.map((g) => `<tr><td class="l"><b>${esc(g.lab)}</b></td><td>${nf(g.n)}</td><td>${nf(g.cliq)}</td><td style="font-weight:700;color:var(--a)">${nf(g.jota)}</td><td>${nf(g.disp)}</td><td class="up" style="font-weight:800">${nf(g.vend)}</td><td style="font-weight:700">${pc(g.conv)}</td><td>${pc(g.uso)}</td><td>${nf(g.mix, 1)}</td><td>${pc(g.mFat)}</td><td>${pc(g.mPos)}</td><td>${pc(g.rec)}</td><td>${nf(g.liga, 1)}</td></tr>`).join('') +
+    `</tbody></table><div class="leg">Mostra a foto inteira sem distorção: além dos cliques no botão +MIX do Admin, agora contabiliza o uso real do <b>+MIX pelo JOTA</b> e compara <b>SKUs disponíveis (sugeridos)</b> × <b>SKUs vendidos</b> (% de conversão real).</div></div>`;
   resumo(); filtros(); tabelaV(); renderEstudo(); window._cuboPend = true;
   $('defs').innerHTML = Object.entries(D.definicoes || {}).map(([k, v]) => `<b>${esc(k.replace(/_/g, ' '))}:</b> ${esc(v)}`).join('<br>');
   const abaAtiva = (document.querySelector('section.on') || {}).id;
@@ -402,6 +446,14 @@ function quartis() {
     ${extraPed == null ? '' : `<div class="k"><span>Se todo vendedor abaixo fizesse pedidos de <b>${nf(topPed, 1)} produtos</b>, como o grupo que usa muito</span><b>+ ${brl(extraPed)}</b><em>a mais por mês (+${pc(fatMes ? extraPed / fatMes * 100 : 0)})</em></div>`}</div>
     <div class="leg">Conta: produtos a mais × ${brl(rsProd)} (quanto um produto rende, em média, num cliente por mês). Base do filtro: ${brl(fatMes)} no mês até o corte. É simulação, não é venda; os cartões não se somam.</div>`;
 }
+let EST_ORD = 'skus_mix_vendidos', EST_DESC = true, EST_FIL = '', EST_SUP = '', EST_CANAL = '', EST_BUSCA = '', EST_LIM = 30;
+const CANAIS_TAG = {
+  ambos: ['Admin + JOTA', 'rgba(21,128,61,0.14)', '#15803D'],
+  jota: ['JOTA (+MIX)', 'rgba(2,132,199,0.14)', '#0284C7'],
+  admin: ['Admin CEVEN', 'rgba(180,83,9,0.14)', '#B45309'],
+  carteira: ['Carteira', 'rgba(107,114,117,0.12)', '#4B5563'],
+  sem_uso: ['Sem uso', 'rgba(193,18,28,0.10)', '#C1121C']
+};
 function renderEstudo() {
   const box = $('estudoConteudo'); if (!box || !D) return;
   const R = D.resumo || {};
@@ -411,8 +463,11 @@ function renderEstudo() {
   const med = (L, fn) => { const a = L.map(fn).filter((y) => y != null && !isNaN(y)); return a.length ? a.reduce((s, y) => s + y, 0) / a.length : null; };
   const fatVend = (v) => v.faturado_total != null ? v.faturado_total : Math.round((v.clientes || 0) * (v.faturado_por_cliente || 0));
   const temPremio = V.some((v) => v.premio != null);
-  const temCliques = !!(R && R.acessos_mix_disponivel);
   const totCliPos = V.reduce((s, v) => s + (v.clientes || 0), 0);
+  const totDisp = V.reduce((s, v) => s + (v.rec_total || 0), 0);
+  const totVend = V.reduce((s, v) => s + (v.skus_mix_vendidos || 0), 0);
+  const totJota = V.reduce((s, v) => s + (v.jota_mix_msgs || 0), 0);
+  const totAdm = V.reduce((s, v) => s + (v.cliques_mix_mes || 0), 0);
   const rsProd = CB && CB.f && CB.f.length
     ? CB.f.reduce((t, x) => t + x[2], 0) / CB.f.length
     : (() => {
@@ -421,46 +476,112 @@ function renderEstudo() {
         return itTot ? fTot / itTot : 0;
       })();
   const extra03 = totCliPos * 0.3 * rsProd;
-  const stats = G.map((L) => ({
-    n: L.length,
-    skuMin: Math.min(...L.map((v) => v.skus_mix_vendidos || 0)),
-    skuMax: Math.max(...L.map((v) => v.skus_mix_vendidos || 0)),
-    skuMed: med(L, (v) => v.skus_mix_vendidos || 0),
-    cliMed: med(L, (v) => v.clientes || 0),
-    cliqTot: L.reduce((s, v) => s + (v.cliques_mix_mes || 0), 0),
-    fatMed: med(L, fatVend),
-    metaFat: med(L, (v) => v.pct_meta_fat),
-    metaPos: med(L, (v) => v.pct_meta_pos),
-    premioPct: (() => { const h = L.filter((v) => v.premio != null); return h.length ? h.filter((v) => v.premio > 0).length / h.length * 100 : null; })(),
-    bateuMetaPct: (() => { const h = L.filter((v) => v.pct_meta_fat != null); return h.length ? h.filter((v) => v.pct_meta_fat >= 100).length / h.length * 100 : null; })(),
-    mixMed: med(L, (v) => v.mix_medio),
-    liga: med(L, (v) => v.liga_pts)
-  }));
+  const stats = G.map((L) => {
+    const disp = L.reduce((s, v) => s + (v.rec_total || 0), 0);
+    const vend = L.reduce((s, v) => s + (v.skus_mix_vendidos || 0), 0);
+    return {
+      n: L.length,
+      skuMin: Math.min(...L.map((v) => v.skus_mix_vendidos || 0)),
+      skuMax: Math.max(...L.map((v) => v.skus_mix_vendidos || 0)),
+      skuMed: med(L, (v) => v.skus_mix_vendidos || 0),
+      dispMed: med(L, (v) => v.rec_total || 0),
+      convPct: disp ? vend / disp * 100 : null,
+      cliMed: med(L, (v) => v.clientes || 0),
+      cliqTot: L.reduce((s, v) => s + (v.cliques_mix_mes || 0), 0),
+      jotaTot: L.reduce((s, v) => s + (v.jota_mix_msgs || 0), 0),
+      fatMed: med(L, fatVend),
+      metaFat: med(L, (v) => v.pct_meta_fat),
+      metaPos: med(L, (v) => v.pct_meta_pos),
+      recompra: med(L, (v) => v.ja_eram_clientes_pct),
+      premioPct: (() => { const h = L.filter((v) => v.premio != null); return h.length ? h.filter((v) => v.premio > 0).length / h.length * 100 : null; })(),
+      mixMed: med(L, (v) => v.mix_medio),
+      liga: med(L, (v) => v.liga_pts)
+    };
+  });
   const q1 = stats[0], q4 = stats[3];
   const fatDif = q1.fatMed ? (q4.fatMed - q1.fatMed) / q1.fatMed * 100 : null;
   const fmtK = (v) => v == null ? '—' : 'R$ ' + nf(v / 1000, 1) + 'k';
   const cMetaColor = (p) => p == null ? 'var(--mut)' : p >= 100 ? 'var(--ok)' : p >= 70 ? 'var(--warn)' : 'var(--bad)';
   const nomesQ = ['1º Quartil — Baixa Conversão', '2º Quartil — Conversão Média-Baixa', '3º Quartil — Conversão Média-Alta', '4º Quartil — Alta Conversão +MIX'];
-  const coresQ = ['var(--bad)', 'var(--warn)', 'var(--acc)', 'var(--ok)'];
-  const top15 = [...V].sort((a, b) => ((b.skus_mix_vendidos || 0) - (a.skus_mix_vendidos || 0)) || ((b.uso_pct || 0) - (a.uso_pct || 0))).slice(0, 15);
+  const coresQ = ['var(--bad)', 'var(--warn)', 'var(--a)', 'var(--ok)'];
+
+  const filiais = [...new Set(V.map((v) => v.filial))].sort();
+  const sups = [...new Set(V.filter((v) => !EST_FIL || v.filial === EST_FIL).map((v) => v.supervisor).filter(Boolean))].sort();
+  if (EST_SUP && !sups.includes(EST_SUP)) EST_SUP = '';
+
+  const filtrados = V.filter((v) =>
+    (!EST_FIL || v.filial === EST_FIL) &&
+    (!EST_SUP || v.supervisor === EST_SUP) &&
+    (!EST_CANAL || v.canal_uso === EST_CANAL) &&
+    (!EST_BUSCA || `${v.filial} ${v.rca} ${v.nome} ${v.supervisor || ''}`.toUpperCase().includes(EST_BUSCA.toUpperCase()))
+  ).sort((a, b) => {
+    const x = a[EST_ORD], y = b[EST_ORD];
+    const d = (typeof x === 'string' || typeof y === 'string')
+      ? String(x || '').localeCompare(String(y || ''))
+      : ((x ?? -1) - (y ?? -1));
+    return d * (EST_DESC ? -1 : 1);
+  });
+  const exibidos = EST_LIM > 0 ? filtrados.slice(0, EST_LIM) : filtrados;
+
+  const estCols = [
+    ['filial', 'Filial · RCA', (v) => `<b>${esc(v.filial)} · ${esc(v.rca)}</b>`, true],
+    ['nome', 'Vendedor', (v) => `<b>${esc(v.nome)}</b><div class="sub" style="font-size:11px;margin:0">${esc(v.supervisor || '—')}</div>`, true],
+    ['canal_uso', 'Canal', (v) => { const c = CANAIS_TAG[v.canal_uso] || CANAIS_TAG.carteira; return `<span class="chip" style="background:${c[1]};color:${c[2]}">${c[0]}</span>`; }, true],
+    ['clientes', 'Clientes', (v) => nf(v.clientes)],
+    ['cliques_mix_mes', 'Cliques Admin', (v) => v.cliques_mix_mes ? `<b>${nf(v.cliques_mix_mes)}</b>` : '<span class="sub">0</span>'],
+    ['jota_mix_msgs', 'JOTA +MIX', (v) => v.jota_mix_msgs ? `<b style="color:var(--a)" title="${nf(v.jota_mix_pronta)} pedidos + ${nf(v.jota_mix_proativo)} proativos">${nf(v.jota_mix_msgs)}</b>` : '<span class="sub">0</span>'],
+    ['rec_total', 'SKUs Disp.', (v) => nf(v.rec_total || 0)],
+    ['skus_mix_vendidos', 'SKUs Vend.', (v) => `<b class="up">${nf(v.skus_mix_vendidos || 0)}</b>`],
+    ['conversao_pct', '% Conv.', (v) => `<b>${pc(v.conversao_pct)}</b>`],
+    ['uso_pct', 'Uso +MIX', (v) => `<b style="color:var(--acc)">${pc(v.uso_pct)}</b>`],
+    ['mix_medio', 'Mix/Cli', (v) => nf(v.mix_medio, 1)],
+    ['pct_meta_fat', '% Meta Fat.', (v) => `<span style="color:${cMetaColor(v.pct_meta_fat)};font-weight:800">${pc(v.pct_meta_fat)}</span>`],
+    ['pct_meta_pos', '% Meta Pos.', (v) => `<span style="color:${cMetaColor(v.pct_meta_pos)};font-weight:800">${pc(v.pct_meta_pos)}</span>`],
+    [temPremio ? 'premio' : 'liga_pts', temPremio ? 'Prêmio' : 'Liga', (v) => temPremio ? (v.premio == null ? '—' : v.premio === 2 ? '<span class="chip" style="background:rgba(180,83,9,0.14);color:var(--warn)">🏆 G2</span>' : v.premio === 1 ? '<span class="chip" style="background:rgba(21,128,61,0.14);color:var(--ok)">✅ G1</span>' : '—') : (v.liga_pts == null ? '—' : nf(v.liga_pts) + ' pts')]
+  ];
+
   const hero1 = temPremio
-    ? `<div class="k" style="border-left:4px solid var(--ok);"><span style="font-size:11.5px; font-weight:800; text-transform:uppercase; color:var(--ok);">Vendedores com Prêmio (Q4 vs Q1)</span><b style="font-size:28px; margin:4px 0 2px;">${pc(q4.premioPct)} <span style="font-size:16px; font-weight:500; color:var(--mut);">vs ${pc(q1.premioPct)}</span></b><span style="color:var(--ok); font-weight:700;">${q4.premioPct != null && q1.premioPct != null ? (q4.premioPct - q1.premioPct >= 0 ? '+' : '') + nf(q4.premioPct - q1.premioPct, 1) + ' p.p. de chance de ganhar G1/G2' : 'comparativo entre quartis'}</span></div>`
-    : `<div class="k" style="border-left:4px solid var(--ok);"><span style="font-size:11.5px; font-weight:800; text-transform:uppercase; color:var(--ok);">% Meta Positivação (Q4 vs Q1)</span><b style="font-size:28px; margin:4px 0 2px;">${pc(q4.metaPos)} <span style="font-size:16px; font-weight:500; color:var(--mut);">vs ${pc(q1.metaPos)}</span></b><span style="color:var(--ok); font-weight:700;">${q4.metaPos != null && q1.metaPos != null ? (q4.metaPos - q1.metaPos >= 0 ? '+' : '') + nf(q4.metaPos - q1.metaPos, 1) + ' p.p. de avanço na positivação' : 'meta GEROT por quartil'}</span></div>`;
-  box.innerHTML = `<div class="insight"><b>Estudo Oficial CEVEN (${esc(nomeMesAno(D.mes))}${mesSelecionado === 'atual' ? ' · dados até ' + esc(D.dados_ate.split('-').reverse().join('/')) : ' · Fechamento'}):</b> Como a conversão real do +MIX impacta faturamento, avanço de meta e Liga. Base analisada: <b>${nf(V.length)} vendedores de Varejo</b> e <b>${nf(totCliPos)} clientes positivados</b> (<b>${nf(R.clientes_com_mix)}</b> com lista +MIX gravada antes da visita; <b>${nf(R.clientes_que_usaram)}</b> clientes converteram <b>${nf(R.skus_mix_vendidos)}</b> novos SKUs).</div>
-    <div class="kpis" style="margin-top:14px; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr));">
+    ? `<div class="k" style="border-left:4px solid var(--ok)"><span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--ok)">Prêmio (Q4 vs Q1)</span><b>${pc(q4.premioPct)} <span style="font-size:15px;font-weight:500;color:var(--mut)">vs ${pc(q1.premioPct)}</span></b><span style="color:var(--ok);font-weight:700">${q4.premioPct != null && q1.premioPct != null ? (q4.premioPct - q1.premioPct >= 0 ? '+' : '') + nf(q4.premioPct - q1.premioPct, 1) + ' p.p. em G1/G2' : 'por quartil'}</span></div>`
+    : `<div class="k" style="border-left:4px solid var(--ok)"><span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--ok)">% Meta Posit. (Q4 vs Q1)</span><b>${pc(q4.metaPos)} <span style="font-size:15px;font-weight:500;color:var(--mut)">vs ${pc(q1.metaPos)}</span></b><span style="color:var(--ok);font-weight:700">${q4.metaPos != null && q1.metaPos != null ? (q4.metaPos - q1.metaPos >= 0 ? '+' : '') + nf(q4.metaPos - q1.metaPos, 1) + ' p.p. na positivação' : 'meta GEROT'}</span></div>`;
+
+  box.innerHTML = `<div class="insight"><b>Estudo Completo +MIX (${esc(nomeMesAno(D.mes))}${mesSelecionado === 'atual' ? ' · até ' + esc(D.dados_ate.split('-').reverse().join('/')) : ' · Fechamento'}):</b> Base de <b>${nf(V.length)} vendedores</b>, <b>${nf(totDisp)} SKUs disponíveis</b> → <b>${nf(totVend)} vendidos (${pc(totDisp ? totVend / totDisp * 100 : null)})</b> · <b>${nf(totAdm)} cliques Admin</b> + <b>${nf(totJota)} entregas JOTA (+MIX)</b>.</div>
+    <div class="kpis" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
       ${hero1}
-      <div class="k" style="border-left:4px solid var(--acc);"><span style="font-size:11.5px; font-weight:800; text-transform:uppercase; color:var(--acc);">Faturamento Médio / Vendedor</span><b style="font-size:28px; margin:4px 0 2px;">${fmtK(q4.fatMed)} <span style="font-size:16px; font-weight:500; color:var(--mut);">vs ${fmtK(q1.fatMed)}</span></b><span style="color:var(--acc); font-weight:700;">${fatDif == null ? 'média por vendedor' : (fatDif >= 0 ? '+' : '') + nf(fatDif, 1) + '% de faturamento médio'}</span></div>
-      <div class="k" style="border-left:4px solid var(--warn);"><span style="font-size:11.5px; font-weight:800; text-transform:uppercase; color:var(--warn);">% Meta de Faturamento</span><b style="font-size:28px; margin:4px 0 2px;">${pc(q4.metaFat)} <span style="font-size:16px; font-weight:500; color:var(--mut);">vs ${pc(q1.metaFat)}</span></b><span style="color:var(--warn); font-weight:700;">${q4.metaFat != null && q1.metaFat != null ? (q4.metaFat - q1.metaFat >= 0 ? '+' : '') + nf(q4.metaFat - q1.metaFat, 1) + ' p.p. na meta GEROT' : 'GEROT oficial'}</span></div>
-      <div class="k" style="border-left:4px solid #a855f7;"><span style="font-size:11.5px; font-weight:800; text-transform:uppercase; color:#c084fc;">Potencial (+0,3 SKU / Cliente)</span><b style="font-size:28px; margin:4px 0 2px;">+${extra03 >= 1e6 ? 'R$ ' + nf(extra03 / 1e6, 2) + ' mi' : 'R$ ' + nf(extra03 / 1000, 1) + ' mil'}<span style="font-size:16px; font-weight:500; color:var(--mut);">/mês</span></b><span style="color:#c084fc; font-weight:700;">Se 3 em 10 clientes levarem +1 item</span></div>
+      <div class="k" style="border-left:4px solid var(--a)"><span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--a)">Fat. Médio / Vend. (Q4 vs Q1)</span><b>${fmtK(q4.fatMed)} <span style="font-size:15px;font-weight:500;color:var(--mut)">vs ${fmtK(q1.fatMed)}</span></b><span style="color:var(--a);font-weight:700">${fatDif == null ? 'média por vendedor' : (fatDif >= 0 ? '+' : '') + nf(fatDif, 1) + '% no Q4'}</span></div>
+      <div class="k" style="border-left:4px solid var(--warn)"><span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--warn)">% Meta Fat. (Q4 vs Q1)</span><b>${pc(q4.metaFat)} <span style="font-size:15px;font-weight:500;color:var(--mut)">vs ${pc(q1.metaFat)}</span></b><span style="color:var(--warn);font-weight:700">${q4.metaFat != null && q1.metaFat != null ? (q4.metaFat - q1.metaFat >= 0 ? '+' : '') + nf(q4.metaFat - q1.metaFat, 1) + ' p.p. na meta' : 'GEROT oficial'}</span></div>
+      <div class="k" style="border-left:4px solid var(--acc)"><span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--acc)">Potencial (+0,3 SKU / Cli)</span><b>+${extra03 >= 1e6 ? 'R$ ' + nf(extra03 / 1e6, 2) + ' mi' : 'R$ ' + nf(extra03 / 1000, 1) + ' mil'}<span style="font-size:14px;font-weight:500;color:var(--mut)">/mês</span></b><span style="color:var(--acc);font-weight:700">Se 3 em 10 clientes levarem +1 item</span></div>
     </div>
-    <h2>1. Impacto no Resultado por Volume de Conversão do +MIX (4 Quartis da Equipe)</h2>
-    <div class="box"><table><thead><tr><th class="l">Grupo de Conversão (+MIX no Mês)</th><th>SKUs Novos via +MIX</th><th>Clientes Posit.</th>${temCliques ? '<th>Cliques Admin</th>' : ''}<th>Faturado / Vend.</th><th>% Meta Fat.</th><th>% Meta Posit.</th>${temPremio ? '<th style="color:var(--ok);">Ganham Prêmio (G1/G2)</th>' : '<th>Mix Médio / Cli</th>'}<th>Pontos Liga</th></tr></thead><tbody>` +
-    stats.map((st, i) => `<tr${i === 3 ? ' style="background:rgba(34,197,94,0.07);"' : ''}><td class="l" style="font-weight:700; color:${coresQ[i]};">${nomesQ[i]} (${st.n} RCAs)</td><td>${nf(st.skuMin)} a ${nf(st.skuMax)} SKUs (méd. ${nf(st.skuMed, 1)})</td><td>${nf(st.cliMed, 1)} PDVs</td>${temCliques ? `<td>${nf(st.cliqTot)}</td>` : ''}<td><b>${brl(st.fatMed)}</b></td><td style="color:${cMetaColor(st.metaFat)}; font-weight:800;">${pc(st.metaFat)}</td><td style="color:${cMetaColor(st.metaPos)}; font-weight:800;">${pc(st.metaPos)}</td>${temPremio ? `<td style="font-weight:900; color:${coresQ[i]};">${pc(st.premioPct)}</td>` : `<td>${nf(st.mixMed, 1)}</td>`}<td>${st.liga == null ? '—' : nf(st.liga, 1) + ' pts'}</td></tr>`).join('') +
-    `</tbody></table><div class="leg">Vendedores divididos em 4 blocos iguais ordenados pelo volume real de novos SKUs recomendados pelo +MIX e convertidos no cliente.</div></div>
-    <h2>2. Top 15 Vendedores — Maior Conversão Real via +MIX (${esc(nomeMesAno(D.mes))})</h2>
-    <div class="box"><table><thead><tr><th class="l">Filial · RCA</th><th class="l">Vendedor</th><th>Clientes</th>${temCliques ? '<th>Cliques Admin</th>' : ''}<th style="color:var(--acc);">Uso +MIX (%)</th><th style="color:var(--ok);">Novos SKUs via +MIX</th><th>Mix / Cli</th><th>% Meta Fat.</th><th>% Meta Posit.</th>${temPremio ? '<th style="color:var(--warn);">Prêmio</th>' : '<th>Pontos Liga</th>'}</tr></thead><tbody>` +
-    top15.map((v) => `<tr><td class="l" style="font-weight:700;">${esc(v.filial)} · ${esc(v.rca)}</td><td class="l" style="font-weight:700;">${esc(v.nome)}</td><td>${nf(v.clientes)}</td>${temCliques ? `<td>${nf(v.cliques_mix_mes || 0)}</td>` : ''}<td style="font-weight:800; color:var(--acc);">${pc(v.uso_pct)}</td><td style="font-weight:800; color:var(--ok);">${nf(v.skus_mix_vendidos)} SKUs</td><td>${nf(v.mix_medio, 1)}</td><td style="color:${cMetaColor(v.pct_meta_fat)}; font-weight:800;">${pc(v.pct_meta_fat)}</td><td style="color:${cMetaColor(v.pct_meta_pos)}; font-weight:800;">${pc(v.pct_meta_pos)}</td>${temPremio ? `<td>${v.premio == null ? '—' : v.premio === 2 ? '<span class="chip" style="background:rgba(245,158,11,0.15); color:var(--warn);">🏆 G2</span>' : v.premio === 1 ? '<span class="chip" style="background:rgba(34,197,94,0.15); color:var(--ok);">✅ G1</span>' : '—'}</td>` : `<td>${v.liga_pts == null ? '—' : nf(v.liga_pts) + ' pts'}</td>`}</tr>`).join('') +
-    `</tbody></table></div>`;
+
+    <h2>1. Ranking de Vendedores — Admin + JOTA × Disponível e Vendido (clique nas colunas para ordenar)</h2>
+    <div class="ctl">
+      <select id="estFil"><option value="">Todas as filiais</option>${filiais.map((f) => `<option value="${esc(f)}" ${EST_FIL === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select>
+      <select id="estSup"><option value="">Todos os supervisores</option>${sups.map((s) => `<option value="${esc(s)}" ${EST_SUP === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
+      <select id="estCanal"><option value="">Todos os canais</option><option value="ambos" ${EST_CANAL === 'ambos' ? 'selected' : ''}>Admin + JOTA</option><option value="jota" ${EST_CANAL === 'jota' ? 'selected' : ''}>Só JOTA (+MIX)</option><option value="admin" ${EST_CANAL === 'admin' ? 'selected' : ''}>Só Admin CEVEN</option><option value="carteira" ${EST_CANAL === 'carteira' ? 'selected' : ''}>Carteira (s/ canal)</option><option value="sem_uso" ${EST_CANAL === 'sem_uso' ? 'selected' : ''}>Sem uso</option></select>
+      <input id="estBusca" value="${esc(EST_BUSCA)}" placeholder="Buscar vendedor, RCA ou sup…" style="min-width:200px">
+      <select id="estLim"><option value="15" ${EST_LIM === 15 ? 'selected' : ''}>Top 15</option><option value="30" ${EST_LIM === 30 ? 'selected' : ''}>Top 30</option><option value="50" ${EST_LIM === 50 ? 'selected' : ''}>Top 50</option><option value="0" ${EST_LIM === 0 ? 'selected' : ''}>Todos (${nf(filtrados.length)})</option></select>
+      <span class="sub" style="margin:0">${nf(exibidos.length)} de ${nf(filtrados.length)} vendedores</span>
+    </div>
+    <div class="box"><table id="tabEstudoRank"><thead><tr>` +
+    estCols.map(([k, lab, , left]) => `<th class="${left ? 'l' : ''}" data-k="${k}">${lab}${EST_ORD === k ? (EST_DESC ? ' ▼' : ' ▲') : ''}</th>`).join('') +
+    `</tr></thead><tbody>` +
+    exibidos.map((v) => '<tr>' + estCols.map(([, , fm, left]) => `<td class="${left ? 'l' : ''}">${fm(v)}</td>`).join('') + '</tr>').join('') +
+    `</tbody></table></div>
+
+    <div id="blocoQuartisPrint" style="margin-top:28px;padding-top:8px;border-top:2px dashed var(--line)">
+      <h2>2. Uso +MIX — Impacto nos 4 Quartis da Equipe (${esc(nomeMesAno(D.mes))})</h2>
+      <div class="box"><table><thead><tr><th class="l">Grupo de Conversão (+MIX no Mês)</th><th>Cliques Admin</th><th>JOTA +MIX</th><th>SKUs Disp. (méd.)</th><th>SKUs Vend. (faixa / méd.)</th><th>% Conv.</th><th>Fat. / Vend.</th><th>% Meta Fat.</th><th>% Meta Posit.</th><th>Recompra</th>${temPremio ? '<th style="color:var(--ok)">Prêmio G1/G2</th>' : '<th>Mix/Cli</th>'}<th>Liga</th></tr></thead><tbody>` +
+      stats.map((st, i) => `<tr${i === 3 ? ' style="background:rgba(21,128,61,0.06)"' : ''}><td class="l" style="font-weight:700;color:${coresQ[i]}">${nomesQ[i]} (${st.n} RCAs)</td><td>${nf(st.cliqTot)}</td><td style="font-weight:700;color:var(--a)">${nf(st.jotaTot)}</td><td>${nf(st.dispMed, 0)}</td><td>${nf(st.skuMin)}–${nf(st.skuMax)} (méd. <b>${nf(st.skuMed, 1)}</b>)</td><td><b>${pc(st.convPct)}</b></td><td><b>${brl(st.fatMed)}</b></td><td style="color:${cMetaColor(st.metaFat)};font-weight:800">${pc(st.metaFat)}</td><td style="color:${cMetaColor(st.metaPos)};font-weight:800">${pc(st.metaPos)}</td><td>${pc(st.recompra)}</td>${temPremio ? `<td style="font-weight:800;color:${coresQ[i]}">${pc(st.premioPct)}</td>` : `<td>${nf(st.mixMed, 1)}</td>`}<td>${st.liga == null ? '—' : nf(st.liga, 1) + ' pts'}</td></tr>`).join('') +
+      `</tbody></table><div class="leg">Posicionado no final da tela para facilitar o print executivo limpo dos 4 quartis de uso +MIX (incluindo Cliques Admin, entregas JOTA +MIX, SKUs disponíveis × vendidos e conversão).</div></div>
+    </div>`;
+
+  $('estFil').onchange = (e) => { EST_FIL = e.target.value; EST_SUP = ''; renderEstudo(); };
+  $('estSup').onchange = (e) => { EST_SUP = e.target.value; renderEstudo(); };
+  $('estCanal').onchange = (e) => { EST_CANAL = e.target.value; renderEstudo(); };
+  $('estLim').onchange = (e) => { EST_LIM = Number(e.target.value); renderEstudo(); };
+  $('estBusca').oninput = (e) => { const pos = e.target.selectionStart; EST_BUSCA = e.target.value; renderEstudo(); const el = $('estBusca'); if (el) { el.focus(); el.setSelectionRange(pos, pos); } };
+  document.querySelectorAll('#tabEstudoRank th[data-k]').forEach((th) => {
+    th.onclick = () => { const k = th.dataset.k; EST_DESC = EST_ORD === k ? !EST_DESC : true; EST_ORD = k; renderEstudo(); };
+  });
 }
 
 function filtros() {
@@ -497,16 +618,18 @@ const PERFIS_MIX = {
   sem_uso: ['Sem uso', 'rgba(148,163,184,0.14)', 'var(--mut)']
 };
 const COLS = [['filial', 'Filial', esc], ['nome', 'Vendedor', esc], ['supervisor', 'Supervisor', esc], ['clientes', 'Clientes', nf], ['cobertura_pct', '% carteira', pc],
-  ['cliques_mix_mes', 'Cliques +MIX', (v, r) => !v ? '<span class="sub">0</span>' : `<span title="${nf(r.dias_clique_mix_mes || 0)} dia(s) · último ${esc(r.ultimo_acesso_mix || '—')} · total hist. ${nf(r.cliques_mix_total || 0)}"><b>${nf(v)}</b> <span class="sub">(${nf(r.dias_clique_mix_mes || 0)}d)</span></span>`],
-  ['perfil_mix', 'Origem', (v) => { const p = PERFIS_MIX[v]; return p ? `<span class="chip" style="background:${p[1]};color:${p[2]}">${p[0]}</span>` : '—'; }],
-  ['uso_pct', 'Uso +MIX', (v) => `${pc(v)}<div class="bar"><i style="width:${Math.min(100, (v || 0) * 2)}%"></i></div>`], ['skus_mix_vendidos', 'Via +MIX', nf], ['mix_medio', 'Mix/cli', (v) => nf(v, 1)],
+  ['cliques_mix_mes', 'Cliques Admin', (v, r) => !v ? '<span class="sub">0</span>' : `<span title="${nf(r.dias_clique_mix_mes || 0)} dia(s) · último ${esc(r.ultimo_acesso_mix || '—')}"><b>${nf(v)}</b> <span class="sub">(${nf(r.dias_clique_mix_mes || 0)}d)</span></span>`],
+  ['jota_mix_msgs', 'JOTA +MIX', (v, r) => !v ? '<span class="sub">0</span>' : `<b style="color:var(--a)" title="${nf(r.jota_mix_pronta || 0)} pedidos + ${nf(r.jota_mix_proativo || 0)} proativos em ${nf(r.jota_mix_dias || 0)}d">${nf(v)}</b>`],
+  ['canal_uso', 'Canal', (v) => { const p = CANAIS_TAG[v]; return p ? `<span class="chip" style="background:${p[1]};color:${p[2]}">${p[0]}</span>` : '—'; }],
+  ['rec_total', 'SKUs Disp.', nf], ['skus_mix_vendidos', 'SKUs Vend.', nf], ['conversao_pct', '% Conv.', pc],
+  ['uso_pct', 'Uso +MIX', (v) => `${pc(v)}<div class="bar"><i style="width:${Math.min(100, (v || 0) * 2)}%"></i></div>`], ['mix_medio', 'Mix/cli', (v) => nf(v, 1)],
   ['skus_por_pedido', 'Prod/ped', (v) => nf(v, 1)], ['faturado_por_cliente', 'R$/cli', brl], ['pct_meta_fat', '% meta fat', pc], ['pct_meta_pos', '% meta pos', pc],
-  ['premio', 'Prêmio', (v) => v == null ? '—' : v ? '✅ G' + v : '—'], ['liga_pts', 'Liga', nf], ['dobradinha_pct', 'Dobrad.', pc], ['ja_eram_clientes_pct', 'Fideliz.', pc]];
+  ['premio', 'Prêmio', (v) => v == null ? '—' : v ? '✅ G' + v : '—'], ['liga_pts', 'Liga', nf], ['dobradinha_pct', 'Dobrad.', pc], ['ja_eram_clientes_pct', 'Recompra', pc]];
 function tabelaV() {
   const f = $('fFil').value, s = $('fSup').value, fx = $('fFaixa').value, pf = $('fPerfil') ? $('fPerfil').value : '', b = $('fBusca').value.trim().toUpperCase();
   const [lo, hi] = fx ? fx.split('-').map(Number) : [-1, 1e9];
   const L = D.vendedores.filter((v) => (!f || v.filial === f) && (!s || v.supervisor === s) && (v.uso_pct || 0) >= lo && (v.uso_pct || 0) < hi + (hi === 100 ? 1 : 0)
-      && (!pf || (pf === 'clicou' ? (v.cliques_mix_mes || 0) > 0 : v.perfil_mix === pf)) && (!b || v.nome.toUpperCase().includes(b)))
+      && (!pf || (pf === 'clicou' ? (v.cliques_mix_mes || 0) > 0 : pf === 'jota' ? (v.jota_mix_msgs || 0) > 0 : pf === 'ambos' ? v.canal_uso === 'ambos' : v.perfil_mix === pf)) && (!b || v.nome.toUpperCase().includes(b)))
     .sort((x, y) => { const a = x[ORD], c = y[ORD]; return (typeof a === 'string' ? a.localeCompare(c) : (a ?? -1) - (c ?? -1)) * (DESC ? -1 : 1); });
   $('fCont').textContent = L.length + ' vendedores · uso real (lista gravada antes da compra)';
   $('tv').innerHTML = '<thead><tr>' + COLS.map(([k, t], i) => `<th class="${i < 3 ? 'l' : ''}" data-k="${k}">${t}${ORD === k ? (DESC ? ' ▼' : ' ▲') : ''}</th>`).join('') + '</tr></thead><tbody>' +

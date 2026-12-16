@@ -1,0 +1,1307 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Central JOTA V2 · Grupo Triunfante</title>
+<link rel="icon" type="image/png" href="/app-jota/icone-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="/clarity.js"></script>
+<style>
+  :root {
+    --bg: #F0F2F4;
+    --card: #FFFFFF;
+    --card2: #F8F9FA;
+    --line: #E2E6EA;
+    --tx: #262626;
+    --mut: #6B7275;
+    --brand: #C1121C;
+    --brand-soft: #FDF2F2;
+    --ok: #15803D;
+    --ok-soft: #ECFDF5;
+    --warn: #B45309;
+    --warn-soft: #FFFBEB;
+    --bad: #C1121C;
+    --bad-soft: #FEF2F2;
+    --info: #0369A1;
+    --info-soft: #F0F9FF;
+    --sb-w: 268px;
+    --top-h: 54px;
+    --r: 13px;
+  }
+  :root[data-theme="dark"] {
+    --bg: #0B1220;
+    --card: #111A2E;
+    --card2: #17233B;
+    --line: #23324D;
+    --tx: #E6EEFB;
+    --mut: #94A3B8;
+    --brand: #E11D2E;
+    --brand-soft: rgba(225, 29, 46, 0.16);
+    --ok: #22C55E;
+    --ok-soft: rgba(34, 197, 94, 0.14);
+    --warn: #F59E0B;
+    --warn-soft: rgba(245, 158, 11, 0.14);
+    --bad: #F87171;
+    --bad-soft: rgba(248, 113, 113, 0.14);
+    --info: #38BDF8;
+    --info-soft: rgba(56, 189, 248, 0.14);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--tx); font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; font-size: 14px; -webkit-font-smoothing: antialiased; }
+  button, input, select { font-family: inherit; }
+
+  /* LOGIN */
+  #loginOverlay { position: fixed; inset: 0; background: var(--bg); z-index: 9000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .login-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; width: min(390px, 100%); padding: 26px; box-shadow: 0 12px 32px rgba(0,0,0,.08); }
+  .login-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .login-head img.av { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; border: 2px solid var(--brand); }
+  .login-head img.tri { height: 22px; margin-left: auto; object-fit: contain; background: #fff; padding: 2px 6px; border-radius: 6px; }
+  .login-tabs { display: flex; gap: 6px; margin-bottom: 14px; background: var(--card2); padding: 4px; border-radius: 10px; border: 1px solid var(--line); }
+  .login-tabs button { flex: 1; border: 0; background: transparent; padding: 7px 10px; border-radius: 7px; font-weight: 600; font-size: 12.5px; color: var(--mut); cursor: pointer; }
+  .login-tabs button.on { background: var(--card); color: var(--tx); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--mut); margin-bottom: 4px; }
+  .field input { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; font-size: 14px; outline: none; background: var(--card); color: var(--tx); }
+  .field input:focus { border-color: var(--brand); }
+  .btn-primary { width: 100%; background: var(--brand); color: #fff; border: 0; border-radius: 9px; padding: 11px; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .login-err { color: var(--bad); font-size: 12.5px; font-weight: 600; min-height: 18px; margin-top: 8px; }
+
+  /* APP SHELL */
+  #app { display: none; height: 100%; }
+  #app.ready { display: flex; }
+  .sb-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, .45); z-index: 1900; }
+  .sb-backdrop.open { display: block; }
+
+  /* SIDEBAR APROVADO (PRINT 1) */
+  aside.sb {
+    width: var(--sb-w); flex: 0 0 var(--sb-w); background: var(--card); border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; height: 100vh; position: sticky; top: 0; z-index: 2000;
+    transition: width .18s ease, transform .2s ease;
+  }
+  aside.sb.collapsed { width: 0; flex-basis: 0; overflow: hidden; border-right: 0; }
+  .sb-head { padding: 14px 14px 12px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+  .sb-head img.av { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid var(--brand); flex-shrink: 0; }
+  .sb-brand { min-width: 0; flex: 1; }
+  .sb-brand-row { display: flex; align-items: center; gap: 6px; }
+  .sb-brand-row b { font-size: 15px; font-weight: 800; letter-spacing: -.02em; color: var(--tx); white-space: nowrap; }
+  .sb-brand-row img.tri { height: 17px; object-fit: contain; background: #fff; padding: 1px 4px; border-radius: 4px; }
+  .sb-scope { font-size: 11.5px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .sb-close { background: var(--card2); border: 1px solid var(--line); color: var(--mut); width: 28px; height: 28px; border-radius: 7px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+
+  .sb-nav { flex: 1; overflow-y: auto; padding: 10px; }
+  .sb-sec { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; color: var(--mut); text-transform: uppercase; padding: 4px 10px 8px; }
+  .nav-item {
+    width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 11px; margin-bottom: 3px;
+    border: 0; background: transparent; border-radius: 9px; color: var(--tx); font-size: 13.5px; font-weight: 500;
+    cursor: pointer; text-align: left; transition: background .12s, color .12s;
+  }
+  .nav-item:hover { background: var(--card2); }
+  .nav-item.on { background: var(--brand-soft); color: var(--brand); font-weight: 700; }
+  .nav-item svg { width: 17px; height: 17px; flex-shrink: 0; stroke-width: 1.9; }
+  .nav-badge { margin-left: auto; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--bad-soft); color: var(--bad); }
+
+  /* RODAPÉ MENU: TEMA + UNIVERSO ÚNICO */
+  .sb-foot { padding: 10px 12px 12px; border-top: 1px solid var(--line); }
+  .theme-row { display: flex; gap: 6px; margin-bottom: 10px; background: var(--card2); padding: 4px; border-radius: 9px; border: 1px solid var(--line); }
+  .theme-row button { flex: 1; border: 0; background: transparent; padding: 6px 8px; border-radius: 7px; font-size: 11.5px; font-weight: 600; color: var(--mut); cursor: pointer; }
+  .theme-row button.on { background: var(--card); color: var(--tx); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .univ-box { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font-size: 11.5px; line-height: 1.45; }
+  .univ-box .ut { color: var(--brand); font-weight: 800; font-size: 11.5px; margin-bottom: 2px; display: flex; align-items: center; justify-content: space-between; }
+  .univ-box .uc { color: var(--tx); font-weight: 600; }
+  .univ-box .uf { color: var(--mut); font-size: 10.8px; margin-top: 3px; }
+  .sb-foot-actions { display: flex; gap: 6px; margin-top: 8px; }
+  .sb-foot-actions button { flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; font-size: 11.5px; font-weight: 600; color: var(--mut); cursor: pointer; }
+
+  /* TOPBAR ENXUTA (SEM ATUALIZAR · COM ALERTAS · ACESSOS SÓ MASTER) */
+  main.shell { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  header.topbar {
+    height: var(--top-h); flex: 0 0 var(--top-h); background: var(--card); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 7px; padding: 0 12px; z-index: 100;
+  }
+  .tb-btn {
+    background: var(--card2); border: 1px solid var(--line); color: var(--tx); border-radius: 9px;
+    padding: 6px 10px; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; position: relative;
+  }
+  .tb-btn:hover { border-color: var(--brand); }
+  .tb-btn.jota { background: var(--brand); color: #fff; border-color: var(--brand); font-weight: 700; }
+  .tb-dot { background: var(--brand); color: #fff; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 999px; line-height: 1.2; }
+  .crumb { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 13.5px; font-weight: 700; color: var(--tx); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .crumb span.sep { color: var(--mut); opacity: .5; font-weight: 400; }
+  .crumb span.sub { color: var(--mut); font-weight: 500; font-size: 12px; }
+  .tb-right { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+  /* CONTENT AREA */
+  #content { flex: 1; overflow-y: auto; padding: 14px 16px 40px; }
+  .home-wrap { max-width: 1120px; margin: 0 auto; }
+
+  /* BANNER CONVERSE COMIGO (ESTILO PRINT 2) */
+  .jota-banner {
+    background: linear-gradient(135deg, #A30D16 0%, #C1121C 60%, #7F0B12 100%);
+    color: #fff; border-radius: 14px; padding: 13px 16px; display: flex; align-items: center; gap: 12px;
+    cursor: pointer; margin-bottom: 10px; box-shadow: 0 4px 14px rgba(193, 18, 28, .22);
+  }
+  .jota-banner img { width: 46px; height: 46px; border-radius: 50%; border: 2px solid rgba(255,255,255,.8); flex-shrink: 0; object-fit: cover; }
+  .jota-banner b { font-size: 15px; display: block; margin-bottom: 2px; }
+  .jota-banner span { font-size: 12px; opacity: .92; line-height: 1.35; display: block; }
+
+  /* FAIXA AÇÃO AGORA + ESCOPO ATIVO */
+  .acao-strip {
+    background: var(--brand-soft); border: 1px solid rgba(193,18,28,.25); border-radius: 11px;
+    padding: 9px 13px; margin-bottom: 10px; font-size: 12.5px; font-weight: 700; color: var(--tx);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; cursor: pointer;
+  }
+  .scope-bar {
+    background: var(--card); border: 1px solid var(--line); border-radius: 11px; padding: 8px 12px;
+    margin-bottom: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px;
+  }
+  .scope-bar b { color: var(--brand); }
+  .scope-bar select { background: var(--card2); border: 1px solid var(--line); border-radius: 7px; padding: 4px 8px; font-size: 12px; color: var(--tx); font-weight: 600; }
+
+  /* CARDS EXECUTIVOS (ESTILO PRINT 2 — VER E AGIR) */
+  .cards-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 820px) { .cards-grid { grid-template-columns: 1fr; } }
+
+  .ecard {
+    background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--info);
+    border-radius: var(--r); padding: 14px 15px; box-shadow: 0 2px 6px rgba(0,0,0,.03);
+    display: flex; flex-direction: column; gap: 8px; transition: transform .12s, box-shadow .12s;
+  }
+  .ecard.ok { border-left-color: var(--ok); }
+  .ecard.warn { border-left-color: var(--warn); }
+  .ecard.bad { border-left-color: var(--bad); }
+  .ecard.info { border-left-color: var(--info); }
+  .ecard.full { grid-column: 1 / -1; }
+  .ecard.clickable { cursor: pointer; }
+  .ecard.clickable:hover { box-shadow: 0 6px 16px rgba(0,0,0,.07); transform: translateY(-1px); }
+
+  .ec-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ec-title { font-size: 14px; font-weight: 800; color: var(--tx); display: flex; align-items: center; gap: 6px; }
+  .ec-meta { font-size: 11px; color: var(--mut); font-weight: 600; white-space: nowrap; }
+  .ec-big { font-size: 24px; font-weight: 800; letter-spacing: -.025em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .ec-big small { font-size: 13.5px; font-weight: 600; color: var(--mut); letter-spacing: 0; }
+  .ec-lines { display: flex; flex-direction: column; gap: 4px; font-size: 12.8px; line-height: 1.42; color: var(--tx); }
+  .ec-lines .mut { color: var(--mut); }
+  .ec-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 2px 0; }
+  .ec-box { background: var(--card2); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font-size: 12px; line-height: 1.4; }
+  .ec-box .eb-t { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--mut); margin-bottom: 3px; }
+  .ec-status { font-size: 12.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; padding-top: 2px; }
+  .ec-status.bad { color: var(--bad); }
+  .ec-status.warn { color: var(--warn); }
+  .ec-status.ok { color: var(--ok); }
+  .ec-acts { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 6px; border-top: 1px dashed var(--line); margin-top: auto; }
+  .act-btn {
+    background: var(--card2); border: 1px solid var(--line); color: var(--tx); border-radius: 8px;
+    padding: 5px 10px; font-size: 11.8px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .act-btn:hover { border-color: var(--brand); color: var(--brand); }
+  .act-btn.prim { background: var(--brand-soft); color: var(--brand); border-color: rgba(193,18,28,.3); }
+  .act-btn.bad { background: var(--bad-soft); color: var(--bad); border-color: rgba(193,18,28,.25); }
+  .act-btn.warn { background: var(--warn-soft); color: var(--warn); border-color: rgba(180,83,9,.25); }
+
+  /* OUTROS MÓDULOS (SUBTABS, TABELAS, CARDS) */
+  .subtabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+  .subtabs button { background: var(--card); border: 1px solid var(--line); color: var(--tx); border-radius: 8px; padding: 6px 13px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .subtabs button.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
+  .kpi .kl { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--mut); }
+  .kpi .kv { font-size: 21px; font-weight: 800; margin: 3px 0 2px; font-variant-numeric: tabular-nums; }
+  .kpi .ks { font-size: 11.5px; color: var(--mut); }
+  .kpi.ok { border-left: 3px solid var(--ok); } .kpi.bad { border-left: 3px solid var(--bad); } .kpi.warn { border-left: 3px solid var(--warn); } .kpi.info { border-left: 3px solid var(--info); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 15px; margin-bottom: 12px; }
+  .card-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .card-hd h3 { margin: 0; font-size: 13.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+  .card-hd .hint { font-size: 12px; color: var(--mut); }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 960px) { .g2 { grid-template-columns: 1fr; } }
+  .fbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  .fbar input, .fbar select { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12.5px; color: var(--tx); }
+  .fbar .pill-btn { background: var(--card2); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--tx); }
+  .fbar .pill-btn.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.6px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 9px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child, th.l, td.l { text-align: left; }
+  td.wrap { white-space: normal; min-width: 150px; max-width: 340px; }
+  th { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--mut); background: var(--card2); cursor: pointer; user-select: none; }
+  tbody tr.click { cursor: pointer; } tbody tr.click:hover { background: var(--brand-soft); }
+  .chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); } .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .chip.bad { background: var(--bad-soft); color: var(--bad); } .chip.info { background: var(--info-soft); color: var(--info); } .chip.mut { background: var(--card2); color: var(--mut); border: 1px solid var(--line); }
+  .c-ok { color: var(--ok); font-weight: 700; } .c-warn { color: var(--warn); font-weight: 700; } .c-bad { color: var(--bad); font-weight: 700; } .c-mut { color: var(--mut); }
+  .mini-btn { background: var(--card2); border: 1px solid var(--line); color: var(--tx); border-radius: 7px; padding: 4px 8px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+  .mini-btn.red { background: var(--brand-soft); color: var(--brand); border-color: rgba(193,18,28,.3); }
+  .hbar-row { display: flex; align-items: flex-end; gap: 4px; height: 130px; padding-top: 12px; border-bottom: 1px solid var(--line); }
+  .hbar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 14px; }
+  .hbar-col i { width: 100%; max-width: 24px; background: var(--brand); border-radius: 4px 4px 0 0; display: block; opacity: .85; }
+  .hbar-col span { font-size: 10px; color: var(--mut); margin-top: 4px; } .hbar-col b { font-size: 9.5px; margin-bottom: 2px; }
+  .params-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; padding: 10px 12px; background: var(--card2); border-radius: 10px; border: 1px solid var(--line); margin-bottom: 12px; }
+  .param-box label { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; margin-bottom: 3px; }
+  .param-box input[type="range"] { width: 100%; accent-color: var(--brand); }
+  .stk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 10px; }
+  .stk-card { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 8px; text-align: center; }
+  .stk-card img { width: 72px; height: 72px; object-fit: contain; display: block; margin: 0 auto 6px; }
+  .stk-card span { font-size: 11px; color: var(--mut); display: block; text-transform: capitalize; }
+  .embed-frame { width: 100%; height: calc(100vh - 140px); min-height: 520px; border: 1px solid var(--line); border-radius: var(--r); background: #fff; }
+  .alert-box { padding: 11px 14px; border-radius: 10px; font-size: 13px; line-height: 1.48; margin-bottom: 12px; border: 1px solid var(--line); background: var(--card2); }
+  .alert-box.brand { background: var(--brand-soft); border-color: rgba(193,18,28,.3); }
+  .alert-box.ok { background: var(--ok-soft); } .alert-box.warn { background: var(--warn-soft); }
+  .loading { padding: 32px; text-align: center; color: var(--mut); font-size: 13.5px; }
+
+  /* DRAWERS (JOTA & ALERTAS) */
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(430px, 100vw); background: var(--card);
+    border-left: 1px solid var(--line); box-shadow: -8px 0 32px rgba(0,0,0,.16); z-index: 3000;
+    display: flex; flex-direction: column; transform: translateX(104%); transition: transform .22s ease;
+  }
+  .drawer.open { transform: translateX(0); }
+  .dr-hd { padding: 13px 15px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+  .dr-hd img { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--brand); }
+  .dr-body { flex: 1; overflow-y: auto; padding: 13px; background: var(--bg); display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 92%; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.48; white-space: pre-wrap; word-break: break-word; }
+  .msg.in { align-self: flex-end; background: var(--brand); color: #fff; border-bottom-right-radius: 3px; }
+  .msg.out { align-self: flex-start; background: var(--card); border: 1px solid var(--line); color: var(--tx); border-bottom-left-radius: 3px; }
+  .jd-quick { padding: 8px 12px; display: flex; gap: 6px; flex-wrap: wrap; border-top: 1px solid var(--line); background: var(--card2); }
+  .jd-form { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); background: var(--card); }
+  .jd-form input { flex: 1; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; font-size: 13.5px; background: var(--card); color: var(--tx); }
+  .jd-form button { background: var(--brand); color: #fff; border: 0; border-radius: 9px; padding: 0 15px; font-weight: 700; cursor: pointer; }
+
+  @media (max-width: 900px) {
+    aside.sb { position: fixed; left: 0; top: 0; bottom: 0; transform: translateX(-104%); width: 274px !important; flex-basis: auto !important; }
+    aside.sb.mobile-open { transform: translateX(0); }
+    aside.sb.collapsed { transform: translateX(-104%); }
+    #content { padding: 11px 11px 36px; }
+    .tb-btn span.lbl-desk { display: none; }
+    .ec-big { font-size: 21px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN ÚNICO -->
+<div id="loginOverlay" data-clarity-mask="true">
+  <div class="login-card">
+    <div class="login-head">
+      <img class="av" src="/app-jota/icone-192.png" alt="JOTA">
+      <div>
+        <div style="font-size:17px;font-weight:800">Central JOTA <span style="color:var(--brand)">V2</span></div>
+        <div style="font-size:12px;color:var(--mut)">Grupo Triunfante · Uma senha só</div>
+      </div>
+      <img class="tri" src="/app-jota/triunfante.png" alt="Triunfante">
+    </div>
+    <div class="login-tabs">
+      <button id="ltPessoal" class="on" onclick="setLoginMode('pessoal')">Login Pessoal</button>
+      <button id="ltDiretoria" onclick="setLoginMode('diretoria')">Senha Diretoria</button>
+    </div>
+    <form id="formPessoal" onsubmit="fazerLoginPessoal(event)">
+      <div class="field"><label>Celular com DDD</label><input id="inCel" placeholder="41 98752-5605" autocomplete="tel"></div>
+      <div class="field"><label>Sua senha</label><input id="inSenP" type="password" placeholder="Sua senha da Central" autocomplete="current-password"></div>
+      <button class="btn-primary" type="submit">Entrar na Central</button>
+    </form>
+    <form id="formDiretoria" style="display:none" onsubmit="fazerLoginDiretoria(event)">
+      <div class="field"><label>Senha da Diretoria</label><input id="inSenD" type="password" placeholder="Senha da Diretoria" autocomplete="current-password"></div>
+      <button class="btn-primary" type="submit">Entrar como Diretoria</button>
+    </form>
+    <div id="loginErr" class="login-err"></div>
+  </div>
+</div>
+
+<!-- SHELL PRINCIPAL -->
+<div id="app">
+  <div class="sb-backdrop" id="sbBackdrop" onclick="fecharMenuMobile()"></div>
+  <aside class="sb" id="sidebar">
+    <div class="sb-head">
+      <img class="av" src="/app-jota/icone-192.png" alt="JOTA">
+      <div class="sb-brand">
+        <div class="sb-brand-row">
+          <b>Central JOTA</b>
+          <img class="tri" src="/app-jota/triunfante.png" alt="Triunfante">
+        </div>
+        <div class="sb-scope" id="sbScope">Diretoria · Brasil (14 carteiras)</div>
+      </div>
+      <button class="sb-close" title="Recolher menu" onclick="toggleSidebar()">✕</button>
+    </div>
+
+    <div class="sb-nav">
+      <div class="sb-sec">Módulos</div>
+      <button class="nav-item on" data-mod="home" onclick="irPara('home')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+        Início · Visão Geral
+      </button>
+      <button class="nav-item" data-mod="varejo" onclick="irPara('varejo')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l1.5-5h15L21 9M4 9v11h16V9M9 20v-6h6v6"/></svg>
+        Painel Varejo
+      </button>
+      <button class="nav-item" data-mod="operacao" onclick="irPara('operacao')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M4 15l4-4 4 3 6-7"/></svg>
+        Operação &amp; GEROT
+      </button>
+      <button class="nav-item" data-mod="cerebro" onclick="irPara('cerebro')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.5 9a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2 1-1.2 1.8m0 3h.01"/></svg>
+        Cérebro &amp; MONITOR.IA
+        <span class="nav-badge" id="badgeRisco" style="display:none">0</span>
+      </button>
+      <button class="nav-item" data-mod="champions" onclick="irPara('champions')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5-17h10v5a5 5 0 0 1-10 0V4zM5 6h3v3a3 3 0 0 1-3-3zm14 0h-3v3a3 3 0 0 0 3-3z"/></svg>
+        Champions
+      </button>
+      <button class="nav-item" data-mod="gestao" onclick="irPara('gestao')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m14-10a4 4 0 1 0-8 0 4 4 0 0 0 8 0zm6 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Gestão
+      </button>
+      <button class="nav-item" data-mod="sistema" onclick="irPara('sistema')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+        Sistema
+      </button>
+    </div>
+
+    <div class="sb-foot">
+      <!-- TEMA CLARO / ESCURO DENTRO DO MENU (decisão 16/12) -->
+      <div class="theme-row">
+        <button id="thLight" class="on" onclick="setTheme('light')">☀️ Claro</button>
+        <button id="thDark" onclick="setTheme('dark')">🌙 Escuro</button>
+      </div>
+      <div class="univ-box">
+        <div class="ut"><span>Universo Único</span><span id="uSt" style="color:var(--ok)">●</span></div>
+        <div class="uc" id="uCont">carregando universo…</div>
+        <div class="uf" id="uFontes">GEROT — · Clube — · CEVEN —</div>
+      </div>
+      <div class="sb-foot-actions">
+        <button onclick="window.open('/centraljota.html','_blank')">Central V1</button>
+        <button onclick="sair()">Sair</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="shell">
+    <!-- TOPBAR LIMPA: SEM ATUALIZAR, COM ALERTAS, ACESSOS SÓ MASTER E JOTA COMPACTO -->
+    <header class="topbar">
+      <button class="tb-btn" title="Menu" onclick="toggleSidebar()">☰</button>
+      <button class="tb-btn" id="btnVoltar" style="display:none" onclick="voltar()">← <span class="lbl-desk">Voltar</span></button>
+      <div class="crumb" id="crumb">Início · Brasil</div>
+      <div class="tb-right">
+        <button class="tb-btn" id="btnAlertas" title="Alertas para você agir" onclick="abrirAlertas()">
+          🔔 <span class="lbl-desk">Alertas</span> <span class="tb-dot" id="dotAlertas" style="display:none">0</span>
+        </button>
+        <button class="tb-btn" id="btnAcessos" style="display:none" title="Liberar acessos (Vitório e Milena)" onclick="irPara('sistema','acessos')">
+          🔐 <span class="lbl-desk">Acessos</span> <span class="tb-dot" id="dotAcessos" style="display:none">0</span>
+        </button>
+        <button class="tb-btn jota" onclick="abrirJota()">💬 <span>JOTA</span></button>
+      </div>
+    </header>
+    <div id="content"><div class="loading">Carregando Central JOTA V2…</div></div>
+  </main>
+</div>
+
+<!-- GAVETA DE ALERTAS (NO TOPO) -->
+<div id="alertasDrawer" class="drawer">
+  <div class="dr-hd">
+    <div style="font-size:20px">🔔</div>
+    <div style="flex:1"><div style="font-weight:800;font-size:14.5px">Alertas para Agir Agora</div><div style="font-size:11.5px;color:var(--mut)" id="alSub">Escopo ativo · atualização automática</div></div>
+    <button class="sb-close" onclick="fecharAlertas()">✕</button>
+  </div>
+  <div class="dr-body" id="alBody"><div class="loading">Carregando alertas…</div></div>
+</div>
+
+<!-- GAVETA PERGUNTE AO JOTA -->
+<div id="jotaDrawer" class="drawer">
+  <div class="dr-hd">
+    <img src="/app-jota/icone-192.png" alt="JOTA">
+    <div style="min-width:0;flex:1">
+      <div style="font-weight:800;font-size:14px">Converse com o JOTA</div>
+      <div style="font-size:11.5px;color:var(--mut)" id="jdContexto">Mesmo motor do WhatsApp · pronto p/ copiar</div>
+    </div>
+    <button class="sb-close" onclick="fecharJota()">✕</button>
+  </div>
+  <div class="dr-body" id="jdMsgs">
+    <div class="msg out">Olá! Sou o JOTA. Pode perguntar qualquer dado do dia, indústrias, zerados, supervisores ou Champions que eu respondo com a base oficial.</div>
+  </div>
+  <div class="jd-quick">
+    <button class="mini-btn" onclick="enviarJota('hoje')">Hoje</button>
+    <button class="mini-btn" onclick="enviarJota('bom dia')">Bom dia</button>
+    <button class="mini-btn" onclick="enviarJota('industrias')">Indústrias</button>
+    <button class="mini-btn" onclick="enviarJota('liga')">Champions</button>
+    <button class="mini-btn" onclick="enviarJota('zerados TPH')">Zerados TPH</button>
+  </div>
+  <form class="jd-form" onsubmit="event.preventDefault();enviarJota(document.getElementById('jdIn').value)">
+    <input id="jdIn" placeholder="Pergunte ao JOTA…" autocomplete="off">
+    <button type="submit">Enviar</button>
+  </form>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const nf = (n, d = 0) => (n == null || isNaN(n)) ? '—' : Number(n).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const brl = (n) => (n == null || isNaN(n)) ? '—' : 'R$ ' + nf(Math.round(n));
+const brlK = (n) => (n == null || isNaN(n)) ? '—' : Math.abs(n) >= 1e6 ? 'R$ ' + nf(n / 1e6, 2) + ' mi' : Math.abs(n) >= 1e3 ? 'R$ ' + nf(n / 1e3, 1) + ' mil' : brl(n);
+const pc = (n) => (n == null || isNaN(n)) ? '—' : nf(n, 1) + '%';
+const clsMeta = (p) => p == null ? 'c-mut' : p >= 95 ? 'c-ok' : p >= 75 ? 'c-warn' : 'c-bad';
+const corMeta = (p) => p == null ? 'info' : p >= 95 ? 'ok' : p >= 75 ? 'warn' : 'bad';
+const hmSP = (iso) => {
+  if (!iso) return '—';
+  const d = new Date(/T/.test(iso) ? iso : String(iso).replace(' ', 'T') + 'Z');
+  return isNaN(d) ? String(iso).slice(11, 16) : d.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
+};
+
+const STATE = {
+  user: null,
+  isMaster: false,
+  senha: sessionStorage.getItem('equipe_senha') || '',
+  mes: '2026-12',
+  // ESCOPO UNIVERSAL (5 níveis: diretoria | filial | gerencia | supervisor | vendedor)
+  escopo: { nivel: 'diretoria', filial: null, gerencia: null, supervisor: null, rca: null, label: 'Brasil (14 carteiras)' },
+  mod: 'home',
+  sub: '',
+  drill: null,
+  hist: [],
+  cache: {},
+  sorts: {},
+  filters: { busca: '', ger: '', nivel: 'gerencias' },
+  params: { meta: 85, efic: 80, conv: 35, mix: 10, semVis: 25 },
+  jotaHist: [],
+  ultAlertas: [],
+};
+
+const MOD_NOMES = {
+  home: 'Início',
+  varejo: 'Painel Varejo',
+  operacao: 'Operação & GEROT',
+  cerebro: 'Cérebro & MONITOR.IA',
+  champions: 'Champions',
+  gestao: 'Gestão',
+  sistema: 'Sistema',
+};
+
+// ================= TEMA CLARO / ESCURO (DENTRO DO MENU) =================
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem('cj_v2_theme', t);
+  if ($('thLight')) $('thLight').classList.toggle('on', t !== 'dark');
+  if ($('thDark')) $('thDark').classList.toggle('on', t === 'dark');
+}
+setTheme(localStorage.getItem('cj_v2_theme') || 'light');
+
+function hdr(extra = {}) { const h = { ...extra }; if (STATE.senha) h['X-Equipe-Senha'] = STATE.senha; return h; }
+async function api(url, opts = {}) {
+  const r = await fetch(url, { credentials: 'same-origin', ...opts, headers: hdr(opts.headers || {}) });
+  if (r.status === 401) { mostrarLogin(); throw new Error('401'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erro || `Erro HTTP ${r.status}`);
+  return j;
+}
+
+// ================= AUTH (UMA SENHA SÓ + ACESSOS SÓ MASTER) =================
+function setLoginMode(m) {
+  $('ltPessoal').classList.toggle('on', m === 'pessoal');
+  $('ltDiretoria').classList.toggle('on', m === 'diretoria');
+  $('formPessoal').style.display = m === 'pessoal' ? 'block' : 'none';
+  $('formDiretoria').style.display = m === 'diretoria' ? 'block' : 'none';
+  $('loginErr').textContent = '';
+}
+function mostrarLogin() { $('app').classList.remove('ready'); $('loginOverlay').style.display = 'flex'; }
+async function fazerLoginPessoal(ev) {
+  ev.preventDefault(); $('loginErr').textContent = 'Entrando…';
+  try {
+    const r = await fetch('/api/central-auth?acao=login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ celular: $('inCel').value, senha: $('inSenP').value }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) { $('loginErr').textContent = j.erro || 'Não foi possível entrar.'; return; }
+    await iniciarApp();
+  } catch { $('loginErr').textContent = 'Erro de conexão.'; }
+}
+async function fazerLoginDiretoria(ev) {
+  ev.preventDefault(); const s = $('inSenD').value; $('loginErr').textContent = 'Verificando…';
+  try {
+    const r = await fetch('/api/equipe-login', { method: 'POST', headers: { 'X-Equipe-Senha': s } });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); $('loginErr').textContent = j.erro || 'Senha incorreta.'; return; }
+    STATE.senha = s; sessionStorage.setItem('equipe_senha', s);
+    await fetch('/api/mix-login', { method: 'POST', credentials: 'same-origin', headers: { 'X-Equipe-Senha': s } }).catch(() => {});
+    await iniciarApp();
+  } catch { $('loginErr').textContent = 'Erro de conexão.'; }
+}
+async function sair() {
+  sessionStorage.removeItem('equipe_senha'); STATE.senha = '';
+  await fetch('/api/central-auth?acao=sair', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+  location.reload();
+}
+
+function escopoInicialDoUsuario(u) {
+  if (!u || u.perfil === 'master' || u.perfil === 'diretoria') return { nivel: 'diretoria', filial: null, gerencia: null, supervisor: null, rca: null, label: 'Brasil (14 carteiras)' };
+  if (u.papel === 'vendedor' && u.filial && u.rca) return { nivel: 'vendedor', filial: u.filial, gerencia: null, supervisor: null, rca: String(u.rca), label: `${u.filial} · ${u.nome}` };
+  if (u.papel === 'supervisor' && u.filial) return { nivel: 'supervisor', filial: u.filial, gerencia: null, supervisor: u.nome, rca: null, label: `Equipe ${u.nome.split(' ')[0]} (${u.filial})` };
+  if (u.papel === 'gerente' && u.filial) {
+    const ger = u.grupo ? `${u.filial} · ${u.grupo}` : u.filial;
+    return { nivel: u.grupo ? 'gerencia' : 'filial', filial: u.filial, gerencia: u.grupo ? ger : null, supervisor: null, rca: null, label: ger };
+  }
+  return { nivel: 'diretoria', filial: null, gerencia: null, supervisor: null, rca: null, label: 'Brasil (14 carteiras)' };
+}
+
+async function iniciarApp() {
+  try {
+    const eu = await fetch('/api/central-auth?acao=eu', { credentials: 'same-origin' }).then((r) => r.ok ? r.json() : null).catch(() => null);
+    if (eu && eu.ok && eu.usuario) {
+      STATE.user = eu.usuario;
+      STATE.isMaster = eu.usuario.perfil === 'master';
+      STATE.escopo = escopoInicialDoUsuario(eu.usuario);
+      $('sbScope').textContent = `${eu.usuario.nome.split(' ').slice(0, 2).join(' ')} · ${STATE.escopo.label}`;
+      if (window.clarity) window.clarity('set', 'usuario', eu.usuario.nome);
+    } else if (STATE.senha) {
+      const ok = await fetch('/api/equipe-login', { method: 'POST', headers: { 'X-Equipe-Senha': STATE.senha } }).then((r) => r.ok).catch(() => false);
+      if (!ok) { STATE.senha = ''; sessionStorage.removeItem('equipe_senha'); mostrarLogin(); return; }
+      await fetch('/api/mix-login', { method: 'POST', credentials: 'same-origin', headers: { 'X-Equipe-Senha': STATE.senha } }).catch(() => {});
+      STATE.isMaster = false; // Acessos só aparece com login pessoal Master (Vitório ou Milena)
+      $('sbScope').textContent = 'Diretoria · Brasil (14 carteiras)';
+    } else { mostrarLogin(); return; }
+
+    // Botão Acessos no topo: APENAS Vitório e Milena (perfil === 'master')
+    $('btnAcessos').style.display = STATE.isMaster ? 'inline-flex' : 'none';
+    $('loginOverlay').style.display = 'none';
+    $('app').classList.add('ready');
+    carregarUniversoRodape();
+    irPara('home', '', null, false);
+
+    // Atualização automática silenciosa a cada 5 min (SÓ quando a aba está visível — sem gastar D1 à toa e sem botão manual!)
+    if (!window._autoRefV2) {
+      window._autoRefV2 = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          STATE.cache = {};
+          renderModulo(false, true);
+          carregarUniversoRodape();
+        }
+      }, 5 * 60 * 1000);
+    }
+  } catch { mostrarLogin(); }
+}
+
+async function carregarUniversoRodape() {
+  try {
+    const [u, s] = await Promise.all([api('/api/universo').catch(() => null), api('/api/saude').catch(() => null)]);
+    const r = (u && u.resumo) || u;
+    if (r) $('uCont').textContent = `${nf(r.ativos || r.vendedores_ativos || r.vendedores)} ativos / ${nf(r.total || r.equipe_total)} · ${nf(r.champions || r.liga)} Champions · ${nf(r.supervisores)} sups`;
+    if (s && s.fontes) {
+      const f = s.fontes;
+      $('uFontes').textContent = `GEROT ${hmSP(f.gerot && (f.gerot.em || f.gerot.ultima))} · Clube ${hmSP(f.clube && (f.clube.em || f.clube.ultima))} · CEVEN ${hmSP(f.ceven && (f.ceven.em || f.ceven.ultima))}`;
+    }
+  } catch {}
+}
+
+// ================= NAVEGAÇÃO & ESCOPO =================
+function toggleSidebar() {
+  const sb = $('sidebar');
+  if (window.innerWidth <= 900) {
+    sb.classList.toggle('mobile-open');
+    $('sbBackdrop').classList.toggle('open', sb.classList.contains('mobile-open'));
+  } else sb.classList.toggle('collapsed');
+}
+function fecharMenuMobile() { $('sidebar').classList.remove('mobile-open'); $('sbBackdrop').classList.remove('open'); }
+function abrirAlertas() { $('alertasDrawer').classList.add('open'); }
+function fecharAlertas() { $('alertasDrawer').classList.remove('open'); }
+function abrirJota() { $('jotaDrawer').classList.add('open'); setTimeout(() => $('jdIn').focus(), 200); }
+function fecharJota() { $('jotaDrawer').classList.remove('open'); }
+function perguntarJotaContexto(q) { abrirJota(); enviarJota(q); }
+
+function irPara(mod, sub = '', drill = null, pushHist = true, novoEscopo = null) {
+  if (pushHist) STATE.hist.push({ mod: STATE.mod, sub: STATE.sub, drill: STATE.drill, escopo: { ...STATE.escopo } });
+  if (STATE.hist.length > 30) STATE.hist.shift();
+  STATE.mod = mod;
+  STATE.sub = sub || defaultSub(mod);
+  STATE.drill = drill;
+  if (novoEscopo) STATE.escopo = { ...novoEscopo };
+  fecharMenuMobile();
+  fecharAlertas();
+  document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('on', b.dataset.mod === mod));
+  $('btnVoltar').style.display = STATE.hist.length ? 'inline-flex' : 'none';
+  atualizarCrumb();
+  if (window.clarity) window.clarity('set', 'modulo_v2', `${mod}:${STATE.sub}:${STATE.escopo.nivel}`);
+  renderModulo(false);
+}
+function voltar() {
+  const prev = STATE.hist.pop(); if (!prev) return;
+  irPara(prev.mod, prev.sub, prev.drill, false, prev.escopo);
+}
+function defaultSub(mod) { return ({ operacao: 'vendedores', cerebro: 'risco', champions: 'placar', gestao: 'uso', sistema: 'saude' })[mod] || ''; }
+function atualizarCrumb() {
+  const parts = [MOD_NOMES[STATE.mod] || STATE.mod];
+  if (STATE.mod === 'home') {
+    parts.push(STATE.escopo.label || 'Brasil');
+    if (STATE.drill && STATE.drill.label) parts.push(STATE.drill.label);
+  } else {
+    if (STATE.sub) parts.push(STATE.sub.replace(/_/g, ' '));
+    if (STATE.drill && STATE.drill.label) parts.push(STATE.drill.label);
+  }
+  $('crumb').innerHTML = parts.map((p, i) => (i ? '<span class="sep">›</span>' : '') + `<span class="${i === parts.length - 1 ? '' : 'sub'}">${esc(p)}</span>`).join('');
+}
+
+function qsEscopo() {
+  const e = STATE.escopo || {};
+  const p = new URLSearchParams({ nivel: e.nivel || 'diretoria' });
+  if (e.filial) p.set('filial', e.filial);
+  if (e.gerencia) p.set('gerencia', e.gerencia);
+  if (e.supervisor) p.set('supervisor', e.supervisor);
+  if (e.rca) p.set('rca', e.rca);
+  if (e.label) p.set('label', e.label);
+  return '&' + p.toString();
+}
+
+async function getView(view, extra = '', fresh = false) {
+  const ck = `${view}|${STATE.mes}|${extra}`;
+  if (!fresh && STATE.cache[ck]) return STATE.cache[ck];
+  const d = await api(`/api/central-v2?view=${view}&mes=${encodeURIComponent(STATE.mes)}${extra}${fresh ? '&fresh=1' : ''}`);
+  STATE.cache[ck] = d;
+  if (d.fontes) $('uFontes').textContent = `GEROT ${hmSP(d.fontes.gerot)} · Clube ${hmSP(d.fontes.clube)} · CEVEN ${hmSP(d.fontes.ceven)}`;
+  return d;
+}
+
+function sortList(list, tableId, defaultKey, defaultDesc = true) {
+  const st = STATE.sorts[tableId] || { k: defaultKey, d: defaultDesc };
+  STATE.sorts[tableId] = st;
+  return [...list].sort((a, b) => {
+    const x = a[st.k], y = b[st.k];
+    if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+    const cmp = (typeof x === 'string' || typeof y === 'string') ? String(x).localeCompare(String(y), 'pt-BR') : (Number(x) - Number(y));
+    return cmp * (st.d ? -1 : 1);
+  });
+}
+function thSort(tableId, key, label, left = false) {
+  const st = STATE.sorts[tableId] || {};
+  return `<th class="${left ? 'l' : ''}" data-k="${key}" onclick="clicaSort('${tableId}','${key}')">${label}${st.k === key ? (st.d ? ' ▼' : ' ▲') : ''}</th>`;
+}
+function clicaSort(tableId, key) {
+  const st = STATE.sorts[tableId] || { k: key, d: false };
+  STATE.sorts[tableId] = { k: key, d: st.k === key ? !st.d : true };
+  renderModulo(false, true);
+}
+
+async function renderModulo(fresh = false, onlyRepaint = false) {
+  const el = $('content');
+  if (!onlyRepaint) el.innerHTML = '<div class="loading">Carregando dados oficiais…</div>';
+  try {
+    if (STATE.mod === 'home') await renderHome(el, fresh);
+    else if (STATE.mod === 'varejo') await renderVarejo(el, fresh);
+    else if (STATE.mod === 'operacao') await renderOperacao(el, fresh);
+    else if (STATE.mod === 'cerebro') await renderCerebro(el, fresh);
+    else if (STATE.mod === 'champions') await renderChampions(el, fresh);
+    else if (STATE.mod === 'gestao') await renderGestao(el, fresh);
+    else if (STATE.mod === 'sistema') await renderSistema(el, fresh);
+  } catch (e) {
+    if (String(e.message) !== '401') el.innerHTML = `<div class="alert-box brand"><b>Não foi possível carregar:</b> ${esc(e.message)}</div>`;
+  }
+}
+
+// =========================================================================
+// TELA INICIAL ("VER E AGIR" — 7 CARDS EXECUTIVOS + EXPLOSÃO EM CARDS PIORES NO TOPO)
+// =========================================================================
+function atualizaAlertas(D) {
+  const A = D.alertas || [];
+  STATE.ultAlertas = A;
+  $('dotAlertas').style.display = A.length ? 'inline-block' : 'none';
+  $('dotAlertas').textContent = A.length;
+  if (STATE.isMaster) {
+    const p = D.acessos_pendentes || 0;
+    $('dotAcessos').style.display = p ? 'inline-block' : 'none';
+    $('dotAcessos').textContent = p;
+  }
+  $('alSub').textContent = `${STATE.escopo.label || 'Brasil'} · ${A.length} alerta(s) ativo(s)`;
+  $('alBody').innerHTML = A.length
+    ? A.map((a, i) => `<div class="ecard ${a.nivel} clickable" onclick="clicaAlerta(${i})">
+        <div class="ec-hd"><div class="ec-title">${a.nivel === 'bad' ? '🔴' : '🟡'} ${esc(a.titulo)}</div></div>
+        <div class="ec-lines"><div class="mut">${esc(a.detalhe)}</div></div>
+      </div>`).join('')
+    : '<div class="alert-box ok">✅ Nenhum alerta crítico no seu escopo agora!</div>';
+}
+function clicaAlerta(idx) {
+  const a = STATE.ultAlertas[idx]; if (!a || !a.acao) return;
+  fecharAlertas();
+  if (a.acao.explode) irPara('home', '', { tipo: 'explode', caso: a.acao.explode, label: labelExplode(a.acao.explode) });
+  else if (a.acao.card) irPara('home', '', { tipo: 'card_filhos', card: a.acao.card, label: a.acao.card === 'fat' ? 'Faturamento por Gerência' : 'Detalhe' });
+  else irPara(a.acao.mod, a.acao.sub || '');
+}
+function labelExplode(c) {
+  return ({ zerados_vj: 'Zerados Varejo', zerados_as: 'Zerados AS', zero_ck_vj: 'Zero Check-in Varejo', zero_ck_as: 'Zero Check-in AS', justificativas: 'Justificativas Hoje', pad: 'Pedido a Digitar (2d+)', bloqueados: 'Pedidos Bloqueados' })[c] || c;
+}
+function entrarEscopoFilho(f) {
+  if (f.nivel === 'vendedor') { abrirVendedor360(f.filial, f.rca); return; }
+  const novo = { nivel: f.nivel, filial: f.filial || null, gerencia: f.gerencia || null, supervisor: f.supervisor || null, rca: f.rca || null, label: f.label };
+  // Mantém a mesma explosão de card (ex.: Venda Hoje -> Gerência -> Supervisores -> Vendedores)
+  const proxDrill = STATE.drill && STATE.drill.tipo === 'card_filhos'
+    ? { tipo: 'card_filhos', card: STATE.drill.card, label: `${STATE.drill.card === 'hoje' ? 'Venda Hoje' : STATE.drill.card === 'fat' ? 'Faturamento' : 'Positivação'} · ${f.label}` }
+    : null;
+  irPara('home', '', proxDrill, true, novo);
+}
+function voltarBrasil() {
+  irPara('home', '', null, true, { nivel: 'diretoria', filial: null, gerencia: null, supervisor: null, rca: null, label: 'Brasil (14 carteiras)' });
+}
+
+async function renderHome(el, fresh) {
+  const D = await getView('home', qsEscopo(), fresh);
+  atualizaAlertas(D);
+  const c1 = D.card1_venda_hoje || {}, c2 = D.card2_gerot_fat || {}, c3 = D.card3_gerot_pos || {};
+  const c4 = D.card4_champions || {}, c5 = D.card5_jota || {}, c6 = D.card6_monitoria || {}, c7 = D.card7_sistema || {};
+  const niv = (D.escopo && D.escopo.nivel) || 'diretoria';
+  const proxNivLabel = ({ gerencia: '14 Gerências', supervisor: 'Supervisores', vendedor: 'Vendedores' })[D.escopo.proximo_nivel] || 'Detalhes';
+  if ($('badgeRisco')) { $('badgeRisco').style.display = c6.em_risco ? 'inline-block' : 'none'; $('badgeRisco').textContent = c6.em_risco; }
+
+  // =========================================================================
+  // MODO EXPLOSÃO 1: CARDS DOS FILHOS (Piores no topo! — Gerências -> Supervisores -> Vendedores)
+  // =========================================================================
+  if (STATE.drill && STATE.drill.tipo === 'card_filhos') {
+    const qual = STATE.drill.card;
+    const lista = qual === 'fat' ? (c2.filhos || []) : qual === 'pos' ? (c3.filhos || []) : (c1.filhos || []);
+    const busca = (STATE.filters.busca || '').trim().toUpperCase();
+    const filt = lista.filter((f) => !busca || `${f.label} ${f.sub || ''}`.toUpperCase().includes(busca));
+    const titCard = qual === 'fat' ? '💰 GEROT Faturamento' : qual === 'pos' ? '👥 GEROT Positivação' : '🛒 Venda Hoje';
+    el.innerHTML = `<div class="home-wrap">
+      <div class="scope-bar">
+        <b>${titCard} · ${esc(STATE.escopo.label)}</b>
+        <span class="c-mut">→ ${filt.length} ${esc(proxNivLabel)} (piores no topo · clique no card para explodir até a causa raiz)</span>
+        <input style="margin-left:auto;min-width:170px" placeholder="Filtrar nome…" value="${esc(STATE.filters.busca)}" oninput="STATE.filters.busca=this.value;renderModulo(false,true)">
+      </div>
+      <div class="cards-grid">${filt.map((f) => {
+        const enc = encodeURIComponent(JSON.stringify({ nivel: f.nivel, label: f.label, filial: f.filial, gerencia: f.gerencia, supervisor: f.supervisor, rca: f.rca }));
+        if (qual === 'hoje') {
+          return `<div class="ecard ${f.cor_dia} clickable" onclick="entrarEscopoFilho(JSON.parse(decodeURIComponent('${enc}')))">
+            <div class="ec-hd"><div class="ec-title">${esc(f.label)}</div><span class="chip ${f.cor_dia}">Score ${f.score_dia}</span></div>
+            ${f.sub ? `<div class="ec-meta">${esc(f.sub)}</div>` : ''}
+            <div class="ec-big">${brl(f.dig)} <small>· ${nf(f.ped)} ped. · ticket ${brl(f.ticket)}</small></div>
+            <div class="ec-split">
+              <div class="ec-box"><div class="eb-t">Varejo (${nf(f.vj_vends)})</div>Exec: <b>${pc(f.vj_exec_pct)}</b> (${nf(f.vj_vis)}/${nf(f.vj_rot)})<br>Conv: <b>${pc(f.vj_conv_pct)}</b><br>Zerados: <b class="${f.vj_zerados ? 'c-bad' : 'c-ok'}">${nf(f.vj_zerados)}</b> · 0 ck: <b class="${f.vj_zero_ck ? 'c-warn' : ''}">${nf(f.vj_zero_ck)}</b></div>
+              <div class="ec-box"><div class="eb-t">AS (${nf(f.as_vends)})</div>Digitado: <b>${brlK(f.as_dig)}</b><br>Ativação: <b>${pc(f.as_ativ_pct)}</b><br>Zerados: <b class="${f.as_zerados ? 'c-bad' : 'c-ok'}">${nf(f.as_zerados)}</b> · 0 ck: <b>${nf(f.as_zero_ck)}</b></div>
+            </div>
+            <div class="ec-lines"><div>Justif.: <b>${nf(f.just)}</b> (${nf(f.just_sem_ck)} s/ ck) · Ped. digitar 2d+: <b class="${f.pad ? 'c-warn' : ''}">${nf(f.pad)}</b> · Bloq.: <b>${nf(f.bloq_n)}</b> (${brlK(f.bloq_val)})</div></div>
+            <div class="ec-acts"><span class="act-btn prim">${f.nivel === 'vendedor' ? '📅 Abrir Dia a dia →' : '🔎 Abrir ' + (f.nivel === 'gerencia' ? 'Supervisores' : 'Vendedores') + ' →'}</span></div>
+          </div>`;
+        }
+        if (qual === 'fat') {
+          const cor = corMeta(f.pct_cap);
+          return `<div class="ecard ${cor} clickable" onclick="entrarEscopoFilho(JSON.parse(decodeURIComponent('${enc}')))">
+            <div class="ec-hd"><div class="ec-title">${esc(f.label)}</div><span class="chip ${cor}">${pc(f.pct_cap)} meta</span></div>
+            <div class="ec-big">${brlK(f.cap)} <small>de ${brlK(f.meta)}</small></div>
+            <div class="ec-lines"><div>Faturado: <b>${brlK(f.fat)}</b> (${pc(f.pct_fat)}) · Carteira: <b>${brlK(f.cart)}</b></div><div class="mut">Hoje digitado: ${brl(f.dig)} · ${nf(f.vends)} RCAs</div></div>
+            <div class="ec-acts"><span class="act-btn prim">${f.nivel === 'vendedor' ? '📅 Abrir Ficha 360 →' : '🔎 Explodir →'}</span></div>
+          </div>`;
+        }
+        const corP = corMeta(f.pct_pos);
+        return `<div class="ecard ${corP} clickable" onclick="entrarEscopoFilho(JSON.parse(decodeURIComponent('${enc}')))">
+          <div class="ec-hd"><div class="ec-title">${esc(f.label)}</div><span class="chip ${corP}">${pc(f.pct_pos)} pos.</span></div>
+          <div class="ec-big">${nf(f.pos)} <small>de ${nf(f.meta_pos)} clientes</small></div>
+          <div class="ec-lines"><div>Recorrência: <b>${pc(f.rec_pct)}</b> · Mix: <b>${nf(f.mix_medio, 1)} SKUs/cli</b> · Cadastros: <b>${nf(f.cad)}</b></div></div>
+          <div class="ec-acts"><span class="act-btn prim">${f.nivel === 'vendedor' ? '📅 Abrir Ficha 360 →' : '🔎 Explodir →'}</span></div>
+        </div>`;
+      }).join('') || '<div class="alert-box">Nenhum registro encontrado neste filtro.</div>'}</div>
+    </div>`;
+    return;
+  }
+
+  // =========================================================================
+  // MODO EXPLOSÃO 2: CASOS MONITORADOS (Zerados, Zero Check-in, Justificativas, Ped. a Digitar, Bloqueados)
+  // =========================================================================
+  if (STATE.drill && STATE.drill.tipo === 'explode') {
+    const caso = STATE.drill.caso, ex = c1.explosoes || {};
+    const mapList = { zerados_vj: ex.zerados_vj, zerados_as: ex.zerados_as, zero_ck_vj: ex.zero_ck_vj, zero_ck_as: ex.zero_ck_as, justificativas: ex.justificativas, pad: ex.pad_abertos, bloqueados: ex.bloqueados };
+    const raw = mapList[caso] || [];
+    const busca = (STATE.filters.busca || '').trim().toUpperCase();
+    const list = raw.filter((x) => !busca || JSON.stringify(x).toUpperCase().includes(busca));
+    el.innerHTML = `<div class="home-wrap">
+      <div class="scope-bar">
+        <b>🔎 ${esc(labelExplode(caso))} · ${esc(STATE.escopo.label)}</b>
+        <span class="chip bad">${nf(list.length)} caso(s)</span>
+        <input style="margin-left:auto;min-width:170px" placeholder="Filtrar gerência, vendedor ou cliente…" value="${esc(STATE.filters.busca)}" oninput="STATE.filters.busca=this.value;renderModulo(false,true)">
+      </div>
+      <div class="cards-grid">${list.map((x) => {
+        if (caso === 'justificativas') {
+          return `<div class="ecard ${x.sem_checkin ? 'bad' : 'warn'}">
+            <div class="ec-hd"><div class="ec-title">${esc(x.gerencia)} · ${esc(x.rca)} ${esc(x.vendedor)}</div>${x.sem_checkin ? '<span class="chip bad">Sem check-in</span>' : '<span class="chip mut">Com check-in</span>'}</div>
+            <div class="ec-lines"><div><b>${esc(x.nome_cli)}</b> <span class="mut">#${esc(x.cliente)}</span></div><div>Motivo: <b>${esc(x.motivo)}</b> · Sup: ${esc(x.supervisor)}</div></div>
+            <div class="ec-acts"><button class="act-btn prim" onclick="abrirVendedor360('${esc(x.filial)}','${esc(x.rca)}')">📅 Dia a dia</button><button class="act-btn" onclick="perguntarJotaContexto('onde esta ${esc(x.vendedor.split(' ')[0])} ${esc(x.filial)}')">💬 JOTA</button></div>
+          </div>`;
+        }
+        if (caso === 'pad') {
+          return `<div class="ecard warn">
+            <div class="ec-hd"><div class="ec-title">${esc(x.gerencia)} · ${esc(x.rca)} ${esc(x.vendedor)}</div><span class="chip bad">Just. ${esc(x.dia.slice(8))}/${esc(x.dia.slice(5,7))}</span></div>
+            <div class="ec-lines"><div>Cliente: <b>${esc(x.nome_cli)}</b> <span class="mut">#${esc(x.cliente)}</span></div><div class="mut">Sup: ${esc(x.supervisor)} · "Pedido a digitar" sem pedido até hoje</div></div>
+            <div class="ec-acts"><button class="act-btn prim" onclick="abrirVendedor360('${esc(x.filial)}','${esc(x.rca)}')">📅 Abrir Vendedor</button></div>
+          </div>`;
+        }
+        if (caso === 'bloqueados') {
+          return `<div class="ecard bad">
+            <div class="ec-hd"><div class="ec-title">${esc(x.gerencia)} · ${esc(x.rca)} ${esc(x.vendedor)}</div><span class="chip bad">${brl(x.valor)}</span></div>
+            <div class="ec-lines"><div>Pedido <b>#${esc(x.pedido)}</b> · Cliente #${esc(x.cliente)}</div><div>Motivo: <b>${esc(x.motivo)}</b> · Sup: ${esc(x.supervisor)}</div></div>
+            <div class="ec-acts"><button class="act-btn prim" onclick="abrirVendedor360('${esc(x.filial)}','${esc(x.rca)}')">📅 Abrir Vendedor</button></div>
+          </div>`;
+        }
+        return `<div class="ecard bad">
+          <div class="ec-hd"><div class="ec-title">${esc(x.gerencia)} · ${esc(x.rca)} ${esc(x.nome)}</div><span class="chip mut">${esc(x.canal)}</span></div>
+          <div class="ec-lines"><div>Rota hoje: <b>${nf(x.roteiros)} clientes</b> · Visitas: <b>${nf(x.visitas)}</b> · Pedidos: <b class="c-bad">${nf(x.ped)}</b></div><div class="mut">Supervisor: ${esc(x.supervisor)}</div></div>
+          <div class="ec-acts"><button class="act-btn prim" onclick="abrirVendedor360('${esc(x.filial)}','${esc(x.rca)}')">📅 Dia a dia</button><button class="act-btn" onclick="perguntarJotaContexto('onde esta ${esc(x.nome.split(' ')[0])} ${esc(x.filial)}')">💬 Onde está?</button></div>
+        </div>`;
+      }).join('') || '<div class="alert-box ok">✅ Nenhum caso pendente nesta categoria!</div>'}</div>
+    </div>`;
+    return;
+  }
+
+  // =========================================================================
+  // TELA INICIAL PRINCIPAL: OS 7 CARDS EXECUTIVOS ("GERALZÃO — VER E AGIR")
+  // =========================================================================
+  const corC2 = corMeta(c2.pct_tend != null ? c2.pct_tend : c2.pct_cap);
+  const corC3 = corMeta(c3.pct_pos);
+  const corC6 = (c6.planos && c6.planos.vencidos > 0) || c6.em_risco > 50 ? 'bad' : c6.em_risco > 0 ? 'warn' : 'ok';
+  const f7 = (c7.fontes || {});
+  const fonteOk = (f7.gerot && f7.gerot.ok) && (f7.clube && f7.clube.ok);
+  const horaNow = hmSP(D.gerado_em);
+  const acaoItens = (D.alertas || []).slice(0, 3).map((a) => a.titulo.split(' ')[0] === 'Tendência' ? 'Faturamento' : a.titulo.includes('zerado') ? 'Venda Hoje' : a.titulo.includes('plano') ? 'Planos' : a.titulo.includes('check-in') ? 'Check-in' : 'Operação');
+  const acaoUniq = [...new Set(acaoItens)];
+
+  el.innerHTML = `<div class="home-wrap">
+    <!-- BANNER CONVERSE COMIGO (ESTILO PRINT 2) -->
+    <div class="jota-banner" onclick="abrirJota()">
+      <img src="/app-jota/icone-192.png" alt="JOTA">
+      <div>
+        <b>💬 Converse com o JOTA</b>
+        <span>Respostas oficiais ao vivo da sua operação — prontas para copiar ou mandar no WhatsApp.</span>
+      </div>
+    </div>
+
+    <!-- FAIXA AÇÃO AGORA -->
+    <div class="acao-strip" onclick="abrirAlertas()">
+      <span>🔴 Ação agora: ${esc(acaoUniq.join(' · ') || 'Operação monitorada')}</span>
+      <span style="font-weight:500;color:var(--mut)">atualizado ${esc(horaNow)} · auto 5 min</span>
+    </div>
+
+    ${niv !== 'diretoria' ? `<div class="scope-bar">
+      <span>📍 Visualizando escopo: <b>${esc(STATE.escopo.label)}</b> (${esc(niv)})</span>
+      ${(!STATE.user || STATE.user.perfil === 'master' || STATE.user.perfil === 'diretoria') ? `<button class="act-btn prim" style="margin-left:auto" onclick="voltarBrasil()">← Voltar para Brasil</button>` : ''}
+    </div>` : ''}
+
+    <div class="cards-grid">
+      <!-- CARD 1: VENDA HOJE -->
+      <div class="ecard ${c1.cor_dia} full clickable" onclick="irPara('home','',{tipo:'card_filhos',card:'hoje',label:'Venda Hoje · ${esc(proxNivLabel)}'})">
+        <div class="ec-hd">
+          <div class="ec-title">🛒 Venda Hoje (${esc(D.hoje.slice(8))}/${esc(D.hoje.slice(5,7))})</div>
+          <div class="ec-meta">Clube · ${hmSP(D.fontes && D.fontes.clube)} · <span class="chip ${c1.cor_dia}">Score ${c1.score_dia}</span></div>
+        </div>
+        <div class="ec-big">${brl(c1.dig)} <small>· ${nf(c1.ped)} pedidos · ticket ${brl(c1.ticket)}</small></div>
+        <div class="ec-split">
+          <div class="ec-box">
+            <div class="eb-t">Varejo (${nf(c1.vj_vends)} RCAs)</div>
+            Execução rota: <b>${pc(c1.vj_exec_pct)}</b> (${nf(c1.vj_vis)} / ${nf(c1.vj_rot)} vis.)<br>
+            Conversão visita→ped.: <b>${pc(c1.vj_conv_pct)}</b> <span class="c-mut">(meta 50%)</span><br>
+            Zerados: <b class="${c1.vj_zerados ? 'c-bad' : 'c-ok'}">${nf(c1.vj_zerados)}</b> · Zero check-in: <b class="${c1.vj_zero_ck ? 'c-warn' : 'c-ok'}">${nf(c1.vj_zero_ck)}</b>
+          </div>
+          <div class="ec-box">
+            <div class="eb-t">AS / Grandes Contas (${nf(c1.as_vends)} RCAs)</div>
+            Digitado AS: <b>${brl(c1.as_dig)}</b> (${nf(c1.as_ped)} ped.)<br>
+            Ativação dia: <b>${pc(c1.as_ativ_pct)}</b><br>
+            Zerados AS: <b class="${c1.as_zerados ? 'c-bad' : 'c-ok'}">${nf(c1.as_zerados)}</b> · Zero check-in: <b>${nf(c1.as_zero_ck)}</b>
+          </div>
+        </div>
+        <div class="ec-lines">
+          <div><b>O que impacta o dia:</b> Justificativas hoje: <b>${nf(c1.just)}</b> (<b class="${c1.just_sem_ck ? 'c-bad' : ''}">${nf(c1.just_sem_ck)} sem check-in</b>) · Ped. a digitar 2d+: <b class="${c1.pad ? 'c-warn' : ''}">${nf(c1.pad)}</b> · Bloqueados: <b>${nf(c1.bloq_n)}</b> (${brlK(c1.bloq_val)})</div>
+        </div>
+        <div class="ec-acts" onclick="event.stopPropagation()">
+          ${D.escopo.proximo_nivel ? `<button class="act-btn prim" onclick="irPara('home','',{tipo:'card_filhos',card:'hoje',label:'Venda Hoje · ${esc(proxNivLabel)}'})">📊 Abrir ${esc(proxNivLabel)} (piores no topo)</button>` : ''}
+          <button class="act-btn bad" onclick="irPara('home','',{tipo:'explode',caso:'zerados_vj',label:'Zerados Varejo'})">🚨 Zerados VJ (${nf(c1.vj_zerados)})</button>
+          <button class="act-btn" onclick="irPara('home','',{tipo:'explode',caso:'zerados_as',label:'Zerados AS'})">Zerados AS (${nf(c1.as_zerados)})</button>
+          <button class="act-btn warn" onclick="irPara('home','',{tipo:'explode',caso:'zero_ck_vj',label:'Zero Check-in Varejo'})">📍 0 Check-in (${nf(c1.vj_zero_ck)})</button>
+          <button class="act-btn" onclick="irPara('home','',{tipo:'explode',caso:'justificativas',label:'Justificativas Hoje'})">⚠️ Justificativas (${nf(c1.just)})</button>
+          <button class="act-btn warn" onclick="irPara('home','',{tipo:'explode',caso:'pad',label:'Pedido a Digitar (2d+)'})">📝 Ped. Digitar (${nf(c1.pad)})</button>
+          <button class="act-btn" onclick="irPara('home','',{tipo:'explode',caso:'bloqueados',label:'Pedidos Bloqueados'})">🔓 Bloqueados (${nf(c1.bloq_n)})</button>
+        </div>
+      </div>
+
+      <!-- CARD 2: GEROT FATURAMENTO -->
+      <div class="ecard ${corC2} clickable" onclick="irPara('home','',{tipo:'card_filhos',card:'fat',label:'GEROT Faturamento · ${esc(proxNivLabel)}'})">
+        <div class="ec-hd">
+          <div class="ec-title">💰 GEROT Faturamento</div>
+          <div class="ec-meta">GEROT · ${hmSP(c2.atualizado_em)}</div>
+        </div>
+        <div class="ec-big">${brlK(c2.faturado)} <small>(${pc(c2.pct_fat)} da meta ${brlK(c2.meta)})</small></div>
+        <div class="ec-lines">
+          ${c2.tendencia != null ? `<div>Tendência do GEROT: <b>${brlK(c2.tendencia)}</b> (<b class="${clsMeta(c2.pct_tend)}">${pc(c2.pct_tend)} da meta</b>)</div>` : ''}
+          <div>Carteira: <b>${brlK(c2.carteira)}</b> · Captação: <b>${brlK(c2.captacao)}</b> (<b class="${clsMeta(c2.pct_cap)}">${pc(c2.pct_cap)}</b>)</div>
+          ${c2.fat_dia != null ? `<div class="mut">Hoje GEROT: faturado ${brlK(c2.fat_dia)} · captação ${brlK(c2.cap_dia)}</div>` : ''}
+          ${c2.necessidade_dia > 0 ? `<div>Precisa captar <b>${brlK(c2.necessidade_dia)}/dia</b> nos <b>${nf(c2.dias_uteis_restantes)}</b> dias úteis restantes</div>` : ''}
+          ${(c2.piores || []).length ? `<div class="mut">Piores: ${c2.piores.map((p) => `${esc(p.label)} <b>${pc(p.pct_cap)}</b>`).join(' · ')}</div>` : ''}
+        </div>
+        <div class="ec-status ${corC2}">${corC2 === 'ok' ? '🟢 No ritmo da meta' : `🔴 ${c2.pct_tend != null ? 'Tendência em ' + pc(c2.pct_tend) : 'Captação em ' + pc(c2.pct_cap)} da meta`}</div>
+        <div class="ec-acts" onclick="event.stopPropagation()">
+          ${D.escopo.proximo_nivel ? `<button class="act-btn prim" onclick="irPara('home','',{tipo:'card_filhos',card:'fat',label:'Faturamento · ${esc(proxNivLabel)}'})">📊 ${esc(proxNivLabel)} (piores)</button>` : ''}
+          <button class="act-btn" onclick="irPara('operacao','industrias')">🏭 Por Indústria</button>
+        </div>
+      </div>
+
+      <!-- CARD 3: GEROT POSITIVAÇÃO -->
+      <div class="ecard ${corC3} clickable" onclick="irPara('home','',{tipo:'card_filhos',card:'pos',label:'GEROT Positivação · ${esc(proxNivLabel)}'})">
+        <div class="ec-hd">
+          <div class="ec-title">👥 GEROT Positivação</div>
+          <div class="ec-meta">GEROT · ${esc(D.mes)}</div>
+        </div>
+        <div class="ec-big">${nf(c3.pos)} <small>de ${nf(c3.meta_pos)} (${pc(c3.pct_pos)})</small></div>
+        <div class="ec-lines">
+          ${c3.pos_dia != null ? `<div>Hoje: <b>+${nf(c3.pos_dia)}</b> clientes positivados</div>` : ''}
+          <div>Recorrência média: <b>${pc(c3.rec_pct)}</b> · Mix médio: <b>${nf(c3.mix_medio, 1)} SKUs/cli</b></div>
+          <div>Cadastros novos no mês: <b>${nf(c3.cadastros_mes)}</b> clientes</div>
+          ${(c3.piores || []).length ? `<div class="mut">Piores: ${c3.piores.map((p) => `${esc(p.label)} <b>${pc(p.pct_pos)}</b>`).join(' · ')}</div>` : ''}
+        </div>
+        <div class="ec-status ${corC3}">${corC3 === 'ok' ? '🟢 Positivação no ritmo' : `🔴 Positivação em ${pc(c3.pct_pos)} da meta`}</div>
+        <div class="ec-acts" onclick="event.stopPropagation()">
+          ${D.escopo.proximo_nivel ? `<button class="act-btn prim" onclick="irPara('home','',{tipo:'card_filhos',card:'pos',label:'Positivação · ${esc(proxNivLabel)}'})">📊 ${esc(proxNivLabel)} (piores)</button>` : ''}
+          <button class="act-btn" onclick="irPara('operacao','mix')">🧩 +MIX</button>
+          <button class="act-btn" onclick="irPara('varejo')">🏪 Painel Varejo</button>
+        </div>
+      </div>
+
+      <!-- CARD 4: CHAMPIONS -->
+      <div class="ecard ${c4.placar_secreto ? 'bad' : 'ok'} clickable" onclick="irPara('champions','placar')">
+        <div class="ec-hd">
+          <div class="ec-title">🏆 Champions</div>
+          <div class="ec-meta"><span class="chip bad">Acelerador ${esc(c4.acelerador_hoje)}</span></div>
+        </div>
+        ${c4.ocultar_para_perfil ? `
+          <div class="ec-big">🤫 Placar Secreto</div>
+          <div class="ec-lines"><div>Semana Final (14 a 18/12): pontos e posições ocultos até sexta!</div><div>Gols registrados: <b class="c-ok">${nf(c4.gols)}</b> · Faltas: <b class="c-bad">${nf(c4.faltas)}</b></div></div>
+        ` : `
+          <div class="ec-big">${nf(c4.gols)} gols <small>· ${nf(c4.faltas)} faltas · ${nf(c4.pts_total)} pts</small></div>
+          <div class="ec-lines">
+            <div>${c4.placar_secreto ? '🤫 <b>Placar Secreto ativo</b> para campo (Diretoria vê tudo)' : '🔓 Placar aberto'}</div>
+            ${(c4.lideres || []).length ? `<div>Líderes (méd./RCA): ${c4.lideres.map((x) => `<b>${esc(x.label)}</b> (${nf(x.media, 1)})`).join(' · ')}</div>` : ''}
+            ${(c4.piores || []).length ? `<div class="mut">Abaixo: ${c4.piores.map((x) => `${esc(x.label)} (${nf(x.media, 1)})`).join(' · ')}</div>` : ''}
+          </div>
+        `}
+        <div class="ec-acts" onclick="event.stopPropagation()">
+          <button class="act-btn prim" onclick="irPara('champions','placar')">🏆 Abrir Placar</button>
+          <button class="act-btn" onclick="irPara('champions','lances')">⚡ Lances</button>
+          <button class="act-btn" onclick="irPara('champions','regras')">📜 Regras</button>
+        </div>
+      </div>
+
+      <!-- CARD 5: JOTA (ADOÇÃO & USO) -->
+      <div class="ecard ${c5.wa_estado === 'open' ? 'ok' : 'warn'} clickable" onclick="irPara('gestao','uso')">
+        <div class="ec-hd">
+          <div class="ec-title">🤖 JOTA · Adoção &amp; Uso</div>
+          <div class="ec-meta">${c5.wa_estado === 'open' ? '<span class="chip ok">WhatsApp ON</span>' : '<span class="chip warn">WA: ' + esc(c5.wa_estado || '—') + '</span>'}</div>
+        </div>
+        <div class="ec-big">${nf(c5.diaIn)} perguntas hoje <small>(${nf(c5.diaPessoas)} pessoas)</small></div>
+        <div class="ec-lines">
+          <div><b>Adoção 7d:</b> ${(c5.adocao_7d || []).map((a) => `${esc(a.papel.slice(0,3).toUpperCase())} <b>${nf(a.usaram)}/${nf(a.ativos)}</b> (${pc(a.pct)})`).join(' · ')}</div>
+          <div>Mês: <b>${nf(c5.mesIn)}</b> recebidas · Pico: <b>${esc(c5.pico_hora)}</b></div>
+          <div><b>+MIX no mês:</b> <b class="c-ok">${nf(c5.mix_jota_vends)} RCAs via JOTA</b> × ${nf(c5.mix_admin_vends)} cliques Admin</div>
+        </div>
+        <div class="ec-acts" onclick="event.stopPropagation()">
+          <button class="act-btn prim" onclick="irPara('gestao','uso')">📊 Uso × GEROT</button>
+          <button class="act-btn" onclick="irPara('gestao','figurinhas')">🎨 Figurinhas &amp; Comandos</button>
+          <button class="act-btn" onclick="abrirJota()">💬 Conversar</button>
+        </div>
+      </div>
+
+      <!-- CARD 6: MONITOR.IA & CÉREBRO -->
+      <div class="ecard ${corC6} clickable" onclick="irPara('cerebro','risco')">
+        <div class="ec-hd">
+          <div class="ec-title">🧠 MONITOR.IA &amp; Cérebro</div>
+          <div class="ec-meta">D1 · ${esc(c6.dia_cerebro || D.hoje)}</div>
+        </div>
+        <div class="ec-big">${nf(c6.em_risco)} em risco <small>de ${nf(c6.monitorados)} monitorados</small></div>
+        <div class="ec-lines">
+          <div><b>Envios reais WA:</b> <b class="c-ok">${nf(c6.enviados_hoje)} hoje</b> (${nf(c6.enviados_7d)} em 7d) · Sombra: ${nf(c6.sombra_hoje)} · Bloq.: ${nf(c6.bloqueados_hoje)}</div>
+          <div><b>Planos (no vendedor):</b> <b>${nf(c6.planos && c6.planos.abertos)}</b> abertos · <b class="${(c6.planos && c6.planos.vencidos) ? 'c-bad' : ''}">${nf(c6.planos && c6.planos.vencidos)} vencidos</b> · ${nf(c6.planos && c6.planos.fechados)} fechados</div>
+          <div><b>Focos prescritivos (7d):</b> ${nf(c6.focos && c6.focos.cumpridos_7d)} de ${nf(c6.focos && c6.focos.total_7d)} cumpridos (${pc(c6.focos && c6.focos.taxa_pct)})</div>
+        </div>
+        <div class="ec-acts" onclick="event.stopPropagation()">
+          <button class="act-btn prim" onclick="irPara('cerebro','risco')">🧠 Ver Risco</button>
+          <button class="act-btn ${(c6.planos && c6.planos.vencidos) ? 'bad' : ''}" onclick="irPara('cerebro','planos')">📋 Planos (${nf(c6.planos && c6.planos.abertos)})</button>
+          <button class="act-btn" onclick="irPara('cerebro','envios')">📨 Real × Sombra</button>
+        </div>
+      </div>
+
+      <!-- CARD 7: FONTES, TVS & CUSTOS (SÓ DIRETORIA / FILIAL / GERÊNCIA) -->
+      ${niv !== 'vendedor' ? `<div class="ecard ${fonteOk ? 'ok' : 'warn'} clickable" onclick="irPara('sistema','saude')">
+        <div class="ec-hd">
+          <div class="ec-title">🛰️ Fontes, TVs &amp; Custos</div>
+          <div class="ec-meta">Clarity ativo (${nf(c7.clarity && c7.clarity.telas)} telas)</div>
+        </div>
+        <div class="ec-big">${nf(c7.tvs && c7.tvs.online)} / ${nf(c7.tvs && c7.tvs.total)} TVs online</div>
+        <div class="ec-lines">
+          <div><b>3 Fontes:</b> ${f7.gerot && f7.gerot.ok ? '🟢' : '🔴'} GEROT (${f7.gerot && f7.gerot.min != null ? f7.gerot.min + 'm' : '—'}) · ${f7.clube && f7.clube.ok ? '🟢' : '🔴'} Clube (${f7.clube && f7.clube.min != null ? f7.clube.min + 'm' : '—'}) · ${f7.ceven && f7.ceven.ok ? '🟢' : '🟡'} CEVEN (${f7.ceven && f7.ceven.min != null ? f7.ceven.min + 'm' : '—'})</div>
+          <div><b>D1 hoje:</b> ${nf(c7.custos && c7.custos.leituras_hoje)} leituras · Freio: <b>${c7.custos && c7.custos.freio_ligado ? 'LIGADO' : 'normal'}</b></div>
+          <div><b>Travas WA:</b> trava=<b>${esc(c7.travas && c7.travas.wa_trava_total)}</b> · jogo=<b>${esc(c7.travas && c7.travas.jogo_vendedor)}</b> · cérebro=<b>${esc(c7.travas && c7.travas.cerebro_envio)}</b></div>
+        </div>
+        <div class="ec-acts" onclick="event.stopPropagation()">
+          <button class="act-btn prim" onclick="irPara('sistema','saude')">🩺 Saúde</button>
+          <button class="act-btn" onclick="irPara('sistema','custos')">💰 Custos D1</button>
+          <button class="act-btn" onclick="irPara('sistema','divergencias')">⚠️ Divergências</button>
+          <button class="act-btn" onclick="irPara('gestao','travas')">🚦 Travas</button>
+        </div>
+      </div>` : ''}
+    </div>
+  </div>`;
+}
+
+function abrirVendedor360(fil, rca) {
+  irPara('operacao', 'vendedores', { filial: fil, rca, label: `${fil} · RCA ${rca}` });
+}
+
+// =========================================================================
+// 2. PAINEL VAREJO
+// =========================================================================
+async function renderVarejo(el, fresh) {
+  const D = await getView('varejo', '', fresh);
+  const B = D.resumo_brasil || {}, P = STATE.params, nv = STATE.filters.nivel || 'gerencias';
+  const scoreItem = (x) => {
+    let pts = 0, tot = 0;
+    const add = (val, alvo, inv = false) => { if (val == null) return; tot++; const ok = inv ? val <= alvo : val >= alvo; pts += ok ? 100 : Math.max(0, Math.min(99, inv ? (alvo / Math.max(val, 1)) * 100 : (val / Math.max(alvo, 1)) * 100)); };
+    add(x.pct_cap, P.meta); add(x.eficiencia, P.efic); add(x.eficacia, P.conv); add(x.mix, P.mix); add(x.pct_sem_visita, P.semVis, true);
+    return tot ? Math.round(pts / tot) : 0;
+  };
+  const baseRaw = nv === 'vendedores' ? D.vendedores : nv === 'supervisores' ? D.supervisores : D.gerencias;
+  const filtrados = baseRaw.filter((x) => (!STATE.filters.ger || x.gerencia === STATE.filters.ger) && (!STATE.filters.busca || `${x.gerencia || ''} ${x.supervisor || ''} ${x.nome || ''} ${x.rca || ''}`.toUpperCase().includes(STATE.filters.busca.toUpperCase()))).map((x) => ({ ...x, score_varejo: scoreItem(x) }));
+  const ordScore = [...filtrados].sort((a, b) => b.score_varejo - a.score_varejo);
+  const top5 = ordScore.slice(0, 5), bot5 = [...ordScore].reverse().slice(0, 5);
+  const tabela = sortList(filtrados, 'var_tab', 'score_varejo', false);
+  const gersUnicas = [...new Set(D.gerencias.map((g) => g.gerencia))].sort();
+  const labelDe = (x) => nv === 'vendedores' ? `${x.gerencia} · ${x.rca} ${x.nome}` : nv === 'supervisores' ? `${x.gerencia} · ${x.supervisor}` : x.gerencia;
+
+  el.innerHTML = `<div class="kpis">
+      <div class="kpi"><div class="kl">1. Rota (Eficiência)</div><div class="kv ${clsMeta(B.eficiencia)}">${pc(B.eficiencia)}</div><div class="ks">Cob. PDV ${pc(B.cobertura_pdv)} · ${nf(B.min_rota)} min</div></div>
+      <div class="kpi"><div class="kl">2. Execução (Eficácia)</div><div class="kv">${pc(B.eficacia)}</div><div class="ks">Visita ${nf(B.min_visita, 1)} min · S/ vis. ${pc(B.pct_sem_visita)}</div></div>
+      <div class="kpi"><div class="kl">3. IVs (Mix &amp; Rec.)</div><div class="kv">${nf(B.mix, 1)} SKUs</div><div class="ks">Ticket ${brl(B.ticket)} · Rec. ${pc(B.recompra)}</div></div>
+      <div class="kpi ${B.pct_cap >= P.meta ? 'ok' : 'bad'}"><div class="kl">4. Metas (Captação)</div><div class="kv ${clsMeta(B.pct_cap)}">${pc(B.pct_cap)}</div><div class="ks">Pos. ${pc(B.pct_pos)} · ${nf(B.vends)} RCAs</div></div>
+    </div>
+    <div class="card"><div class="card-hd"><h3>🎚️ Parâmetros do Varejo</h3></div>
+      <div class="params-grid">
+        <div class="param-box"><label><span>Meta ≥</span><b>${P.meta}%</b></label><input type="range" min="50" max="120" value="${P.meta}" oninput="STATE.params.meta=+this.value;renderModulo(false,true)"></div>
+        <div class="param-box"><label><span>Eficiência ≥</span><b>${P.efic}%</b></label><input type="range" min="50" max="100" value="${P.efic}" oninput="STATE.params.efic=+this.value;renderModulo(false,true)"></div>
+        <div class="param-box"><label><span>Eficácia ≥</span><b>${P.conv}%</b></label><input type="range" min="15" max="70" value="${P.conv}" oninput="STATE.params.conv=+this.value;renderModulo(false,true)"></div>
+        <div class="param-box"><label><span>Mix ≥</span><b>${P.mix}</b></label><input type="range" min="4" max="20" value="${P.mix}" oninput="STATE.params.mix=+this.value;renderModulo(false,true)"></div>
+        <div class="param-box"><label><span>S/ Visita ≤</span><b>${P.semVis}%</b></label><input type="range" min="5" max="60" value="${P.semVis}" oninput="STATE.params.semVis=+this.value;renderModulo(false,true)"></div>
+      </div>
+      <div class="fbar">
+        <button class="pill-btn ${nv === 'gerencias' ? 'on' : ''}" onclick="STATE.filters.nivel='gerencias';renderModulo(false,true)">14 Gerências</button>
+        <button class="pill-btn ${nv === 'supervisores' ? 'on' : ''}" onclick="STATE.filters.nivel='supervisores';renderModulo(false,true)">Supervisores</button>
+        <button class="pill-btn ${nv === 'vendedores' ? 'on' : ''}" onclick="STATE.filters.nivel='vendedores';renderModulo(false,true)">Vendedores</button>
+        <select onchange="STATE.filters.ger=this.value;renderModulo(false,true)"><option value="">Todas as gerências</option>${gersUnicas.map((g) => `<option value="${esc(g)}" ${STATE.filters.ger === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
+        <input value="${esc(STATE.filters.busca)}" placeholder="Buscar…" oninput="STATE.filters.busca=this.value;renderModulo(false,true)">
+      </div></div>
+    <div class="g2">
+      <div class="card"><div class="card-hd"><h3 class="c-bad">🚨 Top 5 Piores (Ataque Imediato)</h3></div><div class="tbl-wrap"><table><thead><tr><th class="l">Nome</th><th>Score</th><th>% Cap.</th><th>Efic.</th><th>Conv.</th><th>S/ Vis.</th></tr></thead><tbody>${bot5.map((x) => `<tr><td class="l"><b>${esc(labelDe(x))}</b></td><td><span class="chip bad">${x.score_varejo}</span></td><td>${pc(x.pct_cap)}</td><td>${pc(x.eficiencia)}</td><td>${pc(x.eficacia)}</td><td class="c-bad">${pc(x.pct_sem_visita)}</td></tr>`).join('')}</tbody></table></div></div>
+      <div class="card"><div class="card-hd"><h3 class="c-ok">🏆 Top 5 Melhores</h3></div><div class="tbl-wrap"><table><thead><tr><th class="l">Nome</th><th>Score</th><th>% Cap.</th><th>Efic.</th><th>Conv.</th><th>Mix</th></tr></thead><tbody>${top5.map((x) => `<tr><td class="l"><b>${esc(labelDe(x))}</b></td><td><span class="chip ok">${x.score_varejo}</span></td><td>${pc(x.pct_cap)}</td><td>${pc(x.eficiencia)}</td><td>${pc(x.eficacia)}</td><td>${nf(x.mix, 1)}</td></tr>`).join('')}</tbody></table></div></div>
+    </div>
+    <div class="card"><div class="card-hd"><h3>📊 Matriz Varejo (${nf(tabela.length)} · piores primeiro)</h3></div>
+      <div class="tbl-wrap"><table><thead><tr>${thSort('var_tab', nv === 'vendedores' ? 'nome' : nv === 'supervisores' ? 'supervisor' : 'gerencia', 'Nome', true)}${thSort('var_tab','score_varejo','Score')}${thSort('var_tab','pct_cap','% Cap.')}${thSort('var_tab','pct_pos','% Pos.')}${thSort('var_tab','eficiencia','Efic.')}${thSort('var_tab','eficacia','Conv.')}${thSort('var_tab','pct_sem_visita','S/ Vis.')}${thSort('var_tab','mix','Mix')}${thSort('var_tab','ticket','Ticket')}${thSort('var_tab','recompra','Rec.')}</tr></thead><tbody>
+      ${tabela.slice(0, 200).map((x) => `<tr${nv === 'vendedores' ? ` class="click" onclick="abrirVendedor360('${esc(x.filial)}','${esc(x.rca)}')"` : ''}><td class="l"><b>${esc(labelDe(x))}</b></td><td><span class="chip ${x.score_varejo >= 80 ? 'ok' : x.score_varejo >= 60 ? 'warn' : 'bad'}">${x.score_varejo}</span></td><td class="${clsMeta(x.pct_cap)}">${pc(x.pct_cap)}</td><td class="${clsMeta(x.pct_pos)}">${pc(x.pct_pos)}</td><td>${pc(x.eficiencia)}</td><td>${pc(x.eficacia)}</td><td>${pc(x.pct_sem_visita)}</td><td>${nf(x.mix, 1)}</td><td>${brl(x.ticket)}</td><td>${pc(x.recompra)}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+
+// =========================================================================
+// 3. OPERAÇÃO & GEROT
+// =========================================================================
+async function renderOperacao(el, fresh) {
+  const s = STATE.sub || 'vendedores';
+  const tabs = `<div class="subtabs">
+    <button class="${s === 'vendedores' ? 'on' : ''}" onclick="irPara('operacao','vendedores')">👥 Vendedores &amp; Dia a dia</button>
+    <button class="${s === 'industrias' ? 'on' : ''}" onclick="irPara('operacao','industrias')">🏭 Indústrias</button>
+    <button class="${s === 'mix' ? 'on' : ''}" onclick="irPara('operacao','mix')">🧩 +MIX Reformulado</button>
+    <button class="${s === 'justificativas' ? 'on' : ''}" onclick="irPara('operacao','justificativas')">📝 Justificativas</button>
+    <button class="${s === 'supervisores' ? 'on' : ''}" onclick="irPara('operacao','supervisores')">🧭 Supervisores</button>
+  </div>`;
+  if (s === 'industrias') {
+    const indAlvo = STATE.drill && STATE.drill.industria ? STATE.drill.industria : '';
+    const D = await getView('industrias', indAlvo ? '&industria=' + encodeURIComponent(indAlvo) : '', fresh);
+    let body = '';
+    if (indAlvo && D.detalhe) {
+      const det = D.detalhe, gers = sortList(det.gerencias, 'ind_g', 'pct_cap', false), sups = sortList(det.supervisores, 'ind_s', 'pct_cap', false), vends = sortList(det.vendedores, 'ind_v', 'cap');
+      body = `<div class="card"><div class="card-hd"><h3>🏭 ${esc(indAlvo)} — Por Gerência</h3><div style="display:flex;gap:6px"><button class="mini-btn" onclick="irPara('operacao','industrias',null)">← Todas</button><button class="mini-btn red" onclick="perguntarJotaContexto('industria ${esc(indAlvo)}')">💬 JOTA</button></div></div>
+        <div class="tbl-wrap"><table><thead><tr>${thSort('ind_g','gerencia','Gerência',true)}${thSort('ind_g','meta','Meta')}${thSort('ind_g','cap','Captado')}${thSort('ind_g','pct_cap','% Meta')}${thSort('ind_g','pos','Pos.')}</tr></thead><tbody>
+        ${gers.map((g) => `<tr><td class="l"><b>${esc(g.gerencia)}</b></td><td>${brl(g.meta)}</td><td><b>${brl(g.cap)}</b></td><td class="${clsMeta(g.pct_cap)}">${pc(g.pct_cap)}</td><td>${nf(g.pos)}</td></tr>`).join('')}</tbody></table></div></div>
+        <div class="g2"><div class="card"><div class="card-hd"><h3>🧭 Supervisores</h3></div><div class="tbl-wrap"><table><thead><tr>${thSort('ind_s','supervisor','Supervisor',true)}${thSort('ind_s','gerencia','Ger.',true)}${thSort('ind_s','cap','Captado')}${thSort('ind_s','pct_cap','% Meta')}</tr></thead><tbody>${sups.slice(0, 40).map((x) => `<tr><td class="l"><b>${esc(x.supervisor)}</b></td><td class="l c-mut">${esc(x.gerencia)}</td><td>${brl(x.cap)}</td><td class="${clsMeta(x.pct_cap)}">${pc(x.pct_cap)}</td></tr>`).join('')}</tbody></table></div></div>
+        <div class="card"><div class="card-hd"><h3>👤 Vendedores</h3></div><div class="tbl-wrap"><table><thead><tr>${thSort('ind_v','nome','Vendedor',true)}${thSort('ind_v','gerencia','Ger.',true)}${thSort('ind_v','cap','Captado')}${thSort('ind_v','pct','% Meta')}</tr></thead><tbody>${vends.slice(0, 40).map((x) => `<tr class="click" onclick="abrirVendedor360('${esc(x.filial)}','${esc(x.rca)}')"><td class="l"><b>${esc(x.rca)} · ${esc(x.nome)}</b></td><td class="l c-mut">${esc(x.gerencia)}</td><td>${brl(x.cap)}</td><td class="${clsMeta(x.pct)}">${pc(x.pct)}</td></tr>`).join('')}</tbody></table></div></div></div>`;
+    } else {
+      const list = sortList(D.industrias.filter((x) => !STATE.filters.busca || x.industria.toUpperCase().includes(STATE.filters.busca.toUpperCase())), 'ind_all', 'meta');
+      body = `<div class="card"><div class="card-hd"><h3>🏭 Indústrias GEROT (${nf(list.length)})</h3></div>
+        <div class="fbar"><input value="${esc(STATE.filters.busca)}" placeholder="Buscar indústria…" oninput="STATE.filters.busca=this.value;renderModulo(false,true)" style="min-width:240px"></div>
+        <div class="tbl-wrap"><table><thead><tr>${thSort('ind_all','industria','Indústria',true)}${thSort('ind_all','meta','Meta R$')}${thSort('ind_all','cap','Captado')}${thSort('ind_all','pct_cap','% Meta')}${thSort('ind_all','falta','Falta')}${thSort('ind_all','pos','Pos.')}<th>JOTA</th></tr></thead><tbody>
+        ${list.map((x) => `<tr class="click" onclick="irPara('operacao','industrias',{industria:${JSON.stringify(x.industria)},label:${JSON.stringify(x.industria)}})"><td class="l"><b>${esc(x.industria)}</b></td><td>${brl(x.meta)}</td><td><b>${brl(x.cap)}</b></td><td class="${clsMeta(x.pct_cap)}">${pc(x.pct_cap)}</td><td class="c-mut">${brl(x.falta)}</td><td>${nf(x.pos)}</td><td><button class="mini-btn" onclick="event.stopPropagation();perguntarJotaContexto('industria ${esc(x.industria)}')">💬</button></td></tr>`).join('')}</tbody></table></div></div>`;
+    }
+    el.innerHTML = tabs + body; return;
+  }
+  let src = '/estudo-vendedores.html?embed=1';
+  if (s === 'vendedores' && STATE.drill && STATE.drill.rca) src += `#${encodeURIComponent(STATE.drill.filial)}-${Number(STATE.drill.rca)}`;
+  else if (s === 'mix') src = '/mix.html';
+  else if (s === 'justificativas') src = '/estudo-justificativas.html?embed=1';
+  else if (s === 'supervisores') src = '/estudo.html?aba=supervisores&embed=1';
+  el.innerHTML = tabs + `<iframe class="embed-frame" src="${src}"></iframe>`;
+}
+
+// =========================================================================
+// 4. CÉREBRO & MONITOR.IA
+// =========================================================================
+async function renderCerebro(el, fresh) {
+  const D = await getView('cerebro', '', fresh), R = D.resumo || {}, eh = R.envios_hoje || {}, e7 = R.envios_7d || {}, s = STATE.sub || 'risco';
+  let html = `<div class="subtabs">
+    <button class="${s === 'risco' ? 'on' : ''}" onclick="irPara('cerebro','risco')">🧠 Sinais &amp; Risco (${nf(R.em_risco)})</button>
+    <button class="${s === 'planos' ? 'on' : ''}" onclick="irPara('cerebro','planos')">📋 Planos no Vendedor (${nf(R.planos_abertos)})</button>
+    <button class="${s === 'focos' ? 'on' : ''}" onclick="irPara('cerebro','focos')">🎯 Focos Prescritivos</button>
+    <button class="${s === 'envios' ? 'on' : ''}" onclick="irPara('cerebro','envios')">📨 Real × Sombra</button>
+  </div>
+  <div class="kpis">
+    <div class="kpi bad"><div class="kl">Em Risco (Nota ≥ 4)</div><div class="kv c-bad">${nf(R.em_risco)}</div><div class="ks">de ${nf(R.monitorados)} (${esc(D.dia_cerebro)})</div></div>
+    <div class="kpi"><div class="kl">Planos (no Vendedor)</div><div class="kv">${nf(R.planos_abertos)} abertos</div><div class="ks">${nf(R.planos_vencidos)} vencidos</div></div>
+    <div class="kpi ok"><div class="kl">WA Real Enviado</div><div class="kv c-ok">${nf(eh.enviados)} hj / ${nf(e7.enviados)} 7d</div><div class="ks">Sombra: ${nf(eh.sombra)} hj</div></div>
+    <div class="kpi info"><div class="kl">Focos Cumpridos (7d)</div><div class="kv">${R.focos_7d ? pc(R.focos_cumpridos / R.focos_7d * 100) : '—'}</div><div class="ks">${nf(R.focos_cumpridos)} / ${nf(R.focos_7d)}</div></div>
+  </div>`;
+  if (s === 'risco') {
+    const list = sortList(D.vendedores.filter((v) => !STATE.filters.busca || `${v.gerencia} ${v.nome} ${v.supervisor}`.toUpperCase().includes(STATE.filters.busca.toUpperCase())), 'cer_v', 'nota');
+    html += `<div class="alert-box"><b>Critérios 2-de-3 (sem "QUEBROU"):</b> <span class="chip info">Abaixo do normal (20d)</span> <span class="chip warn">Pior 25% da filial</span> <span class="chip bad">Repete 2+ em 5d</span>.</div>
+      <div class="card"><div class="fbar"><input value="${esc(STATE.filters.busca)}" placeholder="Buscar vendedor, gerência ou supervisor…" oninput="STATE.filters.busca=this.value;renderModulo(false,true)" style="min-width:250px"></div>
+      <div class="tbl-wrap"><table><thead><tr>${thSort('cer_v','nota','Nota')}${thSort('cer_v','gerencia','Gerência',true)}${thSort('cer_v','nome','Vendedor',true)}<th class="l">Sinais reais &amp; critérios</th><th>Destino</th><th>Ação</th></tr></thead><tbody>
+      ${list.slice(0, 120).map((v) => `<tr><td><span class="chip ${v.nota >= 6 ? 'bad' : v.nota >= 4 ? 'warn' : 'ok'}">${v.nota}</span></td><td class="l"><b>${esc(v.gerencia)}</b></td><td class="l"><b>${esc(v.rca)} · ${esc(v.nome)}</b><div class="c-mut" style="font-size:11px">${esc(v.supervisor)}</div></td><td class="l wrap">${v.sinais.length ? v.sinais.map((si) => `<div style="margin-bottom:3px"><b>${esc(si.nome)}:</b> ${esc(si.detalhe)} ${si.criterios.map((c) => `<span class="chip mut">${esc(c)}</span>`).join(' ')}</div>`).join('') : '<span class="c-ok">Dentro do padrão</span>'}</td><td><span class="chip ${v.em_risco ? 'warn' : 'mut'}">${esc(v.destino)}</span></td><td><button class="mini-btn red" onclick="abrirVendedor360('${esc(v.filial)}','${esc(v.rca)}')">Ficha</button></td></tr>`).join('')}</tbody></table></div></div>`;
+  } else if (s === 'planos') {
+    const P = sortList(D.planos || [], 'cer_p', 'id');
+    html += `<div class="card"><div class="tbl-wrap"><table><thead><tr>${thSort('cer_p','status','Status',true)}${thSort('cer_p','filial','Fil.',true)}${thSort('cer_p','vendedor','Vendedor',true)}<th class="l">Plano</th>${thSort('cer_p','prazo','Prazo')}</tr></thead><tbody>
+      ${P.map((p) => `<tr><td class="l"><span class="chip ${p.status === 'vencido' ? 'bad' : p.status === 'aberto' ? 'warn' : 'ok'}">${esc(p.status)}</span></td><td class="l"><b>${esc(p.filial)}</b></td><td class="l click" onclick="abrirVendedor360('${esc(p.filial)}','${esc(p.rca)}')"><b>${esc(p.rca)} · ${esc(p.vendedor || 'Vendedor')}</b></td><td class="l wrap">${esc(p.texto)}</td><td>${esc(p.prazo || '—')}</td></tr>`).join('') || '<tr><td colspan="5" class="l c-mut">Nenhum plano gravado.</td></tr>'}</tbody></table></div></div>`;
+  } else if (s === 'focos') {
+    const F = sortList(D.focos || [], 'cer_f', 'dia');
+    html += `<div class="card"><div class="tbl-wrap"><table><thead><tr>${thSort('cer_f','dia','Dia')}${thSort('cer_f','filial','Fil.',true)}${thSort('cer_f','rca','RCA')}${thSort('cer_f','tipo','Tipo',true)}${thSort('cer_f','nome','Cliente',true)}${thSort('cer_f','cumpriu','Cumpriu?')}${thSort('cer_f','valor','R$')}</tr></thead><tbody>
+      ${F.map((f) => `<tr><td>${esc(f.dia)}</td><td class="l"><b>${esc(f.filial)}</b></td><td>${esc(f.rca)}</td><td class="l"><span class="chip info">${esc(f.tipo)}</span></td><td class="l">${esc(f.nome)}</td><td>${f.cumpriu === 1 ? '<span class="chip ok">SIM</span>' : f.cumpriu === 0 ? '<span class="chip bad">NÃO</span>' : '<span class="chip mut">aguard.</span>'}</td><td>${f.valor ? brl(f.valor) : '—'}</td></tr>`).join('') || '<tr><td colspan="7" class="l c-mut">Sem focos gravados nos últimos 7 dias.</td></tr>'}</tbody></table></div></div>`;
+  } else {
+    const E = sortList(D.envios || [], 'cer_e', 'enviado_em');
+    html += `<div class="card"><div class="tbl-wrap"><table><thead><tr>${thSort('cer_e','data','Data')}${thSort('cer_e','status','Status',true)}${thSort('cer_e','regra_id','Regra',true)}${thSort('cer_e','destino_real','Destinatário',true)}<th class="l">Mensagem</th></tr></thead><tbody>
+      ${E.map((e) => `<tr><td>${esc(e.data)}</td><td class="l"><span class="chip ${e.status === 'ENVIADO' ? 'ok' : e.status === 'SOMBRA' ? 'info' : 'bad'}">${esc(e.status)}</span></td><td class="l">${esc(e.regra_id)}</td><td class="l">${esc(e.destino_real || '—')}</td><td class="l wrap c-mut" style="font-size:11.5px">${esc(String(e.texto_preview || '').slice(0, 160))}</td></tr>`).join('')}</tbody></table></div></div>`;
+  }
+  el.innerHTML = html;
+}
+
+// =========================================================================
+// 5. CHAMPIONS
+// =========================================================================
+async function renderChampions(el, fresh) {
+  const D = await getView('champions', '', fresh), s = STATE.sub || 'placar';
+  let html = `<div class="subtabs">
+    <button class="${s === 'placar' ? 'on' : ''}" onclick="irPara('champions','placar')">🏆 Placar</button>
+    <button class="${s === 'supervisores' ? 'on' : ''}" onclick="irPara('champions','supervisores')">🧭 Supervisores</button>
+    <button class="${s === 'vendedores' ? 'on' : ''}" onclick="irPara('champions','vendedores')">⚽ Vendedores</button>
+    <button class="${s === 'lances' ? 'on' : ''}" onclick="irPara('champions','lances')">⚡ Lances</button>
+    <button class="${s === 'regras' ? 'on' : ''}" onclick="irPara('champions','regras')">📜 Regras</button>
+  </div>
+  <div class="alert-box ${D.placar_secreto ? 'brand' : 'ok'}" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+    <div><b>${D.placar_secreto ? '🤫 PLACAR SECRETO ATIVO' : '🔓 PLACAR ABERTO'}</b> ${D.aceleradores.map((a) => `<span class="chip ${a.ativo ? 'bad' : 'mut'}" style="margin-left:4px">${esc(a.label)}: <b>${esc(a.mult)}</b></span>`).join('')}</div>
+    <button class="mini-btn red" onclick="perguntarJotaContexto('liga')">💬 JOTA Champions</button>
+  </div>`;
+  if (s === 'placar') {
+    const G = sortList(D.gerencias, 'ch_g', 'media_vend');
+    html += `<div class="card"><div class="tbl-wrap"><table><thead><tr><th>#</th>${thSort('ch_g','gerencia','Gerência',true)}${thSort('ch_g','vends','RCAs')}${thSort('ch_g','gols','Gols')}${thSort('ch_g','faltas','Faltas')}${thSort('ch_g','pts_total','Pts Total')}${thSort('ch_g','media_vend','Média/RCA')}</tr></thead><tbody>
+      ${G.map((g, i) => `<tr><td><b>${i + 1}º</b></td><td class="l"><b>${esc(g.gerencia)}</b></td><td>${nf(g.vends)}</td><td class="c-ok">${nf(g.gols)}</td><td class="c-bad">${nf(g.faltas)}</td><td><b>${nf(g.pts_total)}</b></td><td><span class="chip ${g.media_vend > 0 ? 'ok' : 'bad'}">${nf(g.media_vend, 1)}</span></td></tr>`).join('')}</tbody></table></div></div>`;
+  } else if (s === 'supervisores') {
+    const S = sortList(D.supervisores, 'ch_s', 'media_vend');
+    html += `<div class="card"><div class="tbl-wrap"><table><thead><tr><th>#</th>${thSort('ch_s','gerencia','Ger.',true)}${thSort('ch_s','supervisor','Supervisor',true)}${thSort('ch_s','gols','Gols')}${thSort('ch_s','faltas','Faltas')}${thSort('ch_s','pts_total','Pts')}${thSort('ch_s','media_vend','Méd/RCA')}</tr></thead><tbody>
+      ${S.map((x, i) => `<tr><td>${i + 1}º</td><td class="l"><b>${esc(x.gerencia)}</b></td><td class="l"><b>${esc(x.supervisor)}</b></td><td class="c-ok">${nf(x.gols)}</td><td class="c-bad">${nf(x.faltas)}</td><td><b>${nf(x.pts_total)}</b></td><td><b>${nf(x.media_vend, 1)}</b></td></tr>`).join('')}</tbody></table></div></div>`;
+  } else if (s === 'vendedores') {
+    const V = sortList(D.vendedores.filter((v) => !STATE.filters.busca || `${v.gerencia} ${v.nome} ${v.supervisor}`.toUpperCase().includes(STATE.filters.busca.toUpperCase())), 'ch_v', 'pts_total');
+    html += `<div class="card"><div class="fbar"><input value="${esc(STATE.filters.busca)}" placeholder="Buscar vendedor…" oninput="STATE.filters.busca=this.value;renderModulo(false,true)"></div>
+      <div class="tbl-wrap"><table><thead><tr><th>#</th>${thSort('ch_v','gerencia','Ger.',true)}${thSort('ch_v','nome','Vendedor',true)}${thSort('ch_v','gols','Gols')}${thSort('ch_v','faltas','Faltas')}${thSort('ch_v','pts_total','Total c/ Acel.')}</tr></thead><tbody>
+      ${V.slice(0, 150).map((x, i) => `<tr class="click" onclick="abrirVendedor360('${esc(x.filial)}','${esc(x.rca)}')"><td>${i + 1}º</td><td class="l"><b>${esc(x.gerencia)}</b></td><td class="l"><b>${esc(x.rca)} · ${esc(x.nome)}</b></td><td class="c-ok">${nf(x.gols)}</td><td class="c-bad">${nf(x.faltas)}</td><td><b>${nf(x.pts_total)} pts</b></td></tr>`).join('')}</tbody></table></div></div>`;
+  } else if (s === 'lances') {
+    const L = sortList(D.lances_recentes, 'ch_l', 'dia');
+    html += `<div class="card"><div class="tbl-wrap"><table><thead><tr>${thSort('ch_l','dia','Dia')}${thSort('ch_l','hora','Hora')}${thSort('ch_l','vendedor','Vendedor',true)}${thSort('ch_l','nivel','Lance',true)}${thSort('ch_l','pts','Pts')}<th class="l">Prova</th></tr></thead><tbody>
+      ${L.map((l) => `<tr><td>${esc(l.dia.slice(5))}</td><td>${esc(l.hora)}</td><td class="l">${esc(l.gerencia)} · ${esc(l.vendedor)}</td><td class="l"><span class="chip ${l.pts > 0 ? 'ok' : 'bad'}">${esc(l.nivel)}${l.mult > 1 ? ' ×' + l.mult : ''}</span></td><td class="${l.pts > 0 ? 'c-ok' : 'c-bad'}">${l.pts > 0 ? '+' : ''}${l.pts}</td><td class="l wrap c-mut" style="font-size:11.5px">${esc(l.obs)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  } else {
+    html += `<div class="card"><div class="tbl-wrap"><table><thead><tr><th class="l">Lance</th><th>Pontuação</th></tr></thead><tbody>${D.regras.map((r) => `<tr><td class="l"><b>${esc(r.lance)}</b></td><td><b>${esc(r.pts)}</b></td></tr>`).join('')}</tbody></table></div></div>`;
+  }
+  el.innerHTML = html;
+}
+
+// =========================================================================
+// 6. GESTÃO
+// =========================================================================
+async function renderGestao(el, fresh) {
+  const s = STATE.sub || 'uso';
+  const tabs = `<div class="subtabs">
+    <button class="${s === 'uso' ? 'on' : ''}" onclick="irPara('gestao','uso')">📊 Uso JOTA × GEROT &amp; Clarity</button>
+    <button class="${s === 'figurinhas' ? 'on' : ''}" onclick="irPara('gestao','figurinhas')">🎨 Figurinhas &amp; Comandos</button>
+    <button class="${s === 'travas' ? 'on' : ''}" onclick="irPara('gestao','travas')">🚦 Travas WhatsApp</button>
+    <button class="${s === 'pessoas' ? 'on' : ''}" onclick="irPara('gestao','pessoas')">👥 Pessoas</button>
+  </div>`;
+  if (s === 'pessoas') { el.innerHTML = tabs + `<iframe class="embed-frame" src="/pessoas.html?embed=1"></iframe>`; return; }
+  const D = await getView('uso_jota', '', fresh);
+  if (s === 'uso') {
+    const mxH = Math.max(...D.por_hora.map((x) => x.msgs), 1), topU = sortList(D.top_usuarios, 'uj_top', 'msgs'), cl = D.clarity || {};
+    el.innerHTML = tabs + `<div class="g2">
+      <div class="card"><div class="card-hd"><h3>🕒 Horários de Pico (BRT)</h3></div><div class="hbar-row">${D.por_hora.slice(6, 22).map((h) => `<div class="hbar-col"><b>${h.msgs || ''}</b><i style="height:${Math.max(3, h.msgs / mxH * 100)}%"></i><span>${h.label}</span></div>`).join('')}</div></div>
+      <div class="card"><div class="card-hd"><h3>🔥 Microsoft Clarity</h3><span class="chip ok">ATIVO (${cl.telas_monitoradas} telas)</span></div>
+        <p style="margin:0 0 10px;font-size:13px;color:var(--mut)">Projeto <b>${esc(cl.projeto_id)}</b> rodando em todas as 15 telas (senhas mascaradas).</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="tb-btn jota" style="text-decoration:none" target="_blank" href="${esc(cl.links.mapas_calor)}">🔥 Mapas de Calor</a><a class="tb-btn" style="text-decoration:none" target="_blank" href="${esc(cl.links.gravacoes)}">🎥 Gravações</a><a class="tb-btn" style="text-decoration:none" target="_blank" href="${esc(cl.links.painel)}">📊 Painel</a></div>
+      </div></div>
+      <div class="card"><div class="card-hd"><h3>📈 Uso do JOTA × Resultado GEROT</h3></div><div class="tbl-wrap"><table><thead><tr><th class="l">Faixa de Uso</th><th>Vends</th><th>Captação Méd.</th><th>% Meta</th><th>% Pos.</th><th>Eficácia</th><th>Mix</th></tr></thead><tbody>${D.correlacao_gerot.map((c, i) => `<tr${i === 3 ? ' style="background:var(--ok-soft)"' : ''}><td class="l"><b>${esc(c.faixa)}</b></td><td>${nf(c.vendedores)}</td><td><b>${brl(c.cap_medio)}</b></td><td class="${clsMeta(c.pct_cap)}">${pc(c.pct_cap)}</td><td class="${clsMeta(c.pct_pos)}">${pc(c.pct_pos)}</td><td>${pc(c.eficacia)}</td><td>${nf(c.mix, 1)}</td></tr>`).join('')}</tbody></table></div></div>
+      <div class="g2"><div class="card"><div class="card-hd"><h3>🏅 Top Usuários</h3></div><div class="tbl-wrap"><table><thead><tr>${thSort('uj_top','nome','Pessoa',true)}${thSort('uj_top','papel','Papel',true)}${thSort('uj_top','msgs','Msgs')}</tr></thead><tbody>${topU.slice(0, 30).map((u) => `<tr><td class="l"><b>${esc(u.nome)}</b> <span class="c-mut">${esc(u.filial)}</span></td><td class="l"><span class="chip mut">${esc(u.papel)}</span></td><td><b>${nf(u.msgs)}</b></td></tr>`).join('')}</tbody></table></div></div>
+      <div class="card"><div class="card-hd"><h3>💬 Últimas Perguntas</h3></div><div class="tbl-wrap"><table><thead><tr><th class="l">Quem</th><th class="l">Pergunta</th><th>Hora</th></tr></thead><tbody>${D.perguntas_recentes.slice(0, 30).map((p) => `<tr><td class="l"><b>${esc(p.nome)}</b></td><td class="l wrap">${esc(String(p.texto || '').slice(0, 120))}</td><td class="c-mut">${hmSP(p.quando)}</td></tr>`).join('')}</tbody></table></div></div></div>`;
+  } else if (s === 'figurinhas') {
+    el.innerHTML = tabs + `<div class="card"><div class="card-hd"><h3>⚡ Comandos do JOTA</h3></div><div class="tbl-wrap"><table><thead><tr><th class="l">Perfil</th><th class="l">Comando</th><th class="l">Descrição</th><th>Testar</th></tr></thead><tbody>${D.comandos.map((c) => `<tr><td class="l"><span class="chip mut">${esc(c.grupo)}</span></td><td class="l"><code>${esc(c.cmd)}</code></td><td class="l wrap">${esc(c.desc)}</td><td><button class="mini-btn red" onclick="perguntarJotaContexto(${JSON.stringify(c.cmd)})">▶ Rodar</button></td></tr>`).join('')}</tbody></table></div></div>
+      <div class="card"><div class="card-hd"><h3>🎨 26 Figurinhas Oficiais</h3></div><div class="stk-grid">${D.figurinhas.map((f) => `<div class="stk-card"><img src="${esc(f.url)}" loading="lazy" alt="${esc(f.nome)}"><span>${esc(f.nome)}</span></div>`).join('')}</div></div>`;
+  } else {
+    const tr = D.travas || {};
+    el.innerHTML = tabs + `<div class="card"><div class="card-hd"><h3>🚦 Travas WhatsApp</h3></div><div class="tbl-wrap"><table><thead><tr><th class="l">Chave</th><th class="l">Atual</th><th class="l">Ações</th></tr></thead><tbody>
+      <tr><td class="l"><b>Trava Global</b> (<code>wa_trava_total</code>)</td><td class="l"><span class="chip ${tr.wa_trava_total === 'on' ? 'bad' : 'warn'}">${esc(tr.wa_trava_total)}</span></td><td class="l"><button class="mini-btn" onclick="setFlag('wa_trava_total','on')">Só responde</button> <button class="mini-btn red" onclick="setFlag('wa_trava_total','cota')">Modo Cota 80/15/5</button></td></tr>
+      <tr><td class="l"><b>Motor Prescritivo Vendedor</b> (<code>jogo_vendedor</code>)</td><td class="l"><span class="chip ${tr.jogo_vendedor === 'on' ? 'ok' : 'mut'}">${esc(tr.jogo_vendedor)}</span></td><td class="l"><button class="mini-btn" onclick="setFlag('jogo_vendedor','off')">Desligar</button> <button class="mini-btn red" onclick="setFlag('jogo_vendedor','on')">Ligar</button></td></tr>
+      <tr><td class="l"><b>Cérebro Proativo</b> (<code>cerebro_envio</code>)</td><td class="l"><span class="chip ${tr.cerebro_envio === 'on' ? 'ok' : 'mut'}">${esc(tr.cerebro_envio)}</span></td><td class="l"><button class="mini-btn" onclick="setFlag('cerebro_envio','off')">Só monitorar</button> <button class="mini-btn red" onclick="setFlag('cerebro_envio','on')">Ligar</button></td></tr>
+    </tbody></table></div></div>`;
+  }
+}
+async function setFlag(chave, valor) {
+  if (!confirm(`Confirmar alteração de ${chave} para "${valor}"?`)) return;
+  await api('/api/central-v2?acao=flag', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chave, valor }) });
+  STATE.cache = {}; renderModulo(true);
+}
+
+// =========================================================================
+// 7. SISTEMA
+// =========================================================================
+async function renderSistema(el, fresh) {
+  const s = STATE.sub || 'saude';
+  const tabs = `<div class="subtabs">
+    <button class="${s === 'saude' ? 'on' : ''}" onclick="irPara('sistema','saude')">🩺 Saúde 3 Fontes</button>
+    <button class="${s === 'custos' ? 'on' : ''}" onclick="irPara('sistema','custos')">💰 Custos D1</button>
+    <button class="${s === 'divergencias' ? 'on' : ''}" onclick="irPara('sistema','divergencias')">⚠️ Divergências</button>
+    <button class="${s === 'equipe' ? 'on' : ''}" onclick="irPara('sistema','equipe')">🗂️ Equipe</button>
+    ${STATE.isMaster ? `<button class="${s === 'acessos' ? 'on' : ''}" onclick="irPara('sistema','acessos')">🔐 Liberar Acessos</button>` : ''}
+  </div>`;
+  if (s === 'acessos') {
+    if (!STATE.isMaster) { el.innerHTML = tabs + `<div class="alert-box warn">Área restrita a Vitório e Milena.</div>`; return; }
+    const r = await api('/api/central-auth?acao=lista'), U = r.usuarios || [];
+    el.innerHTML = tabs + `<div class="card"><div class="card-hd"><h3>🔐 Liberar Acessos (${U.length})</h3></div>
+      <div class="tbl-wrap"><table><thead><tr><th class="l">Status</th><th class="l">Nome</th><th class="l">Contato</th><th class="l">Perfil · Filial</th><th>Ação</th></tr></thead><tbody>
+      ${U.map((u) => `<tr><td class="l"><span class="chip ${u.status === 'aprovado' ? 'ok' : u.status === 'pendente' ? 'warn' : 'bad'}">${esc(u.status)}</span></td><td class="l"><b>${esc(u.nome)}</b></td><td class="l">${esc(u.celular)}<div class="c-mut" style="font-size:11px">${esc(u.email || '')}</div></td><td class="l">${esc(u.perfil)} · ${esc(u.filial || 'Brasil')}</td><td>${u.status !== 'aprovado' ? `<button class="mini-btn red" onclick="acaoUsuario('aprovar','${esc(u.celular)}')">Aprovar</button>` : `<button class="mini-btn" onclick="acaoUsuario('bloquear','${esc(u.celular)}')">Bloquear</button>`}</td></tr>`).join('')}</tbody></table></div></div>`;
+    return;
+  }
+  const map = { saude: '/saude.html?embed=1', custos: '/custos.html?embed=1', divergencias: '/divergencias.html?embed=1', equipe: '/equipe.html?embed=1' };
+  el.innerHTML = tabs + `<iframe class="embed-frame" src="${map[s] || '/saude.html?embed=1'}"></iframe>`;
+}
+async function acaoUsuario(acao, celular) {
+  await api('/api/central-auth?acao=' + acao, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ celular }) });
+  renderModulo(true);
+}
+
+// =========================================================================
+// CHAT JOTA
+// =========================================================================
+async function enviarJota(texto) {
+  const q = String(texto || '').trim(); if (!q) return;
+  $('jdIn').value = '';
+  const box = $('jdMsgs');
+  box.insertAdjacentHTML('beforeend', `<div class="msg in">${esc(q)}</div>`);
+  const idLoad = 'ld_' + Date.now();
+  box.insertAdjacentHTML('beforeend', `<div class="msg out" id="${idLoad}">Consultando base oficial…</div>`);
+  box.scrollTop = box.scrollHeight;
+  try {
+    const r = await api('/api/jota-conversa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pergunta: q, anteriores: STATE.jotaHist.slice(-4) }) });
+    STATE.jotaHist.push(q);
+    const resp = r.resposta || r.erro || 'Sem resposta.';
+    const el = $(idLoad);
+    if (el) el.innerHTML = `${esc(resp).replace(/\*([^*]+)\*/g, '<b>$1</b>')}<div style="display:flex;gap:6px;margin-top:6px"><button class="mini-btn" onclick="navigator.clipboard.writeText(${JSON.stringify(resp)})">📋 Copiar</button><a class="mini-btn" style="text-decoration:none" target="_blank" href="https://wa.me/?text=${encodeURIComponent(resp)}">📲 WhatsApp</a></div>`;
+  } catch (e) { const el = $(idLoad); if (el) el.textContent = 'Erro: ' + e.message; }
+  box.scrollTop = box.scrollHeight;
+}
+
+iniciarApp();
+</script>
+</body>
+</html>

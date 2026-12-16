@@ -207,7 +207,7 @@ export async function respOndeEsta(B, v) {
     const { results } = await db.prepare('SELECT cliente FROM gerot_pedido WHERE filial = ? AND rca = ? AND data = ?').bind(fil, rca, dia).all(); for (const r of results || []) comPed.add(String(r.cliente));
   } catch (e) { /* sem GEROT do dia */ }
   try {
-    const { results } = await db.prepare('SELECT cliente FROM gerot_carteira WHERE filial = ? AND CAST(rca AS INTEGER) = ? AND entrada = ?').bind(fil, Number(rca), dia).all(); for (const r of results || []) comPed.add(String(r.cliente));
+    const { results } = await db.prepare('SELECT cliente FROM gerot_carteira WHERE entrada = ? AND filial = ? AND rca_int = ?').bind(dia, fil, Number(rca)).all(); for (const r of results || []) comPed.add(String(r.cliente));
   } catch (e) { /* sem carteira do dia */ }
   const jus = new Map(D.semPed.map((x) => [String(x.id), x]));
   const V = D.vis.filter((x) => x.ini).sort((a, b) => a.ini.localeCompare(b.ini)), ult = V[V.length - 1];
@@ -270,6 +270,7 @@ async function prospectsPerto(B, v, rota, n) {
 }
 
 async function mixRec(B, v) { try { return JSON.parse(await B.raw(`public/mix_rec/${v.filial}.json`) || '{}').clientes || {}; } catch (e) { return {}; } }
+async function mixVend(B, v) { try { return JSON.parse(await B.raw(`public/mix_vend/${v.filial}.json`) || '{}').vend || {}; } catch (e) { return {}; } }
 
 // 5 de foco: da rota de hoje, sem compra no mes; primeiro TAG recorrencia, depois outra TAG, depois mais tempo sem compra
 function escolheFoco(sem) {
@@ -340,23 +341,37 @@ export async function respMomento(B, c, Ev, momentoForcado = null) {
       }
       L.push(`📞 Para completar: clientes da carteira sem compra no mês — escreva *curva negativa*.`);
     }
-    if (foco.length) {
+    // MOTOR PRESCRITIVO DO VENDEDOR (16/12/2026 — Vitório: nunca responder genérico "fique em casa"):
+    // cruza Pedido a digitar não convertido + compra no dia da semana/ciclo + gap de ticket 3M + +MIX do que o próprio vendedor já vende bem
+    let presc = null;
+    if (B.env && B.env.DB) {
+      try {
+        const [{ montaJogo, gravaFocos }, M, MV] = await Promise.all([import('../../monitoria/jogo.js'), mixRec(B, v), mixVend(B, v)]);
+        presc = await montaJogo(B.env.DB, v, hojeSP(), M, true, { mixVend: MV, modo: 'bomdia', incluirJaVisitados: true });
+        if (presc && presc.focos && presc.focos.length) {
+          await gravaFocos(B.env.DB, hojeSP(), v, c && c.celular, presc.focos);
+        }
+      } catch (e) { presc = null; }
+    }
+    if (presc && presc.focos && presc.focos.length) {
+      L.push('', `🎯 *${presc.focos.length} foco${presc.focos.length > 1 ? 's' : ''} prescritivo${presc.focos.length > 1 ? 's' : ''} para destravar hoje* _(eu confiro no fim do dia)_:`);
+      for (const f of presc.focos) L.push(f.linha);
+      if (sem.length > presc.focos.length) L.push('', `📋 São *${N(sem.length)}* sem compra no mês na rota de hoje — escreva *sem compra hoje* para a lista completa.`);
+    } else if (foco.length) {
       const M = await mixRec(B, v);
       L.push('', `📌 *${foco.length} clientes de foco hoje* (sem compra no mês)`, '_nº = dias sem compra · 🔄 recorrência · 🏷️ tag · 🛒 o que oferecer_');
       const usados = new Set();
       foco.forEach((f, i) => {
-        // 3 itens por cliente (Vitorio, 17/11/2026: "sugerir uns 3 itens para cada cliente... no maximo uns 5 clientes"); primeiro os que ainda nao sugeri a outro cliente
         const recs = (M[f.cnpj] || {}).rec || [], its = recs.filter((x) => !usados.has(String(x[0]))).slice(0, 3);
         for (const x of recs) { if (its.length >= 3) break; if (!its.includes(x)) its.push(x); }
         its.forEach((x) => usados.add(String(x[0])));
-        const dUlt = f.dias != null ? new Date(Date.parse(hojeSP()) - f.dias * 864e5).toISOString().slice(0, 10) : null;
-        void dUlt; L.push(`*${i + 1}. ${f.nome}* (#${f.id}) · ${f.dias != null ? f.dias : '🆕'}${f.rec ? ' · 🔄' : f.tag ? ` · 🏷️ ${titulo(f.tag)}` : ''}`);
+        L.push(`*${i + 1}. ${f.nome}* (#${f.id}) · ${f.dias != null ? f.dias : '🆕'}${f.rec ? ' · 🔄' : f.tag ? ` · 🏷️ ${titulo(f.tag)}` : ''}`);
         if (its.length) L.push(`   🛒 ${its.map((x) => titulo(x[1])).join(' · ')}`);
       });
       if (sem.length > foco.length) L.push('', `📋 São *${N(sem.length)}* sem compra no mês na rota de hoje — escreva *sem compra hoje* para a lista completa.`);
-    } else if (rota.length) L.push('', '✅ Todos os clientes da sua rota de hoje já compraram no mês. Hoje é dia de aumentar o mix! 🧺');
-    else if (nRota > 0) L.push('', `📅 Rota de hoje no Clube da Venda: *${N(nRota)} clientes* (a lista nominal ainda não foi lida).`);
-    else L.push('', '📅 Sem rota de hoje gravada.');
+    } else if (rota.length) L.push('', '✅ Todos os clientes da sua rota de hoje já compraram no mês — escreva *oferecer <código>* para puxar o +MIX de cada cliente! 🧺');
+    else if (nRota > 0) L.push('', `📅 Rota de hoje no Clube da Venda: *${N(nRota)} clientes* — escreva *curva negativa* para atacar clientes sem compra no mês.`);
+    else L.push('', '📅 Escreva *curva negativa* para ver clientes da sua carteira sem compra no mês ou *oferecer <código>* para abrir +MIX.');
   } else {
     const DC = await diaClube(B, v);
     if (DC) {

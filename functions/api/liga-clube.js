@@ -184,7 +184,7 @@ export async function calculaLances(env, origin, dia, conferir = false) {
     }
   } catch (e) { /* sem GEROT */ }
   // 28/11/2026: trava do campeao olha o MES INTEIRO (antes so os dias anteriores: regravar dia antigo dava o campeao de novo -> 297 lances para 118 vendedores)
-  const campeaoJa = new Set(); try { const { results } = await db.prepare("SELECT filial, rca FROM tv_lances WHERE chave LIKE 'gol_campeao|%' AND dia >= ? AND dia <= ? AND dia <> ?").bind(dia.slice(0, 8) + '01', dia.slice(0, 8) + '31', dia).all(); for (const r of results || []) campeaoJa.add(`${r.filial}|${r.rca}`); } catch (e) { /* segue */ }
+  const campeaoJa = new Set(); try { const { results } = await db.prepare("SELECT filial, rca FROM tv_lances WHERE chave >= 'gol_campeao|' AND chave < 'gol_campeao}' AND dia >= ? AND dia <= ? AND dia <> ?").bind(dia.slice(0, 8) + '01', dia.slice(0, 8) + '31', dia).all(); for (const r of results || []) campeaoJa.add(`${r.filial}|${r.rca}`); } catch (e) { /* segue */ }
   const hatJa = new Set(); if (!conferir) try { const { results } = await db.prepare("SELECT filial, rca FROM tv_lances WHERE dia = ? AND chave LIKE 'gol_hattrick|%'").bind(dia).all(); for (const r of results || []) hatJa.add(`${r.filial}|${r.rca}`); } catch (e) { /* segue */ }
 
   // DEVOLUCOES do dia com motivo oficial (CEVEN admin -> ceven_devolucao_nota + devolucao_nota_motivo)
