@@ -762,7 +762,9 @@ async function viewHome(db, env, hoje, mes, escopo) {
   ] = await Promise.all([
     mapaEquipe(db),
     qAll(db, 'SELECT UPPER(filial) filial, rca, nome, total_pedido, ped_total, ped_rota, ped_fora, roteiros, visitas_rota, lido_em FROM cv_venda_dia WHERE dia = ?', hoje),
-    qAll(db, 'SELECT UPPER(filial) filial, rca, vendedor, canal, fat_liq, captacao, meta_fat, pos, meta_pos, pct_rec, mix_sku_cli, eficiencia_pct, eficacia_pct FROM analise_vendedor_mes WHERE mes = ?', mes),
+    qAll(db, `SELECT UPPER(a.filial) filial, a.rca, a.vendedor, a.canal, a.fat_liq, a.captacao, a.meta_fat, a.pos, a.meta_pos, a.pct_rec, a.rec_meta, a.rec_positivados, a.mix_sku_cli, a.eficiencia_pct, a.eficacia_pct,
+      json_extract(g.dados, '$."Positivação + Carteira"') pos_cart
+      FROM analise_vendedor_mes a LEFT JOIN gerot_vendedor_mes g ON g.mes = a.mes AND g.filial = a.filial AND g.rca = a.rca WHERE a.mes = ?`, mes),   // 17/12/2026: pos + carteira e recorrencia da pasta (Vitorio: 'temos que pegar a carteira junto')
     qAll(db, 'SELECT UPPER(filial) filial, dados, em FROM gerot_filial_mes WHERE mes = ?', mes),
     qAll(db, "SELECT UPPER(filial) filial, rca, cliente, COALESCE(NULLIF(fantasia,''), razao) nome_cli, motivo, dias_sem_comprar FROM cv_justificativa WHERE dia = ?", hoje),
     qAll(db, "SELECT UPPER(filial) filial, rca, cliente, MAX(dia) dia, MAX(COALESCE(NULLIF(fantasia,''), razao)) nome_cli FROM cv_justificativa WHERE dia >= ? AND dia <= ? AND UPPER(motivo) LIKE '%PEDIDO A DIGITAR%' GROUP BY 1, 2, 3", somaDias(hoje, -7), somaDias(hoje, -2)),
@@ -896,7 +898,7 @@ async function viewHome(db, env, hoje, mes, escopo) {
     vj_vends: 0, vj_dig: 0, vj_ped: 0, vj_ped_rota: 0, vj_vis: 0, vj_rot: 0, vj_zerados: 0, vj_zero_ck: 0,
     as_vends: 0, as_dig: 0, as_ped: 0, as_ativos: 0, as_zerados: 0, as_zero_ck: 0,
     just: 0, just_sem_ck: 0, pad: 0, bloq_n: 0, bloq_val: 0,
-    fat: 0, cap: 0, meta: 0, pos: 0, meta_pos: 0, rec_sum: 0, rec_n: 0, mix_sum: 0, mix_n: 0, cad: 0,
+    fat: 0, cap: 0, meta: 0, pos: 0, meta_pos: 0, pos_cart: 0, rec_meta: 0, rec_pos: 0, rec_sum: 0, rec_n: 0, mix_sum: 0, mix_n: 0, cad: 0,
   });
 
   const tot = newBucket({ label: escopo.label || 'Brasil' });
@@ -907,8 +909,15 @@ async function viewHome(db, env, hoje, mes, escopo) {
     const [fil, r] = k.split('|');
     const a = avmMap.get(k) || {}, c = cvdMap.get(k) || {};
     const inf = infoDe(fil, r, a.vendedor || c.nome, a.canal);
-    if (inf.oculto || inf.ehSup) continue;
+    // 17/12/2026 (TPH Fabio 671 x GEROT 719): supervisor/gerente vendendo e vendedor oculto contam nos numeros do GEROT (numero e numero); so ficam fora da operacao do dia
+    const soGerot = inf.oculto || inf.ehSup;
     if (!noEscopo(inf.filial, inf.gerencia, inf.supervisor, inf.rca)) continue;
+    if (soGerot) {
+      const ckS = childKey(inf), Ts = [tot];
+      if (ckS) { if (!filhosMap.has(ckS)) filhosMap.set(ckS, newBucket(childMeta(inf))); Ts.push(filhosMap.get(ckS)); }
+      for (const B of Ts) { const f0 = Number(a.fat_liq) || 0; B.fat += f0; B.cap += Number(a.captacao) || f0; B.meta += Number(a.meta_fat) || 0; B.pos += Number(a.pos) || 0; B.meta_pos += Number(a.meta_pos) || 0; B.pos_cart += Number(a.pos_cart) || 0; B.rec_meta += Number(a.rec_meta) || 0; B.rec_pos += Number(a.rec_positivados) || 0; }
+      continue;
+    }
 
     const dig = Number(c.total_pedido) || 0, ped = Number(c.ped_total) || 0, pedR = Number(c.ped_rota) || 0;
     const vis = Number(c.visitas_rota) || 0, rot = Number(c.roteiros) || 0;
@@ -948,7 +957,7 @@ async function viewHome(db, env, hoje, mes, escopo) {
         if (zeroCkV) B.vj_zero_ck++;
       }
       B.just += jv.n; B.just_sem_ck += jv.semCk; B.pad += pv; B.bloq_n += bv.n; B.bloq_val += bv.val;
-      B.fat += fat; B.cap += cap; B.meta += meta; B.pos += pos; B.meta_pos += mpos; B.cad += cv;
+      B.fat += fat; B.cap += cap; B.meta += meta; B.pos += pos; B.meta_pos += mpos; B.cad += cv; B.pos_cart += Number(a.pos_cart) || 0; B.rec_meta += Number(a.rec_meta) || 0; B.rec_pos += Number(a.rec_positivados) || 0;
       const recP = asPct(a.pct_rec); if (recP != null) { B.rec_sum += recP; B.rec_n++; }
       if (a.mix_sku_cli != null) { B.mix_sum += Number(a.mix_sku_cli); B.mix_n++; }
     }
@@ -978,7 +987,8 @@ async function viewHome(db, env, hoje, mes, escopo) {
       bloq_val: Math.round(B.bloq_val),
       fat: Math.round(B.fat), cap: Math.round(B.cap), cart: Math.max(0, Math.round(B.cap - B.fat)), meta: Math.round(B.meta),
       pct_fat: pctFat, pct_cap: pctCap, pct_pos: pctPos,
-      rec_pct: B.rec_n ? Math.round(B.rec_sum / B.rec_n * 10) / 10 : null,
+      rec_pct: B.rec_meta ? Math.round(B.rec_pos / B.rec_meta * 1000) / 10 : (B.rec_n ? Math.round(B.rec_sum / B.rec_n * 10) / 10 : null),   // 17/12/2026: % da meta da pasta (positivados / meta 80%), como o GEROT
+      pct_pos_cart: B.meta_pos ? Math.round(B.pos_cart / B.meta_pos * 1000) / 10 : null,
       mix_medio: B.mix_n ? Math.round(B.mix_sum / B.mix_n * 10) / 10 : null,
       score_dia: scoreDia,
       cor_dia: scoreDia >= 72 ? 'ok' : scoreDia >= 48 ? 'warn' : 'bad',

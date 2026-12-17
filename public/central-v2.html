@@ -786,8 +786,8 @@ async function renderHome(el, fresh) {
         const corP = corMeta(f.pct_pos);
         return `<div class="ecard ${corP} clickable" onclick="entrarEscopoFilho(JSON.parse(decodeURIComponent('${enc}')))">
           <div class="ec-hd"><div class="ec-title">${esc(f.label)}</div><span class="chip ${corP}">${pc(f.pct_pos)} pos.</span></div>
-          <div class="ec-big">${nf(f.pos)} <small>de ${nf(f.meta_pos)} clientes</small></div>
-          <div class="ec-lines"><div>Recorrência: <b>${pc(f.rec_pct)}</b> · Mix: <b>${nf(f.mix_medio, 1)} SKUs/cli</b> · Cadastros: <b>${nf(f.cad)}</b></div></div>
+          <div class="ec-big">${nf(f.pos)} <small>de ${nf(f.meta_pos)} (meta)</small></div>
+          <div class="ec-lines"><div>Com carteira: <b>${nf(f.pos_cart)}</b> (${pc(f.pct_pos_cart)} da meta)</div><div>Recorrência: <b>${pc(f.rec_pct)}</b> da meta (${nf(f.rec_pos)}/${nf(f.rec_meta)}) · Mix: <b>${nf(f.mix_medio, 1)} SKUs/cli</b> · Cadastros: <b>${nf(f.cad)}</b></div></div>
           <div class="ec-acts"><span class="act-btn prim">${f.nivel === 'vendedor' ? '📅 Abrir Ficha 360 →' : '🔎 Explodir →'}</span></div>
         </div>`;
       }).join('') || '<div class="alert-box">Nenhum registro encontrado neste filtro.</div>'}</div>
