@@ -117,8 +117,7 @@ DADOS: até ontem, gerados pelo GitHub (analises/gerar_dados_mix.js -> public/da
     <div class="sm" id="faixasG"></div>
     <details class="full"><summary>Ver em tabela</summary><div class="box" id="faixas"></div></details>
     <div class="leg">Cada gráfico tem 4 barras: os vendedores que <b>usam pouco</b> o +MIX (barra clara) até os que <b>usam muito</b> (barra escura). Se a barra escura for a maior, quem usa mais o +MIX está melhor naquele indicador. <b>Dobradinha</b> = % dos clientes que compraram na 1ª quinzena (dia 1 a 15) e de novo na 2ª. <b>Recompra</b> = % dos clientes deste mês que também tinham comprado no mês anterior (o cliente continua com a gente).</div>
-    <h2>Se todos chegassem no patamar dos 25% que mais usam</h2>
-    <div id="simul"></div>
+    <div id="simul" style="display:none"></div>
   </section>
 
   <section id="s-cubo">
@@ -330,7 +329,7 @@ async function carrega(mes) {
     [nf(R.clientes_com_mix), 'clientes com lista +MIX gravada'],
     [nf(totDisp), 'SKUs disponíveis no +MIX (sugestões)'],
     [nf(totVend), `SKUs novos vendidos (${pc(convGeral)} conversão)`],
-    [pc(R.clientes_com_mix ? R.clientes_que_usaram / R.clientes_com_mix * 100 : null), 'taxa de uso geral (clientes)'],
+    [pc(R.clientes_com_mix ? R.clientes_que_usaram / R.clientes_com_mix * 100 : null), 'dos clientes com lista compraram algum produto dela'],
     [nf(nJotaV), `vendedores usaram +MIX no JOTA (${nf(totJotaM)} msgs)`],
     [nf(nAdmV), `vendedores clicaram no Admin (${nf(totAdmC)} cliques)`]
   ].map(([v, t]) => `<div class="k"><b>${v}</b><span>${t}</span></div>`).join('');
@@ -351,9 +350,9 @@ async function carrega(mes) {
     return { k, lab, n: L.length, cliq: L.reduce((s, v) => s + (v.cliques_mix_mes || 0), 0), jota: L.reduce((s, v) => s + (v.jota_mix_msgs || 0), 0), disp, vend, conv: disp ? vend / disp * 100 : null, uso: medL(L, (v) => v.uso_pct), mix: medL(L, (v) => v.mix_medio), mFat: medL(L, (v) => v.pct_meta_fat), mPos: medL(L, (v) => v.pct_meta_pos), rec: medL(L, (v) => v.ja_eram_clientes_pct), liga: medL(L, (v) => v.liga_pts) };
   }).filter((g) => g.n > 0);
   $('blocoAcessos').innerHTML = `<h2>Monitoramento completo: Cliques Admin + Views JOTA (+MIX) × SKUs Disponíveis e Vendidos</h2>
-    <div class="box"><table><thead><tr><th class="l">Canal de adoção do +MIX</th><th>Vendedores</th><th>Cliques Admin</th><th>Msgs JOTA +MIX</th><th>SKUs Disp.</th><th>SKUs Vend.</th><th>% Conv.</th><th>Uso +MIX (%)</th><th>Mix/cli</th><th>% Meta Fat.</th><th>% Meta Pos.</th><th>Recompra</th><th>Liga</th></tr></thead><tbody>` +
-    linhasCanal.map((g) => `<tr><td class="l"><b>${esc(g.lab)}</b></td><td>${nf(g.n)}</td><td>${nf(g.cliq)}</td><td style="font-weight:700;color:var(--a)">${nf(g.jota)}</td><td>${nf(g.disp)}</td><td class="up" style="font-weight:800">${nf(g.vend)}</td><td style="font-weight:700">${pc(g.conv)}</td><td>${pc(g.uso)}</td><td>${nf(g.mix, 1)}</td><td>${pc(g.mFat)}</td><td>${pc(g.mPos)}</td><td>${pc(g.rec)}</td><td>${nf(g.liga, 1)}</td></tr>`).join('') +
-    `</tbody></table><div class="leg">Mostra a foto inteira sem distorção: além dos cliques no botão +MIX do Admin, agora contabiliza o uso real do <b>+MIX pelo JOTA</b> e compara <b>SKUs disponíveis (sugeridos)</b> × <b>SKUs vendidos</b> (% de conversão real).</div></div>`;
+    <div class="box"><table><thead><tr><th class="l">Canal de adoção do +MIX</th><th>Vendedores</th><th>Cliques Admin</th><th>Msgs JOTA +MIX</th><th>SKUs Disp.</th><th>SKUs Vend.</th><th>% Conv.</th><th>Uso +MIX (%)</th><th>Mix/cli</th><th>% Meta Fat.</th><th>% Meta Pos.</th><th>Recompra</th></tr></thead><tbody>` +
+    linhasCanal.map((g) => `<tr${g.n < 10 ? ' style="opacity:.55" title="menos de 10 vendedores: pouco dado, não comparar"' : ''}><td class="l"><b>${esc(g.lab)}</b></td><td>${nf(g.n)}</td><td>${nf(g.cliq)}</td><td style="font-weight:700;color:var(--a)">${nf(g.jota)}</td><td>${nf(g.disp)}</td><td class="up" style="font-weight:800">${nf(g.vend)}</td><td style="font-weight:700">${pc(g.conv)}</td><td>${pc(g.uso)}</td><td>${nf(g.mix, 1)}</td><td>${pc(g.mFat)}</td><td>${pc(g.mPos)}</td><td>${pc(g.rec)}</td></tr>`).join('') +
+    `</tbody></table><div class="leg">Mostra a foto inteira sem distorção: além dos cliques no botão +MIX do Admin, agora contabiliza o uso real do <b>+MIX pelo JOTA</b> e compara <b>SKUs disponíveis (sugeridos)</b> × <b>SKUs vendidos</b> (% de conversão real). Linhas apagadas têm <b>menos de 10 vendedores</b>: pouco dado para tirar conclusão.</div></div>`;
   resumo(); filtros(); tabelaV(); renderEstudo(); window._cuboPend = true;
   $('defs').innerHTML = Object.entries(D.definicoes || {}).map(([k, v]) => `<b>${esc(k.replace(/_/g, ' '))}:</b> ${esc(v)}`).join('<br>');
   const abaAtiva = (document.querySelector('section.on') || {}).id;
@@ -400,7 +399,7 @@ function quartis() {
   V.sort((a, b) => a.uso_pct - b.uso_pct);
   const G = [0, 1, 2, 3].map((i) => V.slice(Math.floor(i * V.length / 4), Math.floor((i + 1) * V.length / 4)));
   const med = (L, k) => { const x = L.map((v) => v[k]).filter((y) => y != null && !isNaN(y)); return x.length ? x.reduce((a, b) => a + b, 0) / x.length : null; };
-  $('qleg').innerHTML = `<b>${nf(V.length)} vendedores</b> no filtro, divididos em 4 grupos iguais pelo uso do +MIX: ` + G.map((L, i) => `<span><i style="background:var(--q${i + 1})"></i>${QN[i]} <span class="sub">(${pc(L[0].uso_pct)} a ${pc(L[L.length - 1].uso_pct)} · ${L.length} vend.)</span></span>`).join('');
+  $('qleg').innerHTML = `<div class="leg" style="margin:0 0 6px">Atenção: aqui se comparam <b>vendedores diferentes</b>. Mostra se andam juntos, não prova que o +MIX causou a diferença.</div><b>${nf(V.length)} vendedores</b> no filtro, divididos em 4 grupos iguais pelo uso do +MIX: ` + G.map((L, i) => `<span><i style="background:var(--q${i + 1})"></i>${QN[i]} <span class="sub">(${pc(L[0].uso_pct)} a ${pc(L[L.length - 1].uso_pct)} · ${L.length} vend.)</span></span>`).join('');
   const emQ1 = Number((D.dados_ate || '').slice(8, 10)) <= 15;
   const Kraw = [
     ['mix_medio', 'Mix por cliente', 'produtos diferentes que cada cliente comprou no mês', (x) => nf(x, 1), 1],
@@ -457,7 +456,7 @@ const CANAIS_TAG = {
 function renderEstudo() {
   const box = $('estudoConteudo'); if (!box || !D) return;
   const R = D.resumo || {};
-  const V = [...(D.vendedores || [])].sort((a, b) => (a.skus_mix_vendidos || 0) - (b.skus_mix_vendidos || 0));
+  const V = [...(D.vendedores || [])].filter((v) => (v.rec_total || 0) >= 50).sort((a, b) => (a.conversao_pct || 0) - (b.conversao_pct || 0));   // 17/12/2026: quartil pela % de conversao; pela quantidade so media o tamanho da carteira
   if (V.length < 4) { box.innerHTML = '<div class="leg">Poucos vendedores neste mês para dividir em quartis.</div>'; return; }
   const G = [0, 1, 2, 3].map((i) => V.slice(Math.floor(i * V.length / 4), Math.floor((i + 1) * V.length / 4)));
   const med = (L, fn) => { const a = L.map(fn).filter((y) => y != null && !isNaN(y)); return a.length ? a.reduce((s, y) => s + y, 0) / a.length : null; };
@@ -544,12 +543,12 @@ function renderEstudo() {
     ? `<div class="k" style="border-left:4px solid var(--ok)"><span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--ok)">Prêmio (Q4 vs Q1)</span><b>${pc(q4.premioPct)} <span style="font-size:15px;font-weight:500;color:var(--mut)">vs ${pc(q1.premioPct)}</span></b><span style="color:var(--ok);font-weight:700">${q4.premioPct != null && q1.premioPct != null ? (q4.premioPct - q1.premioPct >= 0 ? '+' : '') + nf(q4.premioPct - q1.premioPct, 1) + ' p.p. em G1/G2' : 'por quartil'}</span></div>`
     : `<div class="k" style="border-left:4px solid var(--ok)"><span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--ok)">% Meta Posit. (Q4 vs Q1)</span><b>${pc(q4.metaPos)} <span style="font-size:15px;font-weight:500;color:var(--mut)">vs ${pc(q1.metaPos)}</span></b><span style="color:var(--ok);font-weight:700">${q4.metaPos != null && q1.metaPos != null ? (q4.metaPos - q1.metaPos >= 0 ? '+' : '') + nf(q4.metaPos - q1.metaPos, 1) + ' p.p. na positivação' : 'meta GEROT'}</span></div>`;
 
-  box.innerHTML = `<div class="insight"><b>Estudo Completo +MIX (${esc(nomeMesAno(D.mes))}${mesSelecionado === 'atual' ? ' · até ' + esc(D.dados_ate.split('-').reverse().join('/')) : ' · Fechamento'}):</b> Base de <b>${nf(V.length)} vendedores</b>, <b>${nf(totDisp)} SKUs disponíveis</b> → <b>${nf(totVend)} vendidos (${pc(totDisp ? totVend / totDisp * 100 : null)})</b> · <b>${nf(totAdm)} cliques Admin</b> + <b>${nf(totJota)} entregas JOTA (+MIX)</b>.</div>
+  box.innerHTML = `<div class="insight"><b>Estudo Completo +MIX (${esc(nomeMesAno(D.mes))}${mesSelecionado === 'atual' ? ' · até ' + esc(D.dados_ate.split('-').reverse().join('/')) : ' · Fechamento'}):</b> Base de <b>${nf(V.length)} vendedores</b> com 50+ sugestões no mês, separados em 4 grupos pela <b>% de conversão</b>, <b>${nf(totDisp)} SKUs disponíveis</b> → <b>${nf(totVend)} vendidos (${pc(totDisp ? totVend / totDisp * 100 : null)})</b> · <b>${nf(totAdm)} cliques Admin</b> + <b>${nf(totJota)} entregas JOTA (+MIX)</b>.</div>
     <div class="kpis" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
       ${hero1}
       <div class="k" style="border-left:4px solid var(--a)"><span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--a)">Fat. Médio / Vend. (Q4 vs Q1)</span><b>${fmtK(q4.fatMed)} <span style="font-size:15px;font-weight:500;color:var(--mut)">vs ${fmtK(q1.fatMed)}</span></b><span style="color:var(--a);font-weight:700">${fatDif == null ? 'média por vendedor' : (fatDif >= 0 ? '+' : '') + nf(fatDif, 1) + '% no Q4'}</span></div>
       <div class="k" style="border-left:4px solid var(--warn)"><span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--warn)">% Meta Fat. (Q4 vs Q1)</span><b>${pc(q4.metaFat)} <span style="font-size:15px;font-weight:500;color:var(--mut)">vs ${pc(q1.metaFat)}</span></b><span style="color:var(--warn);font-weight:700">${q4.metaFat != null && q1.metaFat != null ? (q4.metaFat - q1.metaFat >= 0 ? '+' : '') + nf(q4.metaFat - q1.metaFat, 1) + ' p.p. na meta' : 'GEROT oficial'}</span></div>
-      <div class="k" style="border-left:4px solid var(--acc)"><span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--acc)">Potencial (+0,3 SKU / Cli)</span><b>+${extra03 >= 1e6 ? 'R$ ' + nf(extra03 / 1e6, 2) + ' mi' : 'R$ ' + nf(extra03 / 1000, 1) + ' mil'}<span style="font-size:14px;font-weight:500;color:var(--mut)">/mês</span></b><span style="color:var(--acc);font-weight:700">Se 3 em 10 clientes levarem +1 item</span></div>
+      <div class="k" style="display:none"><span><b>+${extra03 >= 1e6 ? 'R$ ' + nf(extra03 / 1e6, 2) + ' mi' : 'R$ ' + nf(extra03 / 1000, 1) + ' mil'}<span style="font-size:14px;font-weight:500;color:var(--mut)">/mês</span></b><span style="color:var(--acc);font-weight:700">Se 3 em 10 clientes levarem +1 item</span></div>
     </div>
 
     <h2>1. Ranking de Vendedores — Admin + JOTA × Disponível e Vendido (clique nas colunas para ordenar)</h2>
