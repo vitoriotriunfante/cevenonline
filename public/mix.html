@@ -456,7 +456,8 @@ const CANAIS_TAG = {
 function renderEstudo() {
   const box = $('estudoConteudo'); if (!box || !D) return;
   const R = D.resumo || {};
-  const V = [...(D.vendedores || [])].filter((v) => (v.rec_total || 0) >= 50).sort((a, b) => (a.conversao_pct || 0) - (b.conversao_pct || 0));   // 17/12/2026: quartil pela % de conversao; pela quantidade so media o tamanho da carteira
+  const spc = (v) => v.clientes ? (v.skus_mix_vendidos || 0) / v.clientes : 0;
+  const V = [...(D.vendedores || [])].filter((v) => v.clientes > 0).sort((a, b) => spc(a) - spc(b));   // 17/12/2026: quartil por SKUs novos via +MIX POR CLIENTE (a % de conversao premiava lista pequena; o absoluto mede tamanho de carteira)
   if (V.length < 4) { box.innerHTML = '<div class="leg">Poucos vendedores neste mês para dividir em quartis.</div>'; return; }
   const G = [0, 1, 2, 3].map((i) => V.slice(Math.floor(i * V.length / 4), Math.floor((i + 1) * V.length / 4)));
   const med = (L, fn) => { const a = L.map(fn).filter((y) => y != null && !isNaN(y)); return a.length ? a.reduce((s, y) => s + y, 0) / a.length : null; };
@@ -501,7 +502,7 @@ function renderEstudo() {
   const fatDif = q1.fatMed ? (q4.fatMed - q1.fatMed) / q1.fatMed * 100 : null;
   const fmtK = (v) => v == null ? '—' : 'R$ ' + nf(v / 1000, 1) + 'k';
   const cMetaColor = (p) => p == null ? 'var(--mut)' : p >= 100 ? 'var(--ok)' : p >= 70 ? 'var(--warn)' : 'var(--bad)';
-  const nomesQ = ['1º Quartil — Baixa Conversão', '2º Quartil — Conversão Média-Baixa', '3º Quartil — Conversão Média-Alta', '4º Quartil — Alta Conversão +MIX'];
+  const nomesQ = ['1º Quartil — Menos SKUs novos/cliente', '2º Quartil — Médio-baixo', '3º Quartil — Médio-alto', '4º Quartil — Mais SKUs novos/cliente'];
   const coresQ = ['var(--bad)', 'var(--warn)', 'var(--a)', 'var(--ok)'];
 
   const filiais = [...new Set(V.map((v) => v.filial))].sort();
@@ -543,7 +544,7 @@ function renderEstudo() {
     ? `<div class="k" style="border-left:4px solid var(--ok)"><span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--ok)">Prêmio (Q4 vs Q1)</span><b>${pc(q4.premioPct)} <span style="font-size:15px;font-weight:500;color:var(--mut)">vs ${pc(q1.premioPct)}</span></b><span style="color:var(--ok);font-weight:700">${q4.premioPct != null && q1.premioPct != null ? (q4.premioPct - q1.premioPct >= 0 ? '+' : '') + nf(q4.premioPct - q1.premioPct, 1) + ' p.p. em G1/G2' : 'por quartil'}</span></div>`
     : `<div class="k" style="border-left:4px solid var(--ok)"><span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--ok)">% Meta Posit. (Q4 vs Q1)</span><b>${pc(q4.metaPos)} <span style="font-size:15px;font-weight:500;color:var(--mut)">vs ${pc(q1.metaPos)}</span></b><span style="color:var(--ok);font-weight:700">${q4.metaPos != null && q1.metaPos != null ? (q4.metaPos - q1.metaPos >= 0 ? '+' : '') + nf(q4.metaPos - q1.metaPos, 1) + ' p.p. na positivação' : 'meta GEROT'}</span></div>`;
 
-  box.innerHTML = `<div class="insight"><b>Estudo Completo +MIX (${esc(nomeMesAno(D.mes))}${mesSelecionado === 'atual' ? ' · até ' + esc(D.dados_ate.split('-').reverse().join('/')) : ' · Fechamento'}):</b> Base de <b>${nf(V.length)} vendedores</b> com 50+ sugestões no mês, separados em 4 grupos pela <b>% de conversão</b>, <b>${nf(totDisp)} SKUs disponíveis</b> → <b>${nf(totVend)} vendidos (${pc(totDisp ? totVend / totDisp * 100 : null)})</b> · <b>${nf(totAdm)} cliques Admin</b> + <b>${nf(totJota)} entregas JOTA (+MIX)</b>.</div>
+  box.innerHTML = `<div class="insight"><b>Estudo Completo +MIX (${esc(nomeMesAno(D.mes))}${mesSelecionado === 'atual' ? ' · até ' + esc(D.dados_ate.split('-').reverse().join('/')) : ' · Fechamento'}):</b> Base de <b>${nf(V.length)} vendedores</b> separados em 4 grupos por <b>SKUs novos via +MIX por cliente</b>, <b>${nf(totDisp)} SKUs disponíveis</b> → <b>${nf(totVend)} vendidos (${pc(totDisp ? totVend / totDisp * 100 : null)})</b> · <b>${nf(totAdm)} cliques Admin</b> + <b>${nf(totJota)} entregas JOTA (+MIX)</b>.</div>
     <div class="kpis" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
       ${hero1}
       <div class="k" style="border-left:4px solid var(--a)"><span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--a)">Fat. Médio / Vend. (Q4 vs Q1)</span><b>${fmtK(q4.fatMed)} <span style="font-size:15px;font-weight:500;color:var(--mut)">vs ${fmtK(q1.fatMed)}</span></b><span style="color:var(--a);font-weight:700">${fatDif == null ? 'média por vendedor' : (fatDif >= 0 ? '+' : '') + nf(fatDif, 1) + '% no Q4'}</span></div>
