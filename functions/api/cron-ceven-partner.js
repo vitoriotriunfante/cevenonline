@@ -179,10 +179,13 @@ async function syncVisitas(env, filial, dia) {
   return { bloco: 'visitas', filial, linhas: arr.length, falhas: res.falhas, duracao_ms: res.duracao_ms };
 }
 
+// cursor_desde vem em UTC (ISO); o dia do sistema e de Sao Paulo (UTC-3)
+function diaSPdeIso(iso) { const t = Date.parse(String(iso)); return Number.isFinite(t) ? new Date(t - 3 * 3600e3).toISOString().slice(0, 10) : String(iso).slice(0, 10); }
+
 async function syncPedidos(env, filial, dia, usarDesde = true) {
   const cur = usarDesde ? await lerCursor(env.DB, 'pedidos', filial) : null;
   // Usa ?desde apenas se o ultimo sync foi no mesmo dia (hojeSP) — garante snapshot fresco no 1o ciclo do dia
-  const mesmoDia = cur && cur.cursor_desde && String(cur.cursor_desde).slice(0, 10) === dia;
+  const mesmoDia = cur && cur.cursor_desde && diaSPdeIso(cur.cursor_desde) === dia; // 17/12/2026: cursor e UTC; comparar em SP (antes as 21h puxava o espelho de 90 dias e regravava ~137 mil itens)
   const desde = mesmoDia ? cur.cursor_desde : null;
 
   const res = await buscarBlocoPartner(env, 'pedidos', { filial, desde });
@@ -210,6 +213,9 @@ async function syncPedidos(env, filial, dia, usarDesde = true) {
     const hItens = itens.map((it) => [it.codigo_produto, it.qt_pedida, it.qt_faturada, it.qt_cortada, it.valor].join(':')).join(',');
     const hPrevio = [p.vendedor_id, p.codigo_cliente, p.valor_digitado, p.valor_faturado, p.status, p.motivo_bloqueio, itens.length].join('|') + '#' + hItens.length + ':' + djb2(hItens);
     if (hashAntigo.get(f + '|' + num) === hPrevio) { iguais++; continue; }
+    // 17/12/2026 (custo: 3 mi de linhas/dia): mudar so o status/valor do pedido NAO regrava os itens; itens so quando a parte '#itens' do hash mudou.
+    const hAnt = hashAntigo.get(f + '|' + num);
+    const itensIguais = hAnt != null && String(hAnt).split('#')[1] === hPrevio.split('#')[1];
     const skusSet = new Set();
     let valMp = 0;
 
@@ -220,6 +226,7 @@ async function syncPedidos(env, filial, dia, usarDesde = true) {
       const mp = it.marca_propria || cod === '9169' ? 1 : 0;
       const vIt = Number(it.valor) || 0;
       if (mp && vIt > 0) valMp += vIt;
+      if (itensIguais) continue;
       itensCount++;
       stmts.push(
         env.DB.prepare(
@@ -238,15 +245,15 @@ async function syncPedidos(env, filial, dia, usarDesde = true) {
     const h = hPrevio;
     stmts.push(
       env.DB.prepare(
-        `INSERT INTO ceven_api_pedidos (filial, numero, dia, vendedor_id, codigo_cliente, cnpj, data, valor_digitado, valor_faturado, status, motivo_bloqueio, qtd_itens, skus_distintos, valor_mp, hash, sincronizado_em)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        `INSERT INTO ceven_api_pedidos (filial, numero, dia, vendedor_id, codigo_cliente, cnpj, data, valor_digitado, valor_faturado, status, motivo_bloqueio, qtd_itens, skus_distintos, valor_mp, hash, sincronizado_em, primeiro_visto_em)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
          ON CONFLICT (filial, numero) DO UPDATE SET
            dia = excluded.dia, vendedor_id = excluded.vendedor_id, codigo_cliente = excluded.codigo_cliente, cnpj = excluded.cnpj,
            data = excluded.data, valor_digitado = excluded.valor_digitado, valor_faturado = excluded.valor_faturado,
            status = excluded.status, motivo_bloqueio = excluded.motivo_bloqueio, qtd_itens = excluded.qtd_itens,
            skus_distintos = excluded.skus_distintos, valor_mp = excluded.valor_mp, hash = excluded.hash, sincronizado_em = excluded.sincronizado_em
          WHERE ceven_api_pedidos.hash IS NOT excluded.hash`
-      ).bind(f, num, dLinha, p.vendedor_id != null ? String(p.vendedor_id) : null, p.codigo_cliente != null ? String(p.codigo_cliente) : null, normCnpj(p.cnpj) || null, s200(p.data, 32), vDig, vFat, s200(p.status, 40), s200(p.motivo_bloqueio, 120), itens.length, skusSet.size, Math.round(valMp * 100) / 100, h, agora)
+      ).bind(f, num, dLinha, p.vendedor_id != null ? String(p.vendedor_id) : null, p.codigo_cliente != null ? String(p.codigo_cliente) : null, normCnpj(p.cnpj) || null, s200(p.data, 32), vDig, vFat, s200(p.status, 40), s200(p.motivo_bloqueio, 120), itens.length, skusSet.size, Math.round(valMp * 100) / 100, h, agora, new Date().toISOString())
     );
   }
 
@@ -257,7 +264,7 @@ async function syncPedidos(env, filial, dia, usarDesde = true) {
 
 async function syncDevolucoes(env, filial, dia) {
   const cur = await lerCursor(env.DB, 'devolucoes', filial);
-  const mesmoDia = cur && cur.cursor_desde && String(cur.cursor_desde).slice(0, 10) === dia;
+  const mesmoDia = cur && cur.cursor_desde && diaSPdeIso(cur.cursor_desde) === dia; // 17/12/2026: cursor e UTC; comparar em SP (antes as 21h puxava o espelho de 90 dias e regravava ~137 mil itens)
   const desde = mesmoDia ? cur.cursor_desde : null;
 
   const res = await buscarBlocoPartner(env, 'devolucoes', { filial, desde });

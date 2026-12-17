@@ -29,7 +29,15 @@ jobs:
         env:
           TP_USER: ${{ secrets.TP_USER }}
           TP_PASS: ${{ secrets.TP_PASS }}
+          CLUBE_ATIVO: ${{ vars.CLUBE_ATIVO }}
+        # 17/12/2026 (Vitorio): Clube em ESPERA. Fonte oficial = CEVEN. Para religar: variavel do repositorio CLUBE_ATIVO = on
+        #   (gh variable set CLUBE_ATIVO --body on). Arvore e Liga rodam sempre, com ou sem Clube.
         run: |
+          if [ "$CLUBE_ATIVO" != "on" ]; then
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "Clube da Venda em espera (CLUBE_ATIVO != on)."
+            exit 0
+          fi
           if [ -z "$TP_USER" ] || [ -z "$TP_PASS" ]; then
             echo "ok=false" >> "$GITHUB_OUTPUT"
             echo "AVISO: segredos TP_USER / TP_PASS ainda nao configurados neste repositorio."
@@ -62,13 +70,13 @@ jobs:
         run: node pipeline/clube_roteiro.mjs --api
       - name: Arvore de supervisores (CEVEN admin, so se passou de 45 min)
         # 17/11/2026 (Vitorio: "a arvore precisa bater no CEVEN e no GEROT"): quem renovava era o coletor de lances antigo, parado desde 13/11
-        if: steps.check.outputs.ok == 'true'
+        if: always()
         continue-on-error: true
         run: |
           curl -s --max-time 120 "https://ceven-cftv-matrix.pages.dev/api/cron-arvore?so_se_velha=1" | head -c 400 || true
       - name: Liga — lances do dia (Clube + GEROT)
         # 17/11/2026 (Vitorio: "colocar no ar urgente a Champions"): /api/liga-clube grava os lances de hoje que ja aconteceram (INSERT OR IGNORE)
-        if: steps.check.outputs.ok == 'true'
+        if: always()
         continue-on-error: true
         env:
           EVO_KEY: ${{ secrets.EVO_KEY }}

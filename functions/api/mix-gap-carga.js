@@ -12,6 +12,10 @@ const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 export async function onRequestPost({ request, env }) {
   if (!(await chaveEvoValida(request, env))) return J({ erro: 'nao autorizado' }, 401);
   if (!env || !env.DB) return J({ erro: 'sem D1' }, 500);
+  // 17/12/2026 (varredura de custo): oportunidades_mix_gap nao e lida por nenhuma tela/JOTA (0 leituras em 7 dias) e gravava ~90 mil linhas/dia.
+  //   Em espera: so grava com config_flags 'mix_gap_gravar' = 'on'.
+  const fl = await env.DB.prepare("SELECT valor FROM config_flags WHERE chave = 'mix_gap_gravar'").first().catch(() => null);
+  if (!fl || String(fl.valor) !== 'on') return J({ ok: true, em_espera: true, gravados: 0 });
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== 'object') return J({ erro: 'corpo invalido' }, 400);
 

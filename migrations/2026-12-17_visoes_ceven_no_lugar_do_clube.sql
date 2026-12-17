@@ -9,7 +9,7 @@ CREATE VIEW cv_pedido AS
 SELECT p.filial, p.numero AS pedido, p.dia, p.vendedor_id AS rca, p.vendedor_id AS id,
        NULL AS pedido_winthor, p.codigo_cliente AS cliente, c.razao_social AS razao,
        p.valor_digitado AS total, p.valor_digitado AS valor_total, p.status, NULL AS confirmado, NULL AS sincronizado, p.motivo_bloqueio AS tipo_bloqueio,
-       NULL AS data_inicial, NULL AS data_emissao, -- o CEVEN não traz a hora do pedido: vazio, nunca inventado
+       datetime(p.primeiro_visto_em, '-4 hours') AS data_inicial, datetime(p.primeiro_visto_em, '-4 hours') AS data_emissao, -- 1a vez no CEVEN, Brasilia, com tolerancia de sincronizacao
        NULL AS operacao, 0 AS excluido, 'CEVEN' AS origem, p.sincronizado_em AS lido_em
 FROM ceven_api_pedidos p
 LEFT JOIN ceven_api_carteira c ON c.filial = p.filial AND c.codigo_cliente = p.codigo_cliente;
@@ -83,3 +83,6 @@ LEFT JOIN ceven_api_equipe e ON e.filial = k.filial AND e.vendedor_id = k.rca;
 DROP VIEW IF EXISTS cv_rodada;
 CREATE VIEW cv_rodada AS
 SELECT dia, MAX(sincronizado_em) AS lido_em, MAX(sincronizado_em) AS em FROM ceven_api_pedidos GROUP BY dia;
+
+-- 17/12/2026: hora em que o pedido apareceu no CEVEN pela 1a vez (gravada só no INSERT). Já aplicado em produção.
+-- ALTER TABLE ceven_api_pedidos ADD COLUMN primeiro_visto_em TEXT;
