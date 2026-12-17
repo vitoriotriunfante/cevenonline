@@ -485,6 +485,17 @@ function setTheme(t) {
   if ($('thDark')) $('thDark').classList.toggle('on', t === 'dark');
 }
 setTheme(localStorage.getItem('cj_v2_theme') || 'light');
+// 17/12/2026 (Vitorio: "kd o modo claro no padrao?"): as telas abertas dentro da Central (iframe) seguem o tema da Central, como na V1 (central-embed.css)
+function vestirAba(fr) {
+  try {
+    const d = fr.contentDocument; if (!d) return; const h = d.documentElement;
+    h.dataset.central = '1'; h.dataset.pg = fr.contentWindow.location.pathname.replace(/^\/|\.html$/g, '');
+    const t = (localStorage.getItem('cj_v2_theme') || 'light') === 'dark' ? 'escuro' : 'claro';
+    const inv = t === 'claro' && h.dataset.pg === 'gestao-equipe'; h.dataset.tema = inv ? 'escuro' : t;
+    if (!d.getElementById('cjEmb')) { const l = d.createElement('link'); l.id = 'cjEmb'; l.rel = 'stylesheet'; l.href = '/central-embed.css?v=3'; d.head.appendChild(l); }
+  } catch (e) { /* outra origem */ }
+}
+{ const st0 = setTheme; setTheme = function (t) { st0(t); document.querySelectorAll('iframe.embed-frame').forEach(vestirAba); }; }
 
 function hdr(extra = {}) { const h = { ...extra }; if (STATE.senha) h['X-Equipe-Senha'] = STATE.senha; return h; }
 async function api(url, opts = {}) {
@@ -1103,6 +1114,7 @@ async function renderOperacao(el, fresh) {
     <button class="${s === 'industrias' ? 'on' : ''}" onclick="irPara('operacao','industrias')">🏭 Indústrias</button>
     <button class="${s === 'mix' ? 'on' : ''}" onclick="irPara('operacao','mix')">🧩 +MIX Reformulado</button>
     <button class="${s === 'justificativas' ? 'on' : ''}" onclick="irPara('operacao','justificativas')">📝 Justificativas</button>
+    <button class="${s === 'cliente' ? 'on' : ''}" onclick="irPara('operacao','cliente')">👤 Clientes</button>
     <button class="${s === 'supervisores' ? 'on' : ''}" onclick="irPara('operacao','supervisores')">🧭 Supervisores</button>
   </div>`;
   if (s === 'industrias') {
@@ -1129,8 +1141,9 @@ async function renderOperacao(el, fresh) {
   if (s === 'vendedores' && STATE.drill && STATE.drill.rca) src += `#${encodeURIComponent(STATE.drill.filial)}-${Number(STATE.drill.rca)}`;
   else if (s === 'mix') src = '/mix.html';
   else if (s === 'justificativas') src = '/justificativas.html';
+  else if (s === 'cliente') src = '/cliente.html' + (STATE.drill && STATE.drill.cliente ? `?filial=${encodeURIComponent(STATE.drill.filial)}&c=${encodeURIComponent(STATE.drill.cliente)}` : '');
   else if (s === 'supervisores') src = '/estudo.html?aba=supervisores&embed=1';
-  el.innerHTML = tabs + `<iframe class="embed-frame" src="${src}"></iframe>`;
+  el.innerHTML = tabs + `<iframe class="embed-frame" onload="vestirAba(this)" src="${src}"></iframe>`;
 }
 
 // =========================================================================
@@ -1222,7 +1235,7 @@ async function renderGestao(el, fresh) {
     <button class="${s === 'travas' ? 'on' : ''}" onclick="irPara('gestao','travas')">🚦 Travas WhatsApp</button>
     <button class="${s === 'pessoas' ? 'on' : ''}" onclick="irPara('gestao','pessoas')">👥 Pessoas</button>
   </div>`;
-  if (s === 'pessoas') { el.innerHTML = tabs + `<iframe class="embed-frame" src="/pessoas.html?embed=1"></iframe>`; return; }
+  if (s === 'pessoas') { el.innerHTML = tabs + `<iframe class="embed-frame" onload="vestirAba(this)" src="/pessoas.html?embed=1"></iframe>`; return; }
   const D = await getView('uso_jota', '', fresh);
   if (s === 'uso') {
     const mxH = Math.max(...D.por_hora.map((x) => x.msgs), 1), topU = sortList(D.top_usuarios, 'uj_top', 'msgs'), cl = D.clarity || {};
@@ -1274,7 +1287,7 @@ async function renderSistema(el, fresh) {
     return;
   }
   const map = { saude: '/saude.html?embed=1', custos: '/custos.html?embed=1', divergencias: '/divergencias.html?embed=1', equipe: '/equipe.html?embed=1' };
-  el.innerHTML = tabs + `<iframe class="embed-frame" src="${map[s] || '/saude.html?embed=1'}"></iframe>`;
+  el.innerHTML = tabs + `<iframe class="embed-frame" onload="vestirAba(this)" src="${map[s] || '/saude.html?embed=1'}"></iframe>`;
 }
 async function acaoUsuario(acao, celular) {
   await api('/api/central-auth?acao=' + acao, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ celular }) });

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ficha do Cliente · Central JOTA</title>
+<link rel="icon" type="image/png" href="/app-jota/icone-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- FICHA DO CLIENTE (Vitorio, 17/12/2026): tudo que o D1 tem de um cliente numa tela so. Abre por busca ou por link /cliente?filial=XXX&c=COD
+     (clicar no cliente nas abas da Central). Dados: /api/cliente-360. Nada estimado: sem dado aparece vazio, com o periodo que cada fonte cobre. -->
+<style>
+:root { --red: #c8102e; --bg: #f4f5f7; --card: #fff; --tx: #111827; --mut: #6b7280; --line: #e5e7eb; --ok: #15803d; --warn: #b45309; --bad: #c8102e; }
+* { box-sizing: border-box; } body { margin: 0; font-family: Inter, system-ui, sans-serif; background: var(--bg); color: var(--tx); font-size: 14px; }
+header { background: var(--card); border-bottom: 3px solid var(--red); padding: 12px 18px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; position: sticky; top: 0; z-index: 5; }
+header h1 { font-size: 17px; margin: 0 12px 0 0; color: var(--red); }
+select, input, button { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+button { cursor: pointer; background: var(--red); color: #fff; border-color: var(--red); font-weight: 700; }
+main { padding: 16px 18px; max-width: 1300px; margin: 0 auto; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.k { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; } .k b { display: block; font-size: 22px; } .k span { color: var(--mut); font-size: 12px; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--red); margin: 0 0 10px; }
+table { width: 100%; border-collapse: collapse; } th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; } th { font-size: 11.5px; color: var(--mut); text-transform: uppercase; } .l { text-align: left; }
+.sub { color: var(--mut); font-size: 12px; } .ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; } .tabs button { background: #fff; color: var(--tx); border-color: var(--line); font-weight: 600; } .tabs button.on { background: var(--red); color: #fff; border-color: var(--red); }
+.chip { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; background: #f3f4f6; }
+.res a { display: block; padding: 8px 10px; border-bottom: 1px solid var(--line); color: var(--tx); text-decoration: none; } .res a:hover { background: #fef2f2; }
+details summary { cursor: pointer; } .itens td { font-size: 12.5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>👤 Ficha do Cliente</h1>
+  <select id="fFil"><option value="">Todas as filiais</option></select>
+  <input id="fBusca" placeholder="Nome, código ou CNPJ" style="min-width:260px">
+  <button id="bBusca">Buscar</button>
+  <span class="sub" id="status"></span>
+</header>
+<main>
+  <div id="res" class="card res" style="display:none"></div>
+  <div id="ficha"><div class="card sub">Busque um cliente pelo nome, código ou CNPJ — ou clique num cliente em qualquer aba da Central.</div></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const nf = (n, d = 0) => n == null || isNaN(n) ? '—' : Number(n).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const brl = (n) => n == null || isNaN(n) ? '—' : 'R$ ' + nf(n, 2);
+const dm = (d) => d && d >= '2000' ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(2, 4) : '—';
+const dias = (d, hoje) => d && d >= '2000' ? Math.round((Date.parse(hoje) - Date.parse(String(d).slice(0, 10))) / 864e5) : null;
+const FILIAIS = ['ABC', 'API', 'MCD', 'TBE', 'TBL', 'TCA', 'TCG', 'TCV', 'TPA', 'TPH', 'TSJ'];
+$('fFil').innerHTML += FILIAIS.map((f) => `<option>${f}</option>`).join('');
+const hdr = () => { const h = {}; try { const s = sessionStorage.getItem('equipe_senha'); if (s && s !== 'sessao') h['X-Equipe-Senha'] = s; } catch {} return h; };
+async function api(qs) {
+  const r = await fetch('/api/cliente-360?' + qs, { credentials: 'same-origin', headers: hdr() });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erro || ('erro ' + r.status));
+  return j;
+}
+async function buscar() {
+  const b = $('fBusca').value.trim(); if (b.length < 3) { $('status').textContent = 'digite 3 letras ou mais'; return; }
+  $('status').textContent = 'buscando…';
+  try {
+    const j = await api('busca=' + encodeURIComponent(b) + ($('fFil').value ? '&filial=' + $('fFil').value : ''));
+    $('status').textContent = j.resultados.length + ' cliente(s)';
+    $('res').style.display = 'block';
+    $('res').innerHTML = j.resultados.length ? j.resultados.map((c) => `<a href="?filial=${c.filial}&c=${c.cliente}"><b>${esc(c.nome)}</b> <span class="sub">#${c.cliente} · ${c.filial} · vendedor ${esc(c.rca)} · CNPJ ${esc(c.cnpj || '—')} · última rota ${dm(c.ult_rota)}</span></a>`).join('') : '<div class="sub">Nenhum cliente com rota nos últimos 60 dias com esse nome, código ou CNPJ.</div>';
+  } catch (e) { $('status').textContent = '⚠️ ' + e.message; }
+}
+$('bBusca').onclick = buscar; $('fBusca').onkeydown = (e) => { if (e.key === 'Enter') buscar(); };
+
+let F = null, ABA = 'pedidos';
+async function abrir(filial, c) {
+  $('res').style.display = 'none'; $('status').textContent = 'carregando ficha…';
+  try { F = await api('filial=' + filial + '&cliente=' + c); $('status').textContent = ''; desenha(); }
+  catch (e) { $('status').textContent = '⚠️ ' + e.message; }
+}
+function linhaTempo() {   // todos os pedidos: CEVEN (com itens) + historico do Drive, sem repetir o mesmo numero
+  const L = [], vistos = new Set();
+  for (const p of F.pedidos_ceven) { vistos.add(String(p.numero)); L.push({ fonte: 'CEVEN', num: p.numero, data: p.dia, rca: p.rca, status: p.status, valor: p.valor_digitado, fat: p.valor_faturado, itens: p.itens.map((i) => ({ cod: i.codigo_produto, d: i.descricao, q: i.qt_pedida, v: i.valor, corte: i.qt_cortada ? (i.motivo_corte || 'corte') : '' })), bloq: p.motivo_bloqueio }); }
+  for (const p of (F.historico_drive && F.historico_drive.pedidos) || []) { if (vistos.has(String(p.num))) continue; L.push({ fonte: 'Histórico', num: p.num, data: p.data, rca: p.rca, status: p.status, valor: p.valor, fat: p.faturado, itens: (p.itens || []).map((i) => ({ cod: i.cod, d: i.d, q: i.q, v: i.v, corte: '' })), cortado: p.cortado }); }
+  return L.sort((a, b) => String(b.data).localeCompare(String(a.data)));
+}
+function desenha() {
+  const P = linhaTempo(), hoje = F.hoje;
+  const ultCompra = P.find((p) => (p.fat || p.valor) > 0);
+  const d90 = new Date(Date.parse(hoje) - 90 * 864e5).toISOString().slice(0, 10);
+  const P90 = P.filter((p) => p.data >= d90 && (p.fat || p.valor) > 0), tot90 = P90.reduce((s, p) => s + (Number(p.fat || p.valor) || 0), 0);
+  const prodAtivos = F.produtos.filter((p) => dias(p.ultima, hoje) <= 60).length;
+  const r = F.rota.ultima || {};
+  const vis = F.visitas;
+  const visitasFeitas = vis.filter((v) => v.checkin_horario).length;
+  const just = vis.filter((v) => v.motivo_nao_venda).length;
+  let h = `<div class="card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><div>
+      <div style="font-size:20px;font-weight:800">${esc(F.nome || 'Cliente #' + F.cliente)}</div>
+      <div class="sub">#${esc(F.cliente)} · ${esc(F.filial)} · CNPJ ${esc(F.cnpj || '—')} · vendedor(es) na rota: <b>${esc(F.rota.vendedores.join(', ') || '—')}</b> · ${F.rota.dias.length} dia(s) de rota em 60 dias${r.latitude ? ` · <a target="_blank" href="https://maps.google.com/?q=${r.latitude},${r.longitude}">ver no mapa</a>` : ''}</div>
+    </div></div></div>
+    <div class="kpis" style="margin-bottom:14px">
+      <div class="k"><b class="${dias(ultCompra && ultCompra.data, hoje) > 30 ? 'bad' : 'ok'}">${ultCompra ? nf(dias(ultCompra.data, hoje)) + ' dias' : '—'}</b><span>sem comprar (último pedido ${ultCompra ? dm(ultCompra.data) : '—'})</span></div>
+      <div class="k"><b>${brl(tot90)}</b><span>comprado em 90 dias · ${P90.length} pedido(s)</span></div>
+      <div class="k"><b>${P90.length ? brl(tot90 / P90.length) : '—'}</b><span>ticket médio (90 dias)</span></div>
+      <div class="k"><b>${nf(prodAtivos)}</b><span>produtos comprados nos últimos 60 dias (de ${nf(F.produtos.length)} já comprados)</span></div>
+      <div class="k"><b>${nf(visitasFeitas)} · ${nf(just)}</b><span>visitas com check-in · justificativas (desde 30/11)</span></div>
+      <div class="k"><b>${nf(F.carteira.length)}</b><span>pedidos na carteira GEROT${F.carteira.some((c) => /bloq/i.test(c.situacao || '')) ? ' · <b class="bad">bloqueado</b>' : ''}</span></div>
+    </div>`;
+  const abas = [['pedidos', `Pedidos (${P.length})`], ['produtos', `Produtos (${F.produtos.length})`], ['visitas', `Visitas (${vis.length})`], ['mix', `+MIX (${F.mix.length})`], ['carteira', `Carteira GEROT (${F.carteira.length})`], ['nf', `Notas GEROT (${F.gerot_nf.length})`], ['dev', `Devoluções (${F.devolucoes.length})`]];
+  h += `<div class="tabs">${abas.map(([k, t]) => `<button class="${ABA === k ? 'on' : ''}" onclick="ABA='${k}';desenha()">${t}</button>`).join('')}</div><div class="card">`;
+  if (ABA === 'pedidos') h += P.length ? `<table><thead><tr><th class="l">Data</th><th class="l">Pedido</th><th class="l">Fonte</th><th>Vendedor</th><th class="l">Status</th><th>Valor</th><th>Faturado</th><th>Itens</th></tr></thead><tbody>${P.map((p) => `<tr><td class="l">${dm(p.data)}</td><td class="l">${esc(p.num)}</td><td class="l"><span class="chip">${p.fonte}</span></td><td>${esc(p.rca)}</td><td class="l">${esc(p.status || '')}${p.bloq ? ` <span class="bad">· ${esc(p.bloq)}</span>` : ''}</td><td>${brl(p.valor)}</td><td>${brl(p.fat)}</td><td>${p.itens.length ? `<details><summary>${p.itens.length}</summary><table class="itens">${p.itens.map((i) => `<tr><td class="l">${esc(i.d || '#' + i.cod)}</td><td>${nf(i.q)}</td><td>${brl(i.v)}</td><td class="l bad">${esc(i.corte)}</td></tr>`).join('')}</table></details>` : '—'}</td></tr>`).join('')}</tbody></table>` : '<div class="sub">Sem pedidos no D1.</div>';
+  if (ABA === 'produtos') h += F.produtos.length ? `<table><thead><tr><th class="l">Produto</th><th class="l">Indústria</th><th>1ª compra</th><th>Última</th><th>Dias</th><th class="l">Situação</th></tr></thead><tbody>${F.produtos.map((p) => { const d = dias(p.ultima, hoje); return `<tr><td class="l">${esc(p.nome || '#' + p.codigo_produto)}</td><td class="l">${esc(p.fornecedor || '')}</td><td>${dm(p.primeira)}</td><td>${dm(p.ultima)}</td><td>${nf(d)}</td><td class="l ${d <= 60 ? 'ok' : 'warn'}">${d <= 60 ? 'ativo' : 'parou'}</td></tr>`; }).join('')}</tbody></table>` : '<div class="sub">Sem produtos no D1 para este CNPJ.</div>';
+  if (ABA === 'visitas') h += vis.length ? `<table><thead><tr><th class="l">Dia</th><th>Vendedor</th><th>Na rota</th><th>Check-in</th><th>Check-out</th><th>Distância</th><th class="l">Motivo / observação</th></tr></thead><tbody>${vis.map((v) => `<tr><td class="l">${dm(v.dia)}</td><td>${esc(v.rca)}</td><td>${v.na_rota ? 'sim' : 'fora'}</td><td>${esc(String(v.checkin_horario || '').slice(11, 16) || '—')}</td><td>${esc(String(v.checkout_horario || '').slice(11, 16) || '—')}</td><td>${v.distancia_metros != null ? nf(v.distancia_metros) + ' m' : '—'}</td><td class="l">${esc(v.motivo_nao_venda || '')}${v.observacao_nao_venda ? ' <span class="sub">· ' + esc(v.observacao_nao_venda) + '</span>' : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="sub">Sem visitas no D1 (registro começa em 30/11).</div>';
+  if (ABA === 'mix') { const comprou = new Map(F.produtos.map((p) => [p.codigo_produto, p.ultima])); h += F.mix.length ? `<table><thead><tr><th class="l">Fonte</th><th>#</th><th class="l">Produto</th><th class="l">Indústria</th><th>Vizinhos que compram</th><th class="l">Comprou depois da lista?</th></tr></thead><tbody>${F.mix.map((m) => { const u = comprou.get(m.codigo_produto), cap = String(m.capturado_em || '').slice(0, 10), sim = u && u > cap; return `<tr><td class="l"><span class="chip">${m.fonte}</span></td><td>${m.ordem}</td><td class="l">${esc(m.nome || '#' + m.codigo_produto)}</td><td class="l">${esc(m.fornecedor || '')}</td><td>${m.n_vizinhos != null ? nf(m.n_vizinhos) + (m.universo ? ' de ' + nf(m.universo) : '') : '—'}</td><td class="l ${sim ? 'ok' : ''}">${sim ? '✅ sim, ' + dm(u) : 'ainda não'}</td></tr>`; }).join('')}</tbody></table><div class="sub" style="margin-top:6px">Lista congelada do mês. Só conta compra depois do dia em que a lista foi gravada.</div>` : '<div class="sub">Sem lista +MIX gravada este mês para este cliente.</div>'; }
+  if (ABA === 'carteira') h += F.carteira.length ? `<table><thead><tr><th class="l">Entrada</th><th class="l">Pedido</th><th>Vendedor</th><th class="l">Situação</th><th class="l">Motivo</th><th>Valor</th><th>Itens</th></tr></thead><tbody>${F.carteira.map((c) => `<tr><td class="l">${dm(c.entrada)}</td><td class="l">${esc(c.pedido)}</td><td>${esc(c.rca)}</td><td class="l ${/bloq/i.test(c.situacao || '') ? 'bad' : ''}">${esc(c.situacao || c.status || '')}</td><td class="l">${esc(c.motivo || '')}</td><td>${brl(c.valor)}</td><td>${nf(c.itens)}</td></tr>`).join('')}</tbody></table>` : '<div class="sub">Nada na carteira do GEROT agora.</div>';
+  if (ABA === 'nf') h += F.gerot_nf.length ? `<table><thead><tr><th class="l">Data</th><th class="l">Pedido</th><th class="l">NF</th><th>Vendedor</th><th>Faturado líquido</th><th>Devolução</th><th>Corte</th></tr></thead><tbody>${F.gerot_nf.map((g) => `<tr><td class="l">${dm(g.data)}</td><td class="l">${esc(g.pedido)}</td><td class="l">${esc(g.nf || '')}</td><td>${esc(g.rca)}</td><td>${brl(g.dados['Faturado líquido (R$)'])}</td><td>${brl(g.dados['Devolução (R$)'])}</td><td>${brl(g.dados['Cortes total (R$)'])}</td></tr>`).join('')}</tbody></table>` : '<div class="sub">Sem notas do GEROT no D1.</div>';
+  if (ABA === 'dev') h += F.devolucoes.length ? `<table><thead><tr><th class="l">Dia</th><th class="l">Nota</th><th>Vendedor</th><th class="l">Pedido de origem</th><th>Valor</th><th class="l">Motivo</th></tr></thead><tbody>${F.devolucoes.map((d) => `<tr><td class="l">${dm(d.dia)}</td><td class="l">${esc(d.numero_nota)}</td><td>${esc(d.rca)}</td><td class="l">${esc(d.pedido_origem || '')}</td><td>${brl(d.valor_total)}</td><td class="l">${esc(d.motivo_principal || '')}</td></tr>`).join('')}</tbody></table>` : '<div class="sub">Sem devoluções no D1.</div>';
+  h += `</div><div class="sub">Fontes: pedidos do CEVEN item a item desde ${dm(F.fontes.pedidos_ceven_desde)} · visitas desde ${dm(F.fontes.visitas_desde)} · histórico anterior (Drive) atualizado em ${F.fontes.historico_drive_ate ? dm(F.fontes.historico_drive_ate) : '—'} · notas e carteira do GEROT.${F.erros.length ? ' <span class="bad">Falhou: ' + esc(F.erros.join(' | ')) + '</span>' : ''}</div>`;
+  $('ficha').innerHTML = h;
+  document.title = (F.nome || 'Cliente') + ' · Ficha do Cliente';
+}
+const P0 = new URLSearchParams(location.search);
+if (P0.get('filial') && P0.get('c')) abrir(P0.get('filial'), P0.get('c'));
+</script>
+</body>
+</html>

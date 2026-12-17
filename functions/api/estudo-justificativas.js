@@ -24,19 +24,22 @@ const somaDias = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).to
 export async function calcula(db, dias) {
   const hoje = hojeSP();
   const d0 = somaDias(hoje, -dias);
+  // 17/12/2026: check-in do CEVEN no D1 (ceven_api_visitas) so existe a partir de VIS0; antes disso 'sem check-in' = sem dado, nunca 100%
+  const VIS0 = '2026-11-30';
   // rota por vendedor (denominador)
   const rota = await all(db, `SELECT filial, CAST(rca AS INTEGER) rca, COUNT(*) n, SUM(checkin) ci, SUM(COALESCE(comprou_dia,0)) cp, SUM(justificou) ju,
-    SUM(CASE WHEN justificou = 1 AND COALESCE(checkin,0) = 0 THEN 1 ELSE 0 END) jsc FROM analise_cliente_visita WHERE dia >= ? GROUP BY 1, 2`, d0);
+    SUM(CASE WHEN justificou = 1 AND COALESCE(checkin,0) = 0 AND dia >= '${VIS0}' THEN 1 ELSE 0 END) jsc, SUM(CASE WHEN justificou = 1 AND dia >= '${VIS0}' THEN 1 ELSE 0 END) juv FROM analise_cliente_visita WHERE dia >= ? GROUP BY 1, 2`, d0);
   // justificativas por vendedor x motivo
   const mot = await all(db, `SELECT filial, CAST(rca AS INTEGER) rca, COALESCE(NULLIF(TRIM(motivo), ''), '(sem motivo)') motivo, COUNT(*) n,
-    SUM(CASE WHEN COALESCE(checkin,0) = 0 THEN 1 ELSE 0 END) sci, SUM(COALESCE(comprou_prox7,0)) c7, SUM(COALESCE(comprou_outro_vend,0)) outro,
+    SUM(CASE WHEN COALESCE(checkin,0) = 0 AND dia >= '${VIS0}' THEN 1 ELSE 0 END) sci, SUM(CASE WHEN dia >= '${VIS0}' THEN 1 ELSE 0 END) nv, SUM(COALESCE(comprou_prox7,0)) c7, SUM(COALESCE(comprou_outro_vend,0)) outro,
     SUM(CASE WHEN min_visita IS NOT NULL THEN min_visita ELSE 0 END) mv, SUM(CASE WHEN min_visita IS NOT NULL THEN 1 ELSE 0 END) mvn,
     SUM(CASE WHEN min_visita IS NOT NULL AND min_visita < 5 THEN 1 ELSE 0 END) curta
     FROM analise_cliente_visita WHERE dia >= ? AND justificou = 1 GROUP BY 1, 2, 3`, d0);
   // dia da semana e hora (Brasil por filial)
   const dow = await all(db, `SELECT filial, dow, COUNT(*) n, SUM(justificou) ju FROM analise_cliente_visita WHERE dia >= ? GROUP BY 1, 2`, d0);
-  const hora = await all(db, `SELECT filial, CAST(substr(hora_justif, 12, 2) AS INTEGER) h, COUNT(*) n FROM analise_cliente_visita WHERE dia >= ? AND justificou = 1 AND hora_justif IS NOT NULL GROUP BY 1, 2`, d0);
-  const dia = await all(db, `SELECT filial, dia, COUNT(*) n, SUM(justificou) ju, SUM(CASE WHEN justificou = 1 AND COALESCE(checkin,0) = 0 THEN 1 ELSE 0 END) jsc FROM analise_cliente_visita WHERE dia >= ? GROUP BY 1, 2`, d0);
+  // 17/12/2026: hora_justif e 'HH:MM' (antes lia a posicao 12 = vazio = tudo 0h). Hora real so existe com check-in/out; sem check-in a hora vem do estudo sem_ck abaixo
+  const hora = await all(db, `SELECT filial, CAST(substr(hora_justif, 1, 2) AS INTEGER) h, COUNT(*) n FROM analise_cliente_visita WHERE dia >= ? AND dia >= '${VIS0}' AND justificou = 1 AND checkin = 1 AND hora_justif IS NOT NULL GROUP BY 1, 2`, d0);
+  const dia = await all(db, `SELECT filial, dia, COUNT(*) n, SUM(justificou) ju, CASE WHEN dia < '${VIS0}' THEN NULL ELSE SUM(CASE WHEN justificou = 1 AND COALESCE(checkin,0) = 0 THEN 1 ELSE 0 END) END jsc FROM analise_cliente_visita WHERE dia >= ? GROUP BY 1, 2`, d0);
   // nomes: vendedor (analise_vendedor_mes), supervisor (arvore do CEVEN admin), gerente (grupo da Gestao + contato gerente)
   const nomes = await all(db, 'SELECT filial, CAST(rca AS INTEGER) rca, MAX(vendedor) v, MAX(canal) canal FROM analise_vendedor_mes WHERE mes >= ? GROUP BY 1, 2', d0.slice(0, 7));
   const arv = await all(db, 'SELECT filial, CAST(rca AS INTEGER) rca, sup_id sup_cod, sup_nome FROM arvore_supervisores');
@@ -81,14 +84,48 @@ export async function calcula(db, dias) {
     };
   } catch (e) { pedido_digitar.aviso = 'temporariamente indisponivel'; }
 
-  return { dia: hoje, desde: d0, dias, rota, mot, dow, hora, diario: dia, vend: V, sup: S, grupo, gerentes: gers, pedido_digitar };
+  // ESTUDO: JUSTIFICATIVA SEM CHECK-IN (Vitorio, 17/12/2026: "quero descobrir como fazem isso"). So fatos do CEVEN (ceven_api_visitas):
+  //   hora em que a justificativa APARECEU na leitura do CEVEN (sincronizado_em, leitura a cada poucos minutos; o CEVEN nao manda a hora da justificativa sem check-in)
+  //   comparada com o 1o check-in e o ultimo check-out do vendedor no dia: antes de sair / durante a rota / depois de encerrar / dia sem nenhum check-in
+  //   em lote = 5+ justificativas sem check-in aparecendo no mesmo minuto
+  const dS = d0 > VIS0 ? d0 : VIS0;
+  const sv = await all(db, `SELECT filial, CAST(vendedor_id AS INTEGER) rca, dia,
+      CASE WHEN checkin_horario IS NULL AND COALESCE(motivo_nao_venda, '') <> '' AND UPPER(motivo_nao_venda) NOT LIKE '%PEDIDO A DIGITAR%' THEN substr(datetime(sincronizado_em, '-3 hours'), 12, 5) END hv,
+      substr(checkin_horario, 12, 5) ci, substr(COALESCE(checkout_horario, checkin_horario), 12, 5) co
+    FROM ceven_api_visitas WHERE dia >= ? AND (checkin_horario IS NOT NULL OR COALESCE(motivo_nao_venda, '') <> '')`, dS);
+  const DD = new Map();
+  for (const r of sv) { const k = r.filial + '|' + r.rca + '|' + r.dia; let d = DD.get(k); if (!d) DD.set(k, (d = { f: r.filial, rca: r.rca, hv: [], pri: null, ult: null })); if (r.ci) { if (!d.pri || r.ci < d.pri) d.pri = r.ci; if (!d.ult || r.co > d.ult) d.ult = r.co; } if (r.hv) d.hv.push(r.hv); }
+  const SC = new Map(), horaSem = {};
+  for (const d of DD.values()) {
+    if (!d.hv.length) continue;
+    const k = d.f + '|' + d.rca; let a = SC.get(k); if (!a) SC.set(k, (a = { filial: d.f, rca: d.rca, js: 0, dias: 0, sem_ck_dia: 0, antes: 0, durante: 0, depois: 0, lote: 0 }));
+    a.dias++; a.js += d.hv.length;
+    const mins = {}; for (const h of d.hv) mins[h] = (mins[h] || 0) + 1;
+    for (const h of d.hv) {
+      horaSem[d.f + '|' + h.slice(0, 2)] = (horaSem[d.f + '|' + h.slice(0, 2)] || 0) + 1;
+      if (!d.pri) a.sem_ck_dia++; else if (h < d.pri) a.antes++; else if (h > d.ult) a.depois++; else a.durante++;
+      if (mins[h] >= 5) a.lote++;
+    }
+  }
+  const sem_ck = { desde: dS, por_vendedor: [...SC.values()], hora: Object.entries(horaSem).map(([k, n]) => { const [filial, h] = k.split('|'); return { filial, h: Number(h), n }; }) };
+  return { dia: hoje, desde: d0, vis0: VIS0, dias, rota, mot, dow, hora, diario: dia, vend: V, sup: S, grupo, gerentes: gers, pedido_digitar, sem_ck };
 }
 
 export async function onRequest({ request, env }) {
   if (!(await autoriza(request, env))) return j({ erro: 'nao autorizado' }, 401);
   const db = env.DB, u = new URL(request.url);
+  // 17/12/2026 (Vitorio: "pq eu nao consigo clicar nas justificativas?"): lista das justificativas de um vendedor, cliente a cliente
+  const lista = String(u.searchParams.get('lista') || '');
+  if (/^[A-Z]{3}\|\d+$/.test(lista)) {
+    const [f, rca] = lista.split('|'), dl = Number(u.searchParams.get('dias')) || 30, d0 = somaDias(hojeSP(), -dl);
+    const L = await all(db, `SELECT j.dia, j.cliente, COALESCE(j.fantasia, j.razao) nome, j.motivo, j.obs, j.dias_sem_comprar,
+        substr(v.checkin_horario, 12, 5) checkin, substr(v.checkout_horario, 12, 5) checkout, substr(datetime(v.sincronizado_em, '-3 hours'), 12, 5) apareceu, v.na_rota
+      FROM cv_justificativa j LEFT JOIN ceven_api_visitas v ON v.dia = j.dia AND v.filial = j.filial AND v.vendedor_id = j.rca AND v.codigo_cliente = j.cliente
+      WHERE j.filial = ? AND CAST(j.rca AS INTEGER) = ? AND j.dia >= ? ORDER BY j.dia DESC, apareceu DESC LIMIT 400`, f, Number(rca), d0);
+    return j({ filial: f, rca: Number(rca), desde: d0, justificativas: L });
+  }
   const dias = [7, 15, 30, 60].includes(Number(u.searchParams.get('dias'))) ? Number(u.searchParams.get('dias')) : 30;
-  const k = 'cache_estudo_justif_' + dias;
+  const k = 'cache_estudo_justif_v2_' + dias;   // v2 (17/12/2026): estudo sem check-in + correcao da hora e do periodo sem dado de check-in
   if (!u.searchParams.get('recalcula')) {
     try { const c = await db.prepare('SELECT valor FROM config_flags WHERE chave = ?').bind(k).first(); if (c && c.valor) { const o = JSON.parse(c.valor); if (o.dia === hojeSP() && o.pedido_digitar) return j({ ...o, cache: true }); } } catch (e) {}
   }
