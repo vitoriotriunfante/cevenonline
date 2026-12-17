@@ -104,25 +104,27 @@
         const db = cfg.db, num = String((corpo && corpo.number) || '').replace(/\D/g, ''), fim = num.slice(-8);
         const tv = await db.prepare("SELECT valor FROM config_flags WHERE chave = 'wa_trava_total'").first();
         const modo = String((tv && tv.valor) || 'on').toLowerCase();
+        // 17/12/2026 (21 de 30 vagas do dia gastas sem sair nada): a cota do dia (wa_cota, reservada antes em cotaEnvio) volta quando esta trava recusa o envio
+        const devolve = async (erro) => { try { const d0 = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10); await db.prepare('UPDATE wa_cota SET n = n - 1 WHERE dia = ? AND substr(celular, -8) = ? AND n > 0').bind(d0, fim).run(); await db.prepare('DELETE FROM wa_cota WHERE dia = ? AND substr(celular, -8) = ? AND n <= 0').bind(d0, fim).run(); } catch (e) {} return { ok: false, status: 0, erro }; };
         if (modo !== 'off' && fim !== '87525605') {
           const escreveu = fim.length === 8 ? await db.prepare("SELECT 1 x FROM bot_msgs WHERE direcao = 'in' AND quando > datetime('now', '-24 hours') AND substr(celular, -8) = ? LIMIT 1").bind(fim).first() : null;
           if (!escreveu) {
-            if (modo !== 'cota') return { ok: false, status: 0, erro: 'trava total: so resposta (restricao do WhatsApp)' };
+            if (modo !== 'cota') return devolve('trava total: so resposta (restricao do WhatsApp)');
             await db.prepare('CREATE TABLE IF NOT EXISTS wa_proativo (dia TEXT, fim TEXT, papel TEXT, quando TEXT, PRIMARY KEY (dia, fim))').run();
             const dia = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
             const ja = await db.prepare('SELECT quando FROM wa_proativo WHERE dia = ? AND fim = ?').bind(dia, fim).first();
             if (ja && Date.now() - Date.parse(ja.quando) < 120e3) { /* continuacao da mesma mensagem (texto + figurinha/partes): passa */ }
-            else if (ja) return { ok: false, status: 0, erro: 'trava: ja recebeu uma proativa hoje' };
+            else if (ja) return devolve('trava: ja recebeu uma proativa hoje');
             else {
             const ult = await db.prepare('SELECT MAX(quando) q FROM wa_proativo WHERE dia = ?').bind(dia).first();
-            if (ult && ult.q && Date.now() - Date.parse(ult.q) < 90e3) return { ok: false, status: 0, erro: 'trava: intervalo minimo de 90 s entre proativas' };
+            if (ult && ult.q && Date.now() - Date.parse(ult.q) < 90e3) return devolve('trava: intervalo minimo de 90 s entre proativas');
             const ct = await db.prepare("SELECT papel FROM bot_contatos WHERE substr(celular, -8) = ? AND ativo = 1 LIMIT 1").bind(fim).first();
             const papel = String((ct && ct.papel) || '').toLowerCase();
             const P = { vendedor: 0.80, supervisor: 0.15, gerente: 0.05 }[papel] || 0;
             let teto = {}; try { teto = JSON.parse(((await db.prepare("SELECT valor FROM config_flags WHERE chave = 'wa_teto'").first()) || {}).valor || '{}'); } catch (e) {}
             const cap = Math.floor(Number(teto.pessoas || 30) * P);
             const usados = await db.prepare('SELECT COUNT(*) n FROM wa_proativo WHERE dia = ? AND papel = ?').bind(dia, papel).first();
-            if (!cap || Number((usados && usados.n) || 0) >= cap) return { ok: false, status: 0, erro: `trava: cota de ${papel || 'sem papel'} esgotada (${cap}/dia)` };
+            if (!cap || Number((usados && usados.n) || 0) >= cap) return devolve(`trava: cota de ${papel || 'sem papel'} esgotada (${cap}/dia)`);
             await db.prepare('INSERT INTO wa_proativo (dia, fim, papel, quando) VALUES (?, ?, ?, ?)').bind(dia, fim, papel, new Date().toISOString()).run();
             }
           }
