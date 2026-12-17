@@ -38,6 +38,47 @@ O fluxo diário é o workflow `mix-dataset.yml`, disparado pelo worker-cron, que
 
 Observado nos prints do app do CEVEN (v7.914): na aba "+MIX" do Nilton Gomes, o "Impacto estimado" aparece vazio e a lista do universo mostra só códigos (#1664727), sem nome. É assunto do app, não desta base.
 
+## Comparação CEVEN × regra própria no D1 (17/12/2026, dados reais)
+
+**Método.**
+- **Lista do CEVEN:** a completa que o vendedor viu, gravada em 10/12 às 05h27 (`public/mix_rec`, commit 80170bdd).
+- **Lista própria (D1):** mesma regra (vizinhos da carteira do vendedor num raio de 3 km, no mínimo 8; produtos que eles compraram nos últimos 90 dias; menos o que o cliente comprou nos últimos 90 dias), ordenada por quantos vizinhos compram e cortada no mesmo tamanho da lista do CEVEN.
+- **Resultado:** compras de 10/12 a 17/12 no CEVEN.
+- **Base:** 25.205 clientes nas 11 filiais.
+
+| | CEVEN | Regra D1 |
+|---|---|---|
+| Itens da lista que viraram compra nova | 0,52% (3.065) | 1,62% (9.201) |
+| Clientes com pelo menos 1 acerto | 1.706 | 3.686 |
+| Acerto nos 5 primeiros da lista | 1,46% | 4,25% |
+| Produtos novos comprados na semana que estavam na lista | 5,3% | 15,9% |
+| Acertos que eram reativação (comprava antes de 10/09) | 16% | 46% |
+| Acerto só em produto nunca comprado | 0,43% | 0,87% |
+
+- As duas listas coincidem em 41% dos itens.
+- O D1 ganha nas 11 filiais.
+- O teste favorece o CEVEN, porque o vendedor viu a lista do CEVEN, não a do D1, e mesmo assim o D1 ganhou.
+- A lista do CEVEN tem mediana de 12 itens por cliente; os 10% maiores passam de 61.
+
+**Por que a diferença (hipóteses):**
+1. O CEVEN parece excluir tudo que o cliente já comprou alguma vez. Assim, deixa de fora a reativação (comprava e parou), que é a venda mais fácil e que a regra dos 60 dias manda recomendar.
+2. A ordem do CEVEN puxa indústria e valor estimado; a do D1 é só "quantos vizinhos compram".
+
+**Limites:**
+- Uma semana só (10 a 17/12).
+- O histórico de 90 dias veio da cópia local do banco do Drive (até 03/11) somada ao D1 (desde 26/11). O buraco de 04 a 25/11 faz o D1 achar que o cliente "nunca comprou" alguns itens que comprou nesse intervalo.
+- Coordenadas só de quem esteve na rota do CEVEN.
+
+**O que falta no D1 para calcular sozinho (sem o Drive):**
+- `ceven_api_carteira` está quebrada: TSJ tem 54 mil clientes e as outras de 36 a 3 mil, sem latitude/longitude.
+- `ceven_api_historico_compras` vem sem código do cliente.
+- Pedido item a item só desde 26/11; os 90 dias completos só no fim de fevereiro, a não ser que se carregue o histórico de 12 meses do Partner.
+
+**Recomendação:** não escolher uma lista; usar as duas.
+- Gravar as duas listas do mês e medir as duas, todo mês.
+- Mostrar ao vendedor (JOTA) a que converter melhor.
+- Levar ao time do CEVEN a regra da reativação e da ordem.
+
 ## Proposta para 2027
 
 **Uma lista por cliente por mês, gravada uma vez, no D1.**
@@ -66,5 +107,5 @@ Observado nos prints do app do CEVEN (v7.914): na aba "+MIX" do Nilton Gomes, o 
 
 ## Decisões do Vitório (pendentes)
 
-1. A lista vem do CEVEN (`/mixapi/mix/gap`, igual ao que o vendedor vê no app) ou calculamos no D1 com a mesma regra (raio de 3 km, vizinhos, recompra de 60 dias)? Recomendação: CEVEN, porque é o que o vendedor vê.
+1. Lista: gravar e medir as duas (CEVEN e regra própria). Pelo teste de 17/12, a regra própria converteu 3 vezes mais. Decidir qual o JOTA mostra.
 2. Quando a nova estrutura bater por 2 semanas, desligar as 3 cópias antigas.
