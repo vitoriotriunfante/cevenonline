@@ -36,7 +36,8 @@ def main():
     print('amostra universo:', str(amostra[0])[:300]); print('amostra resposta:', str(amostra[1])[:500])
 
     p = sqlite3.connect(PED)
-    maxd = p.execute("SELECT MAX(substr(data_pedido,1,10)) FROM pedidos_historico WHERE data_pedido < '2027'").fetchone()[0]
+    # ultimo dia com volume real (o banco parou de ser alimentado em 16/11/2026; ignora datas soltas)
+    maxd = p.execute("SELECT MAX(d) FROM (SELECT substr(data_pedido,1,10) d, COUNT(*) n FROM pedidos_historico WHERE data_pedido < '2027' GROUP BY 1) WHERE n >= 200").fetchone()[0]
     print('pedidos ate:', maxd)
     alvo = [d for d in dias if D(d) + dt.timedelta(days=14) <= D(maxd)]
     alvo = alvo[::2] if len(alvo) > 30 else alvo
