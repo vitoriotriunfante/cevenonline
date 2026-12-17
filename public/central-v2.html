@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Central JOTA V2 · Grupo Triunfante</title>
 <link rel="icon" type="image/png" href="/app-jota/icone-192.png">
+<link rel="manifest" href="/app-jota/manifest.webmanifest"><meta name="theme-color" content="#C1121C"><link rel="apple-touch-icon" href="/app-jota/icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -370,7 +371,7 @@
         <div class="uf" id="uFontes">GEROT — · Clube — · CEVEN —</div>
       </div>
       <div class="sb-foot-actions">
-        <button onclick="window.open('/centraljota.html','_blank')">Central V1</button>
+        
         <button onclick="sair()">Sair</button>
       </div>
     </div>
@@ -1296,12 +1297,22 @@ async function enviarJota(texto) {
     STATE.jotaHist.push(q);
     const resp = r.resposta || r.erro || 'Sem resposta.';
     const el = $(idLoad);
-    if (el) el.innerHTML = `${esc(resp).replace(/\*([^*]+)\*/g, '<b>$1</b>')}<div style="display:flex;gap:6px;margin-top:6px"><button class="mini-btn" onclick="navigator.clipboard.writeText(${JSON.stringify(resp)})">📋 Copiar</button><a class="mini-btn" style="text-decoration:none" target="_blank" href="https://wa.me/?text=${encodeURIComponent(resp)}">📲 WhatsApp</a></div>`;
+    if (el) el.innerHTML = `${esc(resp).replace(/\*([^*]+)\*/g, '<b>$1</b>')}<div style="display:flex;gap:6px;margin-top:6px"><button class="mini-btn" onclick="copiaResp(${(window._RESP=window._RESP||[]).push(resp)-1},this)">📋 Copiar</button><a class="mini-btn" style="text-decoration:none" target="_blank" href="https://wa.me/?text=${encodeURIComponent(resp)}">📲 WhatsApp</a></div>`;
   } catch (e) { const el = $(idLoad); if (el) el.textContent = 'Erro: ' + e.message; }
   box.scrollTop = box.scrollHeight;
 }
 
 iniciarApp();
 </script>
+<script>
+// 17/12/2026: o texto ia entre aspas dentro do onclick e quebrava o atributo (botao nao copiava)
+function copiaResp(i, b) {
+  const t = (window._RESP || [])[i] || '';
+  const ok = () => { b.textContent = '✅ Copiado'; setTimeout(() => { b.textContent = '📋 Copiar'; }, 1500); };
+  const reserva = () => { const x = document.createElement('textarea'); x.value = t; x.style.position = 'fixed'; x.style.opacity = '0'; document.body.appendChild(x); x.select(); try { document.execCommand('copy'); ok(); } catch (e) { b.textContent = '⚠️ Não copiou'; } x.remove(); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, reserva); else reserva();
+}
+</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/app-jota-sw.js', { scope: '/' }).catch(() => {});</script>
 </body>
 </html>
