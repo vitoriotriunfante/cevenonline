@@ -334,7 +334,7 @@ export async function respMatinal(B, E) {
   const totTend = rows.reduce((a, x) => a + x.tend, 0), tendGeral = totMeta ? (totTend / totMeta) * 100 : 0;
   const totPos = rows.reduce((a, x) => a + x.pos, 0), totMetaPos = rows.reduce((a, x) => a + x.metaPos, 0);
   const temRotaHoje = (rotaRes.results || []).length > 0;   // sem leitura do Clube de hoje: nunca 'Rota 0'
-  const rotaTxt = (pre) => temRotaHoje ? `${pre} *${N(rows.reduce((a, x) => a + x.rota, 0))}* PDVs` : `${pre} aguardando a 1ª leitura do Clube`;
+  const rotaTxt = (pre) => temRotaHoje ? `${pre} *${N(rows.reduce((a, x) => a + x.rota, 0))}* PDVs` : `${pre} aguardando a 1ª leitura do CEVEN`;
   const totRota = rows.reduce((a, x) => a + x.rota, 0), totProsp = rows.reduce((a, x) => a + x.prospects, 0);
   const totBloqQtd = rows.reduce((a, x) => a + x.bloqQtd, 0), totBloqVlr = rows.reduce((a, x) => a + x.bloqVlr, 0);
 

@@ -199,7 +199,9 @@ export async function diaClube(B, v) {
 // ONDE ESTA / ROTA DE HOJE DE UM VENDEDOR (Vitorio, 17/11/2026: "onde esta a Fernanda de TSJ" veio o card do mes; "gostei muito mais da resposta" do Cleverson
 // = visitas com horario e motivo). Fonte: Clube de hoje (check-in/out + justificativas). Venda por cliente so com prova (pedido do dia no GEROT ou na carteira).
 export async function respOndeEsta(B, v) {
-  const D = await diaClube(B, v);
+  // 17/12/2026 (Maicon MCD 441: rota de 24 no D1 e o JOTA disse 'sem leitura'): D1 ocupado devolve null; tenta de novo antes de dizer que nao ha leitura
+  let D = await diaClube(B, v);
+  if (!D) { await new Promise((r) => setTimeout(r, 800)); D = await diaClube(B, v); }
   if (!D) return `📍 *${vn(v)}* (${v.filial}): sem leitura do CEVEN hoje ainda.`;
   const db = B.env.DB, dia = hojeSP(), fil = String(v.filial), rca = String(v.rca);
   const comPed = new Set([...(D.comPed || []).map((x) => String(x.id)), ...(D.pedHojeCli || []).map(String)]);
@@ -213,7 +215,7 @@ export async function respOndeEsta(B, v) {
   const V = D.vis.filter((x) => x.ini).sort((a, b) => a.ini.localeCompare(b.ini)), ult = V[V.length - 1];
   const t = D.t, L = [`📍 *${vn(v)}* (${v.filial}) · hoje`];
   if (ult) L.push(ult.fim && ult.fim >= ult.ini ? `Último check-out às *${ult.fim}* em *${ult.nome}* (#${ult.id})` : `*Agora em ${ult.nome}* (#${ult.id}) · check-in às ${ult.ini}, sem check-out ainda`);
-  else L.push('*Nenhum check-in hoje* até a última leitura do Clube.');
+  else L.push('*Nenhum check-in hoje* até a última leitura do CEVEN.');
   L.push((Number(t.roteiros) > 0 ? `🚶 Visitou *${N(t.visitas_rota || 0)} de ${N(t.roteiros || 0)}* da rota` : '🚶 *Sem rota hoje*') + ` · 📝 ${R$(t.total_pedido || 0)} em ${N(t.ped_total || 0)} pedido(s)`);
   if (V.length) {
     L.push('', '_✅ vendeu · ⚠️ não vendeu (motivo) · 👣 visitou_');
