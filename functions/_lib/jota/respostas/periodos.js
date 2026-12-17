@@ -134,11 +134,11 @@ async function ontemClube(B, E, ultVendasNum) {
       const linhasF = [...pf.entries()].filter(([k, x]) => !k.endsWith('· Outros') || x.val > 0 || x.ped > 0).sort((a, b) => b[1].val - a[1].val).map(([f, x]) => `• *${f}*: ${R$(x.val)} · ${N(x.ped)} ped.${x.rot ? ` · ${N(x.vis)}/${N(x.rot)} vis.` : ''}`);
       const topV = filtrados.filter((r) => (Number(r.total_pedido) || 0) > 0).sort((a, b) => b.total_pedido - a.total_pedido).slice(0, 5)
         .map((r) => `• ${r.filial} · ${r.rca} - ${titulo(r.nome)}: ${R$(r.total_pedido)} (${N(r.ped_total)} ped.)`);
-      return [`🧾 *Ontem (${fmt}) — Brasil* (Clube da Venda): *${R$(tot)}* em *${N(ped)}* pedidos` + (rot ? ` · ${N(vis)}/${N(rot)} visitas` : ''), '', '*Por filial / gerência:*', ...linhasF, ...(topV.length ? ['', '*Top 5 vendedores:*', ...topV] : [])].join('\n');
+      return [`🧾 *Ontem (${fmt}) — Brasil* (CEVEN): *${R$(tot)}* em *${N(ped)}* pedidos` + (rot ? ` · ${N(vis)}/${N(rot)} visitas` : ''), '', '*Por filial / gerência:*', ...linhasF, ...(topV.length ? ['', '*Top 5 vendedores:*', ...topV] : [])].join('\n');
     }
     const comVenda = filtrados.filter((r) => (Number(r.total_pedido) || 0) > 0).sort((a, b) => b.total_pedido - a.total_pedido);
     const nomeV = (r) => { const v = E.vend.find((y) => y.filial === r.filial && String(y.rca) === String(r.rca)); return v ? vn(v) : `${r.rca} - ${titulo(r.nome)}`; };
-    return [`🧾 *Ontem (${fmt}) — ${E.nome}* (Clube da Venda): *${R$(tot)}* em *${N(ped)}* pedidos` + (rot ? ` · ${N(vis)}/${N(rot)} visitas` : ''),
+    return [`🧾 *Ontem (${fmt}) — ${E.nome}* (CEVEN): *${R$(tot)}* em *${N(ped)}* pedidos` + (rot ? ` · ${N(vis)}/${N(rot)} visitas` : ''),
       ...(E.vend.length > 1 && comVenda.length ? ['', ...comVenda.slice(0, 35).map((r) => `• ${nomeV(r)}: ${R$(r.total_pedido)} · ${N(r.ped_total)} ped.`)] : []),
       ...(E.vend.length > 1 && comVenda.length > 35 ? [`… e mais ${comVenda.length - 35} vendedores.`] : [])].join('\n');
   } catch (e) { return null; }

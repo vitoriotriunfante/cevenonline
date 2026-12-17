@@ -303,7 +303,7 @@ export async function respHoje(B, E, t) {
   { const lm = V.map((v) => v.pedLidoEm).filter(Boolean).sort()[0]; if (lm && !(B && B._clube)) L.splice(2, 0, `_Pedidos lidos até ${new Date(lm).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })} (leitura mais antiga)._`); }
   L.push('', '👉 *Digite o número* (ex.: 1) para ver a rota e o detalhe do vendedor.');
   // CEVEN fora (12/11/2026): sem as visitas de hoje, 'sem pedido' nao vira cobranca
-  L.push('', SUGESTAO + (B && B._reserva && !B._clube ? 'ainda sem a leitura das visitas de hoje (Clube da Venda): quem está sem pedido não deve ser cobrado por isso agora.' : z.length ? `cobrar quem tem rota e está sem pedido: ${listaNomes(z, 3)}.` : !tot.ped ? 'ainda sem pedido hoje; acompanhar a primeira visita de cada vendedor.' : V.some((v) => !v.ped) ? `ainda sem pedido hoje: ${listaNomes(V.filter((v) => !v.ped), 3)}.` : 'todo mundo com rota já tem pedido; focar em mix por cliente.'));
+  L.push('', SUGESTAO + (B && B._reserva && !B._clube ? 'ainda sem a leitura das visitas de hoje (CEVEN): quem está sem pedido não deve ser cobrado por isso agora.' : z.length ? `cobrar quem tem rota e está sem pedido: ${listaNomes(z, 3)}.` : !tot.ped ? 'ainda sem pedido hoje; acompanhar a primeira visita de cada vendedor.' : V.some((v) => !v.ped) ? `ainda sem pedido hoje: ${listaNomes(V.filter((v) => !v.ped), 3)}.` : 'todo mundo com rota já tem pedido; focar em mix por cliente.'));
   return L.join('\n');
 }
 
@@ -487,7 +487,7 @@ export async function respPreDia(B, E) {
     rot ? `🗺️ Rota de hoje: *${N(rot)}* visitas planejadas · ${N(comRota)} vendedor(es) com rota` : (C.length ? '🗺️ Ninguém da equipe com rota hoje.' : '🗺️ Rota de hoje: aguardando a 1ª leitura do Clube'),
     ont && ontV ? `📅 Último dia útil (${DSEM[new Date(ont.d + 'T12:00:00Z').getUTCDay()]} ${ont.d.slice(8, 10)}/${ont.d.slice(5, 7)}): *${R$(ontV.v)}* em *${N(ontV.n)}* pedidos` : '',
     '', `👉 As visitas começam às 7h. Peça "equipe hoje" depois para ver o andamento, ou "matinal" para o mês.`,
-    hora ? `_Clube da Venda · ${hora}_` : ''].filter((x) => x !== '').join('\n');
+    hora ? `_CEVEN · ${hora}_` : ''].filter((x) => x !== '').join('\n');
 }
 
 // DIA DA EQUIPE (Vitorio, 16/11/2026, Allison/TPH: "Como foi a venda da minha equipe hj?" -> veio o painel do MES; avaliacao 'escola Ambev' da resposta
@@ -546,7 +546,7 @@ export async function respHojeEquipe(B, E) {
   const pior = ord.find((x) => x.metaDia && (x.pct ?? 0) < 0.7);
   const acao = parados[0] ? `ligar com o *${parados[0].rca}* para *${titulo(String(parados[0].fantasia || parados[0].razao || 'cliente').toLowerCase())}* (${N(parados[0].dias_sem_comprar)} dias sem comprar)` : pior ? `falar com *${pior.v.rca} - ${titulo(nome2(pior.v.nome))}*: ${R$(pior.dig)} de ${R$(pior.metaDia)} hoje` : null;
   if (acao) L.push('', `👉 *Agora:* ${acao}.`);
-  L.push(`_Clube da Venda · ${hora}_`);
+  L.push(`_CEVEN · ${hora}_`);
   return L.join('\n');
 }
 

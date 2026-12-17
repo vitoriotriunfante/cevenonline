@@ -134,9 +134,9 @@ export async function respVisitadosSemCompra(E, B) {
     for (const c of cs) { n++; L.push(`• ${titulo(String(c.fantasia || c.razao || 'Cliente #' + c.cliente).toLowerCase())} (#${c.cliente}) · ${N(c.d)} · ${titulo(String(c.motivo || 'sem motivo').toLowerCase())}
    👉 ${acaoDe(c.motivo)}`); }
   }
-  if (!n) return `✅ *${E.nome}*: nenhum cliente visitado hoje está há mais de 30 dias sem comprar (Clube da Venda).`;
+  if (!n) return `✅ *${E.nome}*: nenhum cliente visitado hoje está há mais de 30 dias sem comprar (CEVEN).`;
   L.splice(1, 0, `*${n}* cliente(s) · _nº = dias sem compra · motivo do Clube · 👉 o que fazer_`);
-  L.push('', '_Clube da Venda · justificativas de hoje._');
+  L.push('', '_CEVEN · justificativas de hoje._');
   return L.join('\n');
 }
 export function respVisitas(E) {
@@ -761,7 +761,7 @@ export async function respDiaEquipe(B, E) {
     const lidoMin = Vs.map((v) => v.pedLidoEm).filter(Boolean).sort()[0];
     if (lidoMin && !(B && B._clube)) cab.splice(2, 0, `_Pedidos lidos até ${new Date(lidoMin).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })} (leitura mais antiga da equipe)._`);
     // CEVEN fora (12/11/2026): sem as visitas de hoje, 'sem pedido' nao vira cobranca
-    const sugestao = B && B._reserva && !B._clube ? 'ainda sem a leitura das visitas de hoje (Clube da Venda): quem está sem pedido não deve ser cobrado por isso agora.' : zerados.length
+    const sugestao = B && B._reserva && !B._clube ? 'ainda sem a leitura das visitas de hoje (CEVEN): quem está sem pedido não deve ser cobrado por isso agora.' : zerados.length
       ? `ainda sem pedido hoje: ${zerados.map((z) => nome2(z.nome)).slice(0, 3).join(', ')}.`
       : 'equipe inteira com pedidos digitados hoje! Golaço!';
     return [

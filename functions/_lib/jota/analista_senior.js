@@ -338,7 +338,7 @@ ${dossie}`;
 
   const stripRodape = (s) => String(s || '')
     .replace(/\n*_?Essa resposta ajudou\?[\s\S]*$/i, '')
-    .replace(/\n*_?🟢 Hoje \(Clube da Venda[\s\S]*$/i, '')
+    .replace(/\n*_?🟢 Hoje \((?:Clube da Venda|CEVEN)[\s\S]*$/i, '')
     .trim();
   const histTxt = (historico || []).map((h) => `${h.role === 'user' ? 'Executivo' : 'Jota'}: ${stripRodape(h.content)}`).join('\n');
   const userPrompt = `${histTxt ? '--- HISTÓRICO RECENTE ---\n' + histTxt + '\n\n' : ''}--- PERGUNTA DO EXECUTIVO ---\n"${texto}"`;

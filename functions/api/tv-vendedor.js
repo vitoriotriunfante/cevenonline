@@ -276,7 +276,7 @@ async function lerCentral(env, id, maxIdadeMs, filial, comReserva = false) {
               checkin_horario: ci.get(k) || null, checkout_horario: co.get(k) || null,
             };
           });
-          reforco = { ...(reforco || {}), roteiro: { fonte: 'Clube da Venda' } };
+          reforco = { ...(reforco || {}), roteiro: { fonte: 'CEVEN' } };
         }
       } catch {}
     }
@@ -287,7 +287,7 @@ async function lerCentral(env, id, maxIdadeMs, filial, comReserva = false) {
       const c = C && C.rcas.get(String(id));
       if (c) {
         prodFinal = { dia: diaDoClube(c), mes: {} };
-        reforco = { ...(reforco || {}), dia: { fonte: 'Clube da Venda', em: c.lido_em } };
+        reforco = { ...(reforco || {}), dia: { fonte: 'CEVEN', em: c.lido_em } };
       }
     } catch {}
 

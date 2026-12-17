@@ -21,5 +21,5 @@ export async function onRequestGet({ request, env }) {
   const semana = [...new Set(L.map((x) => x.dia))].sort().map((d) => ({ dia: d, ...soma(L.filter((x) => x.dia === d && doEsc(x))) }));
   const porFil = [...new Set(L.filter((x) => x.dia === hoje).map((x) => x.filial))].sort().map((f) => ({ filial: f, ...soma(L.filter((x) => x.dia === hoje && x.filial === f)) }));
   return J({ dia: hoje, meta, escopo: fil ? (grupo ? `${fil} · ${grupo}` : fil) : 'Brasil', hoje: soma(L.filter((x) => x.dia === hoje && doEsc(x))), brasil: soma(L.filter((x) => x.dia === hoje)), semana, filiais: porFil,
-    regra: 'conversao = pedidos na rota / visitas na rota (Clube da Venda)' });
+    regra: 'conversao = pedidos na rota / visitas na rota (CEVEN)' });
 }

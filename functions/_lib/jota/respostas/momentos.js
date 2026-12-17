@@ -200,7 +200,7 @@ export async function diaClube(B, v) {
 // = visitas com horario e motivo). Fonte: Clube de hoje (check-in/out + justificativas). Venda por cliente so com prova (pedido do dia no GEROT ou na carteira).
 export async function respOndeEsta(B, v) {
   const D = await diaClube(B, v);
-  if (!D) return `📍 *${vn(v)}* (${v.filial}): sem leitura do Clube da Venda hoje ainda.`;
+  if (!D) return `📍 *${vn(v)}* (${v.filial}): sem leitura do CEVEN hoje ainda.`;
   const db = B.env.DB, dia = hojeSP(), fil = String(v.filial), rca = String(v.rca);
   const comPed = new Set([...(D.comPed || []).map((x) => String(x.id)), ...(D.pedHojeCli || []).map(String)]);
   try {
@@ -221,14 +221,14 @@ export async function respOndeEsta(B, v) {
   }
   if (D.naoVisNomes && D.naoVisNomes.length) L.push('', `⏳ *Falta visitar (${D.naoVisNomes.length}):* ${D.naoVisNomes.slice(0, 10).map((x) => `${x.nome} (#${x.id})`).join(', ')}`);
   else if (D.naoVis) L.push('', `⏳ *Falta visitar:* ${N(D.naoVis)} cliente(s) da rota`);
-  if (D.lido) L.push('', `_Clube da Venda · ${D.lido}_`);
+  if (D.lido) L.push('', `_CEVEN · ${D.lido}_`);
   return L.join('\n');
 }
 
 export function linhasDiaClube(D, momento) {
   const t = D.t, L = [];
   // 17/11/2026 (auditoria ampla: 'visitou 0 de 0 · rota completa'): sem rota no Clube = 'sem rota hoje'
-  L.push(!(Number(t.roteiros) > 0) ? '🚶 *Sem rota hoje* no Clube da Venda' : `🚶 Rota: visitou *${N(t.visitas_rota || 0)} de ${N(t.roteiros || 0)}*` + (D.naoVis ? ` · *${N(D.naoVis)} sem visita*` : ' · rota completa'));
+  L.push(!(Number(t.roteiros) > 0) ? '🚶 *Sem rota hoje* no CEVEN' : `🚶 Rota: visitou *${N(t.visitas_rota || 0)} de ${N(t.roteiros || 0)}*` + (D.naoVis ? ` · *${N(D.naoVis)} sem visita*` : ' · rota completa'));
   L.push(`📝 Vendeu *${R$(t.total_pedido || 0)}* em *${N(t.ped_total || 0)}* pedido(s)` + (t.ped_fora ? ` (${N(t.ped_fora)} fora da rota)` : ''));
   if (D.comPed && D.comPed.length) L.push(`✅ Com pedido: ${D.comPed.map((x) => x.nome).join(', ')}`);
   if (D.semPed.length) {
@@ -248,7 +248,7 @@ export function linhasDiaClube(D, momento) {
     : D.naoVis ? `👉 *${momento === 'meio' ? 'Hoje à tarde' : 'Amanhã'}:* ${D.naoVisNomes && D.naoVisNomes.length ? `visitar ou ligar para *${D.naoVisNomes.slice(0, 2).map((x) => x.nome).join('* e *')}*` : `${N(D.naoVis)} cliente(s) da rota ficaram sem visita: encaixar ou ligar`}.`
       : D.semPed.length ? `👉 *Próxima visita:* ${D.semPed.length} cliente(s) visitados sem pedido; ligar para quem estava com comprador ausente.` : null;
   if (acao) L.push('', acao);
-  if (D.lido) L.push(`_Clube da Venda · ${D.lido}_`);
+  if (D.lido) L.push(`_CEVEN · ${D.lido}_`);
   return { L, temPerda: !!(D.semPed.length || D.naoVis) };
 }
 
@@ -370,7 +370,7 @@ export async function respMomento(B, c, Ev, momentoForcado = null) {
       });
       if (sem.length > foco.length) L.push('', `📋 São *${N(sem.length)}* sem compra no mês na rota de hoje — escreva *sem compra hoje* para a lista completa.`);
     } else if (rota.length) L.push('', '✅ Todos os clientes da sua rota de hoje já compraram no mês — escreva *oferecer <código>* para puxar o +MIX de cada cliente! 🧺');
-    else if (nRota > 0) L.push('', `📅 Rota de hoje no Clube da Venda: *${N(nRota)} clientes* — escreva *curva negativa* para atacar clientes sem compra no mês.`);
+    else if (nRota > 0) L.push('', `📅 Rota de hoje no CEVEN: *${N(nRota)} clientes* — escreva *curva negativa* para atacar clientes sem compra no mês.`);
     else L.push('', '📅 Escreva *curva negativa* para ver clientes da sua carteira sem compra no mês ou *oferecer <código>* para abrir +MIX.');
   } else {
     const DC = await diaClube(B, v);
@@ -940,6 +940,6 @@ export async function respVespertinaSupervisor(B, c, Ev) {
     blocos.join('\n⟪⟫\n'),
     '',
     `👉 _Digite o código do vendedor para abrir o detalhamento._`,
-    `_Clube da Venda · ${clubeHora}_`,
+    `_CEVEN · ${clubeHora}_`,
   ].join('\n');
 }

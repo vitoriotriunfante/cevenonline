@@ -229,10 +229,10 @@ export async function respRegrasLiga(B, papel = '') {
       ...(Object.keys(bc).length ? ['🔥 *Bônus de constância*', ...Object.values(bc).map((x) => '• ' + x.criterio), ''] : []),
       ...((E.criterios_desempate || []).length ? ['⚖️ *Desempate*', ...E.criterios_desempate, ''] : []),
       '👟 *Como o vendedor pontua no dia* (vitória do vendedor = ' + ((f.vitoria || {}).min_pontos ?? 11) + ' pontos ou mais):',
-      ...L.map((x) => `${x.pontos > 0 ? '+' : ''}${x.pontos} · ${x.nome}`), '', '_Lance só vale com prova (Clube da Venda + GEROT). Fechamento do dia às 19h30._'].filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\n');
+      ...L.map((x) => `${x.pontos > 0 ? '+' : ''}${x.pontos} · ${x.nome}`), '', '_Lance só vale com prova (CEVEN + GEROT). Fechamento do dia às 19h30._'].filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\n');
   }
   return ['📜 *Regras da Liga (Champions)*', ...cabFinal, `Cada dia é uma rodada: *vitória* com ${(f.vitoria || {}).min_pontos ?? 11} pontos ou mais (3 na tabela) · *empate* de 1 a ${((f.vitoria || {}).min_pontos ?? 11) - 1} (1) · *derrota* com 0 ou menos (0).`, '',
-    ...L.map((x) => `${x.pontos > 0 ? '+' : ''}${x.pontos} · ${x.nome}`), '', '_Lance só vale com prova (Clube da Venda + GEROT). Fechamento do dia às 19h30._'].join('\n');
+    ...L.map((x) => `${x.pontos > 0 ? '+' : ''}${x.pontos} · ${x.nome}`), '', '_Lance só vale com prova (CEVEN + GEROT). Fechamento do dia às 19h30._'].join('\n');
 }
 export function respGlossario(t) { const h = GLOSSARIO.filter(([re]) => re.test(t)).map(([, s]) => s); return h.length ? h.join('\n\n') : null; }
 // MENU DO VENDEDOR (Vitorio, 09/11/2026: "respostas prontas para atender 99% das solicitacoes, tudo com indices").

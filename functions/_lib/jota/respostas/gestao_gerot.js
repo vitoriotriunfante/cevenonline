@@ -254,7 +254,7 @@ export async function respQuemPediu(B, esc) {
   let dia = null, P = [], NM = [];
   try {
     const d = await db.prepare(`SELECT MAX(dia) d FROM cv_pedido WHERE dia <= ? AND filial IN (${qs(F)})${fr}`).bind(hoje, ...F, ...(esc.rcas || [])).first();
-    dia = d && d.d; if (!dia) return `🧾 *Quem pediu — ${esc.nome}*: nenhum pedido no Clube da Venda nos últimos dias.`;
+    dia = d && d.d; if (!dia) return `🧾 *Quem pediu — ${esc.nome}*: nenhum pedido no CEVEN nos últimos dias.`;
     P = (await db.prepare(`SELECT filial, rca, COUNT(DISTINCT pedido) n, COUNT(DISTINCT cliente) c, SUM(total) v FROM cv_pedido WHERE dia = ? AND filial IN (${qs(F)})${fr} GROUP BY filial, rca`).bind(dia, ...F, ...(esc.rcas || [])).all()).results || [];
     NM = (await db.prepare(`SELECT filial, rca, MAX(vendedor) nome FROM gerot_vendedor_mes WHERE mes = ? AND filial IN (${qs(F)}) GROUP BY filial, rca`).bind(dia.slice(0, 7), ...F).all()).results || [];
   } catch (e) { return null; }
@@ -272,7 +272,7 @@ export async function respQuemPediu(B, esc) {
   const OCq = await ocultosGestao(db); const S = P.filter((x) => !ehOculto(OCq, x.filial, x.rca)).sort((a, b) => (Number(b.v) || 0) - (Number(a.v) || 0)), lim = 40;
   L.push('*Por vendedor (maior R$ primeiro):*', ...S.slice(0, lim).map((x, i) => `${i + 1}. ${nomeV(x)} — ${N(x.n)} ped. · ${N(x.c)} cli. · *${R$(x.v)}*`));
   if (S.length > lim) L.push(`_… e mais ${S.length - lim} vendedores — peça por filial (ex.: "quem pediu TPH")._`);
-  L.push('', '_Clube da Venda: pedido colocado. O valor pode mudar com corte ou bloqueio; faturado e carteira vêm do GEROT._');
+  L.push('', '_CEVEN: pedido colocado. O valor pode mudar com corte ou bloqueio; faturado e carteira vêm do GEROT._');
   return L.join(String.fromCharCode(10));
 }
 
@@ -292,7 +292,7 @@ export async function respJustificativas(B, esc, modo = 'motivo') {
     d0 = (await db.prepare('SELECT MIN(dia) a, MAX(dia) b, COUNT(DISTINCT dia) n FROM cv_justificativa WHERE dia >= ? AND dia <= ?').bind(ini, fimM).first()) || null;
     if (esc.rcas && esc.rcas.length === 1) JH = (await db.prepare('SELECT cliente, fantasia, razao, motivo, data_hora, dias_sem_comprar FROM cv_justificativa WHERE dia = ? AND filial = ? AND rca = ? ORDER BY data_hora').bind(hoje, F[0], String(esc.rcas[0])).all()).results || [];
   } catch (e) { return null; }
-  if (!J0.length) return `📋 *Motivos de não venda — ${esc.nome}*: nenhuma justificativa no Clube da Venda neste mês.`;
+  if (!J0.length) return `📋 *Motivos de não venda — ${esc.nome}*: nenhuma justificativa no CEVEN neste mês.`;
   const per = d0 && d0.a ? `${d0.a.slice(8, 10)}/${d0.a.slice(5, 7)} a ${d0.b.slice(8, 10)}/${d0.b.slice(5, 7)}, ${d0.n} dias com leitura` : '';
   const tot = J0.reduce((a, x) => a + x.n, 0), toth = J0.reduce((a, x) => a + (Number(x.h) || 0), 0);
   const rot = V0.reduce((a, x) => a + (Number(x.rot) || 0), 0), roth = V0.reduce((a, x) => a + (Number(x.rh) || 0), 0);
@@ -332,7 +332,7 @@ export async function respJustificativas(B, esc, modo = 'motivo') {
     if (!(esc.rcas && esc.rcas.length === 1)) L.push('', '*Quem mais justificou* _(hoje · mês)_:', ...[...vend.values()].sort((a, b) => b.n - a.n).slice(0, 5).map((o) => `• ${o.nome}: ${N(o.h)} · ${N(o.n)} · mais "${[...o.m].sort((a, b) => b[1].n - a[1].n)[0][0]}"`));
   }
   if (JH.length) L.push('', `*Hoje, cliente a cliente (${JH.length}):*`, ...JH.slice(0, 15).map((j) => `• ${String(j.data_hora || '').slice(11, 16)} · ${titulo(String(j.fantasia || j.razao || 'cliente').toLowerCase())} (#${j.cliente}) · ${tit(j.motivo)}`));
-  L.push('', esc.rcas && esc.rcas.length === 1 ? '_Clube da Venda._' : '_Clube da Venda · peça "justificativas por vendedor" (vendedor × motivo) ou "justificativas por motivo" (motivo × vendedor)._');
+  L.push('', esc.rcas && esc.rcas.length === 1 ? '_CEVEN._' : '_CEVEN · peça "justificativas por vendedor" (vendedor × motivo) ou "justificativas por motivo" (motivo × vendedor)._');
   return L.join(String.fromCharCode(10));
 }
 
@@ -354,7 +354,7 @@ export async function respVisitasClube(B, esc, por) {
     const AS = new Set(); for (const [fl, L0] of Object.entries(cg.filiais || {})) for (const v of L0 || []) if (/^(AS|PET AS)$/i.test(String(v.canal || '').trim())) AS.add(String(fl).slice(0, 3).toUpperCase() + '|' + Number(v.rca));
     if (AS.size) { const ok = (x) => !AS.has(x.filial + '|' + Number(x.rca)); H = H.filter(ok); M = M.filter(ok); }
   } catch (e) { /* sem Gestao: segue com todos */ }
-  if (!M.length) return `🚶 *Visitas — ${esc.nome}*: sem leitura do Clube da Venda neste mês.`;
+  if (!M.length) return `🚶 *Visitas — ${esc.nome}*: sem leitura do CEVEN neste mês.`;
   const soma = (A) => A.reduce((a, x) => ({ r: a.r + (Number(x.r) || 0), v: a.v + (Number(x.v) || 0), p: a.p + (Number(x.p) || 0) }), { r: 0, v: 0, p: 0 });
   const th = soma(H), tm = soma(M), lido = H.map((x) => x.lido_em).filter(Boolean).sort().pop();
   const chave = (x) => (por === 'filial' ? x.filial : por === 'supervisor' ? x.filial + '|' + (x.sup_cod || '?') : x.filial + '|' + x.rca);
@@ -363,11 +363,11 @@ export async function respVisitasClube(B, esc, por) {
   if (por === 'vendedor') { const OCv = await ocultosGestao(db); for (const x of M) if (ehOculto(OCv, x.filial, x.rca)) grp.delete(chave(x)); }
   // nome do supervisor (Gestao de Equipe via escopo, se veio)
   if (por === 'supervisor' && esc.supNomes) for (const [k, o] of grp) { const nm = esc.supNomes.get(k); if (nm) o.nome = nm; }
-  const L = [`🚶 *Plano de visitas — ${esc.nome}* (varejo)`, (th.r ? `*Hoje:* ${N(th.v)} visitas feitas de ${N(th.r)} planejadas (${pc(th.v, th.r)}) · ✅ com pedido na rota ${N(th.p)} → *conversão ${pc(th.p, th.v)}* das visitas feitas` : `*Hoje:* sem rota planejada no Clube da Venda${[0, 6].includes(new Date(hojeSP() + 'T12:00:00Z').getUTCDay()) ? ' (fim de semana)' : ''}.`),
+  const L = [`🚶 *Plano de visitas — ${esc.nome}* (varejo)`, (th.r ? `*Hoje:* ${N(th.v)} visitas feitas de ${N(th.r)} planejadas (${pc(th.v, th.r)}) · ✅ com pedido na rota ${N(th.p)} → *conversão ${pc(th.p, th.v)}* das visitas feitas` : `*Hoje:* sem rota planejada no CEVEN${[0, 6].includes(new Date(hojeSP() + 'T12:00:00Z').getUTCDay()) ? ' (fim de semana)' : ''}.`),
     `*Mês${d0 && d0.a ? ' (desde ' + d0.a.slice(8, 10) + '/' + d0.a.slice(5, 7) + ')' : ''}:* ${N(tm.v)} feitas de ${N(tm.r)} (${pc(tm.v, tm.r)}) · com pedido ${N(tm.p)} → conversão ${pc(tm.p, tm.v)}`, '',
     `*Por ${por} — menor aderência no mês primeiro (mês${th.r ? ' · hoje' : ''}):*`];
   for (const o of [...grp.values()].filter((o) => o.m.r > 0).sort((a, b) => (a.m.v / a.m.r) - (b.m.v / b.m.r)).slice(0, 15)) L.push(`• ${o.nome}: ${pc(o.m.v, o.m.r)} (${N(o.m.v)}/${N(o.m.r)}) · conv. ${pc(o.m.p, o.m.v)}${o.h.r ? ` · hoje ${N(o.h.v)}/${N(o.h.r)}` : ''}`);
-  L.push('', `_Clube da Venda${lido ? ' · ' + new Date(lido).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }) : ''} · só varejo (AS fora) · aderência = visitas feitas ÷ planejadas · conversão = pedidos na rota ÷ visitas feitas. Peça por filial, por supervisor ou por vendedor._`);
+  L.push('', `_CEVEN${lido ? ' · ' + new Date(lido).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }) : ''} · só varejo (AS fora) · aderência = visitas feitas ÷ planejadas · conversão = pedidos na rota ÷ visitas feitas. Peça por filial, por supervisor ou por vendedor._`);
   return L.join('\n');
 }
 

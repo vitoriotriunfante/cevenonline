@@ -66,7 +66,7 @@ export async function onRequestGet({ env, request }) {
         const e = ensureRca(x.rca); if (!e) continue;
         if (!Array.isArray(e.roteiro_mes)) e.roteiro_mes = [];
         e.roteiro_mes.push({ id_cliente: String(x.cliente), nome_cliente: x.fantasia || x.nome || x.razao || null, razao_social: x.razao || null, cnpj: x.cnpj || null, data_visita: x.dia });
-        e.reserva = { ...(e.reserva || {}), roteiro_mes: { fonte: 'Clube da Venda (roteiro do mes)' } };
+        e.reserva = { ...(e.reserva || {}), roteiro_mes: { fonte: 'CEVEN (roteiro do mes)' } };
       }
     } catch (e) { /* sem roteiro do Clube */ }
 
@@ -119,7 +119,7 @@ export async function onRequestGet({ env, request }) {
           roteiros: c.roteiros, visitas_rota: c.visitas_rota, eficiencia: c.eficiencia, eficacia: c.eficacia, lido_em: c.lido_em,
         };
         e.produtividade = { dia: diaDoClube(c), mes: {} };
-        e.reserva.dia_clube = { fonte: 'Clube da Venda', em: c.lido_em };
+        e.reserva.dia_clube = { fonte: 'CEVEN', em: c.lido_em };
       }
     }
     for (const [rca, ep] of eqPartMap) {

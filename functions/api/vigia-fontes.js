@@ -26,7 +26,10 @@ export async function onRequest({ request, env }) {
   const clubeRes = (clubeR.ok && !clubeR.v) ? await um('SELECT MAX(lido_em) FROM clube_venda_dia WHERE dia = ?', dia) : clubeR;
   const partnerRes = await um("SELECT MAX(ultimo_sync_em) FROM ceven_api_cursor WHERE status = 'ok'");
   const F = [];
-  F.push({ id: 'clube', nome: 'Clube da Venda', r: clubeRes, lim: 45, vale: h >= 8 && h <= 20 });
+  // 17/12/2026: Clube em espera (fonte = CEVEN). So vigia o Clube se config_flags clube_ativo = on.
+  const clubeAtivo = (await um("SELECT valor FROM config_flags WHERE chave = 'clube_ativo'")).v === 'on';
+  F.push({ id: 'ceven_pedidos', nome: 'CEVEN (pedidos de hoje)', r: await um('SELECT MAX(sincronizado_em) FROM ceven_api_pedidos WHERE dia = ?', dia), lim: 30, vale: util && h >= 8 && h <= 20 });
+  F.push({ id: 'clube', nome: 'Clube da Venda', r: clubeRes, lim: 45, vale: clubeAtivo && h >= 8 && h <= 20 });
   F.push({ id: 'ceven_partner', nome: 'CEVEN Partner API', r: partnerRes, lim: 30, vale: partnerRes.ok && !!partnerRes.v && h >= 7 && h <= 21 });
   F.push({ id: 'gerot', nome: 'GEROT', r: await um('SELECT MAX(em) FROM gerot_coleta_status'), lim: 180, vale: h >= 9 && h <= 21 });
   F.push({ id: 'ceven_sup', nome: 'CEVEN admin (compromisso e RET)', r: await um('SELECT MAX(atualizado_em) FROM supervisores_dia WHERE data_ref = ?', dia), lim: 45, vale: h >= 7 && h <= 19 });
