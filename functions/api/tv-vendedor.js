@@ -252,10 +252,10 @@ async function lerCentral(env, id, maxIdadeMs, filial, comReserva = false) {
       try {
         const b = [diaHoje, sig, String(id)];
         const [ro, ck, pe, ju] = await Promise.all([
-          env.DB.prepare('SELECT cliente, fantasia, razao FROM clube_roteiro WHERE dia = ? AND filial = ? AND rca = ?').bind(...b).all().catch(() => ({ results: [] })),
-          env.DB.prepare('SELECT cliente, tipo, data_hora FROM clube_checkin WHERE dia = ? AND filial = ? AND rca = ?').bind(...b).all().catch(() => ({ results: [] })),
-          env.DB.prepare('SELECT cliente, SUM(total) v FROM clube_pedido WHERE dia = ? AND filial = ? AND rca = ? GROUP BY cliente').bind(...b).all().catch(() => ({ results: [] })),
-          env.DB.prepare('SELECT cliente, motivo FROM clube_justificativa WHERE dia = ? AND filial = ? AND rca = ?').bind(...b).all().catch(() => ({ results: [] })),
+          env.DB.prepare('SELECT cliente, fantasia, razao FROM cv_roteiro WHERE dia = ? AND filial = ? AND rca = ?').bind(...b).all().catch(() => ({ results: [] })),
+          env.DB.prepare('SELECT cliente, tipo, data_hora FROM cv_checkin WHERE dia = ? AND filial = ? AND rca = ?').bind(...b).all().catch(() => ({ results: [] })),
+          env.DB.prepare('SELECT cliente, SUM(total) v FROM cv_pedido WHERE dia = ? AND filial = ? AND rca = ? GROUP BY cliente').bind(...b).all().catch(() => ({ results: [] })),
+          env.DB.prepare('SELECT cliente, motivo FROM cv_justificativa WHERE dia = ? AND filial = ? AND rca = ?').bind(...b).all().catch(() => ({ results: [] })),
         ]);
         const RO = ro.results || [];
         if (RO.length) {
@@ -372,7 +372,7 @@ export async function onRequestGet({ request, env }) {
         try {
           const sigAnt = String(filial || '').replace(/1$/, '').toUpperCase();
           const { results: ant } = await env.DB.prepare(
-            'SELECT total_pedido AS dig, ped_rota AS pos, visitas_rota AS vis FROM clube_venda_dia WHERE filial = ? AND rca = ? AND dia < ? AND dia >= date(?, \'-7 days\')'
+            'SELECT total_pedido AS dig, ped_rota AS pos, visitas_rota AS vis FROM cv_venda_dia WHERE filial = ? AND rca = ? AND dia < ? AND dia >= date(?, \'-7 days\')'
           ).bind(sigAnt, String(id), hojeSP, hojeSP).all();
           if (ant && ant.length) {
             const d = Math.round(Number(prod.dia.dig_pedido) || 0), p = Number(prod.dia.positivacao) || 0, v = Number(prod.dia.visitas_na_rota) || 0;

@@ -14,7 +14,7 @@ export async function acabamento(B, env, resp) {
   if (B && B._clube && !/Clube da Venda/.test(resp)) { const dc = new Date(B._clube); resp += `\n\n_🟢 Hoje (Clube da Venda${isNaN(dc) ? '' : ' · ' + horaSP(dc)}): pedidos colocados._`; }
   // 18/11/2026 (R03): ZERO do dia sem a hora da leitura -> hora da ultima leitura do Clube de HOJE (rota, visitas e pedidos do dia vem do Clube). Sem leitura de hoje, nada.
   if (!/Clube da Venda/.test(resp) && ZERO_DIA.some((re) => re.test(resp)) && env && env.DB) {
-    try { const hj = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10); const u = await env.DB.prepare('SELECT MAX(lido_em) l FROM clube_rodada WHERE dia = ?').bind(hj).first(); const dc = u && u.l ? new Date(u.l) : null;
+    try { const hj = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10); const u = await env.DB.prepare('SELECT MAX(lido_em) l FROM cv_rodada WHERE dia = ?').bind(hj).first(); const dc = u && u.l ? new Date(u.l) : null;
       if (dc && !isNaN(dc)) resp += `\n\n_🟢 Hoje (Clube da Venda · ${horaSP(dc)})_`; } catch (e) { /* sem leitura: sem rodape */ }
   }
   // 21/11/2026 (Vitorio: 'inclua o horario da atualizacao quando citar o GEROT... so nao precisa colocar a data completa'): 'GEROT (posicao 21/11/2026)' -> 'GEROT · 16:34'

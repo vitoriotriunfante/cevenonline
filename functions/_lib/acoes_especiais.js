@@ -35,7 +35,7 @@ export async function calcAcao(env, origin, acao, hoje) {
   const mes = acao.inicio.slice(0, 7), mes01 = mes + '-01', ini = acao.inicio;
   // 1) quem JA comprou no mes antes do inicio (qualquer fonte)
   const ja = new Set(), k = (f, c) => F3(f) + '|' + String(c || '').replace(/^0+/, '');
-  for (const r of await todos(db, "SELECT filial f, cliente c FROM clube_pedido WHERE dia >= ? AND dia < ? AND COALESCE(operacao,'VENDA') = 'VENDA' AND COALESCE(excluido,'') NOT LIKE 'S%'", mes01, ini)) ja.add(k(r.f, r.c));
+  for (const r of await todos(db, "SELECT filial f, cliente c FROM cv_pedido WHERE dia >= ? AND dia < ? AND COALESCE(operacao,'VENDA') = 'VENDA' AND COALESCE(excluido,'') NOT LIKE 'S%'", mes01, ini)) ja.add(k(r.f, r.c));
   for (const r of await todos(db, 'SELECT filial f, codigo_cliente c FROM ceven_api_pedidos WHERE dia >= ? AND dia < ?', mes01, ini)) ja.add(k(r.f, r.c));
   for (const r of await todos(db, `SELECT filial f, cliente c FROM gerot_pedido WHERE mes = ? AND data < ? AND COALESCE(json_extract(dados, '$."Faturado líquido (R$)"'), 0) > 0`, mes, ini)) ja.add(k(r.f, r.c));
   const cnpjCod = new Map(); for (const r of await todos(db, 'SELECT filial f, cliente c, cnpj FROM gerot_cliente_mes WHERE mes = ? AND cnpj IS NOT NULL', mes)) cnpjCod.set(F3(r.f) + '|' + String(r.cnpj).replace(/\D/g, ''), r.c);
@@ -44,7 +44,7 @@ export async function calcAcao(env, origin, acao, hoje) {
   const prim = new Map();   // filial|cliente -> { rca, dia }
   for (const dia of dias) {
     const P = [
-      ...(await todos(db, "SELECT filial f, rca, cliente c FROM clube_pedido WHERE dia = ? AND COALESCE(operacao,'VENDA') = 'VENDA' AND COALESCE(excluido,'') NOT LIKE 'S%' AND total > 0", dia)),
+      ...(await todos(db, "SELECT filial f, rca, cliente c FROM cv_pedido WHERE dia = ? AND COALESCE(operacao,'VENDA') = 'VENDA' AND COALESCE(excluido,'') NOT LIKE 'S%' AND total > 0", dia)),
       ...(await todos(db, "SELECT filial f, vendedor_id rca, codigo_cliente c FROM ceven_api_pedidos WHERE dia = ? AND COALESCE(valor_digitado, 0) > 0 AND COALESCE(UPPER(status),'') NOT LIKE '%CANCEL%'", dia)),
     ];
     for (const p of P) { const kk = k(p.f, p.c); if (!p.rca || !p.c || ja.has(kk) || prim.has(kk)) continue; prim.set(kk, { f: F3(p.f), rca: String(p.rca), c: String(p.c), dia }); }

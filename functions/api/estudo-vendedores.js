@@ -1,7 +1,7 @@
 // =========================================================================
 // FICHA: functions/api/estudo-vendedores.js   (Vitorio, 09/12/2026: "ao clicar em um vendedor vou querer ver o diagnostico completo...
 //   vou colocando flag nos que sao prioridade... enviando planos de acao via JOTA para os supervisores e gerentes... e depois mapeamos se ele subiu no CEVEN")
-// Aba "Vendedores" do Estudo (Central JOTA). Le so o D1 (analise_vendedor_mes, analise_cliente_visita, clube_justificativa, monitoria_envios).
+// Aba "Vendedores" do Estudo (Central JOTA). Le so o D1 (analise_vendedor_mes, analise_cliente_visita, cv_justificativa, monitoria_envios).
 // GET  ?lista=1&mes=YYYY-MM[&filial=&sup=]   -> ranking do mes (4 metas, flags, plano aberto)
 // GET  ?ficha=FIL-RCA                         -> diagnostico completo: meses, visitas 60d, check-in, justificativas seguidas, +30d sem compra, JOTA/+MIX, planos
 // POST {acao:'flag', filial, rca, prioridade(0/1), motivo}        -> marca/desmarca prioridade (treino humano)
@@ -307,9 +307,9 @@ export async function onRequest({ request, env }) {
     const dIni = mes + '-01', dFim = mes + '-31';
     const rv = rcaVars(rca), inR = rv.map(() => '?').join(',');
     const [vd, ci, ju, av, mx] = await Promise.all([
-      all(db, `SELECT dia, roteiros, visitas_rota, ped_rota, ped_fora, ped_total, total_pedido, media_sku, eficiencia, eficacia FROM clube_venda_dia WHERE dia >= ? AND dia <= ? AND filial = ? AND rca IN (${inR}) ORDER BY dia DESC`, dIni, dFim, F, ...rv).catch(() => []),
-      all(db, `SELECT dia, MIN(CASE WHEN UPPER(tipo) = 'CHECKIN' THEN substr(data_hora, 12, 5) END) h_ini, MAX(substr(data_hora, 12, 5)) h_fim, COUNT(DISTINCT CASE WHEN UPPER(tipo) = 'CHECKIN' THEN cliente END) cli_ci FROM clube_checkin WHERE dia >= ? AND dia <= ? AND filial = ? AND rca IN (${inR}) GROUP BY dia`, dIni, dFim, F, ...rv).catch(() => []),
-      all(db, `SELECT dia, COUNT(*) just_n, SUM(CASE WHEN UPPER(COALESCE(motivo, '')) LIKE '%PEDIDO A DIGITAR%' THEN 1 ELSE 0 END) ped_dig_n FROM clube_justificativa WHERE filial = ? AND rca IN (${inR}) AND dia >= ? AND dia <= ? GROUP BY dia`, F, ...rv, dIni, dFim).catch(() => []),
+      all(db, `SELECT dia, roteiros, visitas_rota, ped_rota, ped_fora, ped_total, total_pedido, media_sku, eficiencia, eficacia FROM cv_venda_dia WHERE dia >= ? AND dia <= ? AND filial = ? AND rca IN (${inR}) ORDER BY dia DESC`, dIni, dFim, F, ...rv).catch(() => []),
+      all(db, `SELECT dia, MIN(CASE WHEN UPPER(tipo) = 'CHECKIN' THEN substr(data_hora, 12, 5) END) h_ini, MAX(substr(data_hora, 12, 5)) h_fim, COUNT(DISTINCT CASE WHEN UPPER(tipo) = 'CHECKIN' THEN cliente END) cli_ci FROM cv_checkin WHERE dia >= ? AND dia <= ? AND filial = ? AND rca IN (${inR}) GROUP BY dia`, dIni, dFim, F, ...rv).catch(() => []),
+      all(db, `SELECT dia, COUNT(*) just_n, SUM(CASE WHEN UPPER(COALESCE(motivo, '')) LIKE '%PEDIDO A DIGITAR%' THEN 1 ELSE 0 END) ped_dig_n FROM cv_justificativa WHERE filial = ? AND rca IN (${inR}) AND dia >= ? AND dia <= ? GROUP BY dia`, F, ...rv, dIni, dFim).catch(() => []),
       all(db, `SELECT dia, SUM(CASE WHEN COALESCE(checkin, 0) = 0 AND justificou = 1 THEN 1 ELSE 0 END) sci_just, AVG(CASE WHEN checkin = 1 AND min_visita IS NOT NULL THEN min_visita END) min_med FROM analise_cliente_visita WHERE dia >= ? AND dia <= ? AND filial = ? AND rca IN (${inR}) GROUP BY dia`, dIni, dFim, F, ...rv).catch(() => []),
       all(db, `SELECT dia, SUM(COALESCE(qtd_mix, 0)) cliques_mix FROM ceven_admin_acessos_mix_dia WHERE dia >= ? AND dia <= ? AND filial = ? AND rca IN (${inR}) GROUP BY dia`, dIni, dFim, F, ...rv).catch(() => []),
     ]);
@@ -335,11 +335,11 @@ export async function onRequest({ request, env }) {
     if (!F || !(rca > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(dia)) return j({ erro: 'parametros invalidos' }, 400);
     const rv = rcaVars(rca), inR = rv.map(() => '?').join(',');
     const [vendaRow, ciRows, pedRows, justRows, rotRows] = await Promise.all([
-      all(db, `SELECT dia, roteiros, visitas_rota, ped_rota, ped_fora, ped_total, total_pedido, media_sku, eficiencia, eficacia FROM clube_venda_dia WHERE dia = ? AND filial = ? AND rca IN (${inR}) LIMIT 1`, dia, F, ...rv).catch(() => []),
-      all(db, `SELECT tipo, substr(data_hora, 12, 5) hora, data_hora, cliente, COALESCE(NULLIF(fantasia, ''), razao) nome FROM clube_checkin WHERE dia = ? AND filial = ? AND rca IN (${inR}) ORDER BY data_hora`, dia, F, ...rv).catch(() => []),
-      all(db, `SELECT pedido, pedido_winthor, cliente, razao nome, total, substr(COALESCE(NULLIF(data_emissao, ''), data_inicial), 12, 5) hora, origem, tipo_bloqueio, sincronizado, excluido FROM clube_pedido WHERE dia = ? AND filial = ? AND rca IN (${inR}) AND COALESCE(UPPER(excluido), '') NOT IN ('S', 'SIM', '1', 'TRUE') ORDER BY COALESCE(NULLIF(data_emissao, ''), data_inicial)`, dia, F, ...rv).catch(() => []),
-      all(db, `SELECT cliente, COALESCE(NULLIF(fantasia, ''), razao) nome, motivo, dias_sem_comprar, substr(data_hora, 12, 5) hora FROM clube_justificativa WHERE dia = ? AND filial = ? AND rca IN (${inR}) ORDER BY data_hora`, dia, F, ...rv).catch(() => []),
-      all(db, `SELECT cliente, COALESCE(NULLIF(fantasia, ''), NULLIF(nome, ''), razao) nome, cidade, bairro, recorrencia FROM clube_roteiro WHERE dia = ? AND filial = ? AND rca IN (${inR}) ORDER BY nome`, dia, F, ...rv).catch(() => []),
+      all(db, `SELECT dia, roteiros, visitas_rota, ped_rota, ped_fora, ped_total, total_pedido, media_sku, eficiencia, eficacia FROM cv_venda_dia WHERE dia = ? AND filial = ? AND rca IN (${inR}) LIMIT 1`, dia, F, ...rv).catch(() => []),
+      all(db, `SELECT tipo, substr(data_hora, 12, 5) hora, data_hora, cliente, COALESCE(NULLIF(fantasia, ''), razao) nome FROM cv_checkin WHERE dia = ? AND filial = ? AND rca IN (${inR}) ORDER BY data_hora`, dia, F, ...rv).catch(() => []),
+      all(db, `SELECT pedido, pedido_winthor, cliente, razao nome, total, substr(COALESCE(NULLIF(data_emissao, ''), data_inicial), 12, 5) hora, origem, tipo_bloqueio, sincronizado, excluido FROM cv_pedido WHERE dia = ? AND filial = ? AND rca IN (${inR}) AND COALESCE(UPPER(excluido), '') NOT IN ('S', 'SIM', '1', 'TRUE') ORDER BY COALESCE(NULLIF(data_emissao, ''), data_inicial)`, dia, F, ...rv).catch(() => []),
+      all(db, `SELECT cliente, COALESCE(NULLIF(fantasia, ''), razao) nome, motivo, dias_sem_comprar, substr(data_hora, 12, 5) hora FROM cv_justificativa WHERE dia = ? AND filial = ? AND rca IN (${inR}) ORDER BY data_hora`, dia, F, ...rv).catch(() => []),
+      all(db, `SELECT cliente, COALESCE(NULLIF(fantasia, ''), NULLIF(nome, ''), razao) nome, cidade, bairro, recorrencia FROM cv_roteiro WHERE dia = ? AND filial = ? AND rca IN (${inR}) ORDER BY nome`, dia, F, ...rv).catch(() => []),
     ]);
     const visitas = [];
     const abertas = new Map();
@@ -385,7 +385,7 @@ export async function onRequest({ request, env }) {
       FROM analise_cliente_visita WHERE filial = ? AND rca IN (${inRF}) AND dia >= date('now', '-3 hours', '-60 days')`).bind(F, ...rvF).first().catch(() => null);
     const hora = await all(db, `SELECT CAST(substr(hora_checkin, 12, 2) AS INTEGER) h, COUNT(*) n, SUM(COALESCE(comprou_dia,0)) c
       FROM analise_cliente_visita WHERE filial = ? AND rca IN (${inRF}) AND dia >= date('now', '-3 hours', '-60 days') AND hora_checkin IS NOT NULL GROUP BY 1 ORDER BY 1`, F, ...rvF).catch(() => []);
-    const motivos = await all(db, `SELECT motivo, COUNT(*) n FROM clube_justificativa WHERE filial = ? AND rca IN (${inRF}) AND dia >= date('now', '-3 hours', '-60 days') GROUP BY 1 ORDER BY 2 DESC LIMIT 8`, F, ...rvF).catch(() => []);
+    const motivos = await all(db, `SELECT motivo, COUNT(*) n FROM cv_justificativa WHERE filial = ? AND rca IN (${inRF}) AND dia >= date('now', '-3 hours', '-60 days') GROUP BY 1 ORDER BY 2 DESC LIMIT 8`, F, ...rvF).catch(() => []);
     // clientes da carteira com justificativas seguidas e +30 dias sem compra (ultima visita de cada cliente nos 60 dias)
     const cli = await all(db, `SELECT cliente, MAX(dia) ult_rota, MAX(justif_seguidas_antes + justificou) jseg, MIN(dias_desde_ult) dsc, MAX(ped_90d) ped90, MAX(valor_med_90d) vmed
       FROM analise_cliente_visita WHERE filial = ? AND rca IN (${inRF}) AND dia >= date('now', '-3 hours', '-60 days') GROUP BY 1`, F, ...rvF).catch(() => []);
@@ -444,7 +444,7 @@ export async function onRequest({ request, env }) {
       for (const k of IVK) { const ok = T.filter((x) => x[k] != null && (k !== 'min_visita' || x[k] < 60)); ok.sort((a, b) => menorMelhor.has(k) ? a[k] - b[k] : b[k] - a[k]); if (ok[0]) melhor[k] = { v: ok[0][k], quem: `${ok[0].filial} ${ok[0].cod} - ${ok[0].nome}` }; } }
     // clientes com nome: justificativas do vendedor (Clube) com cada visita
     const JL = await all(db, `SELECT j.cliente, j.dia, j.motivo, j.fantasia, j.razao, j.dias_sem_comprar, substr(j.data_hora, 12, 5) hora, v.min_visita, v.checkin
-      FROM clube_justificativa j LEFT JOIN analise_cliente_visita v ON v.dia = j.dia AND v.filial = j.filial AND CAST(v.cliente AS TEXT) = CAST(j.cliente AS TEXT) AND CAST(v.rca AS INTEGER) = ?
+      FROM cv_justificativa j LEFT JOIN analise_cliente_visita v ON v.dia = j.dia AND v.filial = j.filial AND CAST(v.cliente AS TEXT) = CAST(j.cliente AS TEXT) AND CAST(v.rca AS INTEGER) = ?
       WHERE j.filial = ? AND CAST(j.rca AS INTEGER) = ? AND j.dia >= date('now', '-3 hours', '-60 days') ORDER BY j.dia DESC`, rca, F, rca).catch(() => []);
     const porCli = new Map(); for (const x of JL) { const k = String(x.cliente); if (!porCli.has(k)) porCli.set(k, { nome: x.fantasia || x.razao, lista: [] }); porCli.get(k).lista.push({ dia: x.dia, motivo: x.motivo, hora: x.hora, min: x.min_visita, ci: x.checkin, dsc: x.dias_sem_comprar }); }
     const nomeCli = new Map(); for (const [k, o] of porCli) nomeCli.set(k, o.nome);

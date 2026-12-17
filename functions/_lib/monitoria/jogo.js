@@ -59,11 +59,11 @@ export async function montaJogo(db, v, hoje, mix = null, comFocos = false, opts 
   const rQ = qs(rvs);
   const modo = opts.modo || 'jogo';
 
-  // 1) ROTA DE HOJE (rota_planejada -> fallback clube_roteiro -> fallback carteira ativa no modo bomdia)
+  // 1) ROTA DE HOJE (rota_planejada -> fallback cv_roteiro -> fallback carteira ativa no modo bomdia)
   let rota = await todos(db, `SELECT cliente, nome, cnpj, ult_compra FROM rota_planejada WHERE dia = ? AND filial = ? AND rca IN (${rQ})`, hoje, fil, ...rvs);
   let origemRota = 'rota';
   if (!rota.length) {
-    const cr = await todos(db, `SELECT cliente, COALESCE(NULLIF(fantasia,''), NULLIF(razao,''), nome) AS nome, cnpj, NULL AS ult_compra FROM clube_roteiro WHERE dia = ? AND filial = ? AND rca IN (${rQ})`, hoje, fil, ...rvs);
+    const cr = await todos(db, `SELECT cliente, COALESCE(NULLIF(fantasia,''), NULLIF(razao,''), nome) AS nome, cnpj, NULL AS ult_compra FROM cv_roteiro WHERE dia = ? AND filial = ? AND rca IN (${rQ})`, hoje, fil, ...rvs);
     if (cr.length) rota = cr;
   }
   if (!rota.length && modo === 'bomdia') {
@@ -74,10 +74,10 @@ export async function montaJogo(db, v, hoje, mix = null, comFocos = false, opts 
   // Em paralelo (todas indexadas!): check-ins hoje, justificativas 45d, histórico 130d do vendedor, pedidos Clube/Partner 50d
   const d45 = somaDias(hoje, -45), d50 = somaDias(hoje, -50), d130 = somaDias(hoje, -130);
   const [ckRows, J, HX, PC, PP] = await Promise.all([
-    opts.incluirJaVisitados ? Promise.resolve([]) : todos(db, `SELECT DISTINCT cliente FROM clube_checkin WHERE dia = ? AND filial = ? AND rca IN (${rQ})`, hoje, fil, ...rvs),
-    todos(db, `SELECT cliente, dia, motivo, COALESCE(NULLIF(fantasia,''), razao) AS nome FROM clube_justificativa WHERE filial = ? AND rca IN (${rQ}) AND dia >= ? AND dia < ? ORDER BY dia DESC`, fil, ...rvs, d45, hoje),
+    opts.incluirJaVisitados ? Promise.resolve([]) : todos(db, `SELECT DISTINCT cliente FROM cv_checkin WHERE dia = ? AND filial = ? AND rca IN (${rQ})`, hoje, fil, ...rvs),
+    todos(db, `SELECT cliente, dia, motivo, COALESCE(NULLIF(fantasia,''), razao) AS nome FROM cv_justificativa WHERE filial = ? AND rca IN (${rQ}) AND dia >= ? AND dia < ? ORDER BY dia DESC`, fil, ...rvs, d45, hoje),
     todos(db, `SELECT codigo_cliente, cnpj, dia, dow, valor FROM cliente_pedido_hist WHERE filial = ? AND vendedor_id IN (${rQ}) AND dia >= ?`, fil, ...rvs, d130),
-    todos(db, `SELECT cliente, dia, total AS valor FROM clube_pedido WHERE dia >= ? AND filial = ? AND rca IN (${rQ}) AND COALESCE(excluido, 0) = 0`, d50, fil, ...rvs),
+    todos(db, `SELECT cliente, dia, total AS valor FROM cv_pedido WHERE dia >= ? AND filial = ? AND rca IN (${rQ}) AND COALESCE(excluido, 0) = 0`, d50, fil, ...rvs),
     todos(db, `SELECT codigo_cliente AS cliente, dia, valor_digitado AS valor FROM ceven_api_pedidos WHERE dia >= ? AND filial = ? AND vendedor_id IN (${rQ})`, d50, fil, ...rvs),
   ]);
 
@@ -325,8 +325,8 @@ function montaFocosPrescritivos({ v, hoje, mix, mixVend, rota, R0, origemRota, m
 export async function avaliaFocos(db, dia) {
   const F = await todos(db, 'SELECT filial, rca, cliente, cnpj, tipo, produtos FROM jogo_focos WHERE dia = ?', dia);
   for (const f of F) {
-    const vis = await todos(db, 'SELECT 1 FROM clube_checkin WHERE dia = ? AND filial = ? AND cliente = ? LIMIT 1', dia, f.filial, f.cliente);
-    const pc = await todos(db, 'SELECT SUM(total) v, COUNT(*) n FROM clube_pedido WHERE dia = ? AND filial = ? AND cliente = ? AND COALESCE(excluido, 0) = 0', dia, f.filial, f.cliente);
+    const vis = await todos(db, 'SELECT 1 FROM cv_checkin WHERE dia = ? AND filial = ? AND cliente = ? LIMIT 1', dia, f.filial, f.cliente);
+    const pc = await todos(db, 'SELECT SUM(total) v, COUNT(*) n FROM cv_pedido WHERE dia = ? AND filial = ? AND cliente = ? AND COALESCE(excluido, 0) = 0', dia, f.filial, f.cliente);
     const pp = await todos(db, 'SELECT numero, valor_digitado v FROM ceven_api_pedidos WHERE dia = ? AND filial = ? AND codigo_cliente = ?', dia, f.filial, f.cliente);
     const ped = Number((pc[0] || {}).n) > 0 || pp.length > 0, valor = Math.max(Number((pc[0] || {}).v) || 0, pp.reduce((a, x) => a + (Number(x.v) || 0), 0));
     let sug = null;
@@ -415,7 +415,7 @@ export async function rodarJogo(env, opts = {}) {
     AND (SELECT COUNT(*) FROM bot_msgs m WHERE m.celular = c.celular AND m.direcao = 'in' AND m.quando >= datetime('now', '-30 days')) >= 3 ORDER BY msgs DESC`);
   const ramp = opts.ensaio ? null : await rampaDoDia(db, hoje), quota = ramp ? ramp.hoje : Infinity;
   const elegiveis = new Set(V.slice(0, quota).map((v) => v.celular));
-  const C = new Set((await todos(db, 'SELECT DISTINCT filial, CAST(rca AS INTEGER) r FROM clube_checkin WHERE dia = ?', hoje)).map((x) => `${x.filial}|${x.r}`));
+  const C = new Set((await todos(db, 'SELECT DISTINCT filial, CAST(rca AS INTEGER) r FROM cv_checkin WHERE dia = ?', hoje)).map((x) => `${x.filial}|${x.r}`));
   const CAN = await canaisGestao(db);
   const ja = new Set((await todos(db, 'SELECT celular FROM jogo_envios WHERE dia = ?', hoje)).map((x) => x.celular));
   const out = { dia: hoje, ligado, candidatos: 0, enviados: 0, amostras: [] };

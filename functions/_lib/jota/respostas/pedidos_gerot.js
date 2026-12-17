@@ -1,7 +1,7 @@
 // ==========================================================================================
 // FICHA DO ARQUIVO: functions/_lib/jota/respostas/pedidos_gerot.js
 // O QUE FAZ: "meus pedidos" do vendedor pelo GEROT (gerot_pedido: um pedido x NF por linha, com data, cliente, faturado e carteira)
-//   + o dia de hoje pelo Clube da Venda (clube_venda_dia: total e quantidade; o Clube nao traz pedido a pedido).
+//   + o dia de hoje pelo Clube da Venda (cv_venda_dia: total e quantidade; o Clube nao traz pedido a pedido).
 //   Vitorio, 17/11/2026: "mostrando pedidos do dia 12? ja nao mostrei que tem todos os pedidos no GEROT?"
 // Sem linha do vendedor no GEROT devolve null (quem chama cai na linha do tempo antiga). Nada estimado.
 // ==========================================================================================
@@ -34,13 +34,13 @@ export async function respPedidosGerot(B, filial, rca, soFaturados = false) {
   } catch (e) { /* sem a tabela ainda: fica so o 'Pedidos' */ }
   // PEDIDOS DO CLUBE (17/11/2026): o pedido aparece na hora em que e digitado, antes de chegar ao GEROT (valor e situacao no Winthor)
   try {
-    const { results: K } = await db.prepare('SELECT pedido, pedido_winthor, cliente, razao, total, tipo_bloqueio, dia FROM clube_pedido WHERE filial = ? AND rca = ? AND dia >= ?').bind(String(filial), String(rca), de).all();
+    const { results: K } = await db.prepare('SELECT pedido, pedido_winthor, cliente, razao, total, tipo_bloqueio, dia FROM cv_pedido WHERE filial = ? AND rca = ? AND dia >= ?').bind(String(filial), String(rca), de).all();
     for (const k of K || []) {
       const n = k.pedido_winthor && Number(k.pedido_winthor) > 0 ? String(k.pedido_winthor) : String(k.pedido);
       let x = P.get(n); if (!x) { x = { pedido: n, data: k.dia, nome: k.razao, cliente: k.cliente, fat: 0, cart: 0, nfs: [] }; P.set(n, x); }
       x.cl = { total: Number(k.total) || 0, bloq: k.tipo_bloqueio || '', semWinthor: !(k.pedido_winthor && Number(k.pedido_winthor) > 0) };
     }
-  } catch (e) { /* sem clube_pedido ainda */ }
+  } catch (e) { /* sem cv_pedido ainda */ }
   if (!P.size) return null;
   let L = [...P.values()].sort((a, b) => String(b.data).localeCompare(String(a.data)) || String(b.pedido).localeCompare(String(a.pedido)));
   if (soFaturados) L = L.filter((x) => x.fat > 0);
@@ -63,7 +63,7 @@ export async function respPedidosGerot(B, filial, rca, soFaturados = false) {
   out.push('', `Total: *${N(L.length)}* pedido(s) · faturado ${R$(tf)}${nCart ? ` · *${N(nCart)}* sem nota fiscal${vCart ? ` (${R$(vCart)} na carteira)` : ''}` : ''}`);
   // hoje pelo Clube (o GEROT so mostra o pedido quando ele entra na carteira)
   try {
-    const c = await db.prepare('SELECT total_pedido, ped_total, lido_em FROM clube_venda_dia WHERE dia = ? AND filial = ? AND rca = ?').bind(hoje, String(filial), String(rca)).first();
+    const c = await db.prepare('SELECT total_pedido, ped_total, lido_em FROM cv_venda_dia WHERE dia = ? AND filial = ? AND rca = ?').bind(hoje, String(filial), String(rca)).first();
     if (c) out.push(`🟢 Hoje (Clube da Venda${c.lido_em ? ' · ' + new Date(c.lido_em).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }) : ''}): *${N(c.ped_total || 0)}* pedido(s) · ${R$(c.total_pedido || 0)}`);
   } catch (e) { /* sem Clube: fica so o GEROT */ }
   let pos = null; try { const st = await db.prepare("SELECT MAX(em) em FROM gerot_pedido WHERE filial = ? AND rca = ?").bind(String(filial), String(rca)).first(); pos = st && st.em ? new Date(st.em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : null; } catch (e) { /* sem hora */ }

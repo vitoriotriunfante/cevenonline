@@ -1,6 +1,6 @@
 // =========================================================================
 // FICHA DO ARQUIVO: functions/_lib/clube.js
-// O QUE É: leitura UNICA do Clube da Venda (TradePro) gravado no D1 (tabela clube_venda_dia, robo pipeline/clube_coletor.mjs a cada 15 min).
+// O QUE É: leitura UNICA do Clube da Venda (TradePro) gravado no D1 (tabela cv_venda_dia, robo pipeline/clube_coletor.mjs a cada 15 min).
 //   Vitorio, 12/11/2026 (CEVEN fora desde 11/11 17:34): "bora pegar do clube entao visitas e vendas". O Clube e a ORIGEM do pedido digitado e da visita.
 // REGRAS: so vale leitura de HOJE e com ate 45 min (senao: sem dado, nunca zero). Pedido do Clube = DIGITADO (esforco do dia); a Liga e a premiacao
 //   continuam so com o pedido aceito no Winthor (o Clube nao gera gol). Positivacao do dia o Clube nao da por cliente: nunca e estimada.
@@ -16,7 +16,7 @@ export async function lerClubeFilial(env, filial, dia) {
   for (const espera of [0, 200, 500]) {
     if (espera) await new Promise((ok) => setTimeout(ok, espera));
     try {
-      const { results } = await env.DB.prepare('SELECT * FROM clube_venda_dia WHERE dia = ? AND filial = ?').bind(dia, filial).all();
+      const { results } = await env.DB.prepare('SELECT * FROM cv_venda_dia WHERE dia = ? AND filial = ?').bind(dia, filial).all();
       const m = new Map();
       for (const r of results || []) {
         const idade = Date.now() - Date.parse(String(r.lido_em || ''));
@@ -40,7 +40,7 @@ export async function lerClubeBrasil(env, dia) {
     if (espera) await new Promise((ok) => setTimeout(ok, espera));
     try {
       const { results } = await env.DB.prepare(
-        'SELECT filial, COUNT(*) vends, COALESCE(SUM(total_pedido), 0) dig, COALESCE(SUM(ped_total), 0) ped, COALESCE(SUM(roteiros), 0) rot, COALESCE(SUM(visitas_rota), 0) vis, COALESCE(SUM(ped_rota), 0) ped_rota, MAX(lido_em) lido_em FROM clube_venda_dia WHERE dia = ? GROUP BY filial'
+        'SELECT filial, COUNT(*) vends, COALESCE(SUM(total_pedido), 0) dig, COALESCE(SUM(ped_total), 0) ped, COALESCE(SUM(roteiros), 0) rot, COALESCE(SUM(visitas_rota), 0) vis, COALESCE(SUM(ped_rota), 0) ped_rota, MAX(lido_em) lido_em FROM cv_venda_dia WHERE dia = ? GROUP BY filial'
       ).bind(dia).all();
       const m = new Map();
       for (const r of results || []) if (r && r.filial) m.set(String(r.filial), r);

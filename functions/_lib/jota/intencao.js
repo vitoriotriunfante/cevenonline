@@ -72,7 +72,7 @@ export async function rotearIntencao(B, c, t, info) {
     try {
       const [g, cl, pt] = await Promise.all([
         B.env.DB.prepare('SELECT mes, posicao, atualizado_em FROM gerot_coleta_status ORDER BY id DESC LIMIT 1').first().catch(() => null),
-        B.env.DB.prepare('SELECT dia, MAX(lido_em) em FROM clube_rodada WHERE dia = ?').bind(hojeSP()).first().catch(() => null),
+        B.env.DB.prepare('SELECT dia, MAX(lido_em) em FROM cv_rodada WHERE dia = ?').bind(hojeSP()).first().catch(() => null),
         B.env.DB.prepare("SELECT MAX(ultimo_sync_em) em FROM ceven_api_cursor WHERE status = 'ok'").first().catch(() => null),
       ]);
       const fmtH = (iso) => iso ? new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'sem leitura hoje';

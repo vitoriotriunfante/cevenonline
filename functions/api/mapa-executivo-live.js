@@ -20,10 +20,10 @@ export async function onRequestGet({ env }) {
   const [prodRede, rb, ckRows, pedRows, recRows] = await Promise.all([
     produtividadeDiaRede(env.DB, dataRef).catch(() => null),
     calculaResumoMes(env, dataRef).catch(() => null),
-    env.DB.prepare('SELECT UPPER(filial) AS f, rca, cliente, tipo FROM clube_checkin WHERE dia = ?').bind(dataRef).all().catch(() => ({ results: [] })),
+    env.DB.prepare('SELECT UPPER(filial) AS f, rca, cliente, tipo FROM cv_checkin WHERE dia = ?').bind(dataRef).all().catch(() => ({ results: [] })),
     env.DB.prepare(
       `SELECT UPPER(filial) AS f, rca, cliente, SUM(COALESCE(total, 0)) AS valor
-         FROM clube_pedido WHERE dia = ? AND COALESCE(UPPER(excluido), '') NOT IN ('SIM', 'S', '1')
+         FROM cv_pedido WHERE dia = ? AND COALESCE(UPPER(excluido), '') NOT IN ('SIM', 'S', '1')
         GROUP BY UPPER(filial), rca, cliente`
     ).bind(dataRef).all().catch(() => ({ results: [] })),
     env.DB.prepare('SELECT filial_sigla, na_rota, positivados, pedidos_campo FROM recorrencia_resumo_live WHERE data_ref = ?').bind(dataRef).all().catch(() => ({ results: [] })),

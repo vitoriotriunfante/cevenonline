@@ -403,7 +403,7 @@ async function carregaDevolucoes(env, t, filialDoRca) {
 }
 
 // Fallback quando a varredura central do CEVEN falha (HTTP 500): usa SOMENTE pedidos aceitos no WinThor (pedido_status)
-// e check-ins reais de GPS (clube_checkin / clube_venda_dia). Nunca usa pedido digitado do Clube para gerar gol.
+// e check-ins reais de GPS (cv_checkin / cv_venda_dia). Nunca usa pedido digitado do Clube para gerar gol.
 async function carregarFallbackWinthorClube(env, dia) {
   const pedPorRca = new Map();
   const chkPorRca = new Map();
@@ -413,10 +413,10 @@ async function carregarFallbackWinthorClube(env, dia) {
       "SELECT filial, rca, id_cliente, num, COALESCE(NULLIF(valor_winthor, 0), valor) v, status FROM pedido_status WHERE data_pedido = ? AND UPPER(COALESCE(status, '')) NOT IN ('CANCELADO', 'BLOQUEADO') AND COALESCE(valor_winthor, valor, 0) > 0"
     ).bind(dia).all().catch(() => ({ results: [] })),
     env.DB.prepare(
-      "SELECT filial, rca, nome, tipo, data_hora, cliente, fantasia FROM clube_checkin WHERE dia = ? ORDER BY data_hora ASC"
+      "SELECT filial, rca, nome, tipo, data_hora, cliente, fantasia FROM cv_checkin WHERE dia = ? ORDER BY data_hora ASC"
     ).bind(dia).all().catch(() => ({ results: [] })),
     env.DB.prepare(
-      "SELECT filial, rca, nome, roteiros, visitas_rota FROM clube_venda_dia WHERE dia = ?"
+      "SELECT filial, rca, nome, roteiros, visitas_rota FROM cv_venda_dia WHERE dia = ?"
     ).bind(dia).all().catch(() => ({ results: [] })),
   ]);
   for (const p of pedRes.results || []) {

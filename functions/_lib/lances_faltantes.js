@@ -4,8 +4,8 @@
 //   Cliente da rota, com check-in e pedido do vendedor no dia, nao cancelado:
 //   Pedido na Rota; Defesa se tem a tag RECORRENCIA; Resgate de Inativo se
 //   parado ha mais de 30 dias (AS: 90) sem a tag.
-//   FONTES OFICIAIS: pedido_status (ou clube_pedido) + clube_checkin +
-//   clube_roteiro + cliente_focos + gerot_cliente_mes. Zero varredura_central_rca.
+//   FONTES OFICIAIS: pedido_status (ou cv_pedido) + cv_checkin +
+//   cv_roteiro + cliente_focos + gerot_cliente_mes. Zero varredura_central_rca.
 // =========================================================================
 const brl = (v) => 'R$ ' + Math.round(Number(v) || 0).toLocaleString('pt-BR');
 
@@ -22,8 +22,8 @@ export async function lancesFaltantes(env, dia, vend) {
   const mes = String(dia).slice(0, 7);
   const [P, CK, ROT, FOC, GC, Lc] = await Promise.all([
     allSeguro(env.DB, "SELECT UPPER(filial) AS f, rca AS r, id_cliente AS c, num, status AS s, valor AS v FROM pedido_status WHERE data_pedido = ? AND status NOT LIKE '%CANCEL%'", dia),
-    allSeguro(env.DB, 'SELECT UPPER(filial) AS f, rca AS r, cliente AS c, data_hora, fantasia, razao, tipo FROM clube_checkin WHERE dia = ? ORDER BY data_hora', dia),
-    allSeguro(env.DB, 'SELECT UPPER(filial) AS f, rca AS r, cliente AS c, data_ultima_compra, status FROM clube_roteiro WHERE dia = ?', dia),
+    allSeguro(env.DB, 'SELECT UPPER(filial) AS f, rca AS r, cliente AS c, data_hora, fantasia, razao, tipo FROM cv_checkin WHERE dia = ? ORDER BY data_hora', dia),
+    allSeguro(env.DB, 'SELECT UPPER(filial) AS f, rca AS r, cliente AS c, data_ultima_compra, status FROM cv_roteiro WHERE dia = ?', dia),
     allSeguro(env.DB, 'SELECT UPPER(filial) AS f, cliente AS c, foco FROM cliente_focos'),
     allSeguro(env.DB, "SELECT UPPER(filial) AS f, cliente AS c, MAX(json_extract(dados, '$.\"Última compra\"')) AS uc FROM gerot_cliente_mes WHERE mes = ? GROUP BY UPPER(filial), cliente", mes),
     allSeguro(env.DB, "SELECT UPPER(filial) AS filial, chave FROM tv_lances WHERE dia = ? AND (chave LIKE 'pedido_rota|%' OR chave LIKE 'def|%' OR chave LIKE 'gol_inativo|%')", dia),
@@ -74,7 +74,7 @@ export async function lancesFaltantes(env, dia, vend) {
     const v = vend ? vend.get(p.f + '|' + String(p.r)) : { nome: null };
     if (!ck || !ck.checkin_horario || !v) continue;
 
-    // Se clube_roteiro existe no dia, confirma se esta na rota (fallback: tipo do checkin diferente de FORA)
+    // Se cv_roteiro existe no dia, confirma se esta na rota (fallback: tipo do checkin diferente de FORA)
     const naRota = rt ? true : !/FORA/i.test(String(ck.tipo || ''));
     if (!naRota) continue;
 

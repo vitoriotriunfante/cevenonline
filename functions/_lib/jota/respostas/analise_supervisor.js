@@ -1,8 +1,8 @@
 // =========================================================================
 // JOTA · análise de UMA equipe de supervisor, na hora (29/11/2026, Vitorio: "Jota fazer análise da Supervisora Priscila de TPH" ->
 //   "Eu queria a análise agora... não depois"). Mesma régua do MONITOR.IA: conversão (meta 70% das visitas virando pedido),
-//   dias parado, motivo de justificativa que se repete, % da meta e positivação no GEROT. Fontes: Clube (clube_venda_dia,
-//   clube_acompanhamento_dia, clube_justificativa) e GEROT (gerot_vendedor_mes). Nada estimado: sem dado = fica de fora.
+//   dias parado, motivo de justificativa que se repete, % da meta e positivação no GEROT. Fontes: Clube (cv_venda_dia,
+//   clube_acompanhamento_dia, cv_justificativa) e GEROT (gerot_vendedor_mes). Nada estimado: sem dado = fica de fora.
 // =========================================================================
 import { hojeSP, N, sem } from '../base.js';
 
@@ -25,11 +25,11 @@ export async function analiseSupervisor(db, alvo) {
   const hoje = hojeSP(), D = diasUteis(hoje, 10), ini = D.at(-1), fim = D[0], mes = hoje.slice(0, 7);
   const V = await todos(db, `SELECT CAST(rca AS INTEGER) r, MAX(nome) nome, SUM(visitas_rota) v, SUM(ped_rota) p, SUM(ped_total) pt,
       SUM(CASE WHEN COALESCE(visitas_rota, 0) = 0 AND COALESCE(ped_total, 0) = 0 THEN 1 ELSE 0 END) parado
-    FROM clube_venda_dia WHERE filial = ? AND sup_cod = ? AND dia BETWEEN ? AND ? AND strftime('%w', dia) NOT IN ('0', '6') GROUP BY 1`, alvo.filial, String(alvo.sup_cod), ini, fim);
+    FROM cv_venda_dia WHERE filial = ? AND sup_cod = ? AND dia BETWEEN ? AND ? AND strftime('%w', dia) NOT IN ('0', '6') GROUP BY 1`, alvo.filial, String(alvo.sup_cod), ini, fim);
   if (!V.length) return `Não achei a equipe de ${curto(alvo.sup_nome)} (${alvo.filial}) no Clube nos últimos 10 dias úteis.`;
   const rr = V.map((x) => x.r).join(',');
   const G = new Map((await todos(db, `SELECT CAST(rca AS INTEGER) r, SUM(fat_liq + COALESCE(carteira, 0)) f, SUM(meta) m, MAX(pos) po, MAX(meta_pos) mp FROM gerot_vendedor_mes WHERE mes = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1`, mes, alvo.filial)).map((g) => [g.r, g]));
-  const MM = new Map(); for (const x of await todos(db, `SELECT CAST(rca AS INTEGER) r, motivo m, COUNT(*) n FROM clube_justificativa WHERE filial = ? AND dia BETWEEN ? AND ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1, 2`, alvo.filial, ini, fim)) { const o = MM.get(x.r) || { t: 0, m: '', n: 0 }; o.t += Number(x.n); if (Number(x.n) > o.n) { o.n = Number(x.n); o.m = x.m; } MM.set(x.r, o); }
+  const MM = new Map(); for (const x of await todos(db, `SELECT CAST(rca AS INTEGER) r, motivo m, COUNT(*) n FROM cv_justificativa WHERE filial = ? AND dia BETWEEN ? AND ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1, 2`, alvo.filial, ini, fim)) { const o = MM.get(x.r) || { t: 0, m: '', n: 0 }; o.t += Number(x.n); if (Number(x.n) > o.n) { o.n = Number(x.n); o.m = x.m; } MM.set(x.r, o); }
   const supN = sem(alvo.sup_nome);
   const L = V.map((x) => { const g = G.get(x.r), v = Number(x.v) || 0, p = Number(x.p) || 0;
     return { r: x.r, nome: curto(x.nome), v, p, conv: v ? p / v : null, parado: Number(x.parado) || 0, fat: g && Number(g.m) > 0 ? Number(g.f) / Number(g.m) : null, pos: g && Number(g.mp) > 0 ? Number(g.po) / Number(g.mp) : null, mot: MM.get(x.r), temMeta: !!(g && Number(g.m) > 0) }; })

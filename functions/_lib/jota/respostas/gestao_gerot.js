@@ -253,9 +253,9 @@ export async function respQuemPediu(B, esc) {
   const fr = esc.rcas && esc.rcas.length ? ` AND rca IN (${qs(esc.rcas)})` : '';
   let dia = null, P = [], NM = [];
   try {
-    const d = await db.prepare(`SELECT MAX(dia) d FROM clube_pedido WHERE dia <= ? AND filial IN (${qs(F)})${fr}`).bind(hoje, ...F, ...(esc.rcas || [])).first();
+    const d = await db.prepare(`SELECT MAX(dia) d FROM cv_pedido WHERE dia <= ? AND filial IN (${qs(F)})${fr}`).bind(hoje, ...F, ...(esc.rcas || [])).first();
     dia = d && d.d; if (!dia) return `🧾 *Quem pediu — ${esc.nome}*: nenhum pedido no Clube da Venda nos últimos dias.`;
-    P = (await db.prepare(`SELECT filial, rca, COUNT(DISTINCT pedido) n, COUNT(DISTINCT cliente) c, SUM(total) v FROM clube_pedido WHERE dia = ? AND filial IN (${qs(F)})${fr} GROUP BY filial, rca`).bind(dia, ...F, ...(esc.rcas || [])).all()).results || [];
+    P = (await db.prepare(`SELECT filial, rca, COUNT(DISTINCT pedido) n, COUNT(DISTINCT cliente) c, SUM(total) v FROM cv_pedido WHERE dia = ? AND filial IN (${qs(F)})${fr} GROUP BY filial, rca`).bind(dia, ...F, ...(esc.rcas || [])).all()).results || [];
     NM = (await db.prepare(`SELECT filial, rca, MAX(vendedor) nome FROM gerot_vendedor_mes WHERE mes = ? AND filial IN (${qs(F)}) GROUP BY filial, rca`).bind(dia.slice(0, 7), ...F).all()).results || [];
   } catch (e) { return null; }
   const nm = new Map(NM.map((x) => [x.filial + '|' + x.rca, x.nome]));
@@ -287,10 +287,10 @@ export async function respJustificativas(B, esc, modo = 'motivo') {
   const fr = esc.rcas && esc.rcas.length ? ` AND rca IN (${qs(esc.rcas)})` : '';
   let J0 = [], V0 = [], d0 = null, JH = [];
   try {
-    J0 = (await db.prepare(`SELECT filial, rca, MAX(nome) nome, motivo, COUNT(*) n, SUM(CASE WHEN dia = ? THEN 1 ELSE 0 END) h FROM clube_justificativa WHERE dia >= ? AND dia <= ? AND filial IN (${qs(F)})${fr} GROUP BY filial, rca, motivo`).bind(hoje, ini, fimM, ...F, ...(esc.rcas || [])).all()).results || [];
-    V0 = (await db.prepare(`SELECT SUM(roteiros) rot, SUM(CASE WHEN dia = ? THEN roteiros ELSE 0 END) rh FROM clube_venda_dia WHERE dia >= ? AND filial IN (${qs(F)})${fr}`).bind(hoje, ini, ...F, ...(esc.rcas || [])).all()).results || [];
-    d0 = (await db.prepare('SELECT MIN(dia) a, MAX(dia) b, COUNT(DISTINCT dia) n FROM clube_justificativa WHERE dia >= ? AND dia <= ?').bind(ini, fimM).first()) || null;
-    if (esc.rcas && esc.rcas.length === 1) JH = (await db.prepare('SELECT cliente, fantasia, razao, motivo, data_hora, dias_sem_comprar FROM clube_justificativa WHERE dia = ? AND filial = ? AND rca = ? ORDER BY data_hora').bind(hoje, F[0], String(esc.rcas[0])).all()).results || [];
+    J0 = (await db.prepare(`SELECT filial, rca, MAX(nome) nome, motivo, COUNT(*) n, SUM(CASE WHEN dia = ? THEN 1 ELSE 0 END) h FROM cv_justificativa WHERE dia >= ? AND dia <= ? AND filial IN (${qs(F)})${fr} GROUP BY filial, rca, motivo`).bind(hoje, ini, fimM, ...F, ...(esc.rcas || [])).all()).results || [];
+    V0 = (await db.prepare(`SELECT SUM(roteiros) rot, SUM(CASE WHEN dia = ? THEN roteiros ELSE 0 END) rh FROM cv_venda_dia WHERE dia >= ? AND filial IN (${qs(F)})${fr}`).bind(hoje, ini, ...F, ...(esc.rcas || [])).all()).results || [];
+    d0 = (await db.prepare('SELECT MIN(dia) a, MAX(dia) b, COUNT(DISTINCT dia) n FROM cv_justificativa WHERE dia >= ? AND dia <= ?').bind(ini, fimM).first()) || null;
+    if (esc.rcas && esc.rcas.length === 1) JH = (await db.prepare('SELECT cliente, fantasia, razao, motivo, data_hora, dias_sem_comprar FROM cv_justificativa WHERE dia = ? AND filial = ? AND rca = ? ORDER BY data_hora').bind(hoje, F[0], String(esc.rcas[0])).all()).results || [];
   } catch (e) { return null; }
   if (!J0.length) return `📋 *Motivos de não venda — ${esc.nome}*: nenhuma justificativa no Clube da Venda neste mês.`;
   const per = d0 && d0.a ? `${d0.a.slice(8, 10)}/${d0.a.slice(5, 7)} a ${d0.b.slice(8, 10)}/${d0.b.slice(5, 7)}, ${d0.n} dias com leitura` : '';
@@ -306,13 +306,13 @@ export async function respJustificativas(B, esc, modo = 'motivo') {
   const conv = async (a, b) => {
     try {
       const fv = esc.rcas && esc.rcas.length ? ` AND v.rca IN (${qs(esc.rcas)})` : '';
-      const q = `WITH v AS (SELECT DISTINCT dia, filial, rca, cliente FROM clube_checkin v WHERE tipo = 'CHECKIN' AND dia >= ? AND dia <= ? AND filial IN (${qs(F)})${fv}),
-        p AS (SELECT DISTINCT dia, filial, CAST(cliente AS TEXT) cliente FROM clube_pedido WHERE dia >= ? AND dia <= ? AND filial IN (${qs(F)})),
-        j AS (SELECT DISTINCT dia, filial, rca, CAST(cliente AS TEXT) cliente FROM clube_justificativa WHERE dia >= ? AND dia <= ? AND filial IN (${qs(F)}))
+      const q = `WITH v AS (SELECT DISTINCT dia, filial, rca, cliente FROM cv_checkin v WHERE tipo = 'CHECKIN' AND dia >= ? AND dia <= ? AND filial IN (${qs(F)})${fv}),
+        p AS (SELECT DISTINCT dia, filial, CAST(cliente AS TEXT) cliente FROM cv_pedido WHERE dia >= ? AND dia <= ? AND filial IN (${qs(F)})),
+        j AS (SELECT DISTINCT dia, filial, rca, CAST(cliente AS TEXT) cliente FROM cv_justificativa WHERE dia >= ? AND dia <= ? AND filial IN (${qs(F)}))
         SELECT COUNT(*) vis, SUM(CASE WHEN p.cliente IS NOT NULL THEN 1 ELSE 0 END) vend, SUM(CASE WHEN p.cliente IS NULL AND j.cliente IS NOT NULL THEN 1 ELSE 0 END) jv
         FROM v LEFT JOIN p ON p.dia = v.dia AND p.filial = v.filial AND p.cliente = CAST(v.cliente AS TEXT) LEFT JOIN j ON j.dia = v.dia AND j.filial = v.filial AND j.rca = v.rca AND j.cliente = CAST(v.cliente AS TEXT)`;
       const r = await db.prepare(q).bind(a, b, ...F, ...(esc.rcas || []), a, b, ...F, a, b, ...F).first();
-      const js = await db.prepare(`SELECT COUNT(*) n FROM clube_justificativa j WHERE dia >= ? AND dia <= ? AND filial IN (${qs(F)})${fr} AND NOT EXISTS (SELECT 1 FROM clube_checkin c WHERE c.tipo = 'CHECKIN' AND c.dia = j.dia AND c.filial = j.filial AND c.rca = j.rca AND CAST(c.cliente AS TEXT) = CAST(j.cliente AS TEXT))`).bind(a, b, ...F, ...(esc.rcas || [])).first();
+      const js = await db.prepare(`SELECT COUNT(*) n FROM cv_justificativa j WHERE dia >= ? AND dia <= ? AND filial IN (${qs(F)})${fr} AND NOT EXISTS (SELECT 1 FROM cv_checkin c WHERE c.tipo = 'CHECKIN' AND c.dia = j.dia AND c.filial = j.filial AND c.rca = j.rca AND CAST(c.cliente AS TEXT) = CAST(j.cliente AS TEXT))`).bind(a, b, ...F, ...(esc.rcas || [])).first();
       return { vis: Number(r && r.vis) || 0, vend: Number(r && r.vend) || 0, jv: Number(r && r.jv) || 0, sv: Number(js && js.n) || 0 };
     } catch (e) { return null; }
   };
@@ -343,9 +343,9 @@ export async function respVisitasClube(B, esc, por) {
   const fr = esc.rcas && esc.rcas.length ? ` AND rca IN (${qs(esc.rcas)})` : '';
   let H = [], M = [], d0 = null;
   try {
-    H = (await db.prepare(`SELECT filial, rca, nome, sup_cod, roteiros r, visitas_rota v, ped_rota p, lido_em FROM clube_venda_dia WHERE dia = ? AND filial IN (${qs(F)})${fr}`).bind(hoje, ...F, ...(esc.rcas || [])).all()).results || [];
-    M = (await db.prepare(`SELECT filial, rca, MAX(nome) nome, MAX(sup_cod) sup_cod, SUM(roteiros) r, SUM(visitas_rota) v, SUM(ped_rota) p FROM clube_venda_dia WHERE dia >= ? AND filial IN (${qs(F)})${fr} GROUP BY filial, rca`).bind(ini, ...F, ...(esc.rcas || [])).all()).results || [];
-    d0 = await db.prepare('SELECT MIN(dia) a FROM clube_venda_dia WHERE dia >= ?').bind(ini).first();
+    H = (await db.prepare(`SELECT filial, rca, nome, sup_cod, roteiros r, visitas_rota v, ped_rota p, lido_em FROM cv_venda_dia WHERE dia = ? AND filial IN (${qs(F)})${fr}`).bind(hoje, ...F, ...(esc.rcas || [])).all()).results || [];
+    M = (await db.prepare(`SELECT filial, rca, MAX(nome) nome, MAX(sup_cod) sup_cod, SUM(roteiros) r, SUM(visitas_rota) v, SUM(ped_rota) p FROM cv_venda_dia WHERE dia >= ? AND filial IN (${qs(F)})${fr} GROUP BY filial, rca`).bind(ini, ...F, ...(esc.rcas || [])).all()).results || [];
+    d0 = await db.prepare('SELECT MIN(dia) a FROM cv_venda_dia WHERE dia >= ?').bind(ini).first();
   } catch (e) { return null; }
   // 01/12/2026 (Vitorio: 'visitas... tem que ser foco nas visitas do time de varejo' e 'o calculo das vendas tem que ser em cima das visitas realizadas'):
   //   so VAREJO (canal da Gestao de Equipe; AS fora) e conversao = pedidos na rota / visitas FEITAS

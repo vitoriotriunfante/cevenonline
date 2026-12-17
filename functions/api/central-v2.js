@@ -139,7 +139,7 @@ async function lerTravas(db) {
 async function lerFontes(db, dia) {
   const [gerot, clube, ceven] = await Promise.all([
     qOne(db, 'SELECT MAX(em) u FROM gerot_coleta_status'),
-    qOne(db, 'SELECT MAX(lido_em) u FROM clube_venda_dia WHERE dia = ?', dia),
+    qOne(db, 'SELECT MAX(lido_em) u FROM cv_venda_dia WHERE dia = ?', dia),
     qOne(db, "SELECT MAX(ultimo_sync_em) u FROM ceven_api_cursor WHERE status = 'ok'"),
   ]);
   return {
@@ -155,16 +155,16 @@ async function lerFontes(db, dia) {
 async function viewWarroom(db, hoje, mes) {
   const [eq, cvd, avm, padRows, travas, fontes, gerFil] = await Promise.all([
     mapaEquipe(db),
-    qAll(db, 'SELECT UPPER(filial) filial, rca, nome, total_pedido, ped_total, ped_rota, ped_fora, roteiros, visitas_rota, lido_em FROM clube_venda_dia WHERE dia = ?', hoje),
+    qAll(db, 'SELECT UPPER(filial) filial, rca, nome, total_pedido, ped_total, ped_rota, ped_fora, roteiros, visitas_rota, lido_em FROM cv_venda_dia WHERE dia = ?', hoje),
     qAll(db, 'SELECT UPPER(filial) filial, rca, vendedor, canal, fat_liq, captacao, meta_fat, pos, meta_pos, eficiencia_pct, eficacia_pct, mix_sku_cli FROM analise_vendedor_mes WHERE mes = ?', mes),
-    qAll(db, "SELECT UPPER(filial) filial, rca, cliente, MAX(dia) dia, MAX(COALESCE(NULLIF(fantasia,''), razao)) nome FROM clube_justificativa WHERE dia >= ? AND dia <= ? AND UPPER(motivo) LIKE '%PEDIDO A DIGITAR%' GROUP BY 1, 2, 3", somaDias(hoje, -7), somaDias(hoje, -2)),
+    qAll(db, "SELECT UPPER(filial) filial, rca, cliente, MAX(dia) dia, MAX(COALESCE(NULLIF(fantasia,''), razao)) nome FROM cv_justificativa WHERE dia >= ? AND dia <= ? AND UPPER(motivo) LIKE '%PEDIDO A DIGITAR%' GROUP BY 1, 2, 3", somaDias(hoje, -7), somaDias(hoje, -2)),
     lerTravas(db),
     lerFontes(db, hoje),
     qAll(db, 'SELECT UPPER(filial) filial, dados FROM gerot_filial_mes WHERE mes = ?', mes),
   ]);
 
   // Verifica quais "Pedido a digitar" dos últimos 7d (2d+ sem pedido) já viraram pedido
-  const pedRec = await qAll(db, 'SELECT UPPER(filial) filial, cliente, MAX(dia) ult FROM clube_pedido WHERE dia >= ? AND COALESCE(excluido,0)=0 GROUP BY 1, 2', somaDias(hoje, -7));
+  const pedRec = await qAll(db, 'SELECT UPPER(filial) filial, cliente, MAX(dia) ult FROM cv_pedido WHERE dia >= ? AND COALESCE(excluido,0)=0 GROUP BY 1, 2', somaDias(hoje, -7));
   const pedMap = new Map(pedRec.map((r) => [`${r.filial}|${r.cliente}`, r.ult]));
   const padAbertos = [];
   const padPorGer = new Map();
@@ -761,12 +761,12 @@ async function viewHome(db, env, hoje, mes, escopo) {
     cadMes, fontes, travas, tvsRows, custosHoje, freioRow, pendAcessos,
   ] = await Promise.all([
     mapaEquipe(db),
-    qAll(db, 'SELECT UPPER(filial) filial, rca, nome, total_pedido, ped_total, ped_rota, ped_fora, roteiros, visitas_rota, lido_em FROM clube_venda_dia WHERE dia = ?', hoje),
+    qAll(db, 'SELECT UPPER(filial) filial, rca, nome, total_pedido, ped_total, ped_rota, ped_fora, roteiros, visitas_rota, lido_em FROM cv_venda_dia WHERE dia = ?', hoje),
     qAll(db, 'SELECT UPPER(filial) filial, rca, vendedor, canal, fat_liq, captacao, meta_fat, pos, meta_pos, pct_rec, mix_sku_cli, eficiencia_pct, eficacia_pct FROM analise_vendedor_mes WHERE mes = ?', mes),
     qAll(db, 'SELECT UPPER(filial) filial, dados, em FROM gerot_filial_mes WHERE mes = ?', mes),
-    qAll(db, "SELECT UPPER(filial) filial, rca, cliente, COALESCE(NULLIF(fantasia,''), razao) nome_cli, motivo, dias_sem_comprar FROM clube_justificativa WHERE dia = ?", hoje),
-    qAll(db, "SELECT UPPER(filial) filial, rca, cliente, MAX(dia) dia, MAX(COALESCE(NULLIF(fantasia,''), razao)) nome_cli FROM clube_justificativa WHERE dia >= ? AND dia <= ? AND UPPER(motivo) LIKE '%PEDIDO A DIGITAR%' GROUP BY 1, 2, 3", somaDias(hoje, -7), somaDias(hoje, -2)),
-    qAll(db, 'SELECT UPPER(filial) filial, cliente, MAX(dia) ult FROM clube_pedido WHERE dia >= ? AND COALESCE(excluido,0)=0 GROUP BY 1, 2', somaDias(hoje, -7)),
+    qAll(db, "SELECT UPPER(filial) filial, rca, cliente, COALESCE(NULLIF(fantasia,''), razao) nome_cli, motivo, dias_sem_comprar FROM cv_justificativa WHERE dia = ?", hoje),
+    qAll(db, "SELECT UPPER(filial) filial, rca, cliente, MAX(dia) dia, MAX(COALESCE(NULLIF(fantasia,''), razao)) nome_cli FROM cv_justificativa WHERE dia >= ? AND dia <= ? AND UPPER(motivo) LIKE '%PEDIDO A DIGITAR%' GROUP BY 1, 2, 3", somaDias(hoje, -7), somaDias(hoje, -2)),
+    qAll(db, 'SELECT UPPER(filial) filial, cliente, MAX(dia) ult FROM cv_pedido WHERE dia >= ? AND COALESCE(excluido,0)=0 GROUP BY 1, 2', somaDias(hoje, -7)),
     qAll(db, "SELECT UPPER(filial) filial, rca, pedido, cliente, situacao, motivo, valor FROM gerot_carteira WHERE situacao LIKE 'Bloqueado%'"),
     qAll(db, 'SELECT filial, rca, nota, destino FROM cerebro_dia WHERE dia = ?', hoje),
     qAll(db, 'SELECT data, UPPER(COALESCE(filial,"")) filial, rca, status FROM monitoria_envios WHERE data >= ?', d7),
@@ -789,7 +789,7 @@ async function viewHome(db, env, hoje, mes, escopo) {
   ]);
 
   // Check-ins hoje por filial|rca|cliente para detectar justificativa sem check-in hoje
-  const ckHojeRows = await qAll(db, 'SELECT UPPER(filial) filial, rca, cliente FROM clube_checkin WHERE dia = ?', hoje);
+  const ckHojeRows = await qAll(db, 'SELECT UPPER(filial) filial, rca, cliente FROM cv_checkin WHERE dia = ?', hoje);
   const ckCliSet = new Set(ckHojeRows.map((x) => `${x.filial}|${rcaN(x.rca)}|${x.cliente}`));
   const ckVendSet = new Set(ckHojeRows.map((x) => `${x.filial}|${rcaN(x.rca)}`));
 

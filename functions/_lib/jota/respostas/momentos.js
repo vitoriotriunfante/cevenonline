@@ -73,10 +73,10 @@ export async function planejamentoHoje(B, V) {
   let R0 = [], P0 = [], B0 = [], CVD = [];
   try {
     const [rRot, rPro, rBlq, rCvd] = await Promise.all([
-      db.prepare(`SELECT r.filial, r.rca, COUNT(*) n, SUM(CASE WHEN EXISTS (SELECT 1 FROM cliente_focos f WHERE f.filial = r.filial AND f.rca IN ('', r.rca) AND f.id_cliente = r.cnpj AND f.tag LIKE '%RECORR%') THEN 1 ELSE 0 END) rec, SUM(CASE WHEN fc.json IS NOT NULL AND json_extract(fc.json, '$.ult') IS NOT NULL AND substr(json_extract(fc.json, '$.ult'), 1, 10) <= date(?, '-30 days') THEN 1 ELSE 0 END) inat30 FROM clube_roteiro r LEFT JOIN ficha_cliente fc ON fc.filial = r.filial AND fc.id_cliente = r.cliente WHERE r.dia = ? AND r.filial IN (${qs}) GROUP BY r.filial, r.rca`).bind(hj, hj, ...F).all().catch(() => ({ results: [] })),
+      db.prepare(`SELECT r.filial, r.rca, COUNT(*) n, SUM(CASE WHEN EXISTS (SELECT 1 FROM cliente_focos f WHERE f.filial = r.filial AND f.rca IN ('', r.rca) AND f.id_cliente = r.cnpj AND f.tag LIKE '%RECORR%') THEN 1 ELSE 0 END) rec, SUM(CASE WHEN fc.json IS NOT NULL AND json_extract(fc.json, '$.ult') IS NOT NULL AND substr(json_extract(fc.json, '$.ult'), 1, 10) <= date(?, '-30 days') THEN 1 ELSE 0 END) inat30 FROM cv_roteiro r LEFT JOIN ficha_cliente fc ON fc.filial = r.filial AND fc.id_cliente = r.cliente WHERE r.dia = ? AND r.filial IN (${qs}) GROUP BY r.filial, r.rca`).bind(hj, hj, ...F).all().catch(() => ({ results: [] })),
       db.prepare(`SELECT filial, rca, COUNT(*) n FROM prospects_mapa WHERE filial IN (${qs}) GROUP BY filial, rca`).bind(...F).all().catch(() => ({ results: [] })),
       db.prepare(`SELECT filial, rca, COUNT(*) n, COALESCE(SUM(valor), 0) v FROM gerot_carteira WHERE situacao LIKE 'Bloqueado%' AND filial IN (${qs}) GROUP BY filial, rca`).bind(...F).all().catch(() => ({ results: [] })),
-      db.prepare(`SELECT filial, rca, roteiros n FROM clube_venda_dia WHERE dia = ? AND filial IN (${qs}) AND roteiros > 0`).bind(hj, ...F).all().catch(() => ({ results: [] })),
+      db.prepare(`SELECT filial, rca, roteiros n FROM cv_venda_dia WHERE dia = ? AND filial IN (${qs}) AND roteiros > 0`).bind(hj, ...F).all().catch(() => ({ results: [] })),
     ]);
     R0 = rRot.results || []; P0 = rPro.results || []; B0 = rBlq.results || []; CVD = rCvd.results || [];
   } catch (e) { return null; }
@@ -111,18 +111,18 @@ async function ontemClubeResumo(B, V, nacional = false) {
   try {
     // 23/11/2026 (Vitorio: 'vc pegou venda de ontem... deveria ter pego do dia util anterior'): ultimo DIA UTIL (seg-sex, sem feriado) com venda no Clube
     const { ehFeriado } = await import('../../feriados.js');
-    const { results: DS } = await B.env.DB.prepare("SELECT DISTINCT dia FROM clube_venda_dia WHERE dia < ? AND total_pedido > 0 AND strftime('%w', dia) BETWEEN '1' AND '5' ORDER BY dia DESC LIMIT 6").bind(hojeSP()).all();
+    const { results: DS } = await B.env.DB.prepare("SELECT DISTINCT dia FROM ceven_api_pedidos WHERE dia < ? AND dia >= date(?, '-20 days') AND valor_digitado > 0 AND strftime('%w', dia) BETWEEN '1' AND '5' ORDER BY dia DESC LIMIT 6").bind(hojeSP(), hojeSP()).all();
     const dia = ((DS || []).map((x) => x.dia).find((d) => !ehFeriado(d))) || null;
     if (!dia) return null;
     const fmt = `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
     if (nacional) {
-      const r = await B.env.DB.prepare('SELECT ROUND(SUM(total_pedido), 2) val, SUM(ped_total) ped, SUM(visitas_rota) vis, SUM(roteiros) rot, SUM(CASE WHEN total_pedido > 0 THEN 1 ELSE 0 END) com FROM clube_venda_dia WHERE dia = ?').bind(dia).first();
+      const r = await B.env.DB.prepare('SELECT ROUND(SUM(total_pedido), 2) val, SUM(ped_total) ped, SUM(visitas_rota) vis, SUM(roteiros) rot, SUM(CASE WHEN total_pedido > 0 THEN 1 ELSE 0 END) com FROM cv_venda_dia WHERE dia = ?').bind(dia).first();
       return r ? { fmt, val: Number(r.val || 0), ped: Number(r.ped || 0), vis: Number(r.vis || 0), rot: Number(r.rot || 0), com: Number(r.com || 0) } : null;
     }
     const filiais = [...new Set((V || []).map((v) => String(v.filial)).filter(Boolean))];
     if (!filiais.length) return null;
     const keys = new Set((V || []).map((v) => `${v.filial}|${v.rca}`));
-    const { results } = await B.env.DB.prepare(`SELECT filial, rca, total_pedido, ped_total, visitas_rota, roteiros FROM clube_venda_dia WHERE dia = ? AND filial IN (${filiais.map(() => '?').join(',')})`).bind(dia, ...filiais).all();
+    const { results } = await B.env.DB.prepare(`SELECT filial, rca, total_pedido, ped_total, visitas_rota, roteiros FROM cv_venda_dia WHERE dia = ? AND filial IN (${filiais.map(() => '?').join(',')})`).bind(dia, ...filiais).all();
     const rows = (results || []).filter((r) => keys.has(`${r.filial}|${r.rca}`));
     return {
       fmt,
@@ -145,17 +145,17 @@ async function rotaGerente(B, v) {
   return M;
 }
 // DIA DO VENDEDOR CLIENTE A CLIENTE PELO CLUBE (Vitorio, 16/11/2026: "vendeu para 3 e para quais nao vendeu? quais deixou na mesa? quais nem visitou?").
-// Fonte unica do dia: clube_venda_dia (totais), clube_checkin (quem foi visitado e a hora) e clube_justificativa (quem nao comprou e por que).
+// Fonte unica do dia: cv_venda_dia (totais), cv_checkin (quem foi visitado e a hora) e cv_justificativa (quem nao comprou e por que).
 // Com pedido = visitado sem justificativa; os nomes so aparecem quando essa conta bate exatamente com 'pedidos na rota' do Clube (nunca deduz).
 export async function diaClube(B, v) {
   if (!B.env || !B.env.DB) return null;
   const db = B.env.DB, dia = hojeSP(), rca = String(v.rca), fil = String(v.filial);
   try {
-    const t = await db.prepare('SELECT total_pedido, ped_total, ped_rota, ped_fora, roteiros, visitas_rota, lido_em FROM clube_venda_dia WHERE dia = ? AND filial = ? AND rca = ?').bind(dia, fil, rca).first();
+    const t = await db.prepare('SELECT total_pedido, ped_total, ped_rota, ped_fora, roteiros, visitas_rota, lido_em FROM cv_venda_dia WHERE dia = ? AND filial = ? AND rca = ?').bind(dia, fil, rca).first();
     if (!t) return null;
     const [{ results: C }, { results: J }] = await Promise.all([
-      db.prepare("SELECT tipo, data_hora, cliente, fantasia, razao FROM clube_checkin WHERE dia = ? AND filial = ? AND rca = ? ORDER BY data_hora").bind(dia, fil, rca).all(),
-      db.prepare('SELECT data_hora, cliente, fantasia, razao, dias_sem_comprar, motivo FROM clube_justificativa WHERE dia = ? AND filial = ? AND rca = ? ORDER BY data_hora').bind(dia, fil, rca).all(),
+      db.prepare("SELECT tipo, data_hora, cliente, fantasia, razao FROM cv_checkin WHERE dia = ? AND filial = ? AND rca = ? ORDER BY data_hora").bind(dia, fil, rca).all(),
+      db.prepare('SELECT data_hora, cliente, fantasia, razao, dias_sem_comprar, motivo FROM cv_justificativa WHERE dia = ? AND filial = ? AND rca = ? ORDER BY data_hora').bind(dia, fil, rca).all(),
     ]);
     const vis = new Map();
     for (const c of C || []) { const k = String(c.cliente || ''); if (!k) continue; const x = vis.get(k) || { id: k, nome: limpaNomeCli(c.fantasia || c.razao) || `Cliente #${k}`, ini: null, fim: null }; const h = String(c.data_hora || '').slice(11, 16); if (/IN/i.test(c.tipo) && !x.ini) x.ini = h; if (/OUT/i.test(c.tipo)) x.fim = h; vis.set(k, x); }
@@ -163,20 +163,20 @@ export async function diaClube(B, v) {
     for (const j of J || []) { const k = String(j.cliente || ''); if (k) jus.set(k, { id: k, nome: limpaNomeCli(j.fantasia || j.razao) || `Cliente #${k}`, dias: j.dias_sem_comprar, motivo: titulo(String(j.motivo || '').toLowerCase()) }); }
     // 18/11/2026: "visitou e nao vendeu" = justificou e NAO tem pedido do Clube hoje (Ronda #12812: justificou e fez pedido depois); dias sem compra = data do
     // PEDIDO mais recente (mesma conta da "minha rota"; o numero do proprio Clube nao batia: Ronda 8 x 26, Thays 8 x 12)
-    let pedHojeCli = new Set(); try { pedHojeCli = new Set(((await db.prepare('SELECT DISTINCT cliente FROM clube_pedido WHERE dia = ? AND filial = ? AND rca = ?').bind(dia, fil, rca).all()).results || []).map((x) => String(x.cliente))); } catch (e) { /* sem pedidos */ }
+    let pedHojeCli = new Set(); try { pedHojeCli = new Set(((await db.prepare('SELECT DISTINCT cliente FROM cv_pedido WHERE dia = ? AND filial = ? AND rca = ?').bind(dia, fil, rca).all()).results || []).map((x) => String(x.cliente))); } catch (e) { /* sem pedidos */ }
     try { const { ultimaCompraGerot } = await import('./rota.js'); const ids = [...jus.keys()], U = await ultimaCompraGerot(B, fil, ids, new Map()); for (const x of jus.values()) { const u = U.get(x.id); if (u && u < dia) x.dias = Math.max(0, Math.round((Date.parse(dia) - Date.parse(u)) / 864e5)); else if (!u) x.dias = null; } } catch (e) { /* fica o numero do Clube */ }
     const semPed = [...jus.values()].filter((x) => !pedHojeCli.has(x.id)).sort((a, b) => (b.dias ?? 9999) - (a.dias ?? 9999));
     const visSemJus = [...vis.values()].filter((x) => !jus.has(x.id));
     const comPed = Number(t.ped_rota) === visSemJus.length ? visSemJus : null;
     const naoVis = Math.max(0, (Number(t.roteiros) || 0) - (Number(t.visitas_rota) || 0));
-    // NOMES DE QUEM FICOU SEM VISITA (18/11/2026): rota do dia do CLUBE (clube_roteiro); visitado = check-in OU justificativa OU pedido do Clube (a conta do Clube);
+    // NOMES DE QUEM FICOU SEM VISITA (18/11/2026): rota do dia do CLUBE (cv_roteiro); visitado = check-in OU justificativa OU pedido do Clube (a conta do Clube);
     // ultima compra = a mais recente entre ficha e GEROT. Sem a rota do Clube, o roteiro do mes gravado. So vale se o total bate com o do Clube (nunca deduz).
     let naoVisNomes = null;
     if (naoVis > 0) {
       try {
         const [{ results: RT }, { results: PDc }] = await Promise.all([
-          db.prepare('SELECT cliente, fantasia, razao, endereco, bairro, cidade FROM clube_roteiro WHERE dia = ? AND filial = ? AND rca = ?').bind(dia, fil, rca).all().catch(() => ({ results: [] })),
-          db.prepare('SELECT DISTINCT cliente FROM clube_pedido WHERE dia = ? AND filial = ? AND rca = ?').bind(dia, fil, rca).all().catch(() => ({ results: [] })),
+          db.prepare('SELECT cliente, fantasia, razao, endereco, bairro, cidade FROM cv_roteiro WHERE dia = ? AND filial = ? AND rca = ?').bind(dia, fil, rca).all().catch(() => ({ results: [] })),
+          db.prepare('SELECT DISTINCT cliente FROM cv_pedido WHERE dia = ? AND filial = ? AND rca = ?').bind(dia, fil, rca).all().catch(() => ({ results: [] })),
         ]);
         let hoje = (RT || []).map((c) => ({ id_cliente: String(c.cliente), nome_cliente: c.fantasia || c.razao, endereco: [c.endereco, c.bairro, c.cidade].filter(Boolean).join(', ') }));
         if (!hoje.length) {
@@ -331,7 +331,7 @@ export async function respMomento(B, c, Ev, momentoForcado = null) {
     // ROTA x 20 VISITAS (Vitorio, 17/11/2026: "varejo tem que ter no minimo 20 visitas por dia... sugerir pelo menos uns 2 cadastros proximos a rota").
     // Tamanho da rota = Clube da Venda de hoje (roteiros); sem leitura do Clube, a rota do mes gravada. Cadastros = prospects_mapa mais perto dos clientes de hoje.
     let nRota = rota.length;
-    try { const cv = await B.env.DB.prepare('SELECT roteiros FROM clube_venda_dia WHERE dia = ? AND filial = ? AND rca = ?').bind(hojeSP(), String(v.filial), String(v.rca)).first(); if (cv && Number(cv.roteiros) > 0) nRota = Number(cv.roteiros); } catch (e) { /* fica a rota do mes */ }
+    try { const cv = await B.env.DB.prepare('SELECT roteiros FROM cv_venda_dia WHERE dia = ? AND filial = ? AND rca = ?').bind(hojeSP(), String(v.filial), String(v.rca)).first(); if (cv && Number(cv.roteiros) > 0) nRota = Number(cv.roteiros); } catch (e) { /* fica a rota do mes */ }
     if (v.varejo && nRota > 0 && nRota < MIN_VISITAS) {
       const PR = await prospectsPerto(B, v, rota, 2);
       L.push('', `🚶 *Rota de hoje: ${N(nRota)} clientes* · no varejo são *${MIN_VISITAS} visitas por dia* → encaixe mais *${MIN_VISITAS - nRota}*:`);
@@ -695,7 +695,7 @@ export async function respMomentoDiretoria(B, c, Ev, momentoForcado = null) {
   try { gFil = await posGerotFiliais(B); } catch (e) { gFil = new Map(); }
   try {
     if (B && B.env && B.env.DB) {
-      const { results } = await B.env.DB.prepare('SELECT filial, SUM(total_pedido) dig, SUM(ped_total) ped FROM clube_venda_dia WHERE dia = ? GROUP BY filial').bind(hojeSP()).all();
+      const { results } = await B.env.DB.prepare('SELECT filial, SUM(total_pedido) dig, SUM(ped_total) ped FROM cv_venda_dia WHERE dia = ? GROUP BY filial').bind(hojeSP()).all();
       for (const r of results || []) clubeHoje.set(r.filial, { dig: Number(r.dig || 0), ped: Number(r.ped || 0) });
     }
   } catch (e) { /* sem clube hoje */ }
@@ -871,9 +871,9 @@ export async function respVespertinaSupervisor(B, c, Ev) {
   if (B && B.env && B.env.DB && rcas.length) {
     const inR = rcas.join(',');
     const [cvRows, jusRows, clRow] = await Promise.all([
-      B.env.DB.prepare(`SELECT CAST(rca AS INTEGER) r, roteiros, visitas_rota, ped_total, total_pedido FROM clube_venda_dia WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inR})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
-      B.env.DB.prepare(`SELECT CAST(rca AS INTEGER) r, COUNT(*) n FROM clube_justificativa WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inR}) GROUP BY 1`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
-      B.env.DB.prepare('SELECT MAX(lido_em) l FROM clube_rodada WHERE dia = ?').bind(hoje).first().catch(() => null),
+      B.env.DB.prepare(`SELECT CAST(rca AS INTEGER) r, roteiros, visitas_rota, ped_total, total_pedido FROM cv_venda_dia WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inR})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
+      B.env.DB.prepare(`SELECT CAST(rca AS INTEGER) r, COUNT(*) n FROM cv_justificativa WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inR}) GROUP BY 1`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
+      B.env.DB.prepare('SELECT MAX(lido_em) l FROM cv_rodada WHERE dia = ?').bind(hoje).first().catch(() => null),
     ]);
     for (const r of cvRows) cvMap.set(String(r.r), r);
     for (const r of jusRows) jusMap.set(String(r.r), Number(r.n) || 0);
@@ -904,10 +904,10 @@ export async function respVespertinaSupervisor(B, c, Ev) {
     // cada justificativa de hoje com cliente, motivo, dias sem compra e quantas vezes seguidas; depois os clientes da rota que ainda nao compraram, com os dias.
     let jus = [];
     if (B && B.env && B.env.DB) {
-      jus = await B.env.DB.prepare("SELECT CAST(cliente AS TEXT) cli, MAX(COALESCE(NULLIF(fantasia, ''), razao)) nome, MAX(motivo) motivo, MAX(dias_sem_comprar) dsc, MIN(data_hora) h FROM clube_justificativa WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) = ? GROUP BY 1 ORDER BY h").bind(hoje, fil, Number(x.v.rca)).all().then((r) => r.results || []).catch(() => []);
+      jus = await B.env.DB.prepare("SELECT CAST(cliente AS TEXT) cli, MAX(COALESCE(NULLIF(fantasia, ''), razao)) nome, MAX(motivo) motivo, MAX(dias_sem_comprar) dsc, MIN(data_hora) h FROM cv_justificativa WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) = ? GROUP BY 1 ORDER BY h").bind(hoje, fil, Number(x.v.rca)).all().then((r) => r.results || []).catch(() => []);
       if (jus.length) {
         const ids = jus.map((j) => String(Number(j.cli)));
-        const S = await B.env.DB.prepare(`SELECT CAST(cliente AS INTEGER) cli, GROUP_CONCAT(DISTINCT dia) ds FROM clube_justificativa WHERE filial = ? AND dia >= date(?, '-60 days') AND dia < ? AND motivo <> 'PEDIDO A DIGITAR' AND CAST(cliente AS INTEGER) IN (${ids.join(',')}) GROUP BY 1`).bind(fil, hoje, hoje).all().then((r) => r.results || []).catch(() => []);
+        const S = await B.env.DB.prepare(`SELECT CAST(cliente AS INTEGER) cli, GROUP_CONCAT(DISTINCT dia) ds FROM cv_justificativa WHERE filial = ? AND dia >= date(?, '-60 days') AND dia < ? AND motivo <> 'PEDIDO A DIGITAR' AND CAST(cliente AS INTEGER) IN (${ids.join(',')}) GROUP BY 1`).bind(fil, hoje, hoje).all().then((r) => r.results || []).catch(() => []);
         const SM = new Map(S.map((r) => [String(r.cli), String(r.ds || '').split(',').filter(Boolean)]));
         const ultS = new Map(semLista.map((s) => [String(Number(s.c && s.c.id_cliente)), s.u]));
         for (const j of jus) { const u = ultS.get(String(Number(j.cli))); j.seg = /PEDIDO A DIGITAR/i.test(String(j.motivo || '')) ? 0 : 1 + (SM.get(String(Number(j.cli))) || []).filter((d) => !u || d > u).length; }

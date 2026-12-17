@@ -468,7 +468,7 @@ export async function respPreDia(B, E) {
   const V = E.vend.filter((v) => v.ehVendedorReal !== false), fil = [...new Set(V.map((v) => v.filial))], qs = fil.map(() => '?').join(','), hoje = hojeSP();
   const ks = new Set(V.map((v) => v.filial + '|' + v.rca));
   let C = [];
-  try { C = (await B.env.DB.prepare(`SELECT filial, rca, total_pedido, ped_total, roteiros, visitas_rota, lido_em FROM clube_venda_dia WHERE dia = ? AND filial IN (${qs})`).bind(hoje, ...fil).all()).results || []; } catch (e) { C = []; }
+  try { C = (await B.env.DB.prepare(`SELECT filial, rca, total_pedido, ped_total, roteiros, visitas_rota, lido_em FROM cv_venda_dia WHERE dia = ? AND filial IN (${qs})`).bind(hoje, ...fil).all()).results || []; } catch (e) { C = []; }
   C = C.filter((x) => ks.has(x.filial + '|' + x.rca));
   const dig = C.reduce((a, x) => a + (Number(x.total_pedido) || 0), 0), vis = C.reduce((a, x) => a + (Number(x.visitas_rota) || 0), 0);
   if (!(h < 7 || (C.length && dig === 0 && vis === 0 && h < 10))) return null;
@@ -478,9 +478,9 @@ export async function respPreDia(B, E) {
   const rot = C.reduce((a, x) => a + (Number(x.roteiros) || 0), 0), comRota = C.filter((x) => Number(x.roteiros) > 0).length;
   const lido = C.map((x) => x.lido_em).filter(Boolean).sort().pop();
   let ont = null;
-  try { ont = await B.env.DB.prepare(`SELECT dia d, SUM(ped_total) n, SUM(total_pedido) v FROM clube_venda_dia WHERE filial IN (${qs}) AND dia < ? AND strftime('%w', dia) <> '0' GROUP BY dia HAVING SUM(total_pedido) > 0 ORDER BY dia DESC LIMIT 1`).bind(...fil, hoje).first(); } catch (e) { ont = null; }
+  try { ont = await B.env.DB.prepare(`SELECT dia d, SUM(ped_total) n, SUM(total_pedido) v FROM cv_venda_dia WHERE filial IN (${qs}) AND dia < ? AND strftime('%w', dia) <> '0' GROUP BY dia HAVING SUM(total_pedido) > 0 ORDER BY dia DESC LIMIT 1`).bind(...fil, hoje).first(); } catch (e) { ont = null; }
   let ontV = null;
-  if (ont && ont.d) { try { const { results } = await B.env.DB.prepare(`SELECT filial, rca, total_pedido v, ped_total n FROM clube_venda_dia WHERE dia = ? AND filial IN (${qs})`).bind(ont.d, ...fil).all(); const R = (results || []).filter((x) => ks.has(x.filial + '|' + x.rca)); ontV = { v: R.reduce((a, x) => a + (Number(x.v) || 0), 0), n: R.reduce((a, x) => a + (Number(x.n) || 0), 0) }; } catch (e) { ontV = null; } }
+  if (ont && ont.d) { try { const { results } = await B.env.DB.prepare(`SELECT filial, rca, total_pedido v, ped_total n FROM cv_venda_dia WHERE dia = ? AND filial IN (${qs})`).bind(ont.d, ...fil).all(); const R = (results || []).filter((x) => ks.has(x.filial + '|' + x.rca)); ontV = { v: R.reduce((a, x) => a + (Number(x.v) || 0), 0), n: R.reduce((a, x) => a + (Number(x.n) || 0), 0) }; } catch (e) { ontV = null; } }
   const DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
   const hora = lido ? new Date(lido).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }) : null;
   return [`☀️ *${E.nome || 'Equipe'} — o dia ainda não começou*`,
@@ -501,8 +501,8 @@ export async function respHojeEquipe(B, E) {
   let C = [], J = [];
   try {
     [C, J] = await Promise.all([
-      B.env.DB.prepare(`SELECT filial, rca, total_pedido, ped_total, ped_rota, roteiros, visitas_rota, lido_em FROM clube_venda_dia WHERE dia = ? AND filial IN (${qs})`).bind(hoje, ...fil).all().then((r) => r.results || []),
-      B.env.DB.prepare(`SELECT filial, rca, cliente, fantasia, razao, dias_sem_comprar, motivo FROM clube_justificativa WHERE dia = ? AND filial IN (${qs})`).bind(hoje, ...fil).all().then((r) => r.results || []),
+      B.env.DB.prepare(`SELECT filial, rca, total_pedido, ped_total, ped_rota, roteiros, visitas_rota, lido_em FROM cv_venda_dia WHERE dia = ? AND filial IN (${qs})`).bind(hoje, ...fil).all().then((r) => r.results || []),
+      B.env.DB.prepare(`SELECT filial, rca, cliente, fantasia, razao, dias_sem_comprar, motivo FROM cv_justificativa WHERE dia = ? AND filial IN (${qs})`).bind(hoje, ...fil).all().then((r) => r.results || []),
     ]);
   } catch (e) { return null; }
   if (!C.length) return null;   // sem leitura do Clube hoje: segue a resposta de antes

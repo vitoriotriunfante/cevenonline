@@ -105,9 +105,9 @@ async function textoSemCheckin(ctx) {
   if (!rcas.length) return null;
   const inRca = rcas.join(',');
   const [vdRows, ckRows, pdRows] = await Promise.all([
-    db.prepare(`SELECT CAST(rca AS INTEGER) r, roteiros, visitas_rota, ped_total FROM clube_venda_dia WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inRca})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
-    db.prepare(`SELECT DISTINCT CAST(rca AS INTEGER) r FROM clube_checkin WHERE dia = ? AND filial = ? AND tipo = 'CHECKIN' AND CAST(rca AS INTEGER) IN (${inRca})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
-    db.prepare(`SELECT DISTINCT CAST(rca AS INTEGER) r FROM clube_pedido WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inRca})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
+    db.prepare(`SELECT CAST(rca AS INTEGER) r, roteiros, visitas_rota, ped_total FROM cv_venda_dia WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inRca})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
+    db.prepare(`SELECT DISTINCT CAST(rca AS INTEGER) r FROM cv_checkin WHERE dia = ? AND filial = ? AND tipo = 'CHECKIN' AND CAST(rca AS INTEGER) IN (${inRca})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
+    db.prepare(`SELECT DISTINCT CAST(rca AS INTEGER) r FROM cv_pedido WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inRca})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
   ]);
   const vdMap = new Map(vdRows.map((x) => [String(x.r), x]));
   const ckSet = new Set(ckRows.map((x) => String(x.r)));
@@ -138,9 +138,9 @@ async function textoZerados14h(ctx) {
   if (!rcas.length) return null;
   const inRca = rcas.join(',');
   const [vdRows, ckRows, pdRows] = await Promise.all([
-    db.prepare(`SELECT CAST(rca AS INTEGER) r, roteiros, visitas_rota, ped_total FROM clube_venda_dia WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inRca})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
-    db.prepare(`SELECT DISTINCT CAST(rca AS INTEGER) r FROM clube_checkin WHERE dia = ? AND filial = ? AND tipo = 'CHECKIN' AND CAST(rca AS INTEGER) IN (${inRca})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
-    db.prepare(`SELECT DISTINCT CAST(rca AS INTEGER) r FROM clube_pedido WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inRca})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
+    db.prepare(`SELECT CAST(rca AS INTEGER) r, roteiros, visitas_rota, ped_total FROM cv_venda_dia WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inRca})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
+    db.prepare(`SELECT DISTINCT CAST(rca AS INTEGER) r FROM cv_checkin WHERE dia = ? AND filial = ? AND tipo = 'CHECKIN' AND CAST(rca AS INTEGER) IN (${inRca})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
+    db.prepare(`SELECT DISTINCT CAST(rca AS INTEGER) r FROM cv_pedido WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inRca})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
   ]);
   const vdMap = new Map(vdRows.map((x) => [String(x.r), x]));
   const ckSet = new Set(ckRows.map((x) => String(x.r)));
@@ -171,8 +171,8 @@ async function textoJustificativa30d(ctx) {
   if (!rcas.length) return null;
   const inRca = rcas.join(',');
   const [J, pdRows] = await Promise.all([
-    db.prepare(`SELECT CAST(rca AS INTEGER) r, cliente, fantasia, razao, dias_sem_comprar, motivo, data_hora FROM clube_justificativa WHERE filial = ? AND CAST(rca AS INTEGER) IN (${inRca}) AND dia = ? AND dias_sem_comprar > 30 ORDER BY dias_sem_comprar DESC`).bind(fil, hoje).all().then((x) => x.results || []).catch(() => []),
-    db.prepare(`SELECT CAST(rca AS INTEGER) r, cliente FROM clube_pedido WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inRca})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
+    db.prepare(`SELECT CAST(rca AS INTEGER) r, cliente, fantasia, razao, dias_sem_comprar, motivo, data_hora FROM cv_justificativa WHERE filial = ? AND CAST(rca AS INTEGER) IN (${inRca}) AND dia = ? AND dias_sem_comprar > 30 ORDER BY dias_sem_comprar DESC`).bind(fil, hoje).all().then((x) => x.results || []).catch(() => []),
+    db.prepare(`SELECT CAST(rca AS INTEGER) r, cliente FROM cv_pedido WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inRca})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
   ]);
   const comprouHoje = new Set(pdRows.map((p) => `${p.r}|${String(p.cliente || '')}`));
   const cand = J.filter((j) => j.cliente && !comprouHoje.has(`${j.r}|${String(j.cliente)}`));
@@ -229,7 +229,7 @@ async function textoPulso(ctx) {
   const inR = rcas.join(','), mes = hoje.slice(0, 7);
   const [lan, vd, gv] = await Promise.all([
     db.prepare(`SELECT CAST(rca AS INTEGER) r, nivel, chave FROM tv_lances WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inR})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
-    db.prepare(`SELECT CAST(rca AS INTEGER) r, roteiros, visitas_rota, ped_total, total_pedido FROM clube_venda_dia WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inR})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
+    db.prepare(`SELECT CAST(rca AS INTEGER) r, roteiros, visitas_rota, ped_total, total_pedido FROM cv_venda_dia WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inR})`).bind(hoje, fil).all().then((x) => x.results || []).catch(() => []),
     db.prepare(`SELECT CAST(rca AS INTEGER) r, SUM(meta) meta FROM gerot_vendedor_mes WHERE mes = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inR}) GROUP BY 1`).bind(mes, fil).all().then((x) => x.results || []).catch(() => []),
   ]);
   const nome = new Map(V.map((v) => [String(Number(v.rca)), v]));
@@ -298,7 +298,7 @@ export async function executarPiloto(origin, env, opts = {}) {
   if (jan.grupo && C) C = C.filter((s) => grupoAB(s.celular) === jan.grupo);
   if (!C || !C.length) return { filial: fil, janela: jan.id, grupo: jan.grupo || null, silencio: 'nenhum supervisor desta filial no publico (ou no grupo desta janela)' };
   // Clube fresco para alertas do Clube (compromisso de 09:30 le o CEVEN Admin, nao exige Clube fresco)
-  const cl = await db.prepare('SELECT MAX(lido_em) l FROM clube_rodada WHERE dia = ?').bind(hoje).first().catch(() => null);
+  const cl = await db.prepare('SELECT MAX(lido_em) l FROM cv_rodada WHERE dia = ?').bind(hoje).first().catch(() => null);
   const idade = cl && cl.l ? (Date.now() - Date.parse(cl.l)) / 60000 : 9999;
   if (jan.id !== 'compromisso' && idade > CLUBE_MAX_MIN && !opts.forcar) return { filial: fil, janela: jan.id, silencio: `Clube da Venda lido ha ${Math.round(idade)} min` };
   const de = String(await flag(db, 'monitoria_liberada_de') || '');

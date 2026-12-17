@@ -53,7 +53,7 @@ export async function onRequestGet({ request, env }) {
   // 24/11/2026: ultimo dia UTIL (seg-sex sem feriado — NUNCA sabado/domingo) com venda no Clube; reserva = ultimoDiaUtil(hoje)
   let ultUtil = ultimoDiaUtil(hoje);
   try {
-    const { results: ds } = await env.DB.prepare("SELECT DISTINCT dia FROM clube_venda_dia WHERE dia < ? AND strftime('%w', dia) BETWEEN '1' AND '5' AND total_pedido > 0 ORDER BY dia DESC LIMIT 10").bind(hoje).all();
+    const { results: ds } = await env.DB.prepare("SELECT DISTINCT dia FROM cv_venda_dia WHERE dia < ? AND strftime('%w', dia) BETWEEN '1' AND '5' AND total_pedido > 0 ORDER BY dia DESC LIMIT 10").bind(hoje).all();
     const dOk = (ds || []).map((x) => x.dia).find((d) => !diaSemLance(d));
     if (dOk) ultUtil = dOk;
   } catch (e) { /* sem Clube: regra antiga */ }
@@ -69,8 +69,8 @@ export async function onRequestGet({ request, env }) {
       vendedoresGerot(env.DB, fil || null, mes).catch(() => []),
       (fil
         /* rota do dia = roteiros do Clube de hoje (a tabela roteiro_dia nunca existiu) */
-        ? env.DB.prepare('SELECT filial, rca, roteiros n FROM clube_venda_dia WHERE dia = ? AND filial = ?').bind(hoje, fil)
-        : env.DB.prepare('SELECT filial, rca, roteiros n FROM clube_venda_dia WHERE dia = ?').bind(hoje)
+        ? env.DB.prepare('SELECT filial, rca, roteiros n FROM cv_venda_dia WHERE dia = ? AND filial = ?').bind(hoje, fil)
+        : env.DB.prepare('SELECT filial, rca, roteiros n FROM cv_venda_dia WHERE dia = ?').bind(hoje)
       ).all().catch(() => ({ results: [] })),
       (fil
         /* 21/11/2026: bloqueados = Carteira Total do GEROT (pedido_status parou em 13/11 com o CEVEN fora); R$ = o do GEROT (preco x qt a faturar), nunca o Clube */
@@ -83,8 +83,8 @@ export async function onRequestGet({ request, env }) {
       ).all().catch(() => ({ results: [] })),
       (fil
         /* 'ontem' = o ultimo dia util pelo Clube (pedido_status parou em 13/11 com o CEVEN fora); positivados do dia o Clube nao tem: fica null */
-        ? env.DB.prepare('SELECT filial, rca, SUM(ped_total) qtd, SUM(total_pedido) vlr, NULL pos FROM clube_venda_dia WHERE filial = ? AND dia = ? GROUP BY filial, rca').bind(fil, ultUtil)
-        : env.DB.prepare('SELECT filial, rca, SUM(ped_total) qtd, SUM(total_pedido) vlr, NULL pos FROM clube_venda_dia WHERE dia = ? GROUP BY filial, rca').bind(ultUtil)
+        ? env.DB.prepare('SELECT filial, rca, SUM(ped_total) qtd, SUM(total_pedido) vlr, NULL pos FROM cv_venda_dia WHERE filial = ? AND dia = ? GROUP BY filial, rca').bind(fil, ultUtil)
+        : env.DB.prepare('SELECT filial, rca, SUM(ped_total) qtd, SUM(total_pedido) vlr, NULL pos FROM cv_venda_dia WHERE dia = ? GROUP BY filial, rca').bind(ultUtil)
       ).all().catch(() => ({ results: [] })),
       vendasFornecedorGerot(env.DB, { mes, filiais: fil ? [fil] : null }).then((results) => ({ results })).catch(() => ({ results: [] }))
     ]);
@@ -252,7 +252,7 @@ export async function onRequestGet({ request, env }) {
       mes,
       dias,
       fonte: {
-        modo: 'D1 (GEROT + Clube da Venda)',
+        modo: 'D1 (GEROT + CEVEN)',
         gerotPosicao: gerotPosicao || null,
         gerotEm: filiais[0]?.em || null
       },

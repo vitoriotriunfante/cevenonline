@@ -105,12 +105,12 @@ async function ontemClube(B, E, ultVendasNum) {
   if (!B || !B.env || !B.env.DB) return null;
   try {
     const hoje = hojeSP();
-    const ultRow = await B.env.DB.prepare('SELECT MAX(dia) d FROM clube_venda_dia WHERE dia < ? AND total_pedido > 0').bind(hoje).first();
+    const ultRow = await B.env.DB.prepare('SELECT MAX(dia) d FROM cv_venda_dia WHERE dia < ? AND total_pedido > 0').bind(hoje).first();
     const dia = ultRow && ultRow.d;
     if (!dia) return null;
     const diaNum = Number(dia.replace(/-/g, ''));
     if (ultVendasNum && diaNum <= ultVendasNum) return null;   // vendas_mes ja esta igual ou mais recente
-    const { results } = await B.env.DB.prepare('SELECT filial, rca, nome, total_pedido, ped_total, visitas_rota, roteiros FROM clube_venda_dia WHERE dia = ?').bind(dia).all();
+    const { results } = await B.env.DB.prepare('SELECT filial, rca, nome, total_pedido, ped_total, visitas_rota, roteiros FROM cv_venda_dia WHERE dia = ?').bind(dia).all();
     const rows = results || [];
     if (!rows.length) return null;
     const fmt = `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;

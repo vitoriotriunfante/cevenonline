@@ -10,7 +10,7 @@
 //   E2 JUSTIFICATIVA 0 MIN: justificativa de nao venda em cliente com check-in e check-out no MESMO minuto e que compra (ate 120 dias sem comprar).
 //   E3 DEVOLUCAO "CLIENTE NAO PEDIU": nota vista pelo CEVEN admin nas ultimas 24h. Pede tratativa.
 //   RESUMO 18h30 BRT: cada gerente recebe o que foi notificado aos supervisores dele (grupo em TPH/MCD), com o que se resolveu; o Vitorio recebe o geral.
-// Fontes: Clube (clube_venda_dia, clube_checkin, clube_justificativa, clube_pedido, clube_acompanhamento_dia) e CEVEN admin (ceven_devolucao_nota).
+// Fontes: Clube (cv_venda_dia, cv_checkin, cv_justificativa, cv_pedido, clube_acompanhamento_dia) e CEVEN admin (ceven_devolucao_nota).
 // =========================================================================
 import { cotaEnvio, hojeSP, R$, N, titulo } from '../jota/base.js';
 import { ehFeriado, ehFimDeSemana } from '../feriados.js';
@@ -42,7 +42,7 @@ async function enviar(env, db, celular, nome, texto, tipo, optsEnviar = {}) {
 // supervisor de cada vendedor no dia (Clube) + contato do supervisor no JOTA
 async function mapaEquipe(db, fil, hoje) {
   const [VD, SNRows, ARV, C] = await Promise.all([
-    todos(db, 'SELECT CAST(rca AS INTEGER) r, nome, sup_cod, roteiros, visitas_rota, ped_total FROM clube_venda_dia WHERE dia = ? AND filial = ?', hoje, fil),
+    todos(db, 'SELECT CAST(rca AS INTEGER) r, nome, sup_cod, roteiros, visitas_rota, ped_total FROM cv_venda_dia WHERE dia = ? AND filial = ?', hoje, fil),
     todos(db, 'SELECT sup_cod, MAX(sup_nome) sup_nome FROM clube_acompanhamento_dia WHERE filial = ? GROUP BY sup_cod', fil),
     todos(db, "SELECT CAST(rca AS INTEGER) r, sup_nome FROM arvore_supervisores WHERE filial = ? AND sup_nome IS NOT NULL AND sup_nome <> ''", fil),
     todos(db, "SELECT celular, nome, supervisor, grupo FROM bot_contatos WHERE papel = 'supervisor' AND filial = ? AND COALESCE(situacao, CASE WHEN ativo = 1 THEN 'ativo' END) = 'ativo'", fil),
@@ -73,12 +73,12 @@ async function detectar(db, fil, hoje, hl, E) {
   const inR = rcas.join(',');
   // E1 sem check-in (10h local em diante)
   if (min(hl) >= min('10:00')) {
-    const ck = new Set((await todos(db, `SELECT DISTINCT CAST(rca AS INTEGER) r FROM clube_checkin WHERE dia = ? AND CAST(rca AS INTEGER) IN (${inR})`, hoje)).map((x) => String(x.r)));
-    const pd = new Set((await todos(db, `SELECT DISTINCT CAST(rca AS INTEGER) r FROM clube_pedido WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inR})`, hoje, fil)).map((x) => String(x.r)));
+    const ck = new Set((await todos(db, `SELECT DISTINCT CAST(rca AS INTEGER) r FROM cv_checkin WHERE dia = ? AND CAST(rca AS INTEGER) IN (${inR})`, hoje)).map((x) => String(x.r)));
+    const pd = new Set((await todos(db, `SELECT DISTINCT CAST(rca AS INTEGER) r FROM cv_pedido WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) IN (${inR})`, hoje, fil)).map((x) => String(x.r)));
     const parados = E.VD.filter((v) => Number(v.roteiros) > 0 && !(Number(v.visitas_rota) > 0) && !(Number(v.ped_total) > 0) && !ck.has(String(v.r)) && !pd.has(String(v.r)));
     if (parados.length) {
       const ant = diasUteisAntes(hoje, 6);
-      const H = await todos(db, `SELECT dia, CAST(rca AS INTEGER) r, roteiros, visitas_rota, ped_total FROM clube_venda_dia WHERE filial = ? AND dia >= ? AND dia < ? AND CAST(rca AS INTEGER) IN (${parados.map((v) => Number(v.r)).join(',')})`, fil, ant.at(-1), hoje);
+      const H = await todos(db, `SELECT dia, CAST(rca AS INTEGER) r, roteiros, visitas_rota, ped_total FROM cv_venda_dia WHERE filial = ? AND dia >= ? AND dia < ? AND CAST(rca AS INTEGER) IN (${parados.map((v) => Number(v.r)).join(',')})`, fil, ant.at(-1), hoje);
       const hm = new Map(H.map((x) => [`${x.r}|${x.dia}`, x]));
       for (const v of parados) {
         let seguidos = 0;
@@ -91,9 +91,9 @@ async function detectar(db, fil, hoje, hl, E) {
     }
   }
   // E2 justificativa com check-in e check-out no mesmo minuto, em cliente que compra
-  const J = await todos(db, `SELECT CAST(rca AS INTEGER) r, cliente, fantasia, razao, motivo, data_hora, dias_sem_comprar FROM clube_justificativa WHERE filial = ? AND dia = ? AND CAST(rca AS INTEGER) IN (${inR})`, fil, hoje);
+  const J = await todos(db, `SELECT CAST(rca AS INTEGER) r, cliente, fantasia, razao, motivo, data_hora, dias_sem_comprar FROM cv_justificativa WHERE filial = ? AND dia = ? AND CAST(rca AS INTEGER) IN (${inR})`, fil, hoje);
   if (J.length) {
-    const K = await todos(db, `SELECT CAST(rca AS INTEGER) r, cliente, tipo, data_hora FROM clube_checkin WHERE dia = ? AND CAST(rca AS INTEGER) IN (${[...new Set(J.map((j) => j.r))].join(',')})`, hoje);
+    const K = await todos(db, `SELECT CAST(rca AS INTEGER) r, cliente, tipo, data_hora FROM cv_checkin WHERE dia = ? AND CAST(rca AS INTEGER) IN (${[...new Set(J.map((j) => j.r))].join(',')})`, hoje);
     const par = new Map(); for (const k of K) { const c = `${k.r}|${k.cliente}`; const o = par.get(c) || {}; if (k.tipo === 'CHECKIN' && (!o.ci || k.data_hora < o.ci)) o.ci = k.data_hora; if (k.tipo === 'CHECKOUT' && (!o.co || k.data_hora > o.co)) o.co = k.data_hora; par.set(c, o); }
     for (const j of J) {
       const p = par.get(`${j.r}|${j.cliente}`); const dsc = Number(j.dias_sem_comprar);
@@ -202,12 +202,12 @@ export async function executarEventos(origin, env, opts0 = {}) {
   let ev = await detectar(db, fil, hoje, hl, E);
   // PADRAO: justifica quase toda visita nos ultimos 5 dias uteis (Florentino TPH 100: 32 visitas, 32 justificativas)
   { const ini = diasUteisAntes(hoje, 4).at(-1), rr = [...E.vend.keys()].filter((r) => r && r !== 'NaN').join(',');
-    if (rr) { const VV = await todos(db, `SELECT CAST(rca AS INTEGER) r, SUM(visitas_rota) v, SUM(ped_rota) p FROM clube_venda_dia WHERE filial = ? AND dia >= ? AND dia <= ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1`, fil, ini, hoje);
-      const JJ = new Map((await todos(db, `SELECT CAST(rca AS INTEGER) r, COUNT(*) n FROM clube_justificativa WHERE filial = ? AND dia >= ? AND dia <= ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1`, fil, ini, hoje)).map((x) => [String(x.r), Number(x.n)]));
+    if (rr) { const VV = await todos(db, `SELECT CAST(rca AS INTEGER) r, SUM(visitas_rota) v, SUM(ped_rota) p FROM cv_venda_dia WHERE filial = ? AND dia >= ? AND dia <= ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1`, fil, ini, hoje);
+      const JJ = new Map((await todos(db, `SELECT CAST(rca AS INTEGER) r, COUNT(*) n FROM cv_justificativa WHERE filial = ? AND dia >= ? AND dia <= ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1`, fil, ini, hoje)).map((x) => [String(x.r), Number(x.n)]));
       // motivo mais usado (5 dias uteis) e clientes justificados em 3+ dias diferentes nos ultimos 15 dias
-      const MM = new Map(); for (const x of await todos(db, `SELECT CAST(rca AS INTEGER) r, motivo m, COUNT(*) n FROM clube_justificativa WHERE filial = ? AND dia >= ? AND dia <= ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1, 2`, fil, ini, hoje)) { const k = String(x.r), o = MM.get(k) || { t: 0, m: '', n: 0 }; o.t += Number(x.n); if (Number(x.n) > o.n) { o.n = Number(x.n); o.m = x.m; } MM.set(k, o); }
+      const MM = new Map(); for (const x of await todos(db, `SELECT CAST(rca AS INTEGER) r, motivo m, COUNT(*) n FROM cv_justificativa WHERE filial = ? AND dia >= ? AND dia <= ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1, 2`, fil, ini, hoje)) { const k = String(x.r), o = MM.get(k) || { t: 0, m: '', n: 0 }; o.t += Number(x.n); if (Number(x.n) > o.n) { o.n = Number(x.n); o.m = x.m; } MM.set(k, o); }
       const ini15 = diasUteisAntes(hoje, 10).at(-1), RC = new Map();
-      for (const x of await todos(db, `SELECT CAST(rca AS INTEGER) r, COALESCE(cliente, cnpj) c, MAX(fantasia) fan, COUNT(DISTINCT dia) d FROM clube_justificativa WHERE filial = ? AND dia >= ? AND dia <= ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1, 2 HAVING d >= 3 ORDER BY d DESC`, fil, ini15, hoje)) { const k = String(x.r); if (!RC.has(k)) RC.set(k, []); RC.get(k).push(x); }
+      for (const x of await todos(db, `SELECT CAST(rca AS INTEGER) r, COALESCE(cliente, cnpj) c, MAX(fantasia) fan, COUNT(DISTINCT dia) d FROM cv_justificativa WHERE filial = ? AND dia >= ? AND dia <= ? AND CAST(rca AS INTEGER) IN (${rr}) GROUP BY 1, 2 HAVING d >= 3 ORDER BY d DESC`, fil, ini15, hoje)) { const k = String(x.r); if (!RC.has(k)) RC.set(k, []); RC.get(k).push(x); }
       const motTxt = (r) => { const o = MM.get(r), L = RC.get(r) || [], a = [];
         if (o && o.t >= 5 && o.n / o.t >= 0.5) a.push(`motivo repetido: "${String(o.m).toLowerCase()}" em ${Math.round(o.n / o.t * 100)}% das justificativas`);
         if (L.length) a.push(`${N(L.length)} cliente(s) justificados 3+ vezes em 15 dias sem pedido (ex.: ${L[0].c} ${String(L[0].fan || '').slice(0, 25)}, ${L[0].d}x)`);
@@ -280,8 +280,8 @@ async function marcarResolvidos(db, hoje) {
   const L = await todos(db, "SELECT chave, filial, tipo, rca, detalhe FROM monitoria_eventos WHERE dia = ? AND resolvido_em IS NULL AND tipo IN ('sem_checkin','just_zero')", hoje);
   for (const e of L) {
     let ok = false;
-    if (e.tipo === 'sem_checkin') { const r = await db.prepare('SELECT visitas_rota, ped_total FROM clube_venda_dia WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) = ?').bind(hoje, e.filial, Number(e.rca)).first().catch(() => null); ok = !!(r && (Number(r.visitas_rota) > 0 || Number(r.ped_total) > 0)); }
-    else { const cli = (String(e.detalhe).match(/\|cli:(\S+)$/) || [])[1]; if (cli) { const r = await db.prepare('SELECT 1 FROM clube_pedido WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) = ? AND cliente = ?').bind(hoje, e.filial, Number(e.rca), cli).first().catch(() => null); ok = !!r; } }
+    if (e.tipo === 'sem_checkin') { const r = await db.prepare('SELECT visitas_rota, ped_total FROM cv_venda_dia WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) = ?').bind(hoje, e.filial, Number(e.rca)).first().catch(() => null); ok = !!(r && (Number(r.visitas_rota) > 0 || Number(r.ped_total) > 0)); }
+    else { const cli = (String(e.detalhe).match(/\|cli:(\S+)$/) || [])[1]; if (cli) { const r = await db.prepare('SELECT 1 FROM cv_pedido WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) = ? AND cliente = ?').bind(hoje, e.filial, Number(e.rca), cli).first().catch(() => null); ok = !!r; } }
     if (ok) await db.prepare("UPDATE monitoria_eventos SET resolvido_em = datetime('now') WHERE chave = ?").bind(e.chave).run().catch(() => {});
   }
 }

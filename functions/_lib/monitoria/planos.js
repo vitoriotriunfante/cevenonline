@@ -32,7 +32,7 @@ export async function cobrarPlanos(env, opts = {}) {
   const P = new Map(); for (const r of PR) { let j = []; try { j = JSON.parse(r.json); } catch (e) {} for (const x of (Array.isArray(j) ? j : (j.items || j.data || []))) { const k = r.filial + '|' + chave2(x.supervisor_name); if (!P.has(k)) P.set(k, []); P.get(k).push(x); } }
   // equipes de ontem (Clube): supervisor -> vendedores com conversao
   // 29/11/2026: equipes pela GESTAO DE EQUIPE (o acompanhamento do Clube gravava a TSJ com a copia da MCD); conversao de ontem do Clube por RCA
-  const VC = new Map((await todos(db, 'SELECT filial, CAST(rca AS INTEGER) r, MAX(nome) nome, SUM(visitas_rota) v, SUM(ped_rota) p FROM clube_venda_dia WHERE dia = ? GROUP BY 1, 2', ontem)).map((x) => [x.filial + '|' + x.r, x]));
+  const VC = new Map((await todos(db, 'SELECT filial, CAST(rca AS INTEGER) r, MAX(nome) nome, SUM(visitas_rota) v, SUM(ped_rota) p FROM cv_venda_dia WHERE dia = ? GROUP BY 1, 2', ontem)).map((x) => [x.filial + '|' + x.r, x]));
   let GE = {}; try { GE = JSON.parse((await db.prepare('SELECT conteudo_json FROM config_equipe_soberana WHERE id = 1').first()).conteudo_json).filiais || {}; } catch (e) {}
   // 01/12/2026 (Vitorio: a arvore e a do CEVEN admin): equipe = arvore_supervisores (igual a tela Filiais do admin); canal continua o da Gestao
   try {

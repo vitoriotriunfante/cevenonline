@@ -2,8 +2,8 @@
 // FATOS · functions/_lib/fatos/dia.js
 // O QUE É: camada ÚNICA de leitura do intraday (digitado, visitas, rota,
 //   positivação do dia e métricas do Bola Cheia).
-// FONTES OFICIAIS: Clube da Venda (clube_venda_dia, clube_pedido,
-//   clube_acompanhamento_dia, clube_checkin) + GEROT (gerot_pedido) +
+// FONTES OFICIAIS: Clube da Venda (cv_venda_dia, cv_pedido,
+//   clube_acompanhamento_dia, cv_checkin) + GEROT (gerot_pedido) +
 //   CEVEN Partner API fallback (ceven_api_pedidos, ceven_api_visitas).
 // ZERO leitura de varredura_central_rca, cascata_dia ou meta_hierarquia.
 // =========================================================================
@@ -31,13 +31,13 @@ export async function digitadoPorFilial(db, dia) {
             COALESCE(SUM(roteiros), 0) AS programadas,
             COALESCE(SUM(visitas_rota), 0) AS feitas,
             MAX(lido_em) AS lido_em
-       FROM clube_venda_dia
+       FROM cv_venda_dia
       WHERE dia = ?
       GROUP BY UPPER(filial)`,
     dia
   );
 
-  let fonte = 'clube_venda_dia';
+  let fonte = 'cv_venda_dia';
   if (!rows || !rows.length) {
     const alt = await allSeguro(
       db,
@@ -93,7 +93,7 @@ export async function produtividadeDiaRede(db, dia) {
       db,
       `SELECT UPPER(filial) AS filial, rca, roteiros, visitas_rota, ped_rota, ped_total,
               total_pedido, eficiencia, eficacia, lido_em
-         FROM clube_venda_dia
+         FROM cv_venda_dia
         WHERE dia = ?`,
       dia
     ),
@@ -101,7 +101,7 @@ export async function produtividadeDiaRede(db, dia) {
       db,
       `SELECT UPPER(filial) AS filial, rca, COUNT(DISTINCT cliente) AS pos_cli,
               COALESCE(SUM(valor_total), 0) AS dig_ped, COUNT(*) AS qtd_ped
-         FROM clube_pedido
+         FROM cv_pedido
         WHERE dia = ?
           AND COALESCE(UPPER(excluido), '') NOT IN ('SIM', 'S', '1')
           AND COALESCE(UPPER(tipo_venda), '') NOT LIKE '%BONIF%'
@@ -124,7 +124,7 @@ export async function produtividadeDiaRede(db, dia) {
       db,
       `SELECT UPPER(filial) AS filial, rca, COUNT(DISTINCT cliente) AS pos_cli,
               COALESCE(SUM(valor_total), 0) AS dig_ped, COUNT(*) AS qtd_ped
-         FROM clube_pedido
+         FROM cv_pedido
         WHERE dia = ?
         GROUP BY UPPER(filial), rca`,
       dia
@@ -187,7 +187,7 @@ export async function produtividadeDiaRede(db, dia) {
     });
   }
 
-  return { dia, fonte: vdRows && vdRows.length ? 'clube_venda_dia' : (pedRows && pedRows.length ? 'clube_pedido' : 'nenhuma'), porRca };
+  return { dia, fonte: vdRows && vdRows.length ? 'cv_venda_dia' : (pedRows && pedRows.length ? 'cv_pedido' : 'nenhuma'), porRca };
 }
 
 export async function metricasBolaCheiaDia(db, dia) {
@@ -195,12 +195,12 @@ export async function metricasBolaCheiaDia(db, dia) {
   if (!db) return out;
 
   const [vdRows, ckRows, pedClRowsRaw, pedGerotRows] = await Promise.all([
-    allSeguro(db, 'SELECT UPPER(filial) AS filial, rca, visitas_rota, ped_rota, ped_total, total_pedido FROM clube_venda_dia WHERE dia = ?', dia),
-    allSeguro(db, 'SELECT UPPER(filial) AS filial, rca, COUNT(DISTINCT cliente) AS vis_cli FROM clube_checkin WHERE dia = ? GROUP BY UPPER(filial), rca', dia),
+    allSeguro(db, 'SELECT UPPER(filial) AS filial, rca, visitas_rota, ped_rota, ped_total, total_pedido FROM cv_venda_dia WHERE dia = ?', dia),
+    allSeguro(db, 'SELECT UPPER(filial) AS filial, rca, COUNT(DISTINCT cliente) AS vis_cli FROM cv_checkin WHERE dia = ? GROUP BY UPPER(filial), rca', dia),
     allSeguro(
       db,
       `SELECT UPPER(filial) AS filial, rca, COUNT(DISTINCT cliente) AS pos_cli, COALESCE(SUM(valor_total), 0) AS dig_ped
-         FROM clube_pedido
+         FROM cv_pedido
         WHERE dia = ?
           AND COALESCE(UPPER(excluido), '') NOT IN ('SIM', 'S', '1')
           AND COALESCE(UPPER(tipo_venda), '') NOT LIKE '%BONIF%'
@@ -214,7 +214,7 @@ export async function metricasBolaCheiaDia(db, dia) {
   if (pedClRows === null) {
     pedClRows = await allSeguro(
       db,
-      'SELECT UPPER(filial) AS filial, rca, COUNT(DISTINCT cliente) AS pos_cli, COALESCE(SUM(valor_total), 0) AS dig_ped FROM clube_pedido WHERE dia = ? GROUP BY UPPER(filial), rca',
+      'SELECT UPPER(filial) AS filial, rca, COUNT(DISTINCT cliente) AS pos_cli, COALESCE(SUM(valor_total), 0) AS dig_ped FROM cv_pedido WHERE dia = ? GROUP BY UPPER(filial), rca',
       dia
     );
   }

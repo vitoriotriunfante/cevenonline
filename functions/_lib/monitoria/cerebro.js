@@ -9,7 +9,7 @@
 //     costuma comprar R$ Y quando compra);
 //   - hoje so MONITORA: grava a leitura e a 1a hora em que "teria alertado" (cerebro_dia) para medir a pontaria no fim do dia.
 // FONTES (so D1, so leitura, nada estimado): normal = fato_visita dos ultimos 20 dias trabalhados; ao vivo = ceven_api_rota (rota do dia),
-//   clube_checkin (entrada/saida), clube_pedido (pedido com hora), clube_justificativa; devolucao = ceven_api_devolucoes (Partner);
+//   cv_checkin (entrada/saida), cv_pedido (pedido com hora), cv_justificativa; devolucao = ceven_api_devolucoes (Partner);
 //   mes = gerot_vendedor_mes; equipe = Gestao de Equipe (oculto fora; so varejo).
 // CONVERSAO (Vitorio, 08/12): na cadeia do dia o denominador e a ROTA PLANEJADA ("eu conto VISITAS que deveriam ser feitas").
 // =========================================================================
@@ -57,9 +57,9 @@ export async function rodaCerebro(env, { filial, grava = true } = {}) {
     FROM fato_visita WHERE filial = ? AND dia >= date(?, '-60 days') AND dia < ? GROUP BY 1, 2`, F, hoje, hoje);
   // ---- ao vivo (hoje)
   const RO = await todos(db, 'SELECT CAST(vendedor_id AS TEXT) rca, CAST(codigo_cliente AS TEXT) cli, MAX(data_ultima_compra) ult, MAX(fantasia) nome, MAX(cnpj) cnpj FROM ceven_api_rota WHERE dia = ? AND filial = ? GROUP BY 1, 2', hoje, F);
-  const CK = await todos(db, "SELECT CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cli, MIN(CASE WHEN tipo = 'CHECKIN' THEN data_hora END) ci, MAX(CASE WHEN tipo = 'CHECKOUT' THEN data_hora END) co, MAX(COALESCE(NULLIF(fantasia, ''), razao)) nome FROM clube_checkin WHERE dia = ? AND filial = ? GROUP BY 1, 2", hoje, F);
-  const PE = await todos(db, 'SELECT CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cli, MIN(data_inicial) h, SUM(total) v FROM clube_pedido WHERE dia = ? AND filial = ? GROUP BY 1, 2', hoje, F);
-  const JU = await todos(db, 'SELECT CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cli, MAX(motivo) m, MAX(dias_sem_comprar) dsc FROM clube_justificativa WHERE dia = ? AND filial = ? GROUP BY 1, 2', hoje, F);
+  const CK = await todos(db, "SELECT CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cli, MIN(CASE WHEN tipo = 'CHECKIN' THEN data_hora END) ci, MAX(CASE WHEN tipo = 'CHECKOUT' THEN data_hora END) co, MAX(COALESCE(NULLIF(fantasia, ''), razao)) nome FROM cv_checkin WHERE dia = ? AND filial = ? GROUP BY 1, 2", hoje, F);
+  const PE = await todos(db, 'SELECT CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cli, MIN(data_inicial) h, SUM(total) v FROM cv_pedido WHERE dia = ? AND filial = ? GROUP BY 1, 2', hoje, F);
+  const JU = await todos(db, 'SELECT CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cli, MAX(motivo) m, MAX(dias_sem_comprar) dsc FROM cv_justificativa WHERE dia = ? AND filial = ? GROUP BY 1, 2', hoje, F);
   const DV = await todos(db, 'SELECT CAST(CAST(vendedor_id AS INTEGER) AS TEXT) rca, codigo_cliente cli, valor_total v, nao_pediu np FROM ceven_api_devolucoes WHERE filial = ? AND dia >= ? AND valor_total > 0', F, mes + '-01');
   const GE = await todos(db, 'SELECT CAST(CAST(rca AS INTEGER) AS TEXT) rca, SUM(fat_liq) fat, SUM(meta) meta, SUM(carteira) cart, SUM(pos) pos, SUM(meta_pos) mpos FROM gerot_vendedor_mes WHERE mes = ? AND filial = ? GROUP BY 1', mes, F);
   // RITMO DE COMPRA (08/12/2026, preditivo): para cada cliente da rota de hoje, as datas de pedido do historico (Partner, desde mai-ago/2026).
@@ -84,7 +84,7 @@ export async function rodaCerebro(env, { filial, grava = true } = {}) {
   // dias com justificativa (fora 'PEDIDO A DIGITAR') nos ultimos 60 dias, por cliente; conta so os dias DEPOIS da ultima compra (data da rota do CEVEN).
   let JSEG = new Map();
   try {
-    const JS = await todos(db, "SELECT CAST(cliente AS TEXT) cli, GROUP_CONCAT(DISTINCT dia) ds FROM clube_justificativa WHERE filial = ? AND dia >= date(?, '-60 days') AND dia < ? AND motivo <> 'PEDIDO A DIGITAR' GROUP BY 1", F, hoje, hoje);
+    const JS = await todos(db, "SELECT CAST(cliente AS TEXT) cli, GROUP_CONCAT(DISTINCT dia) ds FROM cv_justificativa WHERE filial = ? AND dia >= date(?, '-60 days') AND dia < ? AND motivo <> 'PEDIDO A DIGITAR' GROUP BY 1", F, hoje, hoje);
     JSEG = new Map(JS.map((r) => [String(Number(r.cli)), String(r.ds || '').split(',').filter(Boolean)]));
   } catch (e) { JSEG = new Map(); }
   const seguidas = (cli, ult) => { const ds = JSEG.get(String(Number(cli))) || []; const u = String(ult || '').slice(0, 10); return ds.filter((d) => !u || d > u).length; };

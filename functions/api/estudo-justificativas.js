@@ -50,7 +50,7 @@ export async function calcula(db, dias) {
   let pedido_digitar = { por_vendedor: [], casos_nao_virou: [], total_casos_nao_virou: 0 };
   try {
     const digRows = await all(db, `SELECT dia, UPPER(filial) filial, CAST(rca AS INTEGER) rca, TRIM(cliente) cliente, MAX(COALESCE(fantasia, razao, '')) fantasia, MAX(data_hora) data_hora
-      FROM clube_justificativa WHERE UPPER(TRIM(motivo)) LIKE '%PEDIDO A DIGITAR%' AND dia >= ? AND TRIM(COALESCE(cliente, '')) <> ''
+      FROM cv_justificativa WHERE UPPER(TRIM(motivo)) LIKE '%PEDIDO A DIGITAR%' AND dia >= ? AND TRIM(COALESCE(cliente, '')) <> ''
       GROUP BY dia, UPPER(filial), CAST(rca AS INTEGER), TRIM(cliente)`, d0);
     const pedRows = await all(db, `SELECT UPPER(filial) filial, TRIM(codigo_cliente) cliente, dia, MAX(COALESCE(valor_digitado, valor_faturado, 0)) valor
       FROM ceven_api_pedidos WHERE dia >= ? AND COALESCE(UPPER(status), '') NOT LIKE '%CANCEL%' AND TRIM(COALESCE(codigo_cliente, '')) <> ''

@@ -1420,7 +1420,7 @@ export async function respostaInterna(B, c, texto, anteriores) {
       const fl = ' AND filial IN (' + Fh.map(() => '?').join(',') + ')';
       const r = await B.env.DB.prepare('SELECT COUNT(DISTINCT filial || \'|\' || codigo_cliente) n FROM ceven_api_pedidos WHERE dia = ? AND status <> \'CANCELADO\'' + fl + (rc && rc.length ? ' AND CAST(vendedor_id AS TEXT) IN (' + rc.map(() => '?').join(',') + ')' : '')).bind(hojeSP(), ...Fh, ...(rc || [])).first();
       if (r && Number(r.n) > 0) { posHoje = Number(r.n); tem = true; B._fontePosHoje = 'CEVEN'; }
-      else { const r2 = await B.env.DB.prepare('SELECT COUNT(DISTINCT filial || \'|\' || cliente) n FROM clube_pedido WHERE dia = ?' + fl + (rc && rc.length ? ' AND rca IN (' + rc.map(() => '?').join(',') + ')' : '')).bind(hojeSP(), ...Fh, ...(rc || [])).first(); if (r2) { posHoje = Number(r2.n) || 0; tem = true; B._fontePosHoje = 'Clube da Venda'; } }
+      else { const r2 = await B.env.DB.prepare('SELECT COUNT(DISTINCT filial || \'|\' || cliente) n FROM cv_pedido WHERE dia = ?' + fl + (rc && rc.length ? ' AND rca IN (' + rc.map(() => '?').join(',') + ')' : '')).bind(hojeSP(), ...Fh, ...(rc || [])).first(); if (r2) { posHoje = Number(r2.n) || 0; tem = true; B._fontePosHoje = 'Clube da Venda'; } }
     } catch (e) { tem = false; }
     const mes = E.vend.concat(E.ocultos || []).reduce((a, v) => ({ p: a.p + (v.pos || 0), m: a.m + (v.metaPos || 0) }), { p: 0, m: 0 });
     return [`👥 *Positivação hoje — ${E.nome}:* ${tem ? `*${N(posHoje)}* clientes com pedido hoje _(${B._fontePosHoje || 'CEVEN'})_` : 'sem dado agora'}`, `_No mês: ${N(mes.p)} de ${N(Math.round(mes.m))}._`, '', await respHoje(B, E, 'HOJE')].join('\n');
@@ -1801,7 +1801,7 @@ _Devolução do mês no GEROT (${E.nome}): *${R$(tot)}*. Os motivos acima cobrem
         const [{ results: GC }, { results: GCAnt }, { results: RT }] = await Promise.all([
           B.env.DB.prepare('SELECT cliente, nome, dados FROM gerot_cliente_mes WHERE mes = ? AND filial = ? AND (rca = ? OR rca_int = ?)').bind(mesAtual, String(v.filial), String(v.rca), Number(v.rca)).all(),
           B.env.DB.prepare('SELECT cliente, nome, dados FROM gerot_cliente_mes WHERE mes = ? AND filial = ? AND (rca = ? OR rca_int = ?)').bind(mesAnt, String(v.filial), String(v.rca), Number(v.rca)).all().catch(() => ({ results: [] })),
-          B.env.DB.prepare('SELECT cliente FROM clube_roteiro WHERE dia = ? AND filial = ? AND rca = ?').bind(hojeSP(), String(v.filial), String(v.rca)).all().catch(() => ({ results: [] })),
+          B.env.DB.prepare('SELECT cliente FROM cv_roteiro WHERE dia = ? AND filial = ? AND rca = ?').bind(hojeSP(), String(v.filial), String(v.rca)).all().catch(() => ({ results: [] })),
         ]);
         const naRota = new Set([...(RT || []).map((r) => String(r.cliente)), ...(Array.isArray(v.rotaHoje) ? v.rotaHoje.filter((r) => !/FORA/i.test(String(r.status || ''))).map((r) => String(r.id_cliente)) : [])]);
         const num = (d, k) => Number(d[k]) || 0;

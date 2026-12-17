@@ -38,15 +38,15 @@ export async function respPlanoDia(B, E) {
   const [GC, GV, CH] = await Promise.all([
     q(`SELECT filial, rca, cliente, nome, dados FROM gerot_cliente_mes WHERE mes = ? AND filial IN (${qs})`, mes, ...fil),
     q(`SELECT filial, rca, fornecedor, json_extract(dados, '$."Meta (R$)"') m, json_extract(dados, '$."Faturado líquido (R$)"') fa, json_extract(dados, '$."Carteira pendente (R$)"') ca FROM gerot_vendas WHERE mes = ? AND filial IN (${qs})`, mes, ...fil),
-    q(`SELECT filial, rca, roteiros, lido_em FROM clube_venda_dia WHERE dia = ? AND filial IN (${qs})`, hoje, ...fil),
+    q(`SELECT filial, rca, roteiros, lido_em FROM cv_venda_dia WHERE dia = ? AND filial IN (${qs})`, hoje, ...fil),
   ]);
   // ultimo dia util (seg-sex, sem feriado) com venda da equipe, pelo Clube
   let ont = null;
   try {
     const { ehFeriado } = await import('../../feriados.js');
-    const ds = await q(`SELECT dia FROM clube_venda_dia WHERE filial IN (${qs}) AND dia < ? AND strftime('%w', dia) BETWEEN '1' AND '5' GROUP BY dia HAVING SUM(total_pedido) > 0 ORDER BY dia DESC LIMIT 10`, ...fil, hoje);
+    const ds = await q(`SELECT dia FROM cv_venda_dia WHERE filial IN (${qs}) AND dia < ? AND strftime('%w', dia) BETWEEN '1' AND '5' GROUP BY dia HAVING SUM(total_pedido) > 0 ORDER BY dia DESC LIMIT 10`, ...fil, hoje);
     const dUlt = (ds.map((x) => x.dia).find((x) => x && !ehFeriado(x))) || null;
-    if (dUlt) { const R = (await q(`SELECT filial, rca, total_pedido v, ped_total n FROM clube_venda_dia WHERE dia = ? AND filial IN (${qs})`, dUlt, ...fil)).filter((x) => ks.has(x.filial + '|' + x.rca)); ont = { d: dUlt, v: R.reduce((a, x) => a + (Number(x.v) || 0), 0), n: R.reduce((a, x) => a + (Number(x.n) || 0), 0), quem: R.filter((x) => Number(x.v) > 0).length }; }
+    if (dUlt) { const R = (await q(`SELECT filial, rca, total_pedido v, ped_total n FROM cv_venda_dia WHERE dia = ? AND filial IN (${qs})`, dUlt, ...fil)).filter((x) => ks.has(x.filial + '|' + x.rca)); ont = { d: dUlt, v: R.reduce((a, x) => a + (Number(x.v) || 0), 0), n: R.reduce((a, x) => a + (Number(x.n) || 0), 0), quem: R.filter((x) => Number(x.v) > 0).length }; }
   } catch (e) { ont = null; }
   // carteira por cliente (GEROT): positivacao da equipe sem contar o mesmo cliente duas vezes; quem esta sem compra e sem pedido
   const semCompra = new Map(), posCli = new Set(), cartCli = new Set(), fatCli = new Map();

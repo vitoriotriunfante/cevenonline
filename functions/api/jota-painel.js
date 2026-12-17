@@ -65,7 +65,7 @@ export async function onRequestGet({ request, env }) {
   const mesFechado = Number(hojeP.slice(8, 10)) <= 7, mes = mesFechado ? new Date(Date.parse(mesAtualP + '-15T12:00:00Z') - 30 * 864e5).toISOString().slice(0, 7) : mesAtualP;
   const [gv, cv] = await Promise.all([
     todos(db, 'SELECT filial, rca, SUM(fat_liq) fat, SUM(carteira) cart, SUM(meta) meta, MAX(pos) pos, MAX(meta_pos) meta_pos FROM gerot_vendedor_mes WHERE mes = ? GROUP BY filial, rca', mes),
-    todos(db, `SELECT UPPER(filial) filial, rca, dia, eficiencia, eficacia, roteiros, visitas_rota, ped_rota FROM clube_venda_dia WHERE dia >= date('now', '-3 hours', ?) AND roteiros > 0`, desde),
+    todos(db, `SELECT UPPER(filial) filial, rca, dia, eficiencia, eficacia, roteiros, visitas_rota, ped_rota FROM cv_venda_dia WHERE dia >= date('now', '-3 hours', ?) AND roteiros > 0`, desde),
   ]);
   const usoRca = new Map();
   for (const c of contatos) if (c.papel === 'vendedor' && c.rca && c.filial) usoRca.set(`${c.filial}|${String(Number(c.rca) || c.rca)}`, { msgs: Number(c.msgs) || 0, primeiro: c.primeiro, nome: c.nome });
@@ -211,8 +211,8 @@ export async function onRequestGet({ request, env }) {
       if (e.status !== 'ENVIADO') continue; o.enviados++;
       if ((await todos(db, "SELECT 1 FROM bot_msgs WHERE celular = ? AND direcao = 'in' AND quando >= ? LIMIT 1", e.celular, e.em)).length) o.responderam++;
       const cit = [...String(e.texto || '').matchAll(/\(#(\d+)\)/g)].map((m) => m[1]);
-      const comp = new Set((await todos(db, "SELECT DISTINCT cliente FROM clube_pedido WHERE filial = ? AND CAST(rca AS INTEGER) = ? AND dia = ?", e.filial, Number(e.rca), e.dia)).map((x) => String(x.cliente)));
-      const comp7 = new Set((await todos(db, "SELECT DISTINCT cliente FROM clube_pedido WHERE filial = ? AND CAST(rca AS INTEGER) = ? AND dia >= ? AND dia <= date(?, '+7 days')", e.filial, Number(e.rca), e.dia, e.dia)).map((x) => String(x.cliente)));
+      const comp = new Set((await todos(db, "SELECT DISTINCT cliente FROM cv_pedido WHERE filial = ? AND CAST(rca AS INTEGER) = ? AND dia = ?", e.filial, Number(e.rca), e.dia)).map((x) => String(x.cliente)));
+      const comp7 = new Set((await todos(db, "SELECT DISTINCT cliente FROM cv_pedido WHERE filial = ? AND CAST(rca AS INTEGER) = ? AND dia >= ? AND dia <= date(?, '+7 days')", e.filial, Number(e.rca), e.dia, e.dia)).map((x) => String(x.cliente)));
       o.citados += cit.length; o.cit_dia += cit.filter((c) => comp.has(c)).length; o.cit_7d += cit.filter((c) => comp7.has(c)).length;
       const rota = (await todos(db, 'SELECT cliente FROM rota_planejada WHERE dia = ? AND filial = ? AND CAST(rca AS INTEGER) = ?', e.dia, e.filial, Number(e.rca))).map((x) => String(x.cliente)).filter((c) => !cit.includes(c));
       o.outros += rota.length; o.out_dia += rota.filter((c) => comp.has(c)).length;

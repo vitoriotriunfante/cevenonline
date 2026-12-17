@@ -77,7 +77,7 @@ async function justif30(B, E) {
   const M = new Map(); if (!B || !B.env || !B.env.DB) return M;
   try {
     const fil = E.filiais && E.filiais.length ? E.filiais : [...new Set(E.vend.map((v) => v.filial))];
-    const { results } = await B.env.DB.prepare(`SELECT filial, rca, cliente, fantasia, razao, dias_sem_comprar d, motivo, obs FROM clube_justificativa WHERE dia = ? AND filial IN (${fil.map(() => '?').join(',')}) AND CAST(dias_sem_comprar AS INTEGER) > 30 ORDER BY CAST(dias_sem_comprar AS INTEGER) DESC`).bind(hojeSP(), ...fil).all();
+    const { results } = await B.env.DB.prepare(`SELECT filial, rca, cliente, fantasia, razao, dias_sem_comprar d, motivo, obs FROM cv_justificativa WHERE dia = ? AND filial IN (${fil.map(() => '?').join(',')}) AND CAST(dias_sem_comprar AS INTEGER) > 30 ORDER BY CAST(dias_sem_comprar AS INTEGER) DESC`).bind(hojeSP(), ...fil).all();
     for (const r of results || []) { const k = r.filial + '|' + r.rca; if (!M.has(k)) M.set(k, []); if (!M.get(k).some((x) => String(x.cliente) === String(r.cliente))) M.get(k).push(r); }
   } catch (e) { /* sem Clube: sem a contagem */ }
   return M;
@@ -988,7 +988,7 @@ export async function respFaltaVisitar(B, v) {
 }
 
 // ULTIMA COMPRA = DATA DO PEDIDO mais recente (18/11/2026): no GEROT a data do pedido faturado e a da NOTA (Posto Pegoraro: pediu 17/11, faturou 18/11 e aparecia
-// '0 dias'). Vale a ENTRADA do pedido (gerot_pedido_entrada, desde 17/11) ou, sem ela, a data da nota; o pedido do Clube (clube_pedido) e a ficha. A mais recente.
+// '0 dias'). Vale a ENTRADA do pedido (gerot_pedido_entrada, desde 17/11) ou, sem ela, a data da nota; o pedido do Clube (cv_pedido) e a ficha. A mais recente.
 // Altera e devolve o mapa id_cliente -> 'AAAA-MM-DD'.
 export async function ultimaCompraGerot(B, filial, ids, mapa = new Map()) {
   if (!B || !B.env || !B.env.DB || !ids || !ids.length) return mapa;
@@ -998,7 +998,7 @@ export async function ultimaCompraGerot(B, filial, ids, mapa = new Map()) {
       const p = ids.slice(i, i + 80).map(String), q = p.map(() => '?').join(',');
       const [{ results: G }, { results: C }] = await Promise.all([
         B.env.DB.prepare(`SELECT p.cliente, MAX(COALESCE(e.entrada, p.data)) d FROM gerot_pedido p LEFT JOIN gerot_pedido_entrada e ON e.filial = p.filial AND e.pedido = p.pedido WHERE p.filial = ? AND p.cliente IN (${q}) GROUP BY p.cliente`).bind(String(filial), ...p).all(),
-        B.env.DB.prepare(`SELECT cliente, MAX(dia) d FROM clube_pedido WHERE filial = ? AND cliente IN (${q}) GROUP BY cliente`).bind(String(filial), ...p).all().catch(() => ({ results: [] })),
+        B.env.DB.prepare(`SELECT cliente, MAX(dia) d FROM cv_pedido WHERE filial = ? AND cliente IN (${q}) GROUP BY cliente`).bind(String(filial), ...p).all().catch(() => ({ results: [] })),
       ]);
       for (const r of G || []) poe(r.cliente, r.d);
       for (const r of C || []) poe(r.cliente, r.d);

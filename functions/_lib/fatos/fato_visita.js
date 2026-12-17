@@ -2,8 +2,8 @@
 // FICHA DO ARQUIVO: functions/_lib/fatos/fato_visita.js   (camada 1 do MONITOR.IA "cerebro", Vitorio 01/12/2026: "se nao comecar a medir nao vamos chegar nunca")
 // O QUE E: fotografa todo dia UMA LINHA POR (dia, filial, vendedor, cliente) com tudo o que aconteceu na rota, antes que as fontes girem
 //   (CEVEN Partner guarda so 2 dias de rota/visitas; Clube tem check-in desde 12/11). Dicionario: docs/MONITORIA_DICIONARIO_VARIAVEIS.md
-// FONTES (so leitura): ceven_api_rota (planejada), clube_checkin (check-in/out), ceven_api_visitas (GPS/status/motivo CEVEN), clube_justificativa,
-//   clube_pedido (pedido do dia no Clube), ceven_api_pedidos (status/valor CEVEN), monitoria_envios (alerta recebido pelo supervisor no dia),
+// FONTES (so leitura): ceven_api_rota (planejada), cv_checkin (check-in/out), ceven_api_visitas (GPS/status/motivo CEVEN), cv_justificativa,
+//   cv_pedido (pedido do dia no Clube), ceven_api_pedidos (status/valor CEVEN), monitoria_envios (alerta recebido pelo supervisor no dia),
 //   tv_lances (lances da Liga no dia), arvore_supervisores (supervisor do admin).
 // CUSTO: 1 INSERT ... SELECT por dia (~5-6 mil linhas). Idempotente (INSERT OR REPLACE na chave).
 // =========================================================================
@@ -24,10 +24,10 @@ export async function gravaFatoVisita(env, dia) {
   const sql = `INSERT OR REPLACE INTO fato_visita
   WITH
   rota AS (SELECT filial, CAST(vendedor_id AS TEXT) rca, CAST(codigo_cliente AS TEXT) cliente, MIN(ordem) ordem, MAX(data_ultima_compra) ult FROM ceven_api_rota WHERE dia = ?1 GROUP BY 1, 2, 3),
-  chk AS (SELECT filial, CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cliente, MIN(CASE WHEN tipo = 'CHECKIN' THEN data_hora END) ci, MAX(CASE WHEN tipo = 'CHECKOUT' THEN data_hora END) co, SUM(tipo = 'CHECKIN') n FROM clube_checkin WHERE dia = ?1 GROUP BY 1, 2, 3),
+  chk AS (SELECT filial, CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cliente, MIN(CASE WHEN tipo = 'CHECKIN' THEN data_hora END) ci, MAX(CASE WHEN tipo = 'CHECKOUT' THEN data_hora END) co, SUM(tipo = 'CHECKIN') n FROM cv_checkin WHERE dia = ?1 GROUP BY 1, 2, 3),
   cvis AS (SELECT filial, CAST(vendedor_id AS TEXT) rca, CAST(codigo_cliente AS TEXT) cliente, MAX(status) st, MAX(na_rota) nr, MAX(checkin_lat) la, MAX(checkin_lng) lo, MAX(motivo_nao_venda) mo FROM ceven_api_visitas WHERE dia = ?1 GROUP BY 1, 2, 3),
-  jus AS (SELECT filial, CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cliente, MAX(motivo) motivo, MIN(data_hora) h FROM clube_justificativa WHERE dia = ?1 GROUP BY 1, 2, 3),
-  pcl AS (SELECT filial, CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cliente, COUNT(*) n, SUM(total) v FROM clube_pedido WHERE dia = ?1 GROUP BY 1, 2, 3),
+  jus AS (SELECT filial, CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cliente, MAX(motivo) motivo, MIN(data_hora) h FROM cv_justificativa WHERE dia = ?1 GROUP BY 1, 2, 3),
+  pcl AS (SELECT filial, CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cliente, COUNT(*) n, SUM(total) v FROM cv_pedido WHERE dia = ?1 GROUP BY 1, 2, 3),
   pcv AS (SELECT filial, CAST(vendedor_id AS TEXT) rca, CAST(codigo_cliente AS TEXT) cliente, COUNT(*) n, SUM(valor_digitado) v, MAX(status) st, SUM(skus_distintos) sk FROM ceven_api_pedidos WHERE dia = ?1 AND status <> 'CANCELADO' GROUP BY 1, 2, 3),
   chaves AS (SELECT * FROM (SELECT filial, rca, cliente FROM rota UNION SELECT filial, rca, cliente FROM chk UNION SELECT filial, rca, cliente FROM jus UNION SELECT filial, rca, cliente FROM pcl UNION SELECT filial, rca, cliente FROM pcv) WHERE filial IS NOT NULL AND rca IS NOT NULL AND cliente IS NOT NULL),
   alr AS (SELECT filial, CAST(rca AS TEXT) rca, COUNT(*) n FROM monitoria_envios WHERE data = ?1 AND status = 'ENVIADO' AND rca IS NOT NULL GROUP BY 1, 2),

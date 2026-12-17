@@ -252,7 +252,7 @@ export async function respMatinal(B, E) {
   const [gerotPos, vendRowsList, rotaRes, pedRes, prospRes, arvRes] = await Promise.all([
     posicaoGerot(B.env.DB, mes).catch(() => null),
     Promise.all(fil.map((f) => vendedoresGerot(B.env.DB, f, mes).catch(() => []))).then((a) => a.flat()),
-    /* 16/11/2026 (mapa de dados: 'Rota 0 PDVs' em 57 respostas — a tabela roteiro_dia nao existe): rota do dia = roteiros do Clube de hoje */ B.env.DB.prepare(`SELECT filial, rca, roteiros n FROM clube_venda_dia WHERE dia = ? AND filial IN (${qs})`).bind(hoje, ...fil).all().catch(() => ({ results: [] })),
+    /* 16/11/2026 (mapa de dados: 'Rota 0 PDVs' em 57 respostas — a tabela roteiro_dia nao existe): rota do dia = roteiros do Clube de hoje */ B.env.DB.prepare(`SELECT filial, rca, roteiros n FROM cv_venda_dia WHERE dia = ? AND filial IN (${qs})`).bind(hoje, ...fil).all().catch(() => ({ results: [] })),
     /* 17/11/2026: bloqueados = Carteira Total do GEROT (situacao 'Bloqueado Comercial/Financeiro'), nao a linha do tempo parada do CEVEN */ B.env.DB.prepare(`SELECT c.filial, c.rca, COUNT(*) qtd, SUM(c.valor) vlr FROM gerot_carteira c WHERE c.filial IN (${qs}) AND c.situacao LIKE 'Bloqueado%' GROUP BY c.filial, c.rca`).bind(...fil)   /* 23/11/2026 (dicionario 3.11, conflito 8): valor = gerot_carteira.valor, que bate centavo a centavo com a Carteira pendente do GEROT (antes: total do Clube, TPH R$ 487.703 x 549.971) */.all().catch(() => ({ results: [] })),
     B.env.DB.prepare(`SELECT filial, rca, COUNT(*) qtd FROM prospects_mapa WHERE filial IN (${qs}) GROUP BY filial, rca`).bind(...fil).all().catch(() => ({ results: [] })),
     B.env.DB.prepare(`SELECT filial, rca, vend_nome FROM arvore_supervisores WHERE filial IN (${qs})`).bind(...fil).all().catch(() => ({ results: [] }))
@@ -492,7 +492,7 @@ export async function respMatinal(B, E) {
   if (rcaList.length) {
     const rQs = rcaList.map(() => '?').join(',');
     // 16/11/2026 ('Ontem (15/11)' = domingo em 25 respostas; pedido_status parado em 14/11): ultimo dia UTIL (seg-sab) com venda, pelo Clube
-    ontEq = await B.env.DB.prepare(`SELECT dia d, SUM(ped_total) qtd, SUM(total_pedido) vlr FROM clube_venda_dia WHERE filial IN (${qs}) AND rca IN (${rQs}) AND dia < ? AND strftime('%w', dia) <> '0' GROUP BY dia HAVING SUM(total_pedido) > 0 ORDER BY dia DESC LIMIT 1`).bind(...fil, ...rcaList, hoje).first().catch(() => null);
+    ontEq = await B.env.DB.prepare(`SELECT dia d, SUM(ped_total) qtd, SUM(total_pedido) vlr FROM cv_venda_dia WHERE filial IN (${qs}) AND rca IN (${rQs}) AND dia < ? AND strftime('%w', dia) <> '0' GROUP BY dia HAVING SUM(total_pedido) > 0 ORDER BY dia DESC LIMIT 1`).bind(...fil, ...rcaList, hoje).first().catch(() => null);
   }
   const dFmtEq = (s) => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}` : '';
   const DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];

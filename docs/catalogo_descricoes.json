@@ -198,5 +198,23 @@
   },
   "analise_vendedor_mes": "BASE DO ESTUDO: vendedor x mes (ago/2026+) com 4 metas, GEROT, campo, recorrencia, justificativas, pedidos, Liga, +MIX, JOTA. Gerada por scripts/analise_vendedor_mes.sql; visao de modelo analise_vendedor_mes_modelo.",
   "estudo_flags": "Flag de prioridade da Diretoria por vendedor (treino humano do MONITOR.IA). Fonte: aba Vendedores do Estudo (/estudo-vendedores). Uso: ranking e cerebro.",
-  "estudo_planos": "Plano de acao obrigatorio por vendedor: texto, prazo, para quem foi enviado pelo JOTA, % das metas no mes base e depois (medicao). Fonte: /estudo-vendedores."
+  "estudo_planos": "Plano de acao obrigatorio por vendedor: texto, prazo, para quem foi enviado pelo JOTA, % das metas no mes base e depois (medicao). Fonte: /estudo-vendedores.",
+  "cv_venda_dia": {
+    "o_que": "VISÃO (17/12/2026): venda do dia por vendedor no formato do clube_venda_dia, montada do CEVEN (ceven_api_pedidos + ceven_api_visitas). Substitui o Clube nas telas e no JOTA."
+  },
+  "cv_pedido": {
+    "o_que": "VISÃO: pedidos do CEVEN no formato do clube_pedido (sem hora do pedido: o CEVEN não traz)."
+  },
+  "cv_checkin": {
+    "o_que": "VISÃO: check-in/check-out do CEVEN (ceven_api_visitas) no formato do clube_checkin."
+  },
+  "cv_justificativa": {
+    "o_que": "VISÃO: motivo de não venda do CEVEN no formato do clube_justificativa."
+  },
+  "cv_roteiro": {
+    "o_que": "VISÃO: rota do dia do CEVEN (ceven_api_visitas na rota) no formato do clube_roteiro."
+  },
+  "cv_rodada": {
+    "o_que": "VISÃO: última sincronização dos pedidos do CEVEN por dia (frescor)."
+  }
 }

@@ -1032,7 +1032,7 @@ secao('23. Abertura por gerencia (MCD, TPH, TPA) nas respostas do Brasil + Bom d
     env: {
       DB: {
         prepare(sql) {
-          const isDiaAnt = /clube_venda_dia[\s\S]*dia </i.test(sql) || /SELECT MAX\(dia\)/i.test(sql);
+          const isDiaAnt = /(?:clube|cv)_venda_dia[\s\S]*dia </i.test(sql) || /ceven_api_pedidos[\s\S]*dia </i.test(sql) || /SELECT MAX\(dia\)/i.test(sql);
           return {
             bind() {
               return {
@@ -1041,7 +1041,7 @@ secao('23. Abertura por gerencia (MCD, TPH, TPA) nas respostas do Brasil + Bom d
                   return { results: [] };
                 },
                 async first() {
-                  if (/clube_venda_dia WHERE dia = \?/i.test(sql)) return { val: 4100000, ped: 2500, vis: 3000, rot: 3500, com: 200 };
+                  if (/(?:clube|cv)_venda_dia WHERE dia = \?/i.test(sql)) return { val: 4100000, ped: 2500, vis: 3000, rot: 3500, com: 200 };
                   return null;
                 }
               };

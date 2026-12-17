@@ -24,7 +24,7 @@ async function autoriza(request, env) {
 
 export async function rodaVisitaDia(db, dia) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return { dia, erro: 'dia invalido' };
-  const fils = ((await db.prepare('SELECT DISTINCT filial FROM clube_roteiro WHERE dia = ?').bind(dia).all()).results || []).map((r) => r.filial).filter((f) => /^[A-Z]{3}$/.test(f));
+  const fils = ((await db.prepare('SELECT DISTINCT filial FROM cv_roteiro WHERE dia = ?').bind(dia).all()).results || []).map((r) => r.filial).filter((f) => /^[A-Z]{3}$/.test(f));
   const out = { dia, linhas: 0, erros: [] };
   for (const f of fils) {
     const q = SQL_VISITA.split(':DIA').join(dia).replace(`WHERE r.dia='${dia}'`, `WHERE r.dia='${dia}' AND r.filial='${f}'`);

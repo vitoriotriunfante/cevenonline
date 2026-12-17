@@ -2,7 +2,7 @@
 // JOTA · functions/_lib/jota/respostas/otimizacoes.js
 // O QUE É: respostas para #677 (ranking eficiência/eficácia), #676 (cadastros novos/mês)
 //   e #649 (pedidos parados na integradora × bloqueados × liberados).
-// Só lê D1 (clube_venda_dia, clube_pedido, ceven_api_pedidos, gerot_cadastro_clientes). Zero CEVEN legado.
+// Só lê D1 (cv_venda_dia, cv_pedido, ceven_api_pedidos, gerot_cadastro_clientes). Zero CEVEN legado.
 // =========================================================================
 import { FILIAIS, N, P, R$, SUGESTAO, hojeSP, nome2, titulo, vn } from '../base.js';
 import { FILIAIS_DUPLAS, gerenciaDeRca, mapaGrupoGestao } from '../escopo.js';
@@ -45,7 +45,7 @@ export async function respRankingEficienciaEficacia(B, c, E, t, filCit = null) {
   try {
     const res = await B.env.DB.prepare(
       `SELECT UPPER(filial) filial, CAST(rca AS INTEGER) rca_i, SUM(COALESCE(roteiros,0)) rot, SUM(COALESCE(visitas_rota,0)) vis, SUM(COALESCE(ped_rota,0)) ped_r, SUM(COALESCE(total_pedido,0)) dig
-       FROM clube_venda_dia WHERE ${wherePeriodo} AND COALESCE(roteiros,0) > 0 AND UPPER(filial) IN (${qs}) GROUP BY 1, 2`
+       FROM cv_venda_dia WHERE ${wherePeriodo} AND COALESCE(roteiros,0) > 0 AND UPPER(filial) IN (${qs}) GROUP BY 1, 2`
     ).bind(bindPeriodo, ...fils).all();
     rows = res.results || [];
   } catch (e) { return 'Não consegui consultar eficiência e eficácia agora.'; }
@@ -226,7 +226,7 @@ export async function respPedidosIntegradora(B, c, E, t, filCit = null) {
     const [filaRows, partRows] = await Promise.all([
       B.env.DB.prepare(
         `SELECT UPPER(filial) filial, pedido, CAST(rca AS INTEGER) rca_i, total, data_inicial
-         FROM clube_pedido
+         FROM cv_pedido
          WHERE dia = ? AND COALESCE(excluido,'') NOT LIKE 'S%' AND COALESCE(operacao,'VENDA') = 'VENDA'
            AND sincronizado = 'Não' AND UPPER(filial) IN (${qs})${rcaFilterClube}
          ORDER BY data_inicial ASC`

@@ -49,9 +49,9 @@ export async function calculaLances(env, origin, dia, conferir = false) {
   const eq = new Map(); const semLances = new Set();
   try { const m = await (await fetch(`${origin}/api/tv-mostra`, { signal: AbortSignal.timeout(15000) })).json(); for (const [fil, lista] of Object.entries(m.filiais || {})) for (const v of lista || []) { if (!v || v.rca == null) continue; const k = String(fil).toUpperCase().slice(0, 3) + '|' + v.rca; eq.set(k, { filial: String(fil).toUpperCase().slice(0, 3), rca: String(v.rca), nome: v.nome, sup: v.supervisor || '', canal: String(v.canal || '').toUpperCase() }); if (v.participa && v.participa.lances === false) semLances.add(k); } } catch (e) { return { erro: 'sem a Gestao de Equipe (tv-mostra)' }; }
   const [{ results: VD }, { results: CK }, { results: JU }] = await Promise.all([
-    db.prepare('SELECT filial, rca, roteiros, visitas_rota, ped_rota, ped_total, total_pedido FROM clube_venda_dia WHERE dia = ?').bind(dia).all(),
-    db.prepare('SELECT filial, rca, tipo, data_hora, cliente, cnpj, fantasia, razao FROM clube_checkin WHERE dia = ? ORDER BY data_hora').bind(dia).all(),
-    db.prepare('SELECT filial, rca, cliente, cnpj, fantasia, razao, dias_sem_comprar, motivo, data_hora FROM clube_justificativa WHERE dia = ?').bind(dia).all(),
+    db.prepare('SELECT filial, rca, roteiros, visitas_rota, ped_rota, ped_total, total_pedido FROM cv_venda_dia WHERE dia = ?').bind(dia).all(),
+    db.prepare('SELECT filial, rca, tipo, data_hora, cliente, cnpj, fantasia, razao FROM cv_checkin WHERE dia = ? ORDER BY data_hora').bind(dia).all(),
+    db.prepare('SELECT filial, rca, cliente, cnpj, fantasia, razao, dias_sem_comprar, motivo, data_hora FROM cv_justificativa WHERE dia = ?').bind(dia).all(),
   ]);
   if (!VD || !VD.length) return { erro: 'sem leitura do Clube nesse dia' };
   // PEDIDOS DO DIA (GEROT): filial|rca|cliente -> pedidos
@@ -108,7 +108,7 @@ export async function calculaLances(env, origin, dia, conferir = false) {
   // 23/11/2026: guarda tambem a hora mais cedo do pedido no dia (BRT: data_emissao || data_inicial) para livrar amarelo/vermelho de abandono (<10h/<11h)
   const pedCl = new Map(), primPed = new Map(), posDia = new Map();
   try {
-    const { results } = await db.prepare('SELECT filial, rca, cliente, razao, pedido, pedido_winthor, data_emissao, data_inicial, operacao, excluido FROM clube_pedido WHERE dia = ?').bind(dia).all();
+    const { results } = await db.prepare('SELECT filial, rca, cliente, razao, pedido, pedido_winthor, data_emissao, data_inicial, operacao, excluido FROM cv_pedido WHERE dia = ?').bind(dia).all();
     for (const r of results || []) {
       // 30/11/2026 (Vitorio: 'premiamos PEDIDOS... foda-se se foi fora de rota' -> 'POSITIVADO'): todo cliente com pedido de VENDA no dia (sem bonificacao/troca, sem excluido)
       if (/^VENDA$/i.test(String(r.operacao || 'VENDA').trim()) && !/^S/i.test(String(r.excluido || ''))) { const kv = r.filial + '|' + r.rca, nP = r.pedido_winthor && Number(r.pedido_winthor) > 0 ? r.pedido_winthor : r.pedido; if (!posDia.has(kv)) posDia.set(kv, new Map()); const m = posDia.get(kv), o = m.get(String(r.cliente)) || { pedidos: [], nome: r.razao || '', min: null }; if (!o.pedidos.includes(nP)) o.pedidos.push(nP); const hp0 = hmDe(r.data_emissao || r.data_inicial); if (hp0 && (o.min == null || hp0.min < o.min)) o.min = hp0.min; m.set(String(r.cliente), o); }
@@ -118,7 +118,7 @@ export async function calculaLances(env, origin, dia, conferir = false) {
       if (hp && hp.min >= 5 * 60) { const kr = `${r.filial}|${r.rca}`; const prev = primPed.get(kr); if (prev == null || hp.min < prev) primPed.set(kr, hp.min); }
     }
   } catch (e) { /* dia sem a tabela */ }
-  // 04/12/2026: dias sem leitura de clube_pedido (12/11, 13/11, 16/11) usam gerot_pedido como fallback de posDia para vendedores sem check-in
+  // 04/12/2026: dias sem leitura de cv_pedido (12/11, 13/11, 16/11) usam gerot_pedido como fallback de posDia para vendedores sem check-in
   if (posDia.size === 0 && PD && PD.length) {
     for (const p of PD) {
       let dJson = {}; try { dJson = JSON.parse(p.dados || '{}'); } catch (e) { dJson = {}; }
@@ -295,7 +295,7 @@ export async function calculaLances(env, origin, dia, conferir = false) {
     const primAtiv = prim != null && pPed != null ? Math.min(prim, pPed) : (prim ?? pPed);
     const limA = (fuso ? 11 : 10) * 60, limV = (fuso ? 12 : 11) * 60;
     // 30/11/2026 (Vitorio): um cartao por motivo — se chega ao vermelho de rota, o amarelo do mesmo motivo nao entra
-    // 04/12/2026 (auditoria Brasil): clube_checkin omite ~40 vendedores/dia; se Clube/GEROT provam visita ou pedido sem check-in no relatorio, nunca pune sem prova de hora
+    // 04/12/2026 (auditoria Brasil): cv_checkin omite ~40 vendedores/dia; se Clube/GEROT provam visita ou pedido sem check-in no relatorio, nunca pune sem prova de hora
     const teveAtivSemCk = V.length === 0 && ((Number(d.visitas_rota) || 0) > 0 || (Number(d.ped_total) || 0) > 0 || (Number(d.total_pedido) || 0) > 0 || (posDia.get(k) && posDia.get(k).size > 0));
     if (!teveAtivSemCk) {
       if (rot > 0 && (primAtiv == null || primAtiv >= limA) && !(primAtiv == null || primAtiv >= limV)) add({ chave: `ven10|${e.rca}`, nivel: 'amarelo', obs: `nenhuma visita (check-in) nem pedido de varejo (${rot} clientes na rota) as ${limA / 60}h (limite ${limA / 60}h)${fonte}`, hora_sp: hhmmss(limA) });
