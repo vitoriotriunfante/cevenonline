@@ -1,6 +1,6 @@
 # MAPA DOS DADOS — GERADO DO CÓDIGO
 
-> **Não editar à mão.** Gerado por `node scripts/mapa_dados.mjs` em 2026-12-17 12:12 UTC. Plano e decisões: [BASE_UNICA.md](BASE_UNICA.md).
+> **Não editar à mão.** Gerado por `node scripts/mapa_dados.mjs` em 2026-12-17 13:22 UTC. Plano e decisões: [BASE_UNICA.md](BASE_UNICA.md).
 
 ## 1. Quem chama o CEVEN e RODA SOZINHO (16)
 Meta: só `functions/api/cron-varredura-central.js`.
@@ -76,6 +76,7 @@ Meta: só `functions/api/cron-varredura-central.js`.
 | `ceven_api_supervisores_compromisso` | `functions/api/cron-ceven-partner.js` |
 | `ceven_api_supervisores_ret` | `functions/api/cron-ceven-partner.js` |
 | `ceven_api_visitas` | `functions/api/cron-ceven-partner.js` |
+| `ceven_cliente_produto` | `functions/api/cron-ceven-partner.js` |
 | `ceven_devolucao_checado` | `functions/_lib/arvore_ceven.js` |
 | `ceven_devolucao_nota` | `functions/_lib/arvore_ceven.js` |
 | `ceven_gps_visita` | `functions/_lib/arvore_ceven.js` |
@@ -182,6 +183,7 @@ Meta: só `functions/api/cron-varredura-central.js`.
 | `matinal_cards` | `functions/api/matinal-cards.js` |
 | `meta_hierarquia` | `functions/api/cron-varredura-central.js` |
 | `meu_jota_erros` | `functions/api/meu-jota.js` |
+| `mix_lista_mes` | `functions/api/mix-gap-carga.js` |
 | `monitoria_envios` | `functions/api/estudo-vendedores.js`, `functions/_lib/jota/intencao.js`, `functions/_lib/monitoria/analista.js`, `functions/_lib/monitoria/cerebro_envio.js`, `functions/_lib/monitoria/detector.js`, `functions/_lib/monitoria/eventos.js`, `functions/_lib/monitoria/motor.js`, `functions/_lib/monitoria/piloto.js`, `functions/_lib/monitoria/supervisores.js`, `functions/_lib/monitoria/vendedores_foco.js` |
 | `monitoria_eventos` | `functions/_lib/monitoria/eventos.js` |
 | `notif_envio_log` | `functions/api/cron-notificacoes-supervisores.js` |
@@ -310,6 +312,7 @@ Meta: só `functions/api/cron-varredura-central.js`.
 | `liga_dia_fechado` | `scratch/patch_teste_trava.js` |
 | `liga_fechamento` | `scratch/patch_fecha_2330.js`, `scratch/patch_penalti_motivo.js`, `scratch/patch_teste_trava.js` |
 | `matinal_cards` | `scripts/gerar_cards_matinal.mjs` |
+| `mix_lista_mes` | `functions/_lib/mix/lista_propria.js` |
 | `monitoria_experimento` | `functions/_lib/monitoria/experimento.js` |
 | `monitoria_lab_dia` | `functions/_lib/monitoria/laboratorio.js` |
 | `monitoria_roi` | `functions/_lib/monitoria/roi.js` |

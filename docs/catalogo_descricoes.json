@@ -216,5 +216,14 @@
   },
   "cv_rodada": {
     "o_que": "VISÃO: última sincronização dos pedidos do CEVEN por dia (frescor)."
+  },
+  "ceven_cliente_produto": {
+    "o_que": "Primeira e ultima compra de cada cliente (CNPJ) x produto. Fonte: CEVEN Partner historico_compras (carga de 12 meses + diaria). Uso: lista propria do +MIX."
+  },
+  "mix_lista_mes": {
+    "o_que": "Lista do +MIX do mes por cliente, gravada 1 vez por cliente/mes. fonte D1 = regra propria (vizinhos 3 km, 90 dias, tira recompra de 60 dias); fonte CEVEN = 5 industrias x 8 produtos do app. Uso: medir acerto (cv_mix_acerto)."
+  },
+  "cv_mix_acerto": {
+    "o_que": "VISAO: item da lista do +MIX comprado depois da captura (comprou, dia_compra, ja_comprou_antes)."
   }
 }

@@ -503,7 +503,7 @@ async function syncHistoricoIncremental(env, filial, dia) {
   const res = await buscarBlocoPartner(env, 'historico_compras', { filial, desde, timeoutMs: 60000 });
   const arr = extrairArray(res.dados, 'historico_compras', 'itens');
   const agora = res.gerado_em;
-  const agg = new Map();
+  const agg = new Map(), cpMapa = new Map();
   const stmts = [];
 
   for (const x of arr) {
@@ -516,6 +516,7 @@ async function syncHistoricoIncremental(env, filial, dia) {
     if (!f || !ped || !cod) continue;
     const qtd = Number(x.quantidade) || 0;
     const val = Number(x.valor) || 0;
+    marcaCP(cpMapa, f, cn, cod, forn, dLinha);
 
     stmts.push(
       env.DB.prepare(
@@ -558,6 +559,7 @@ async function syncHistoricoIncremental(env, filial, dia) {
 
   // Retencao FinOps: janela quente de 90 dias em item-a-item
   stmts.push(env.DB.prepare("DELETE FROM ceven_api_historico_compras WHERE dia < date('now', '-90 days')"));
+  await gravarClienteProduto(env.DB, cpMapa, agora).catch(() => 0);
   stmts.push(env.DB.prepare("DELETE FROM ceven_api_pedidos_itens WHERE dia < date('now', '-90 days')"));
 
   await execLotes(env.DB, stmts);
@@ -570,7 +572,32 @@ async function syncHistoricoIncremental(env, filial, dia) {
 //  - cliente_pedido_hist: 1 linha por pedido (base do preditivo: ritmo de compra, dia da semana, ticket, mix)
 //  - ceven_api_hist_cliente_forn_mes: agregado REGRAVADO com o valor do mes inteiro (SET, nao soma: a carga ve o mes todo)
 // Idempotente (INSERT OR REPLACE / upsert por chave); rodar de novo nao duplica. Item a item NAO e guardado (custo D1).
-async function syncHistorico12m(env, filial) {
+// 17/12/2026 (+MIX 2027): primeira e ultima compra de cada cliente x produto (base da lista propria do +MIX, sem o banco do Drive).
+//   So grava quando muda (primeira mais antiga ou ultima mais nova). Tabela criada aqui (CREATE IF NOT EXISTS).
+async function gravarClienteProduto(db, mapa, agora) {
+  if (!mapa.size) return 0;
+  await db.prepare('CREATE TABLE IF NOT EXISTS ceven_cliente_produto (filial TEXT NOT NULL, cnpj TEXT NOT NULL, codigo_produto TEXT NOT NULL, fornecedor TEXT, primeira TEXT, ultima TEXT, atualizado_em TEXT, PRIMARY KEY (filial, cnpj, codigo_produto))').run();
+  const L = [...mapa.values()].map((x) => [x.f, x.cn, x.cod, x.forn, x.pri, x.ult, agora]);
+  const porCmd = Math.floor(100 / 7), st = [];
+  for (let i = 0; i < L.length; i += porCmd) {
+    const parte = L.slice(i, i + porCmd);
+    st.push(db.prepare(`INSERT INTO ceven_cliente_produto (filial, cnpj, codigo_produto, fornecedor, primeira, ultima, atualizado_em) VALUES ${parte.map(() => '(?,?,?,?,?,?,?)').join(',')}
+      ON CONFLICT (filial, cnpj, codigo_produto) DO UPDATE SET
+        primeira = MIN(ceven_cliente_produto.primeira, excluded.primeira), ultima = MAX(ceven_cliente_produto.ultima, excluded.ultima),
+        fornecedor = COALESCE(excluded.fornecedor, ceven_cliente_produto.fornecedor), atualizado_em = excluded.atualizado_em
+      WHERE excluded.ultima > ceven_cliente_produto.ultima OR excluded.primeira < ceven_cliente_produto.primeira`).bind(...parte.flat()));
+  }
+  await execLotes(db, st);
+  return L.length;
+}
+const marcaCP = (mapa, f, cn, cod, forn, d) => {
+  if (!f || !cn || !cod || !/^\d{4}-\d{2}-\d{2}$/.test(d) || cod === '12229') return;
+  const k = f + '|' + cn + '|' + cod, x = mapa.get(k);
+  if (!x) mapa.set(k, { f, cn, cod, forn, pri: d, ult: d });
+  else { if (d < x.pri) x.pri = d; if (d > x.ult) x.ult = d; }
+};
+
+async function syncHistorico12m(env, filial, soCP = false) {
   const db = env.DB;
   await db.prepare(`CREATE TABLE IF NOT EXISTS cliente_pedido_hist (filial TEXT NOT NULL, numero_pedido TEXT NOT NULL, dia TEXT NOT NULL, dow INTEGER, codigo_cliente TEXT, cnpj TEXT, vendedor_id TEXT, valor REAL, itens INTEGER, skus INTEGER, industrias INTEGER, fonte TEXT DEFAULT 'partner_historico_compras', em TEXT, PRIMARY KEY (filial, numero_pedido, dia))`).run();
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_cph_cliente ON cliente_pedido_hist (filial, cnpj, dia)`).run();
@@ -578,7 +605,7 @@ async function syncHistorico12m(env, filial) {
   const res = await buscarBlocoPartner(env, 'historico_compras', { filial, timeoutMs: 90000 });
   const arr = extrairArray(res.dados, 'historico_compras', 'itens');
   const agora = res.gerado_em || new Date().toISOString();
-  const peds = new Map(), agg = new Map();
+  const peds = new Map(), agg = new Map(), cpMapa = new Map();
   for (const x of arr) {
     const f = normSig(x.filial || filial);
     const d = String(x.data || '').slice(0, 10);
@@ -594,6 +621,7 @@ async function syncHistorico12m(env, filial) {
     let p = peds.get(kp);
     if (!p) { p = { f, ped, d, cli, cn, vend, val: 0, itens: 0, skus: new Set(), ind: new Set() }; peds.set(kp, p); }
     p.val += val; p.itens += 1; if (cod) p.skus.add(cod); p.ind.add(forn);
+    marcaCP(cpMapa, f, cn, cod, forn, d);
     if (cn) {
       const ka = `${d.slice(0, 7)}|${f}|${cn}|${forn}`;
       let a = agg.get(ka);
@@ -618,6 +646,8 @@ async function syncHistorico12m(env, filial) {
     ...multi('INSERT INTO ceven_api_hist_cliente_forn_mes (mes, filial, cnpj, fornecedor, vendedor_id, codigo_cliente, qtd_pedidos, qtd_skus, quantidade, valor, ultima_compra, atualizado_em)', 12,
       'ON CONFLICT (mes, filial, cnpj, fornecedor) DO UPDATE SET vendedor_id = excluded.vendedor_id, codigo_cliente = excluded.codigo_cliente, qtd_pedidos = excluded.qtd_pedidos, qtd_skus = excluded.qtd_skus, quantidade = excluded.quantidade, valor = excluded.valor, ultima_compra = excluded.ultima_compra, atualizado_em = excluded.atualizado_em', la),
   ];
+  const cpLinhas = await gravarClienteProduto(db, cpMapa, agora);
+  if (soCP) return { bloco: 'historico_12m', so: 'cliente_produto', filial, itens: arr.length, cliente_produto: cpLinhas, falhas: res.falhas, duracao_ms: res.duracao_ms };
   await execLotes(db, stmts, 80);
   const dias = [...peds.values()].map((p) => p.d).sort();
   await gravarCursor(db, 'historico_12m', filial, { geradoEm: agora, desde: dias[0] || null, status: 'ok', linhas: arr.length, duracaoMs: res.duracao_ms });
@@ -835,7 +865,8 @@ export async function onRequestGet({ request, env, waitUntil }) {
       else if (b === 'supervisores') r = await syncSupervisores(env, filial, dia);
       else if (b === 'prospects_cadastros') r = await syncProspectsCadastros(env, filial);
       else if (b === 'historico_compras') r = await syncHistoricoIncremental(env, filial, dia);
-      else if (b === 'historico_12m') { if (filial === 'TODAS') return resp({ erro: 'historico_12m e por filial (&filial=TBL)' }, 400); r = await syncHistorico12m(env, filial); }
+      else if (b === 'mix_lista') { if (filial === 'TODAS') return resp({ erro: 'mix_lista e por filial (&filial=TBL)' }, 400); const { montarListaFilial } = await import('../_lib/mix/lista_propria.js'); r = await montarListaFilial(env.DB, filial, dia); }
+      else if (b === 'historico_12m') { if (filial === 'TODAS') return resp({ erro: 'historico_12m e por filial (&filial=TBL)' }, 400); r = await syncHistorico12m(env, filial, u.searchParams.get('so') === 'cp'); }
       else return resp({ erro: 'bloco invalido: ' + b }, 400);
       resultados.push(r);
     } catch (e) {
