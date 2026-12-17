@@ -60,6 +60,26 @@ Observado nos prints do app do CEVEN (v7.914): na aba "+MIX" do Nilton Gomes, o 
 - O teste favorece o CEVEN, porque o vendedor viu a lista do CEVEN, não a do D1, e mesmo assim o D1 ganhou.
 - A lista do CEVEN tem mediana de 12 itens por cliente; os 10% maiores passam de 61.
 
+### Confirmação com base justa (17/12/2026, workflow mix-teste-listas.yml, run 50059884904)
+
+**Método.**
+- Mesmo universo de vizinhos que o CEVEN usou (gravado em `mix_gap_hist.db`).
+- Histórico completo de pedidos (banco do Drive, que vai até 06/11).
+- Listas de 20 a 23/10, com cerca de 17 mil clientes por dia; compras nos 14 dias seguintes.
+
+| | CEVEN | Regra D1 |
+|---|---|---|
+| Acerto em 7 dias | 0,34% (4.314) | 0,71% (8.939) |
+| Acerto em 14 dias | 0,53% (6.681) | 1,07% (13.459) |
+| Clientes com acerto (14 dias) | 3.875 | 6.682 |
+| Dos produtos novos comprados, estavam na lista | 7,95% | 16,02% |
+| Reativação nos acertos | 14,6% | 20,9% |
+| Só produto nunca comprado | 0,45% | 0,85% |
+
+- O D1 dá cerca de 2 vezes o acerto do CEVEN em todos os 4 dias.
+- As duas listas coincidem em 51% dos itens.
+- Conclusão: a regra simples ("quantos vizinhos compram", excluindo só o que o cliente comprou nos 90 dias) acerta o dobro, mesmo com os mesmos vizinhos.
+
 **Por que a diferença (hipóteses):**
 1. O CEVEN parece excluir tudo que o cliente já comprou alguma vez. Assim, deixa de fora a reativação (comprava e parou), que é a venda mais fácil e que a regra dos 60 dias manda recomendar.
 2. A ordem do CEVEN puxa indústria e valor estimado; a do D1 é só "quantos vizinhos compram".
