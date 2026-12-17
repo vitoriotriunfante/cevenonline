@@ -1003,10 +1003,10 @@ async function viewHome(db, env, hoje, mes, escopo) {
 
   // CARD 2 & 3: quando Diretoria (Brasil) ou Filial inteira, usa os totais oficiais de gerot_filial_mes (inclui tendência e dia exatos)
   const du = diasUteis();
-  let gFat = T.fat, gCart = T.cart, gCap = T.cap, gMeta = T.meta, gTend = null, gFatDia = null, gCapDia = null, gPos = T.pos, gMetaPos = T.meta_pos, gPosDia = null;
+  let gPosCart = T.pos_cart || null, gFat = T.fat, gCart = T.cart, gCap = T.cap, gMeta = T.meta, gTend = null, gFatDia = null, gCapDia = null, gPos = T.pos, gMetaPos = T.meta_pos, gPosDia = null;
   let gerotEm = fontes.gerot;
   if (niv === 'diretoria' || niv === 'filial') {
-    let fS = 0, cS = 0, cpS = 0, mS = 0, tS = 0, fdS = 0, cdS = 0, pS = 0, mpS = 0, pdS = 0, hit = 0;
+    let fS = 0, cS = 0, cpS = 0, mS = 0, tS = 0, fdS = 0, cdS = 0, pS = 0, mpS = 0, pdS = 0, pcS = 0, hit = 0;
     for (const r of gerFil) {
       if (niv === 'filial' && r.filial !== escopo.filial) continue;
       let d = {}; try { d = JSON.parse(r.dados || '{}'); } catch {}
@@ -1021,9 +1021,10 @@ async function viewHome(db, env, hoje, mes, escopo) {
       pS += Number(d['Positivação (filial + CNPJ)']) || 0;
       mpS += Number(d['Meta de positivação']) || 0;
       pdS += Number(d['Positivação do dia']) || 0;
+      pcS += Number(d['Positivação + Carteira']) || 0;   // 17/12/2026: card principal com carteira (GEROT 'Positivação + carteira')
       if (r.em && (!gerotEm || r.em > gerotEm)) gerotEm = r.em;
     }
-    if (hit) { gFat = Math.round(fS); gCart = Math.round(cS); gCap = Math.round(cpS); gMeta = Math.round(mS); gTend = Math.round(tS); gFatDia = Math.round(fdS); gCapDia = Math.round(cdS); gPos = Math.round(pS); gMetaPos = Math.round(mpS); gPosDia = Math.round(pdS); }
+    if (hit) { gFat = Math.round(fS); gCart = Math.round(cS); gCap = Math.round(cpS); gMeta = Math.round(mS); gTend = Math.round(tS); gFatDia = Math.round(fdS); gCapDia = Math.round(cdS); gPos = Math.round(pS); gMetaPos = Math.round(mpS); gPosCart = Math.round(pcS); gPosDia = Math.round(pdS); }
   }
   const necDia = gMeta && du.restantes > 0 ? Math.round(Math.max(0, gMeta - gCap) / du.restantes) : 0;
 
@@ -1151,6 +1152,7 @@ async function viewHome(db, env, hoje, mes, escopo) {
     card3_gerot_pos: {
       pos: gPos, meta_pos: gMetaPos,
       pct_pos: gMetaPos ? Math.round(gPos / gMetaPos * 1000) / 10 : null,
+      pos_cart: gPosCart, pct_pos_cart: gMetaPos && gPosCart ? Math.round(gPosCart / gMetaPos * 1000) / 10 : null, rec_pos: T.rec_pos, rec_meta: T.rec_meta,
       pos_dia: gPosDia, rec_pct: T.rec_pct, mix_medio: T.mix_medio, cadastros_mes: cadTot,
       piores: filhosPosPiores.slice(0, 3).map((x) => ({ label: x.label, pct_pos: x.pct_pos })),
       filhos: filhosPosPiores,

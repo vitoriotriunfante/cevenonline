@@ -952,8 +952,9 @@ async function renderHome(el, fresh) {
         </div>
         <div class="ec-big">${nf(c3.pos)} <small>de ${nf(c3.meta_pos)} (${pc(c3.pct_pos)})</small></div>
         <div class="ec-lines">
+          ${c3.pos_cart ? `<div>Com carteira: <b>${nf(c3.pos_cart)}</b> (${pc(c3.pct_pos_cart)} da meta)</div>` : ''}
           ${c3.pos_dia != null ? `<div>Hoje: <b>+${nf(c3.pos_dia)}</b> clientes positivados</div>` : ''}
-          <div>Recorrência média: <b>${pc(c3.rec_pct)}</b> · Mix médio: <b>${nf(c3.mix_medio, 1)} SKUs/cli</b></div>
+          <div>Recorrência: <b>${pc(c3.rec_pct)}</b>${c3.rec_meta ? ` da meta (${nf(c3.rec_pos)}/${nf(c3.rec_meta)})` : ''} · Mix médio: <b>${nf(c3.mix_medio, 1)} SKUs/cli</b></div>
           <div>Cadastros novos no mês: <b>${nf(c3.cadastros_mes)}</b> clientes</div>
           ${(c3.piores || []).length ? `<div class="mut">Piores: ${c3.piores.map((p) => `${esc(p.label)} <b>${pc(p.pct_pos)}</b>`).join(' · ')}</div>` : ''}
         </div>
