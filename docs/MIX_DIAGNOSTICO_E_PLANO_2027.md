@@ -32,7 +32,7 @@ O fluxo diário é o workflow `mix-dataset.yml`, disparado pelo worker-cron, que
 3. **A lista não é congelada.** `INSERT OR REPLACE` por dia, com rodízio de 1/7 da carteira: a lista de um cliente é recalculada a cada 7 dias ou quando ele está na rota. Não existe a "lista do mês" para servir de gabarito, então a conversão é medida contra uma lista que muda.
 4. **Pedidos de 3 fontes misturadas.** O Drive, `ceven_api_pedidos` e `historico_compras` são juntados por número de pedido. Com o CEVEN de volta como fonte do dia (17/12), o banco do Drive é redundante.
 5. **Clique no Admin sem cliente.** O CEVEN Admin dá cliques por vendedor e dia, não por cliente. Não dá para saber de qual cliente a lista foi vista. Só o JOTA tem o cliente.
-6. **Correlação, não causa.** Os quartis comparam vendedores diferentes, e o vendedor bom usa mais e vende mais por ser bom. Falta um grupo de comparação dentro da mesma carteira.
+6. **Medir o resultado, não o clique (Vitório, 17/12/2026).** Saber se o vendedor "viu" a lista é impossível de medir direito: ele pode ter visto na visita anterior, anotado num papel ou saber de cabeça. A medida que vale é se os itens sugeridos viram venda e se o mix cresce, qualquer que tenha sido o caminho. Clique e JOTA servem para entender o comportamento, não como prova.
 7. **Dois números de conversão diferentes.** A tela mostra 2,8% (SKUs vendidos ÷ SKUs disponíveis no mês). A conferência de 17/12 mostrou outro número: das 102 mil sugestões de 10/12, 142 viraram compra até 17/12; dos 1.172 clientes que compraram na semana, 87 levaram item da lista (7,4%). É preciso fixar uma definição oficial.
 8. **Tamanho do processo.** São milhares de chamadas ao CEVEN por dia, 150 min de limite e 20 MB de JSON por mês no Git. Quando a rodada falha, a tela fica com o dado velho e não avisa.
 
@@ -51,7 +51,10 @@ Observado nos prints do app do CEVEN (v7.914): na aba "+MIX" do Nilton Gomes, o 
    - JOTA: por cliente.
    - Admin: por vendedor e dia, até o CEVEN dar o cliente. Pedir isso ao CEVEN.
 4. **Conversão (visão no D1).** Item da lista comprado pelo cliente depois de `capturado_em`, conferido em `ceven_api_pedidos_itens`, com data, vendedor e valor. Definição oficial proposta: **itens da lista que viraram compra ÷ itens da lista**, por cliente, vendedor, supervisor, filial, produto e indústria.
-5. **Prova de causa.** Na mesma carteira e no mesmo mês, comparar clientes com lista vista contra clientes com lista não vista. É a única comparação que separa o efeito do +MIX da qualidade do vendedor.
+5. **Indicadores principais:**
+   - % dos itens da lista do mês que viraram venda;
+   - mix do cliente no mês contra o mês anterior.
+   Os dois saem por cliente, vendedor, supervisor, filial, produto e indústria. O uso (cliques e JOTA) entra ao lado, para mostrar o comportamento de quem acompanha o número.
 6. **Tela `/mix`.** Lê do D1 por API. Somem os JSONs em `public/`.
 7. **JOTA.** "Dos 10 sugeridos ao Nilton, ele comprou 2", com ranking de quem converte. Em 2027 pode virar regra da Liga ("item da lista convertido").
 8. **Desligar depois de 2 semanas batendo:**
