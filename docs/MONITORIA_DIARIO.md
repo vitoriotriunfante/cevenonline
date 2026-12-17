@@ -4,6 +4,59 @@ Meta única até 18/12/2026: conversão de visita em pedido **35% → 50%** (Bra
 
 ---
 
+## 📅 17/12/2026 (leitura ~19:20 SP; `fato_visita` gravada às 18:35 SP: 3.097 visitas, dia quase cheio; 16/12 fechou com 3.452, não com as 2.311 lidas ontem)
+
+### 1) Rodou hoje? (falhas primeiro)
+- 🔴 **Falha — aviso real ao supervisor segue em zero: 0 ENVIADO há 5 dias úteis** (11, 14, 15, 16, 17/12). Hoje: 140 SOMBRA (`pulso_1130` 46, `bloqueados_1530` 41, `compromisso` 30, `zerados_14h` 23) + 43 EVENTO só registro. `bloqueados_1530` voltou (41). `monitoria_eventos` tem última linha em **10/12**. Causa: sem dado.
+- 🔴 **`VENDEDOR:foco`: 3 ENVIADO, 17 ERRO (85%)** (ontem 4 / 15; 15/12 1 / 18). Causa do ERRO: sem dado (`monitoria_envios` não guarda o motivo).
+- 🔴 **Cobrança do plano (`planos_cobranca`): 4 ENVIADO, 32 BLOQUEADO_COTA, 7 ERRO** (ontem 5 / 31 / 6). Cota barra 32 de 43 (74%) pelo 3º dia seguido. `PLANO:supervisor` (MCD, vendedor 1064): ERRO; `PLANO:gerente`: BLOQUEADO_COTA.
+- 🟡 **Linha nova: `CEREBRO:*`** (gerente 2 BLOQUEADO_COTA + 1 CONTROLE; supervisor 2 BLOQUEADO_COTA). Os 4 avisos novos do cérebro foram **todos barrados pela cota**: 0 chegou a alguém. Só 1 CONTROLE (TCA, braço sem aviso).
+- 🔴 **Jogo (`jogo_envios`): última linha em 10/12** (137 linhas no total). Nada em 11, 14, 15, 16, 17/12.
+- 🔴 **`plano_acao_dia` sem TPA** (15, 16, 17/12: mesmas 10 filiais).
+- 🔴 **19 linhas presas em `ENVIANDO`** (a mais antiga 26/11).
+- ✅ `bot_msgs` hoje: 139 "pronta" + 22 figurinhas, 271 recebidas (175 diretas + 93 grupo + 3 sem cadastro); canal de atendimento funciona.
+
+### 2) Resultado do dia
+- Conversão Brasil hoje: **849/3.097 = 27,4%** (16/12 final: 1.012/3.452 = **29,3%**; 15/12 34,7%; 14/12 39,4%). **Queda de 4 dias seguidos.** Últimos 5 dias úteis (11, 14, 15, 16, 17/12): **5.629/16.925 = 33,3%**. Faltam **22,6 p.p. para 50%** com 1 dia útil (18/12): **meta não será atingida**.
+- Por filial hoje: TCV 42,3% (298), TCA 35,8% (109), TSJ 34,2% (325), TBL 32,8%, ABC 30,3%, API 28,5%, TBE 25,7%, TPH 22,4% (487), TCG 21,7%, MCD 17,9% (224), **TPA 14,8% (379)**. 5 dias: TCV 45,7%, ABC 39,2%, TSJ 39,1%, TBL 38,8% … TPH 28,1% (3.090), MCD 27,2%, TCG 26,7%, **TPA 20,3% (1.958)**.
+- Por supervisor hoje (≥15 vis.): topo KLEBERSON B. LIDUARIO (TBL) 53,4% (58), ALLISON PINHEIRO (TPH) 50,0% (26), GIANI GREGOLIN (TCV) 48,9% (94). Fundo: **VINICIUS C. DO NASCIMENTO (MCD) 2,9% (35)**, YASMIM P. DA SILVA (TCA) 6,7% (15), **LEANDRO AVILA XAVIER (TPA) 10,7% (75)**, **JULIO CESAR S. DE PAULO (TSJ) 10,7% (56)**, RAFAEL CARPENA (TPA) 12,2% (41), **EDUARDO CABRAL (TPA) 12,7% (126)**, **LUIZ AUGUSTO RAMOS (TPH) 12,8% (109)**.
+- Controle × tratamento (`monitoria_experimento` dez26: 28 T × 22 C; dias úteis; pós = 02–17/12; pré = 18/11–01/12; 403 das 3.097 visitas de hoje sem braço): **T 36,6% (6.953/19.006) × C 33,5% (6.116/18.238)**; pré T 34,0% × C 32,6%. **DiD = +1,7 p.p.** (ontem +1,5). Hoje: T 417/1.403 = 29,7% × C 326/1.291 = 25,3% (**T−C +4,5**). Com aviso (02–10/12): T 37,9% × C 34,2%, DiD **+2,3**; sem aviso (11–17/12): T 34,6% × C 32,4%, DiD **+0,8** (ontem +0,0).
+- **Significância (calculada hoje, cluster por supervisor: variação pós−pré de cada supervisor com ≥30 visitas, 23 T × 21 C, permutação 20.000):** 02–17/12 DiD +1,45 p.p., EP 1,53, **p = 0,34**; 02–10/12 +1,81, EP 1,75, **p = 0,30**; 11–17/12 +0,66, EP 1,99, **p = 0,74**. **Nenhum é significativo** → efeito do aviso **não comprovado**.
+
+### 3) Hipóteses
+| # | Teste de hoje | Número | Veredito |
+|---|---|---|---|
+| H1 alerta aumenta conversão (T×C) | DiD 02–17/12 + permutação por supervisor | +1,7 p.p. (visitas) / +1,45 (supervisor), p = 0,34 | **sem dado suficiente** (não significativo) |
+| H2 "sem check-in" tem maior efeito | não reavaliado | sem dado | **sem dado** |
+| H3 justificativa só registro foi certa | não reavaliado | sem dado | **sem dado** |
+| H4 alto volume + baixa conversão = visita de fachada | EDUARDO CABRAL (TPA), 5 dias | 642 vis., 88 pedidos, **13,7%**; hoje 126 vis., 12,7% | **confirmada** |
+| H5 TPA persistente abaixo do Brasil | TPA × Brasil | 5 dias 20,3% × 33,3% (gap 13,0 p.p.); hoje 14,8% × 27,4% | **confirmada** |
+| H6 gap de TPA = 2 supervisores | TPA 5 dias | EDUARDO + LEANDRO: 1.014 vis., 119 pedidos, **11,7%**; resto de TPA: 944 vis., 278 pedidos, **29,4%** | **confirmada** (e hoje o resto de TPA também caiu: 18,0%, 32/178) |
+| H7 ganho vem de supervisores já bons | DiD por faixa pré | não calculado | **sem dado** |
+| H8 sem TPA o tratamento ganha mais | não reavaliado hoje | sem dado novo (ontem refutada: +0,2) | **sem dado** (mantém refutada) |
+| H9 dia sem aviso derruba o tratamento | T−C 17/12 (5º dia sem aviso) | +4,5 p.p. | **refutada** (mantida) |
+| H10 o experimento não mede o aviso porque o aviso não sai | DiD com × sem aviso | +2,3 × +0,8 | **confirmada em parte** (efeito maior nos dias com aviso, mas p = 0,30 com e 0,74 sem) |
+| H11 MCD/TPH caem por poucos supervisores | 3 piores × resto (MCD+TPH, 5 dias) | 3 piores: LUIZ AUGUSTO, PRISCILA, GERENTE TPH = 1.073 vis., **20,7%**; resto de MCD/TPH: 3.149 vis., **30,3%** | **parcial**: concentra a queda, mas o resto (30,3%) também fica 3 p.p. abaixo do Brasil (33,3%) |
+| H12 efeito só quando o supervisor recebe ENVIADO | permutação por supervisor, com × sem aviso | +1,81 (p = 0,30) × +0,66 (p = 0,74) | **sem dado suficiente** (não dá para separar por supervisor-dia: 0 ENVIADO desde 11/12) |
+| H13 LUIZ AUGUSTO, PRISCILA e GERENTE TPH = "TPA de TPH" | conversão dos 3 hoje × resto de MCD/TPH hoje | **15,6% (33/212)** × **23,2% (116/499)**; 5 dias 20,7% × 30,3% | **confirmada**: a 30,3% eles dariam 325 pedidos em vez de 222 = **+103 em 5 dias** (~21/dia, +0,6 p.p. no Brasil) |
+
+Novas (máx. 2):
+- **H14 — JULIO CESAR S. DE PAULO (TSJ) é caso persistente, não ruído de um dia.** Fato: 3,2% em 16/12 (1/31) e 10,7% hoje (6/56) = 7 pedidos em 87 visitas (8,0%) nos dois dias; no 5 dias 23,6% (65/276) × resto de TSJ 42,3% (571/1.351). Teste: conversão dele em 18/12; confirmada se < 20% com ≥ 30 visitas.
+- **H15 — A queda de 14/12 → 17/12 (39,4% → 27,4%) é geral, não de poucos supervisores.** Fato: T e C caem juntos (T 39,1% → 29,7%; C 40,7% → 25,3%) e quase todas as filiais estão abaixo da média de 5 dias hoje. Teste: tirar TPA/TPH/MCD e comparar 14/12 × 17/12 nas outras 8 filiais; se cair ≥ 8 p.p. também lá, a causa é de calendário/mercado (fim de ano), não de rota. Hoje: **sem dado** (só agregado por filial: TCV 42,3 × 5d 45,7; TBL 32,8 × 38,8; TBE 25,7 × 36,9; ABC 30,3 × 39,2).
+
+### 4) Ajustes recomendados (só recomendação — não mudei envio, regra nem cota)
+- **Aviso real ao supervisor: religar só vale se o efeito for provado.** Número: DiD +1,45 p.p. com p = 0,34 (+0,66, p = 0,74 sem aviso); × ~1.660 visitas/dia do braço T ≈ 24–38 pedidos/dia **se** o efeito for real. Com 1 dia útil de meta, o ganho não altera o resultado de 18/12; vale para janeiro com teste de poder (hoje 23 T × 21 C não detecta +2 p.p.).
+- **Cota barrando o que é mais útil:** `CEREBRO:*` 4 de 4 barrados e cobrança do plano 32 de 43 (74%). Priorizar na cota os supervisores com conversão < 15% hoje: VINICIUS (MCD, 2,9%), LEANDRO (TPA, 10,7%), JULIO CESAR (TSJ, 10,7%), EDUARDO (TPA, 12,7%), LUIZ AUGUSTO (TPH, 12,8%).
+- **TPA: contato direto do gerente com EDUARDO CABRAL e LEANDRO AVILA.** 1.014 visitas a 11,7% em 5 dias; a 29,4% (resto de TPA) = **+180 pedidos** em 5 dias (~36/dia, +1,1 p.p. no Brasil).
+- **TPH: rota de LUIZ AUGUSTO, PRISCILA e GERENTE TPH** (+103 pedidos em 5 dias, H13).
+- **TSJ: conferir JULIO CESAR S. DE PAULO** (H14) — 2 dias seguidos abaixo de 11%.
+- **MCD: conferir VINICIUS C. DO NASCIMENTO** — 1 pedido em 35 visitas hoje (dia único; confirmar em 18/12 antes de agir).
+- **Investigar o ERRO de `VENDEDOR:foco` (85%)** e a cobrança (7 ERRO): gravar o motivo do erro em `monitoria_envios`; hoje não há como saber a causa.
+- **Corrigir** plano de TPA em `plano_acao_dia`, limpar as 19 `ENVIANDO`, conferir por que o jogo não roda desde 10/12 e `monitoria_eventos` (parado em 10/12).
+- **Ressalva de leitura:** a leitura de ontem (19:20) usou o dia incompleto (2.311 visitas; 34,1%) e o dia fechou em 29,3%; o fechamento tardio puxa a conversão para baixo. Comparar só dias fechados.
+
+---
+
 ## 📅 16/12/2026 (leitura ~19:20 SP; `fato_visita` do dia: 2.311 visitas, abaixo dos ~3.600 de dia cheio → dia incompleto; 15/12 fechou cheio com 3.659)
 
 ### 1) Rodou hoje? (falhas primeiro)
