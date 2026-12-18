@@ -13,8 +13,9 @@
   select, button { background:var(--card); color:var(--tx); border:1px solid var(--borda); border-radius:8px; padding:6px 9px; font:inherit; cursor:pointer; }
   button.on { background:var(--az); border-color:var(--az); }
   .mut { color:var(--mut); font-size:12.5px; }
-  main { padding:12px; display:grid; grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr); gap:12px; }
-  @media (max-width:1000px) { main { grid-template-columns:1fr; } }
+  main { padding:12px; display:flex; flex-direction:column; gap:12px; }
+  .lin { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; align-items:start; } .lin > .box, .lin > div > .box { margin:0; }
+  @media (max-width:1100px) { .lin { grid-template-columns:1fr; } }
   .box { background:var(--card); border:1px solid var(--borda); border-radius:10px; padding:10px 12px; margin-bottom:12px; overflow:auto; }
   .box h3 { margin:0 0 6px; font-size:14.5px; }
   table { border-collapse:collapse; width:100%; font-size:13px; }
@@ -38,18 +39,13 @@
   <span id="info" class="mut"></span>
 </header>
 <main>
-  <div>
-    <div class="box" id="kpi"></div>
-    <div class="box" id="lista" style="display:none"></div>
-    <div class="box"><h3 id="tTit">Ranking</h3><div class="mut">Clique numa linha para abrir. Clique no título da coluna para ordenar.</div><table id="tab"></table></div>
-  </div>
-  <div>
-    <div class="box" id="achados"></div>
-    <div class="box" id="semck"></div>
-    <div class="box" id="digitar"></div>
-    <div class="box" id="motivos"></div>
-    <div class="box" id="padroes"></div>
-  </div>
+  <!-- 18/12/2026 (Vitorio: 'da pra melhorar bem essa tela'): faixas de largura total, duas colunas equilibradas por faixa -->
+  <div class="lin"><div class="box" id="kpi"></div><div class="box" id="achados"></div></div>
+  <div class="box" id="lista" style="display:none"></div>
+  <div class="box"><h3 id="tTit">Ranking</h3><div class="mut">Clique numa linha para abrir. Clique no título da coluna para ordenar.</div><table id="tab"></table></div>
+  <div class="lin"><div class="box" id="motivos"></div><div class="box" id="padroes"></div></div>
+  <div class="box" id="semck"></div>
+  <div class="box" id="digitar"></div>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -132,12 +128,12 @@ function motivos(okF, M) {
   const A = {}; for (const m of D.mot) { if (!okF(m)) continue; const a = A[m.motivo] = A[m.motivo] || { n: 0, sci: 0, c7: 0, outro: 0, mv: 0, mvn: 0, curta: 0, nv: 0 }; for (const k of ['n', 'sci', 'c7', 'outro', 'mv', 'mvn', 'curta']) a[k] += m[k]; a.nv += (m.nv ?? m.n); }
   const L = Object.entries(A).sort((a, b) => b[1].n - a[1].n), tot = L.reduce((s, x) => s + x[1].n, 0), mx = L.length ? L[0][1].n : 1;
   $('motivos').innerHTML = `<h3>Por motivo</h3><div class="mut">Clique para filtrar tudo por esse motivo.</div><table><tr><th class="l">Motivo</th><th>Qtd</th><th>%</th><th>Sem check-in</th><th>Comprou 7d</th><th>Comprou de outro</th><th>Visita (min)</th></tr>` +
-    L.map(([m, a]) => `<tr class="r" data-m="${esc(m)}" style="${M === m ? 'background:#1d2d4d' : ''}"><td class="l">${esc(tt(m))}<br><span class="bar" style="width:${Math.round(120 * a.n / mx)}px"></span></td><td>${N(a.n)}</td><td>${pf(P(a.n, tot))}</td><td class="${P(a.sci, a.nv) >= 40 ? 'ruim' : ''}">${pf(P(a.sci, a.nv))}</td><td>${pf(P(a.c7, a.n))}</td><td>${pf(P(a.outro, a.n))}</td><td>${a.mvn ? Math.round(a.mv / a.mvn) : '—'}</td></tr>`).join('') + '</table>';
+    L.map(([m, a]) => `<tr class="r" data-m="${esc(m)}" style="${M === m ? 'background:#fde2e4' : ''}"><td class="l">${esc(tt(m))}<br><span class="bar" style="width:${Math.round(120 * a.n / mx)}px"></span></td><td>${N(a.n)}</td><td>${pf(P(a.n, tot))}</td><td class="${P(a.sci, a.nv) >= 40 ? 'ruim' : ''}">${pf(P(a.sci, a.nv))}</td><td>${pf(P(a.c7, a.n))}</td><td>${pf(P(a.outro, a.n))}</td><td>${a.mvn && a.mv >= 0 ? Math.round(a.mv / a.mvn) : '—'}</td></tr>`).join('') + '</table>';
   $('motivos').querySelectorAll('tr.r').forEach((tr) => tr.onclick = () => { $('mot').value = $('mot').value === tr.dataset.m ? '' : tr.dataset.m; desenha(); });
 }
 function padroes(okF) {
   const F = $('fil').value, sel = (x) => !F || x.filial === F;
-  const dw = {}; for (const x of D.dow) { if (!sel(x)) continue; const a = dw[x.dow] = dw[x.dow] || { n: 0, ju: 0 }; a.n += x.n; a.ju += x.ju; }
+  const dw = {}; for (const x of D.dow) { if (!sel(x) || x.dow == null || x.dow === 'null' || x.dow === '') continue; const a = dw[x.dow] = dw[x.dow] || { n: 0, ju: 0 }; a.n += x.n; a.ju += x.ju; }
   const NOM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
   const SEQ = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'];   // ordem da semana, nunca alfabetica
   const pos = (d) => isNaN(Number(d)) ? SEQ.indexOf(String(d).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().slice(0, 3)) : Number(d);
@@ -174,7 +170,7 @@ function pedidoDigitar(okF) {
   const rows = pd.por_vendedor.filter(okF);
   const tot = rows.reduce((a, r) => ({ total: a.total + r.total, v2: a.v2 + r.virou_2d, nv: a.nv + r.nao_virou, ep: a.ep + r.em_prazo }), { total: 0, v2: 0, nv: 0, ep: 0 });
   const venc = tot.v2 + tot.nv;
-  const casos = (pd.casos_nao_virou || []).filter(okF).slice(0, 60);
+  const todosCasos = (pd.casos_nao_virou || []).filter(okF), casos = window.__digTodos ? todosCasos.slice(0, 300) : todosCasos.slice(0, 15);
   el.innerHTML = `<h3>📋 Pedido a Digitar — acompanhamento de 2 dias</h3>
     <div class="mut">Conferido contra pedidos reais do CEVEN colocados em até 2 dias corridos após a justificativa.</div>
     <div class="kpis" style="margin-top:10px">
@@ -188,7 +184,7 @@ function pedidoDigitar(okF) {
         casos.map((c) => {
           const vn = (D.vend[c.filial + '|' + c.rca] || {}).v;
           return `<tr class="r" onclick="window.open('/estudo-vendedores#${esc(c.filial)}-${c.rca}','_self')"><td>${c.dia.slice(8)}/${c.dia.slice(5, 7)}</td><td>${esc(c.filial)}</td><td class="l">${c.rca}${vn ? ' - ' + esc(tt(vn)) : ''}</td><td class="l">#${esc(c.cliente)}${c.fantasia ? ' · ' + esc(tt(c.fantasia)) : ''}</td><td class="ruim">Não virou em 2d</td></tr>`;
-        }).join('') + `</table>`
+        }).join('') + `</table>` + (todosCasos.length > casos.length ? `<div style="margin-top:8px"><a href="#" onclick="window.__digTodos=1;desenha();return false">ver todos os ${N(todosCasos.length)} casos</a></div>` : (window.__digTodos && todosCasos.length > 15 ? `<div style="margin-top:8px"><a href="#" onclick="window.__digTodos=0;desenha();return false">mostrar só 15</a></div>` : ''))
       : `<div class="mut" style="margin-top:8px">${tot.total ? '✅ Nenhum caso vencido sem pedido neste recorte.' : 'Sem registros de Pedido a Digitar neste período.'}</div>`);
 }
 $('dias').onchange = carrega; $('fil').onchange = () => { foco = null; desenha(); }; $('mot').onchange = desenha;
