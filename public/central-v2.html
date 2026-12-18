@@ -1195,7 +1195,7 @@ async function renderCerebro(el, fresh) {
 async function renderChampions(el, fresh) {
   const D = await getView('champions', '', fresh), s = STATE.sub || 'placar';
   // 18/12/2026: Champions encerrada; tudo atras da senha extra do Vitorio
-  if (D && D.encerrada) { el.innerHTML = `<div class="card" style="text-align:center;padding:34px"><div style="font-size:46px">🏆</div><h2 style="margin:8px 0">Champions Triunfante 2026 — encerrada</h2><p class="mut">Encerrada em 18/12/2026 às 18h. Placar, tabelas e artes de divulgação ficam só com a senha da Champions.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px"></div></div><iframe class="embed-frame" onload="vestirAba(this)" src="/champions-final"></iframe>`; return; }
+  if (D && D.encerrada) { el.innerHTML = `<div class="card" style="text-align:center;padding:34px"><div style="font-size:46px">🏆</div><h2 style="margin:8px 0">Champions Triunfante 2026 — encerrada</h2><p class="mut">Encerrada em 18/12/2026 às 18h. Placar, tabelas e artes de divulgação ficam só com a senha da Champions.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px"></div></div><iframe class="embed-frame" src="/champions-final"></iframe>`; return; }
   let html = `<div class="subtabs">
     <button class="${s === 'placar' ? 'on' : ''}" onclick="irPara('champions','placar')">🏆 Placar</button>
     <button class="${s === 'supervisores' ? 'on' : ''}" onclick="irPara('champions','supervisores')">🧭 Supervisores</button>
@@ -1208,7 +1208,7 @@ async function renderChampions(el, fresh) {
     <div><b>${D.placar_secreto ? '🤫 PLACAR SECRETO ATIVO' : '🔓 PLACAR ABERTO'}</b> ${D.aceleradores.map((a) => `<span class="chip ${a.ativo ? 'bad' : 'mut'}" style="margin-left:4px">${esc(a.label)}: <b>${esc(a.mult)}</b></span>`).join('')}</div>
     <button class="mini-btn red" onclick="perguntarJotaContexto('liga')">💬 JOTA Champions</button>
   </div>`;
-  if (s === 'artes') { el.innerHTML = html + `<iframe class="embed-frame" onload="vestirAba(this)" src="/champions-final"></iframe>`; return; }
+  if (s === 'artes') { el.innerHTML = html + `<iframe class="embed-frame" src="/champions-final"></iframe>`; return; }
   if (s === 'placar') {
     const G = sortList(D.gerencias, 'ch_g', 'media_vend');
     html += `<div class="card"><div class="tbl-wrap"><table><thead><tr><th>#</th>${thSort('ch_g','gerencia','Gerência',true)}${thSort('ch_g','vends','RCAs')}${thSort('ch_g','gols','Gols')}${thSort('ch_g','faltas','Faltas')}${thSort('ch_g','pts_total','Pts Total')}${thSort('ch_g','media_vend','Média/RCA')}</tr></thead><tbody>
