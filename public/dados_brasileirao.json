@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-12-18T10:18:47.132101Z",
+  "gerado_em": "2026-12-18T10:48:48.299779Z",
   "conceito": "Cada Dia é um Jogo — pontuação real por tipo de lance (config/pontuacao_brasileirao.json)",
   "config_pontuacao_versao": null,
   "dias_rodada": [
@@ -69,7 +69,7 @@
   },
   "inicio_oficial": "2026-10-13",
   "pre_temporada": false,
-  "total_lances_auditados": 141304,
+  "total_lances_auditados": 141307,
   "filiais": [
     {
       "sigla": "TSJ",
@@ -343,9 +343,9 @@
       "vitorias": 26,
       "empates": 20,
       "derrotas": 0,
-      "gp": 48698,
+      "gp": 48703,
       "gc": 4923,
-      "sg": 43775,
+      "sg": 43780,
       "aprov": 75.3,
       "super_pedidos": 128,
       "inativos_resgatados": 656,
@@ -534,6 +534,72 @@
       "pos_ant": 7
     },
     {
+      "sigla": "MCD",
+      "total_vendedores": 49,
+      "jogos": 47,
+      "pts_tabela": 75,
+      "vitorias": 3,
+      "empates": 44,
+      "derrotas": 0,
+      "gp": 22430,
+      "gc": 9049,
+      "sg": 13381,
+      "aprov": 42.4,
+      "super_pedidos": 221,
+      "inativos_resgatados": 156,
+      "forma": [
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "E",
+        "E",
+        "V",
+        "E"
+      ],
+      "pos": 8,
+      "pos_ant": 9
+    },
+    {
       "sigla": "TCA",
       "total_vendedores": 42,
       "jogos": 46,
@@ -596,74 +662,8 @@
         "V",
         "J"
       ],
-      "pos": 8,
-      "pos_ant": 8
-    },
-    {
-      "sigla": "MCD",
-      "total_vendedores": 49,
-      "jogos": 46,
-      "pts_tabela": 70,
-      "vitorias": 3,
-      "empates": 43,
-      "derrotas": 0,
-      "gp": 22410,
-      "gc": 9049,
-      "sg": 13361,
-      "aprov": 43.2,
-      "super_pedidos": 221,
-      "inativos_resgatados": 156,
-      "forma": [
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "E",
-        "E",
-        "V",
-        "J"
-      ],
       "pos": 9,
-      "pos_ant": 9
+      "pos_ant": 8
     },
     {
       "sigla": "TPA",
@@ -1078,9 +1078,9 @@
       "vitorias": 26,
       "empates": 20,
       "derrotas": 0,
-      "gp": 48698,
+      "gp": 48703,
       "gc": 4923,
-      "sg": 43775,
+      "sg": 43780,
       "aprov": 75.3,
       "forma": [
         "E",
@@ -1537,6 +1537,73 @@
       "pos_ant": 11
     },
     {
+      "nome": "Cleverson",
+      "filiais": [
+        "MCD"
+      ],
+      "total_vendedores": 24,
+      "jogos": 47,
+      "pts_tabela": 62,
+      "vitorias": 1,
+      "empates": 45,
+      "derrotas": 1,
+      "gp": 8573,
+      "gc": 3784,
+      "sg": 4789,
+      "aprov": 35.0,
+      "forma": [
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "D",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "E",
+        "E",
+        "E",
+        "E"
+      ],
+      "pos": 12,
+      "pos_ant": 13
+    },
+    {
       "nome": "Danilo",
       "filiais": [
         "TCG"
@@ -1600,75 +1667,8 @@
         "E",
         "J"
       ],
-      "pos": 12,
-      "pos_ant": 12
-    },
-    {
-      "nome": "Cleverson",
-      "filiais": [
-        "MCD"
-      ],
-      "total_vendedores": 24,
-      "jogos": 46,
-      "pts_tabela": 57,
-      "vitorias": 1,
-      "empates": 44,
-      "derrotas": 1,
-      "gp": 8553,
-      "gc": 3784,
-      "sg": 4769,
-      "aprov": 35.2,
-      "forma": [
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "D",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "E",
-        "E",
-        "E",
-        "J"
-      ],
       "pos": 13,
-      "pos_ant": 13
+      "pos_ant": 12
     },
     {
       "nome": "Leandro",
@@ -1750,9 +1750,9 @@
       "vitorias": 41,
       "empates": 4,
       "derrotas": 1,
-      "gp": 18361,
+      "gp": 18366,
       "gc": 1333,
-      "sg": 17028,
+      "sg": 17033,
       "aprov": 93.2,
       "forma": [
         "E",
@@ -7665,7 +7665,7 @@
         "V",
         "J"
       ],
-      "plus_lideranca": 465,
+      "plus_lideranca": 490,
       "plus_detalhe": {
         "2026-10-13": {
           "compromisso": 0,
@@ -7852,7 +7852,7 @@
           "ret": 20
         },
         "2026-12-18": {
-          "compromisso": 0,
+          "compromisso": 25,
           "ret": 0
         }
       },
@@ -12093,6 +12093,266 @@
       "pos_ant": 5
     },
     {
+      "supervisor": "TIAGO MARTINES OTAVIANO",
+      "filial": "MCD",
+      "canal": "VAREJO",
+      "gerente": "Cleverson",
+      "total_vendedores": 10,
+      "jogos": 47,
+      "pts_tabela": 70,
+      "vitorias": 5,
+      "empates": 33,
+      "derrotas": 9,
+      "gp": 3843,
+      "gc": 1661,
+      "sg": 2182,
+      "aprov": 39.5,
+      "forma": [
+        "D",
+        "D",
+        "E",
+        "D",
+        "D",
+        "E",
+        "E",
+        "E",
+        "E",
+        "D",
+        "E",
+        "E",
+        "D",
+        "E",
+        "D",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "D",
+        "V",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "E",
+        "E",
+        "D",
+        "E",
+        "E",
+        "V",
+        "E",
+        "E",
+        "E",
+        "E",
+        "E",
+        "V",
+        "E",
+        "E",
+        "V",
+        "E"
+      ],
+      "plus_lideranca": 260,
+      "plus_detalhe": {
+        "2026-10-13": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-10-14": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-10-15": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-16": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-19": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-10-20": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-21": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-22": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-23": {
+          "compromisso": 0,
+          "ret": 5
+        },
+        "2026-10-26": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-10-27": {
+          "compromisso": 0,
+          "ret": 5
+        },
+        "2026-10-28": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-29": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-10-30": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-03": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-04": {
+          "compromisso": 0,
+          "ret": 5
+        },
+        "2026-11-05": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-06": {
+          "compromisso": 0,
+          "ret": 5
+        },
+        "2026-11-09": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-10": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-11": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-12": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-13": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-16": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-17": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-11-18": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-19": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-23": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-11-24": {
+          "compromisso": 0,
+          "ret": 5
+        },
+        "2026-11-25": {
+          "compromisso": 0,
+          "ret": 5
+        },
+        "2026-11-26": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-11-27": {
+          "compromisso": 0,
+          "ret": 5
+        },
+        "2026-11-30": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-12-01": {
+          "compromisso": 0,
+          "ret": 5
+        },
+        "2026-12-02": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-12-03": {
+          "compromisso": 0,
+          "ret": 5
+        },
+        "2026-12-04": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-12-07": {
+          "compromisso": 5,
+          "ret": 0
+        },
+        "2026-12-08": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-12-09": {
+          "compromisso": 0,
+          "ret": 5
+        },
+        "2026-12-10": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-12-11": {
+          "compromisso": 5,
+          "ret": 5
+        },
+        "2026-12-14": {
+          "compromisso": 10,
+          "ret": 0
+        },
+        "2026-12-15": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-12-16": {
+          "compromisso": 0,
+          "ret": 0
+        },
+        "2026-12-17": {
+          "compromisso": 20,
+          "ret": 20
+        },
+        "2026-12-18": {
+          "compromisso": 0,
+          "ret": 0
+        }
+      },
+      "plus_pendente": false,
+      "bonus_acoes": 0,
+      "pos": 38,
+      "pos_ant": 40
+    },
+    {
       "supervisor": "NEIVA CLEONICE SERRA ISOPPO",
       "filial": "TBE",
       "canal": "AS",
@@ -12869,7 +13129,7 @@
       },
       "plus_pendente": false,
       "bonus_acoes": 3,
-      "pos": 38,
+      "pos": 39,
       "pos_ant": 38
     },
     {
@@ -13129,268 +13389,8 @@
       },
       "plus_pendente": false,
       "bonus_acoes": 2,
-      "pos": 39,
-      "pos_ant": 39
-    },
-    {
-      "supervisor": "TIAGO MARTINES OTAVIANO",
-      "filial": "MCD",
-      "canal": "VAREJO",
-      "gerente": "Cleverson",
-      "total_vendedores": 10,
-      "jogos": 46,
-      "pts_tabela": 65,
-      "vitorias": 5,
-      "empates": 32,
-      "derrotas": 9,
-      "gp": 3823,
-      "gc": 1661,
-      "sg": 2162,
-      "aprov": 40.1,
-      "forma": [
-        "D",
-        "D",
-        "E",
-        "D",
-        "D",
-        "E",
-        "E",
-        "E",
-        "E",
-        "D",
-        "E",
-        "E",
-        "D",
-        "E",
-        "D",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "D",
-        "V",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "E",
-        "E",
-        "D",
-        "E",
-        "E",
-        "V",
-        "E",
-        "E",
-        "E",
-        "E",
-        "E",
-        "V",
-        "E",
-        "E",
-        "V",
-        "J"
-      ],
-      "plus_lideranca": 260,
-      "plus_detalhe": {
-        "2026-10-13": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-14": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-15": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-16": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-19": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-10-20": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-21": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-22": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-23": {
-          "compromisso": 0,
-          "ret": 5
-        },
-        "2026-10-26": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-10-27": {
-          "compromisso": 0,
-          "ret": 5
-        },
-        "2026-10-28": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-29": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-10-30": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-03": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-04": {
-          "compromisso": 0,
-          "ret": 5
-        },
-        "2026-11-05": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-06": {
-          "compromisso": 0,
-          "ret": 5
-        },
-        "2026-11-09": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-10": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-11": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-12": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-13": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-16": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-17": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-11-18": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-19": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-23": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-11-24": {
-          "compromisso": 0,
-          "ret": 5
-        },
-        "2026-11-25": {
-          "compromisso": 0,
-          "ret": 5
-        },
-        "2026-11-26": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-11-27": {
-          "compromisso": 0,
-          "ret": 5
-        },
-        "2026-11-30": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-12-01": {
-          "compromisso": 0,
-          "ret": 5
-        },
-        "2026-12-02": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-12-03": {
-          "compromisso": 0,
-          "ret": 5
-        },
-        "2026-12-04": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-12-07": {
-          "compromisso": 5,
-          "ret": 0
-        },
-        "2026-12-08": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-12-09": {
-          "compromisso": 0,
-          "ret": 5
-        },
-        "2026-12-10": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-12-11": {
-          "compromisso": 5,
-          "ret": 5
-        },
-        "2026-12-14": {
-          "compromisso": 10,
-          "ret": 0
-        },
-        "2026-12-15": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-12-16": {
-          "compromisso": 0,
-          "ret": 0
-        },
-        "2026-12-17": {
-          "compromisso": 20,
-          "ret": 20
-        },
-        "2026-12-18": {
-          "compromisso": 0,
-          "ret": 0
-        }
-      },
-      "plus_pendente": false,
-      "bonus_acoes": 0,
       "pos": 40,
-      "pos_ant": 40
+      "pos_ant": 39
     },
     {
       "supervisor": "CRISTIANO RODRIGUES MACHADO",
@@ -33579,6 +33579,83 @@
       "pos_filial_ant": 6
     },
     {
+      "rca": "252",
+      "nome": "LUCIANA AGATA PINTO",
+      "filial": "API",
+      "supervisor": "WASHINGTON FLORES DA ROSA",
+      "gerente": "Marcelo",
+      "canal": "VAREJO",
+      "jogos": 47,
+      "vitorias": 23,
+      "empates": 9,
+      "derrotas": 15,
+      "pts_tabela": 98,
+      "aprov": 55.4,
+      "gp": 1307,
+      "gc": 528,
+      "sg": 779,
+      "super_pedidos": 5,
+      "inativos_resgatados": 19,
+      "forma": [
+        "D",
+        "E",
+        "V",
+        "V",
+        "E",
+        "V",
+        "D",
+        "D",
+        "D",
+        "V",
+        "E",
+        "D",
+        "D",
+        "D",
+        "D",
+        "V",
+        "D",
+        "V",
+        "V",
+        "D",
+        "D",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "E",
+        "V",
+        "D",
+        "V",
+        "D",
+        "E",
+        "V",
+        "E",
+        "E",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "V",
+        "D",
+        "V",
+        "E",
+        "D",
+        "V",
+        "E"
+      ],
+      "streak": 6,
+      "bonus_constancia": 0,
+      "semanas_invictas": 0,
+      "bonus_semana_invicta": 0,
+      "bonus_acoes": 0,
+      "pos_brasil": 165,
+      "pos_filial": 23,
+      "pos_brasil_ant": 175,
+      "pos_filial_ant": 23
+    },
+    {
       "rca": "304",
       "nome": "CLAUDIO FAYH",
       "filial": "TBE",
@@ -33650,7 +33727,7 @@
       "semanas_invictas": 1,
       "bonus_semana_invicta": 3,
       "bonus_acoes": 0,
-      "pos_brasil": 165,
+      "pos_brasil": 166,
       "pos_filial": 7,
       "pos_brasil_ant": 165,
       "pos_filial_ant": 7
@@ -33727,7 +33804,7 @@
       "semanas_invictas": 1,
       "bonus_semana_invicta": 3,
       "bonus_acoes": 0,
-      "pos_brasil": 166,
+      "pos_brasil": 167,
       "pos_filial": 22,
       "pos_brasil_ant": 166,
       "pos_filial_ant": 22
@@ -33804,7 +33881,7 @@
       "semanas_invictas": 2,
       "bonus_semana_invicta": 6,
       "bonus_acoes": 0,
-      "pos_brasil": 167,
+      "pos_brasil": 168,
       "pos_filial": 24,
       "pos_brasil_ant": 167,
       "pos_filial_ant": 24
@@ -33881,7 +33958,7 @@
       "semanas_invictas": 2,
       "bonus_semana_invicta": 6,
       "bonus_acoes": 3,
-      "pos_brasil": 168,
+      "pos_brasil": 169,
       "pos_filial": 8,
       "pos_brasil_ant": 168,
       "pos_filial_ant": 8
@@ -34035,7 +34112,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 169,
+      "pos_brasil": 170,
       "pos_filial": 14,
       "pos_brasil_ant": 169,
       "pos_filial_ant": 14
@@ -34112,7 +34189,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 170,
+      "pos_brasil": 171,
       "pos_filial": 25,
       "pos_brasil_ant": 170,
       "pos_filial_ant": 25
@@ -34189,7 +34266,7 @@
       "semanas_invictas": 1,
       "bonus_semana_invicta": 3,
       "bonus_acoes": 0,
-      "pos_brasil": 171,
+      "pos_brasil": 172,
       "pos_filial": 19,
       "pos_brasil_ant": 171,
       "pos_filial_ant": 19
@@ -34266,7 +34343,7 @@
       "semanas_invictas": 1,
       "bonus_semana_invicta": 3,
       "bonus_acoes": 0,
-      "pos_brasil": 172,
+      "pos_brasil": 173,
       "pos_filial": 21,
       "pos_brasil_ant": 172,
       "pos_filial_ant": 21
@@ -34420,7 +34497,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 173,
+      "pos_brasil": 174,
       "pos_filial": 9,
       "pos_brasil_ant": 173,
       "pos_filial_ant": 9
@@ -34497,87 +34574,10 @@
       "semanas_invictas": 1,
       "bonus_semana_invicta": 3,
       "bonus_acoes": 0,
-      "pos_brasil": 174,
+      "pos_brasil": 175,
       "pos_filial": 10,
       "pos_brasil_ant": 174,
       "pos_filial_ant": 10
-    },
-    {
-      "rca": "252",
-      "nome": "LUCIANA AGATA PINTO",
-      "filial": "API",
-      "supervisor": "WASHINGTON FLORES DA ROSA",
-      "gerente": "Marcelo",
-      "canal": "VAREJO",
-      "jogos": 46,
-      "vitorias": 23,
-      "empates": 8,
-      "derrotas": 15,
-      "pts_tabela": 93,
-      "aprov": 57.4,
-      "gp": 1302,
-      "gc": 528,
-      "sg": 774,
-      "super_pedidos": 5,
-      "inativos_resgatados": 19,
-      "forma": [
-        "D",
-        "E",
-        "V",
-        "V",
-        "E",
-        "V",
-        "D",
-        "D",
-        "D",
-        "V",
-        "E",
-        "D",
-        "D",
-        "D",
-        "D",
-        "V",
-        "D",
-        "V",
-        "V",
-        "D",
-        "D",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "E",
-        "V",
-        "D",
-        "V",
-        "D",
-        "E",
-        "V",
-        "E",
-        "E",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "V",
-        "D",
-        "V",
-        "E",
-        "D",
-        "V",
-        "J"
-      ],
-      "streak": 6,
-      "bonus_constancia": 0,
-      "semanas_invictas": 0,
-      "bonus_semana_invicta": 0,
-      "bonus_acoes": 0,
-      "pos_brasil": 175,
-      "pos_filial": 23,
-      "pos_brasil_ant": 175,
-      "pos_filial_ant": 23
     },
     {
       "rca": "424",
@@ -36736,6 +36736,83 @@
       "pos_filial_ant": 17
     },
     {
+      "rca": "1068",
+      "nome": "FERNANDO ANJOS MACEDO",
+      "filial": "MCD",
+      "supervisor": "TIAGO MARTINES OTAVIANO",
+      "gerente": "Cleverson",
+      "canal": "VAREJO",
+      "jogos": 47,
+      "vitorias": 14,
+      "empates": 12,
+      "derrotas": 21,
+      "pts_tabela": 86,
+      "aprov": 48.6,
+      "gp": 444,
+      "gc": 172,
+      "sg": 272,
+      "super_pedidos": 12,
+      "inativos_resgatados": 2,
+      "forma": [
+        "D",
+        "D",
+        "V",
+        "E",
+        "D",
+        "D",
+        "E",
+        "D",
+        "E",
+        "D",
+        "V",
+        "D",
+        "D",
+        "D",
+        "D",
+        "D",
+        "E",
+        "D",
+        "D",
+        "D",
+        "D",
+        "V",
+        "D",
+        "E",
+        "E",
+        "V",
+        "V",
+        "D",
+        "E",
+        "E",
+        "V",
+        "E",
+        "D",
+        "D",
+        "V",
+        "V",
+        "E",
+        "D",
+        "E",
+        "D",
+        "V",
+        "V",
+        "V",
+        "E",
+        "V",
+        "V",
+        "V"
+      ],
+      "streak": 3,
+      "bonus_constancia": 0,
+      "semanas_invictas": 0,
+      "bonus_semana_invicta": 0,
+      "bonus_acoes": 0,
+      "pos_brasil": 199,
+      "pos_filial": 15,
+      "pos_brasil_ant": 224,
+      "pos_filial_ant": 22
+    },
+    {
       "rca": "75",
       "nome": "ELYAN JANDES RODRIGUES DOS SANTOS",
       "filial": "TPH",
@@ -36807,7 +36884,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 199,
+      "pos_brasil": 200,
       "pos_filial": 26,
       "pos_brasil_ant": 198,
       "pos_filial_ant": 26
@@ -36884,7 +36961,7 @@
       "semanas_invictas": 1,
       "bonus_semana_invicta": 3,
       "bonus_acoes": 0,
-      "pos_brasil": 200,
+      "pos_brasil": 201,
       "pos_filial": 25,
       "pos_brasil_ant": 199,
       "pos_filial_ant": 25
@@ -37115,8 +37192,8 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 201,
-      "pos_filial": 15,
+      "pos_brasil": 202,
+      "pos_filial": 16,
       "pos_brasil_ant": 200,
       "pos_filial_ant": 14
     },
@@ -37269,7 +37346,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 3,
-      "pos_brasil": 202,
+      "pos_brasil": 203,
       "pos_filial": 11,
       "pos_brasil_ant": 201,
       "pos_filial_ant": 11
@@ -37346,8 +37423,8 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 203,
-      "pos_filial": 16,
+      "pos_brasil": 204,
+      "pos_filial": 17,
       "pos_brasil_ant": 202,
       "pos_filial_ant": 15
     },
@@ -37423,7 +37500,7 @@
       "semanas_invictas": 1,
       "bonus_semana_invicta": 3,
       "bonus_acoes": 0,
-      "pos_brasil": 204,
+      "pos_brasil": 205,
       "pos_filial": 12,
       "pos_brasil_ant": 203,
       "pos_filial_ant": 12
@@ -37500,7 +37577,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 205,
+      "pos_brasil": 206,
       "pos_filial": 13,
       "pos_brasil_ant": 204,
       "pos_filial_ant": 13
@@ -37577,8 +37654,8 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 206,
-      "pos_filial": 17,
+      "pos_brasil": 207,
+      "pos_filial": 18,
       "pos_brasil_ant": 205,
       "pos_filial_ant": 16
     },
@@ -37654,7 +37731,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 207,
+      "pos_brasil": 208,
       "pos_filial": 27,
       "pos_brasil_ant": 206,
       "pos_filial_ant": 27
@@ -37808,7 +37885,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 3,
-      "pos_brasil": 208,
+      "pos_brasil": 209,
       "pos_filial": 28,
       "pos_brasil_ant": 207,
       "pos_filial_ant": 28
@@ -37885,7 +37962,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 3,
-      "pos_brasil": 209,
+      "pos_brasil": 210,
       "pos_filial": 29,
       "pos_brasil_ant": 208,
       "pos_filial_ant": 29
@@ -38116,7 +38193,7 @@
       "semanas_invictas": 1,
       "bonus_semana_invicta": 3,
       "bonus_acoes": 0,
-      "pos_brasil": 210,
+      "pos_brasil": 211,
       "pos_filial": 30,
       "pos_brasil_ant": 209,
       "pos_filial_ant": 30
@@ -38193,8 +38270,8 @@
       "semanas_invictas": 1,
       "bonus_semana_invicta": 3,
       "bonus_acoes": 0,
-      "pos_brasil": 211,
-      "pos_filial": 18,
+      "pos_brasil": 212,
+      "pos_filial": 19,
       "pos_brasil_ant": 211,
       "pos_filial_ant": 18
     },
@@ -38347,8 +38424,8 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 212,
-      "pos_filial": 19,
+      "pos_brasil": 213,
+      "pos_filial": 20,
       "pos_brasil_ant": 212,
       "pos_filial_ant": 19
     },
@@ -38578,7 +38655,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 213,
+      "pos_brasil": 214,
       "pos_filial": 6,
       "pos_brasil_ant": 213,
       "pos_filial_ant": 6
@@ -38886,8 +38963,8 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 214,
-      "pos_filial": 20,
+      "pos_brasil": 215,
+      "pos_filial": 21,
       "pos_brasil_ant": 214,
       "pos_filial_ant": 20
     },
@@ -39040,7 +39117,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 215,
+      "pos_brasil": 216,
       "pos_filial": 7,
       "pos_brasil_ant": 215,
       "pos_filial_ant": 7
@@ -39194,7 +39271,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 216,
+      "pos_brasil": 217,
       "pos_filial": 26,
       "pos_brasil_ant": 216,
       "pos_filial_ant": 26
@@ -39271,8 +39348,8 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 217,
-      "pos_filial": 21,
+      "pos_brasil": 218,
+      "pos_filial": 22,
       "pos_brasil_ant": 217,
       "pos_filial_ant": 21
     },
@@ -39348,7 +39425,7 @@
       "semanas_invictas": 1,
       "bonus_semana_invicta": 3,
       "bonus_acoes": 0,
-      "pos_brasil": 218,
+      "pos_brasil": 219,
       "pos_filial": 21,
       "pos_brasil_ant": 218,
       "pos_filial_ant": 21
@@ -39425,7 +39502,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 219,
+      "pos_brasil": 220,
       "pos_filial": 8,
       "pos_brasil_ant": 219,
       "pos_filial_ant": 8
@@ -39502,7 +39579,7 @@
       "semanas_invictas": 1,
       "bonus_semana_invicta": 3,
       "bonus_acoes": 0,
-      "pos_brasil": 220,
+      "pos_brasil": 221,
       "pos_filial": 31,
       "pos_brasil_ant": 220,
       "pos_filial_ant": 31
@@ -39579,7 +39656,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 3,
-      "pos_brasil": 221,
+      "pos_brasil": 222,
       "pos_filial": 32,
       "pos_brasil_ant": 221,
       "pos_filial_ant": 32
@@ -39733,7 +39810,7 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 3,
-      "pos_brasil": 222,
+      "pos_brasil": 223,
       "pos_filial": 33,
       "pos_brasil_ant": 222,
       "pos_filial_ant": 33
@@ -39810,87 +39887,10 @@
       "semanas_invictas": 0,
       "bonus_semana_invicta": 0,
       "bonus_acoes": 0,
-      "pos_brasil": 223,
+      "pos_brasil": 224,
       "pos_filial": 9,
       "pos_brasil_ant": 223,
       "pos_filial_ant": 9
-    },
-    {
-      "rca": "1068",
-      "nome": "FERNANDO ANJOS MACEDO",
-      "filial": "MCD",
-      "supervisor": "TIAGO MARTINES OTAVIANO",
-      "gerente": "Cleverson",
-      "canal": "VAREJO",
-      "jogos": 46,
-      "vitorias": 13,
-      "empates": 12,
-      "derrotas": 21,
-      "pts_tabela": 71,
-      "aprov": 43.8,
-      "gp": 424,
-      "gc": 172,
-      "sg": 252,
-      "super_pedidos": 12,
-      "inativos_resgatados": 2,
-      "forma": [
-        "D",
-        "D",
-        "V",
-        "E",
-        "D",
-        "D",
-        "E",
-        "D",
-        "E",
-        "D",
-        "V",
-        "D",
-        "D",
-        "D",
-        "D",
-        "D",
-        "E",
-        "D",
-        "D",
-        "D",
-        "D",
-        "V",
-        "D",
-        "E",
-        "E",
-        "V",
-        "V",
-        "D",
-        "E",
-        "E",
-        "V",
-        "E",
-        "D",
-        "D",
-        "V",
-        "V",
-        "E",
-        "D",
-        "E",
-        "D",
-        "V",
-        "V",
-        "V",
-        "E",
-        "V",
-        "V",
-        "J"
-      ],
-      "streak": 3,
-      "bonus_constancia": 0,
-      "semanas_invictas": 0,
-      "bonus_semana_invicta": 0,
-      "bonus_acoes": 0,
-      "pos_brasil": 224,
-      "pos_filial": 22,
-      "pos_brasil_ant": 224,
-      "pos_filial_ant": 22
     },
     {
       "rca": "452",
