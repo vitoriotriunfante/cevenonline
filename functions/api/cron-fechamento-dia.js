@@ -19,7 +19,10 @@ export async function onRequestGet({ env, request }) {
     const diaPedido = u.searchParams.get('dia');
     if (diaPedido && /^\d{4}-\d{2}-\d{2}$/.test(diaPedido)) {
       if (diaPedido < DIA_INICIAL && u.searchParams.get('manual') !== '1') return new Response(JSON.stringify({ status: 'RECUSADO', motivo: 'dia anterior a 06/10/2026 só fecha com manual=1' }), { headers: cors });
-      return new Response(JSON.stringify(await fechaDia(env, origin, diaPedido)), { headers: cors });
+      // 18/12/2026 (Vitorio, 'faca agora'): fechamento antecipado so com a chave admin (a Champions encerrou as 18h e o coletor de lances parou)
+      let forcar = false;
+      if (u.searchParams.get('forcar') === '1') { const k = await env.DB.prepare("SELECT valor FROM config_flags WHERE chave = 'jota_admin_token'").first().catch(() => null); forcar = !!(k && k.valor && request.headers.get('x-chave') === k.valor); if (!forcar) return new Response(JSON.stringify({ status: 'RECUSADO', motivo: 'forcar exige a chave admin' }), { status: 401, headers: cors }); }
+      return new Response(JSON.stringify(await fechaDia(env, origin, diaPedido, { forcar })), { headers: cors });
     }
     const saida = [];
     for (let d = DIA_INICIAL; d <= t.dia; d = maisDias(d, 1)) saida.push(await fechaDia(env, origin, d));
