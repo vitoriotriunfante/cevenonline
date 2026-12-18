@@ -36,6 +36,8 @@
 .pd .bl { border-radius: 18px 18px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 22px; color: #111827; font-weight: 900; }
 .pd .bl b { font-size: 110px; line-height: 1; } .pd .bl span { font-size: 26px; margin-top: 6px; }
 .p1 .bl { height: 420px; background: linear-gradient(#ffe066, var(--gold)); } .p2 .bl { height: 320px; background: linear-gradient(#f3f4f6, var(--silver)); } .p3 .bl { height: 250px; background: linear-gradient(#f0b27a, var(--bronze)); }
+.foto { width: 170px; height: 170px; border-radius: 50%; object-fit: cover; border: 7px solid #fff; box-shadow: 0 8px 24px rgba(0,0,0,.35); display: block; margin: 0 auto 10px; } .p1 .foto { width: 210px; height: 210px; border-color: #fcd34d; }
+.teaser { margin-top: 16px; background: #fff; color: #111827; border-radius: 20px; padding: 18px 22px; text-align: center; } .teaser .q { font-size: 32px; font-weight: 800; line-height: 1.2; } .teaser .q b { color: var(--red); } .teaser .v { font-size: 24px; font-weight: 600; margin-top: 8px; opacity: .8; } .teaser .nv { margin-top: 12px; font-size: 42px; font-weight: 900; color: #fff; background: var(--red); border-radius: 14px; padding: 10px; letter-spacing: 1px; }
 .coroa { font-size: 70px; line-height: 1; }
 /* LISTA */
 .lista { position: relative; margin: 50px 64px 0; display: flex; flex-direction: column; gap: 16px; }
@@ -74,15 +76,20 @@ function arte(id, titulo, sub, corpo, extraCls = '') {
 const mediaRca = (x) => x.total_vendedores ? x.sg / x.total_vendedores : 0;
 // 18/12 (Vitorio): podio = exatamente a ordem da tabela da Champions
 const ordMedia = ord;   // mesma ordem da tabela (pontos, depois saldo)
-function podio(L, nome, sub) {
-  const [a, b, c] = L, bl = (x, p, cls) => x ? `<div class="pd ${cls}">${p === 1 ? '<div class="coroa">👑</div>' : ''}<div class="nm">${esc(nome(x))}</div><div class="sb">${esc(sub(x))}</div><div class="bl"><b>${p}º</b><span>${nf(x.pts_tabela)} pts</span></div></div>` : '<div></div>';
+// 18/12 (Vitorio): foto dos gerentes do podio (public/img/gerentes/<nome>.png)
+const FOTO = { saldanha: 'saldanha', marcos: 'marcos', 'fabio machado': 'fabio_machado' };
+const fotoDe = (n) => { const k = String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); return FOTO[k] ? `<img class="foto" src="/img/gerentes/${FOTO[k]}.png" alt="">` : ''; };
+function podio(L, nome, sub, foto) {
+  const [a, b, c] = L, bl = (x, p, cls) => x ? `<div class="pd ${cls}">${p === 1 ? '<div class="coroa">👑</div>' : ''}${foto ? fotoDe(nome(x)) : ''}<div class="nm">${esc(nome(x))}</div><div class="sb">${esc(sub(x))}</div><div class="bl"><b>${p}º</b><span>${nf(x.pts_tabela)} pts</span></div></div>` : '<div></div>';
   return `<div class="podio">${bl(b, 2, 'p2')}${bl(a, 1, 'p1')}${bl(c, 3, 'p3')}</div>`;
 }
 // 18/12/2026 (Vitorio): supervisores e vendedores = SO OS NOMES, em ordem alfabetica; o vencedor e conhecido na Convencao
-function lista(L, nome, sub, compacta) {
+function lista(L, nome, sub, compacta, fim) {
   const A = L.map((x) => nome(x)).sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  return `<div class="lista ${compacta ? 'compacta' : ''}"><div class="nota">Os ${L.length} primeiros colocados, em ordem alfabética</div>${A.map((n) => `<div class="it so"><div class="nm">${esc(n)}</div></div>`).join('')}<div class="conv">🏆 O vencedor será conhecido na <b>Convenção</b>!</div></div>`;
+  return `<div class="lista ${compacta ? 'compacta' : ''}"><div class="nota">Os ${L.length} primeiros colocados, em ordem alfabética</div>${A.map((n) => `<div class="it so"><div class="nm">${esc(n)}</div></div>`).join('')}${fim || '<div class="conv">🏆 O vencedor será conhecido na <b>Convenção</b>!</div>'}</div>`;
 }
+// 18/12 (Vitorio): premio = 1 moto eletrica para o melhor vendedor do Varejo e 1 para o melhor do AS; 7 vagas Varejo e 3 AS na Convencao
+const teaser = (n) => `<div class="teaser"><div class="q">🏍️ Quem será o <b>1º lugar</b> e vai levar uma <b>MOTO ELÉTRICA</b> pra casa?</div><div class="v">Estes ${n} já garantiram a vaga na Convenção.</div><div class="nv">NOS VEMOS NA CONVENÇÃO!</div></div>`;
 function desenha() {
   const fil = ordMedia(D.filiais).slice(0, 3), ger = ordMedia(D.gerentes).slice(0, 3);
   const supV = ord(D.supervisores.filter((s) => s.canal === 'VAREJO')).slice(0, 5);
@@ -91,11 +98,11 @@ function desenha() {
   const venA = ordPos(D.as.vendedores, 'pos_brasil').slice(0, 3);
   document.getElementById('g').innerHTML =
     arte('a1', 'As 3 melhores filiais', 'Classificação geral', podio(fil, (x) => x.sigla, (x) => `${x.total_vendedores} vendedores`)) +
-    arte('a2', 'Os 3 melhores gerentes', 'Classificação geral', podio(ger, (x) => tt(x.nome), (x) => (x.filiais || []).join(' · '))) +
+    arte('a2', 'Os 3 melhores gerentes', 'Classificação geral', podio(ger, (x) => tt(x.nome), (x) => (x.filiais || []).join(' · '), true)) +
     arte('a3', 'Supervisores destaque', 'Varejo', lista(supV, (x) => curto(x.supervisor), null)) +
     arte('a4', 'Supervisores destaque', 'Autosserviço (AS)', lista(supA, (x) => curto(x.supervisor), null)) +
-    arte('a5', 'Vendedores destaque', 'Varejo', lista(venV, (x) => curto(x.nome), null, true)) +
-    arte('a6', 'Vendedores destaque', 'Autosserviço (AS)', lista(venA, (x) => curto(x.nome), null));
+    arte('a5', 'Vendedores destaque', 'Varejo', lista(venV, (x) => curto(x.nome), null, true, teaser(7))) +
+    arte('a6', 'Vendedores destaque', 'Autosserviço (AS)', lista(venA, (x) => curto(x.nome), null, false, teaser(3)));
   // empates no corte (para decidir antes de divulgar)
   const corte = (L, n, k) => { const a = k ? ordPos(L, k) : ord(L); const u = a[n - 1], p = a[n]; return u && p && u.pts_tabela === p.pts_tabela ? `empate no corte do ${n}º (${nf(u.pts_tabela)} pts) — desempate pelo critério da tabela` : null; };
   const E = [['Sup. Varejo', corte(D.supervisores.filter((s) => s.canal === 'VAREJO'), 5)], ['Sup. AS', corte(D.as.supervisores, 5, 'pos')], ['Vend. Varejo', corte(D.vendedores.filter((v) => v.canal === 'VAREJO'), 7)], ['Vend. AS', corte(D.as.vendedores, 3, 'pos_brasil')]].filter((x) => x[1]);
