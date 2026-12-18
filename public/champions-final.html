@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Champions Triunfante 2026 · Divulgação</title>
+<!-- DIVULGACAO DA CHAMPIONS (Vitorio, 18/12/2026): 3 melhores filiais e 3 gerentes (podio), 5 supervisores Varejo e 5 AS, 7 vendedores Varejo e 3 AS (sem podio).
+     Le o placar ao vivo (dados_brasileirao.json do GitHub, o mesmo da Champions). Enquanto nao for o resultado final, cada arte mostra o selo PARCIAL com a hora.
+     Botao "Baixar PNG" em cada arte. Identidade: vermelho #c8102e + JOTA. -->
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+:root { --red: #c8102e; --red2: #8f0a20; --gold: #f5b700; --silver: #c9ced6; --bronze: #cd7f32; }
+* { box-sizing: border-box; } body { margin: 0; background: #e5e7eb; font-family: Inter, system-ui, sans-serif; color: #111827; }
+.top { background: #fff; border-bottom: 3px solid var(--red); padding: 12px 18px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; position: sticky; top: 0; z-index: 9; }
+.top h1 { color: var(--red); font-size: 17px; margin: 0; } .top span { color: #6b7280; font-size: 13px; }
+.grid { display: flex; flex-wrap: wrap; gap: 28px; padding: 24px; justify-content: center; }
+.wrap { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.wrap button { font: inherit; font-weight: 700; padding: 8px 16px; border-radius: 8px; border: 0; background: var(--red); color: #fff; cursor: pointer; }
+/* ARTE 1080 x 1350 mostrada a 50% */
+.arte { width: 1080px; height: 1350px; transform: scale(.5); transform-origin: top left; position: relative; overflow: hidden; color: #fff;
+  background: radial-gradient(circle at 50% 0%, #e0243f 0%, var(--red) 38%, var(--red2) 100%); font-family: Inter, system-ui, sans-serif; }
+.caixa { width: 540px; height: 675px; overflow: hidden; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+.arte .faixa { position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(255,255,255,.045) 0 40px, transparent 40px 80px); }
+.arte header { position: relative; display: flex; align-items: center; gap: 22px; padding: 56px 64px 0; }
+.arte header img.logo { height: 74px; background: #fff; border-radius: 16px; padding: 10px 16px; }
+.arte header .t1 { font-size: 26px; letter-spacing: 6px; text-transform: uppercase; opacity: .85; font-weight: 700; }
+.arte header .t2 { font-size: 46px; font-weight: 900; line-height: 1.05; }
+.arte h2 { position: relative; margin: 46px 64px 0; font-size: 64px; font-weight: 900; line-height: 1; text-transform: uppercase; letter-spacing: -1px; }
+.arte h2 small { display: block; font-size: 28px; letter-spacing: 4px; font-weight: 700; opacity: .85; margin-top: 12px; }
+.selo { position: absolute; top: 60px; right: 60px; background: #111827; color: #fde047; font-weight: 900; font-size: 22px; padding: 10px 18px; border-radius: 10px; letter-spacing: 2px; z-index: 3; }
+.rodape { position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 64px 44px; display: flex; align-items: center; justify-content: space-between; font-size: 24px; font-weight: 700; }
+.rodape img { height: 150px; }
+/* PODIO */
+.podio { position: absolute; left: 64px; right: 64px; bottom: 230px; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; gap: 22px; }
+.pd { text-align: center; } .pd .nm { font-size: 44px; font-weight: 900; line-height: 1.05; } .pd .sb { font-size: 24px; opacity: .9; margin: 8px 0 16px; font-weight: 600; }
+.pd .bl { border-radius: 18px 18px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 22px; color: #111827; font-weight: 900; }
+.pd .bl b { font-size: 110px; line-height: 1; } .pd .bl span { font-size: 26px; margin-top: 6px; }
+.p1 .bl { height: 420px; background: linear-gradient(#ffe066, var(--gold)); } .p2 .bl { height: 320px; background: linear-gradient(#f3f4f6, var(--silver)); } .p3 .bl { height: 250px; background: linear-gradient(#f0b27a, var(--bronze)); }
+.coroa { font-size: 70px; line-height: 1; }
+/* LISTA */
+.lista { position: relative; margin: 50px 64px 0; display: flex; flex-direction: column; gap: 16px; }
+.it { display: grid; grid-template-columns: 92px 1fr auto; align-items: center; gap: 22px; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.22); border-radius: 22px; padding: 16px 26px; }
+.it .ps { font-size: 52px; font-weight: 900; text-align: center; } .it .nm { font-size: 36px; font-weight: 800; line-height: 1.1; } .it .sb { font-size: 22px; opacity: .85; font-weight: 600; margin-top: 4px; }
+.it .pt { text-align: right; font-size: 40px; font-weight: 900; } .it .pt small { display: block; font-size: 18px; opacity: .8; font-weight: 700; letter-spacing: 2px; }
+.lista.compacta { gap: 10px; margin-top: 34px; } .compacta .it { padding: 9px 24px; } .compacta .it .nm { font-size: 32px; } .compacta .it .ps { font-size: 44px; }
+.aviso { max-width: 1100px; margin: 0 auto 30px; background: #fff; border-radius: 12px; padding: 14px 18px; font-size: 14px; color: #374151; }
+</style>
+</head>
+<body>
+<div class="top"><h1>🏆 Champions Triunfante 2026 · Divulgação</h1><span id="st">carregando o placar…</span>
+  <label style="margin-left:auto;font-size:13px"><input type="checkbox" id="final"> Resultado final (tira o selo PARCIAL)</label></div>
+<div class="grid" id="g"></div>
+<div class="aviso" id="av"></div>
+<script>
+const FONTE = 'https://raw.githubusercontent.com/vitoriotriunfante/cevenonline/main/public/dados_brasileirao.json';
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const tt = (s) => String(s || '').toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase()).replace(/\b(De|Da|Do|Dos|Das|E)\b/g, (x) => x.toLowerCase());
+const curto = (s) => { const p = tt(s).split(' ').filter(Boolean); return p.length <= 2 ? p.join(' ') : p[0] + ' ' + p[p.length - 1]; };
+const nf = (n) => Number(n || 0).toLocaleString('pt-BR');
+const ord = (a) => [...a].sort((x, y) => (y.pts_tabela - x.pts_tabela) || ((y.sg || 0) - (x.sg || 0)));
+const ordPos = (a, k) => [...a].sort((x, y) => (x[k] || 999) - (y[k] || 999) || (y.pts_tabela - x.pts_tabela));
+let D = null, HORA = '';
+function arte(id, titulo, sub, corpo, extraCls = '') {
+  const selo = document.getElementById('final').checked ? '' : `<div class="selo">PARCIAL · ${HORA}</div>`;
+  return `<div class="wrap"><div class="caixa"><div class="arte ${extraCls}" id="${id}"><div class="faixa"></div>${selo}
+    <header><img class="logo" src="/app-jota/triunfante.png" alt=""><div><div class="t1">Champions Triunfante</div><div class="t2">Temporada 2026</div></div></header>
+    <h2>${titulo}<small>${sub}</small></h2>${corpo}
+    <div class="rodape"><span>Obrigado, time! 2027 tem mais. 🔴⚪</span><img src="/jota/figurinhas/07_meta_batida.webp" alt=""></div></div></div>
+    <button onclick="baixa('${id}')">Baixar PNG</button></div>`;
+}
+function podio(L, nome, sub) {
+  const [a, b, c] = L, bl = (x, p, cls) => x ? `<div class="pd ${cls}">${p === 1 ? '<div class="coroa">👑</div>' : ''}<div class="nm">${esc(nome(x))}</div><div class="sb">${esc(sub(x))}</div><div class="bl"><b>${p}º</b><span>${nf(x.pts_tabela)} pts</span></div></div>` : '<div></div>';
+  return `<div class="podio">${bl(b, 2, 'p2')}${bl(a, 1, 'p1')}${bl(c, 3, 'p3')}</div>`;
+}
+function lista(L, nome, sub, compacta) {
+  return `<div class="lista ${compacta ? 'compacta' : ''}">${L.map((x, i) => `<div class="it"><div class="ps">${i + 1}º</div><div><div class="nm">${esc(nome(x))}</div><div class="sb">${esc(sub(x))}</div></div><div class="pt">${nf(x.pts_tabela)}<small>PONTOS</small></div></div>`).join('')}</div>`;
+}
+function desenha() {
+  const fil = ord(D.filiais).slice(0, 3), ger = ord(D.gerentes).slice(0, 3);
+  const supV = ord(D.supervisores.filter((s) => s.canal === 'VAREJO')).slice(0, 5);
+  const supA = ordPos(D.as.supervisores, 'pos').slice(0, 5);
+  const venV = ord(D.vendedores.filter((v) => v.canal === 'VAREJO')).slice(0, 7);
+  const venA = ordPos(D.as.vendedores, 'pos_brasil').slice(0, 3);
+  document.getElementById('g').innerHTML =
+    arte('a1', 'As 3 melhores filiais', 'Pódio da temporada', podio(fil, (x) => x.sigla, (x) => `${x.total_vendedores} vendedores`)) +
+    arte('a2', 'Os 3 melhores gerentes', 'Pódio da temporada', podio(ger, (x) => tt(x.nome), (x) => (x.filiais || []).join(' · '))) +
+    arte('a3', 'Top 5 supervisores', 'Varejo', lista(supV, (x) => curto(x.supervisor), (x) => x.filial)) +
+    arte('a4', 'Top 5 supervisores', 'Autosserviço (AS)', lista(supA, (x) => curto(x.supervisor), (x) => x.filial)) +
+    arte('a5', 'Top 7 vendedores', 'Varejo', lista(venV, (x) => `${x.rca} - ${curto(x.nome)}`, (x) => `${x.filial} · sup. ${curto(x.supervisor)}`), true) +
+    arte('a6', 'Top 3 vendedores', 'Autosserviço (AS)', lista(venA, (x) => `${x.rca} - ${curto(x.nome)}`, (x) => `${x.filial} · sup. ${curto(x.supervisor)}`));
+  // empates no corte (para decidir antes de divulgar)
+  const corte = (L, n, k) => { const a = k ? ordPos(L, k) : ord(L); const u = a[n - 1], p = a[n]; return u && p && u.pts_tabela === p.pts_tabela ? `empate no corte do ${n}º (${nf(u.pts_tabela)} pts) — desempate pelo critério da tabela` : null; };
+  const E = [['Filiais', corte(D.filiais, 3)], ['Gerentes', corte(D.gerentes, 3)], ['Sup. Varejo', corte(D.supervisores.filter((s) => s.canal === 'VAREJO'), 5)], ['Sup. AS', corte(D.as.supervisores, 5, 'pos')], ['Vend. Varejo', corte(D.vendedores.filter((v) => v.canal === 'VAREJO'), 7)], ['Vend. AS', corte(D.as.vendedores, 3, 'pos_brasil')]].filter((x) => x[1]);
+  document.getElementById('av').innerHTML = '<b>Placar de ' + esc(HORA) + '</b> · fonte: a mesma tabela da Champions. O dia 18/12 ainda conta até o fechamento das 19h30.' + (E.length ? '<br><b>Atenção a empates no corte:</b><br>' + E.map(([a, b]) => `• ${a}: ${b}`).join('<br>') : '');
+}
+async function baixa(id) {
+  const el = document.getElementById(id), cx = el.parentElement; const t = el.style.transform; el.style.transform = 'none'; cx.style.overflow = 'visible';
+  const c = await html2canvas(el, { width: 1080, height: 1350, scale: 1, useCORS: true, backgroundColor: null });
+  el.style.transform = t; cx.style.overflow = 'hidden';
+  const a = document.createElement('a'); a.download = 'champions-' + id + '.png'; a.href = c.toDataURL('image/png'); a.click();
+}
+document.getElementById('final').onchange = desenha;
+(async () => {
+  try { D = await (await fetch(FONTE + '?t=' + Date.now(), { cache: 'no-store' })).json(); }
+  catch (e) { document.getElementById('st').textContent = 'não consegui ler o placar'; return; }
+  HORA = new Date(D.gerado_em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  document.getElementById('st').textContent = 'placar de ' + HORA;
+  desenha();
+})();
+</script>
+</body>
+</html>
