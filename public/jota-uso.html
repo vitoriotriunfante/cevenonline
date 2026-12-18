@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uso do menu do JOTA</title>
+<!-- USO DO MENU DO JOTA (Vitorio, 18/12/2026: "pergunta por pergunta do menu? quem pede matinal? vespertina? curva negativa... e tudo dos menus").
+     Dados: /api/jota-uso-menu (bot_msgs classificadas com as mesmas regras do JOTA). Serve para ajustar o menu: o que ninguem usa, quem usa o que, e o que o JOTA nao entendeu. -->
+<style>
+:root { --red: #c8102e; --bg: #f4f5f7; --card: #fff; --tx: #111827; --mut: #6b7280; --line: #e5e7eb; --ok: #15803d; --bad: #c8102e; }
+* { box-sizing: border-box; } body { margin: 0; font-family: Inter, system-ui, sans-serif; background: var(--bg); color: var(--tx); font-size: 14px; }
+header { background: var(--card); border-bottom: 3px solid var(--red); padding: 12px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; position: sticky; top: 0; z-index: 5; }
+header h1 { font-size: 17px; margin: 0 10px 0 0; color: var(--red); }
+select, input { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+main { padding: 14px 16px; }
+.kp { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.k { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; } .k b { display: block; font-size: 22px; } .k span { color: var(--mut); font-size: 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+.g2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; } @media (max-width: 1100px) { .g2 { grid-template-columns: 1fr; } }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--red); margin: 0 0 4px; } .h2s { color: var(--mut); font-size: 12px; margin: 0 0 12px; }
+.bar { display: grid; grid-template-columns: minmax(180px, 34%) 1fr 90px; gap: 10px; align-items: center; padding: 4px 0; font-size: 13px; }
+.bar .tr { background: #f3f4f6; border-radius: 6px; height: 18px; overflow: hidden; } .bar .fl { background: var(--red); height: 100%; border-radius: 6px; }
+.bar.zero { color: var(--mut); } .bar.zero .nm::after { content: '  · ninguém usou'; color: var(--bad); font-size: 11.5px; font-weight: 700; }
+.bar .n { text-align: right; font-variant-numeric: tabular-nums; } .bar .n small { color: var(--mut); display: block; font-size: 11px; }
+.hm { overflow: auto; max-height: 640px; } .hm table { border-collapse: collapse; font-size: 12.5px; } .hm th, .hm td { border-bottom: 1px solid var(--line); padding: 5px 6px; text-align: center; white-space: nowrap; }
+.hm th { position: sticky; top: 0; background: #fff; font-size: 11px; color: var(--mut); writing-mode: vertical-rl; transform: rotate(180deg); height: 170px; vertical-align: bottom; text-align: left; }
+.hm th.nm, .hm td.nm { writing-mode: horizontal-tb; transform: none; text-align: left; position: sticky; left: 0; background: #fff; z-index: 1; height: auto; }
+.sub { color: var(--mut); font-size: 12px; } .bad { color: var(--bad); } .ok { color: var(--ok); }
+table.l { width: 100%; border-collapse: collapse; } table.l td, table.l th { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; } table.l th { font-size: 11.5px; color: var(--mut); }
+svg text { font-size: 10px; fill: #6b7280; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📊 Uso do menu do JOTA</h1>
+  <select id="papel"><option value="supervisor">Supervisores</option><option value="vendedor">Vendedores</option><option value="gerente">Gerentes</option><option value="">Todos</option></select>
+  <select id="fil"><option value="">Todas as filiais</option></select>
+  <select id="dias"><option value="7">7 dias</option><option value="15">15 dias</option><option value="30" selected>30 dias</option><option value="60">60 dias</option></select>
+  <span class="sub" id="status"></span>
+</header>
+<main>
+  <div class="kp" id="kp"></div>
+  <div class="g2">
+    <div class="card"><h2>Pergunta por pergunta do menu</h2><p class="h2s">Quantas vezes cada item foi pedido (pelo número ou escrevendo) e por quantas pessoas. Item que ninguém usa é candidato a sair ou mudar.</p><div id="barras"></div></div>
+    <div>
+      <div class="card"><h2>Perguntas por dia</h2><p class="h2s">Total recebido do papel escolhido.</p><div id="dia"></div></div>
+      <div class="card"><h2>Fora do menu</h2><p class="h2s">Matinal, vespertina, bom dia, agradecimentos e texto livre.</p><div id="extras"></div></div>
+    </div>
+  </div>
+  <div class="card"><h2>Quem pede o quê</h2><p class="h2s">Cada linha é uma pessoa; cada coluna, um item. Mais escuro = mais vezes. Clique no nome para ver as perguntas dela fora do menu.</p><div class="hm" id="mapa"></div></div>
+  <div class="card"><h2>O que o JOTA não reconheceu como item do menu</h2><p class="h2s">Texto livre: é aqui que aparecem perguntas que merecem virar item de menu ou resposta nova.</p><div id="outros"></div></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const hdr = () => { const h = {}; try { const s = sessionStorage.getItem('equipe_senha'); if (s && s !== 'sessao') h['X-Equipe-Senha'] = s; } catch {} return h; };
+const nf = (n) => Number(n || 0).toLocaleString('pt-BR');
+let D = null, PESSOA = null;
+async function carrega() {
+  $('status').textContent = 'carregando…';
+  const r = await fetch('/api/jota-uso-menu?dias=' + $('dias').value, { credentials: 'same-origin', headers: hdr() }).catch(() => null);
+  D = r ? await r.json().catch(() => null) : null;
+  if (!D || !D.ok) { $('status').textContent = 'sem acesso ou sem dado'; return; }
+  $('status').textContent = '';
+  const fs = [...new Set(D.pessoas.map((p) => p.filial).filter(Boolean))].sort(), cur = $('fil').value;
+  $('fil').innerHTML = '<option value="">Todas as filiais</option>' + fs.map((f) => `<option${f === cur ? ' selected' : ''}>${f}</option>`).join('');
+  desenha();
+}
+function desenha() {
+  const pp = $('papel').value, fl = $('fil').value;
+  const P = D.pessoas.filter((p) => (!pp || p.papel === pp) && (!fl || p.filial === fl));
+  // itens recalculados a partir das pessoas filtradas
+  const IT = {}; for (const p of P) for (const [k, n] of Object.entries(p.itens)) { IT[k] = IT[k] || { n: 0, p: 0 }; IT[k].n += n; IT[k].p++; }
+  const tot = P.reduce((s, p) => s + p.n, 0), livre = (IT['Outros (texto livre)'] || {}).n || 0;
+  const aj = P.reduce((s, p) => s + p.ajudou, 0), naj = P.reduce((s, p) => s + p.nao_ajudou, 0);
+  const menu = pp === 'supervisor' ? D.menus.supervisor : pp === 'vendedor' ? D.menus.vendedor : [];
+  const usados = menu.filter((m) => IT[m]).length;
+  $('kp').innerHTML = [[nf(tot), 'perguntas recebidas'], [nf(P.length), 'pessoas que perguntaram'], [tot ? (tot / Math.max(1, P.length)).toFixed(1) : '—', 'perguntas por pessoa'],
+    [menu.length ? `${usados} de ${menu.length}` : '—', 'itens do menu usados'], [tot ? Math.round(100 * livre / tot) + '%' : '—', 'texto livre (fora do menu)'],
+    [aj + naj ? Math.round(100 * aj / (aj + naj)) + '%' : 'sem nota', `disseram que ajudou (${aj} de ${aj + naj})`]].map(([b, s]) => `<div class="k"><b>${b}</b><span>${s}</span></div>`).join('');
+  const mx = Math.max(1, ...menu.map((m) => (IT[m] || {}).n || 0));
+  $('barras').innerHTML = menu.length ? menu.map((m) => { const x = IT[m] || { n: 0, p: 0 }; return `<div class="bar${x.n ? '' : ' zero'}"><span class="nm">${esc(m)}</span><span class="tr"><span class="fl" style="display:block;width:${100 * x.n / mx}%"></span></span><span class="n">${nf(x.n)}<small>${x.p} pessoa${x.p === 1 ? '' : 's'}</small></span></div>`; }).join('')
+    : '<p class="sub">Gerentes e diretoria não têm menu numerado: veja "Fora do menu" e "Quem pede o quê".</p>';
+  const ex = Object.entries(IT).filter(([k]) => !menu.includes(k)).sort((a, b) => b[1].n - a[1].n), mxe = Math.max(1, ...ex.map(([, x]) => x.n));
+  $('extras').innerHTML = ex.map(([k, x]) => `<div class="bar"><span class="nm">${esc(k)}</span><span class="tr"><span class="fl" style="display:block;width:${100 * x.n / mxe}%;background:#6b7280"></span></span><span class="n">${nf(x.n)}<small>${x.p} pessoa${x.p === 1 ? '' : 's'}</small></span></div>`).join('') || '<p class="sub">nada</p>';
+  // por dia (papel escolhido; filial nao entra aqui)
+  const pd = {}; for (const d of D.por_dia) if (!pp || d.papel === pp) pd[d.dia] = (pd[d.dia] || 0) + d.n;
+  const ds = Object.keys(pd).sort(), mxd = Math.max(1, ...Object.values(pd)), W = Math.max(300, ds.length * 22), Hh = 150;
+  $('dia').innerHTML = `<div style="overflow-x:auto"><svg width="${W}" height="${Hh + 30}">${ds.map((d, i) => { const h = (Hh - 14) * pd[d] / mxd, x = i * 22 + 4, dw = new Date(d + 'T12:00:00Z').getUTCDay(); return `<rect x="${x}" y="${Hh - h}" width="16" height="${h}" rx="3" fill="${dw === 0 || dw === 6 ? '#d1d5db' : '#c8102e'}"><title>${d}: ${pd[d]}</title></rect><text x="${x + 8}" y="${Hh - h - 3}" text-anchor="middle">${pd[d]}</text><text x="${x + 8}" y="${Hh + 14}" text-anchor="middle">${d.slice(8)}</text>`; }).join('')}</svg></div>`;
+  // mapa pessoa x item
+  const cols = [...menu.filter((m) => IT[m]), ...ex.map(([k]) => k)];
+  const mxc = Math.max(1, ...P.flatMap((p) => Object.values(p.itens)));
+  $('mapa').innerHTML = `<table><thead><tr><th class="nm">Pessoa</th><th class="nm">Total</th>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${P.map((p, i) => `<tr><td class="nm"><a href="#" data-p="${i}"><b>${esc((p.rca ? p.rca + ' - ' : '') + p.nome)}</b></a> <span class="sub">${esc(p.filial)}${p.grupo ? ' ' + esc(p.grupo) : ''} · ${p.dias} dia${p.dias === 1 ? '' : 's'}${p.nota_media != null ? ' · nota ' + p.nota_media : ''}</span></td><td class="nm"><b>${p.n}</b></td>${cols.map((c) => { const n = p.itens[c] || 0; return `<td style="background:${n ? `rgba(200,16,46,${0.12 + 0.75 * n / mxc})` : 'transparent'};color:${n / mxc > 0.5 ? '#fff' : 'inherit'}">${n || ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+  $('mapa').querySelectorAll('a[data-p]').forEach((a) => a.onclick = (e) => { e.preventDefault(); PESSOA = P[+a.dataset.p].nome; desenhaOutros(); $('outros').scrollIntoView({ behavior: 'smooth' }); });
+  desenhaOutros();
+}
+function desenhaOutros() {
+  const pp = $('papel').value, fl = $('fil').value;
+  const O = D.outros.filter((o) => (!pp || o.papel === pp) && (!fl || o.filial === fl) && (!PESSOA || o.nome === PESSOA));
+  $('outros').innerHTML = (PESSOA ? `<p>Só <b>${esc(PESSOA)}</b> · <a href="#" id="limpa">ver todos</a></p>` : '') + `<table class="l"><thead><tr><th>Quando</th><th>Quem</th><th>Pergunta</th></tr></thead><tbody>${O.slice(0, 200).map((o) => `<tr><td class="sub">${esc(String(o.quando).slice(5, 16))}</td><td>${esc(o.nome)} <span class="sub">${esc(o.filial)}</span></td><td>${esc(o.texto)}</td></tr>`).join('') || '<tr><td colspan="3" class="sub">nada</td></tr>'}</tbody></table>`;
+  const l = $('limpa'); if (l) l.onclick = (e) => { e.preventDefault(); PESSOA = null; desenhaOutros(); };
+}
+$('papel').onchange = () => { PESSOA = null; desenha(); }; $('fil').onchange = () => { PESSOA = null; desenha(); }; $('dias').onchange = carrega;
+carrega();
+</script>
+</body>
+</html>

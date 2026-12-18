@@ -34,6 +34,8 @@ pre { white-space: pre-wrap; font-family: inherit; background: #f9fafb; border: 
   <h1>📨 Envios do JOTA</h1>
   <input type="date" id="dia">
   <select id="tipo"><option value="">Todos os tipos</option></select>
+  <select id="pap"><option value="">Vendedor, supervisor e gerente</option><option value="vendedor">Só vendedores</option><option value="supervisor">Só supervisores</option><option value="gerente">Só gerentes</option></select>
+  <select id="fil"><option value="">Todas as filiais</option></select>
   <select id="st"><option value="">Enviados e barrados</option><option value="ENVIADO">Só enviados</option><option value="X">Só barrados</option></select>
   <input id="bus" placeholder="nome, código ou filial" style="min-width:200px">
   <span class="sub" id="status"></span>
@@ -63,6 +65,8 @@ async function carrega() {
   $('status').textContent = '';
   const tipos = [...new Set(D.linhas.map((x) => x.tipo))];
   const cur = $('tipo').value; $('tipo').innerHTML = '<option value="">Todos os tipos</option>' + tipos.map((t) => `<option${t === cur ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  const fs = [...new Set(D.linhas.map((x) => String(x.filial || '').slice(0, 3)).filter(Boolean))].sort(), cf = $('fil').value;
+  $('fil').innerHTML = '<option value="">Todas as filiais</option>' + fs.map((f) => `<option${f === cf ? ' selected' : ''}>${f}</option>`).join('');
   desenha();
 }
 function desenha() {
@@ -74,8 +78,8 @@ function desenha() {
   $('kp').innerHTML = K.map(([b, s]) => `<div class="k"><b>${b}</b><span>${s}</span></div>`).join('');
   const M = Object.entries(R.motivos || {}).sort((a, b) => b[1] - a[1]);
   $('motivos').innerHTML = '<h2>Por que foram barradas</h2>' + (M.length ? '<div class="mot">' + M.map(([m, n]) => `<span><b>${n}</b> · ${esc(m)}</span>`).join('') + '</div>' : '<span class="sub">nenhuma barrada</span>');
-  const t = $('tipo').value, st = $('st').value, b = $('bus').value.trim().toUpperCase();
-  const L = D.linhas.filter((x) => (!t || x.tipo === t) && (!st || (st === 'X' ? x.status !== 'ENVIADO' : x.status === st)) && (!b || `${x.nome} ${x.rca} ${x.filial}`.toUpperCase().includes(b)));
+  const pa = $('pap').value, fi = $('fil').value, t = $('tipo').value, st = $('st').value, b = $('bus').value.trim().toUpperCase();
+  const L = D.linhas.filter((x) => (!pa || x.papel === pa) && (!fi || String(x.filial || '').startsWith(fi)) && (!t || x.tipo === t) && (!st || (st === 'X' ? x.status !== 'ENVIADO' : x.status === st)) && (!b || `${x.nome} ${x.rca} ${x.filial}`.toUpperCase().includes(b)));
   $('tb').innerHTML = L.map((x, i) => {
     const id = x.tipo + '|' + x.celular + '|' + x.em, ab = ABERTO.has(id);
     const stt = x.status === 'ENVIADO' ? '<span class="tag ok">enviada</span>' : x.status === 'CONTROLE' ? '<span class="tag">controle</span>' : `<span class="tag bad">${esc(x.status)}</span><div class="sub">${esc(x.motivo || '')}</div>`;
@@ -100,7 +104,7 @@ function desenha() {
   }).join('') || '<tr><td colspan="6" class="sub">nenhum envio nesse filtro</td></tr>';
 }
 $('tb').addEventListener('click', async (ev) => { const cp = ev.target.closest('button[data-cp]'); if (cp) { const t = D.linhas[+cp.dataset.cp].texto || ''; try { await navigator.clipboard.writeText(t); } catch { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } cp.textContent = 'Copiado ✓'; setTimeout(() => (cp.textContent = 'Copiar'), 1500); return; } if (ev.target.closest('a')) return; const tr = ev.target.closest('tr.l'); if (!tr) return; const id = tr.dataset.id; ABERTO.has(id) ? ABERTO.delete(id) : ABERTO.add(id); desenha(); });
-$('dia').onchange = carrega; $('tipo').onchange = desenha; $('st').onchange = desenha; $('bus').oninput = desenha;
+$('dia').onchange = carrega; $('tipo').onchange = desenha; $('pap').onchange = desenha; $('fil').onchange = desenha; $('st').onchange = desenha; $('bus').oninput = desenha;
 carrega();
 </script>
 </body>

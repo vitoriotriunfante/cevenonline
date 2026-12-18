@@ -1157,6 +1157,7 @@ async function renderCerebro(el, fresh) {
     <button class="${s === 'planos' ? 'on' : ''}" onclick="irPara('cerebro','planos')">📋 Planos no Vendedor (${nf(R.planos_abertos)})</button>
     <button class="${s === 'focos' ? 'on' : ''}" onclick="irPara('cerebro','focos')">🎯 Focos Prescritivos</button>
     <button class="${s === 'envios' ? 'on' : ''}" onclick="irPara('cerebro','envios')">📨 Envios do JOTA</button>
+    <button class="${s === 'uso' ? 'on' : ''}" onclick="irPara('cerebro','uso')">📊 Uso do menu</button>
   </div>
   <div class="kpis">
     <div class="kpi bad"><div class="kl">Em Risco (Nota ≥ 4)</div><div class="kv c-bad">${nf(R.em_risco)}</div><div class="ks">de ${nf(R.monitorados)} (${esc(D.dia_cerebro)})</div></div>
@@ -1178,6 +1179,8 @@ async function renderCerebro(el, fresh) {
     const F = sortList(D.focos || [], 'cer_f', 'dia');
     html += `<div class="card"><div class="tbl-wrap"><table><thead><tr>${thSort('cer_f','dia','Dia')}${thSort('cer_f','filial','Fil.',true)}${thSort('cer_f','rca','RCA')}${thSort('cer_f','tipo','Tipo',true)}${thSort('cer_f','nome','Cliente',true)}${thSort('cer_f','cumpriu','Cumpriu?')}${thSort('cer_f','valor','R$')}</tr></thead><tbody>
       ${F.map((f) => `<tr><td>${esc(f.dia)}</td><td class="l"><b>${esc(f.filial)}</b></td><td>${esc(f.rca)}</td><td class="l"><span class="chip info">${esc(f.tipo)}</span></td><td class="l">${esc(f.nome)}</td><td>${f.cumpriu === 1 ? '<span class="chip ok">SIM</span>' : f.cumpriu === 0 ? '<span class="chip bad">NÃO</span>' : '<span class="chip mut">aguard.</span>'}</td><td>${f.valor ? brl(f.valor) : '—'}</td></tr>`).join('') || '<tr><td colspan="7" class="l c-mut">Sem focos gravados nos últimos 7 dias.</td></tr>'}</tbody></table></div></div>`;
+  } else if (s === 'uso') {
+    el.innerHTML = html + `<iframe class="embed-frame" onload="vestirAba(this)" src="/jota-uso.html"></iframe>`; return;
   } else {
     // 18/12/2026 (Vitorio: 'achei que os envios do JOTA faziam parte do Cerebro'): o painel completo (quem, o que, por que, motivo do barrado e o que aconteceu depois)
     el.innerHTML = html + `<iframe class="embed-frame" onload="vestirAba(this)" src="/envios.html"></iframe>`; return;
