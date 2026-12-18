@@ -42,7 +42,9 @@
 .it { display: grid; grid-template-columns: 92px 1fr auto; align-items: center; gap: 22px; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.22); border-radius: 22px; padding: 16px 26px; }
 .it .ps { font-size: 52px; font-weight: 900; text-align: center; } .it .nm { font-size: 36px; font-weight: 800; line-height: 1.1; } .it .sb { font-size: 22px; opacity: .85; font-weight: 600; margin-top: 4px; }
 .it .pt { text-align: right; font-size: 40px; font-weight: 900; } .it .pt small { display: block; font-size: 18px; opacity: .8; font-weight: 700; letter-spacing: 2px; }
-.lista.compacta { gap: 10px; margin-top: 34px; } .compacta .it { padding: 9px 24px; } .compacta .it .nm { font-size: 32px; } .compacta .it .ps { font-size: 44px; }
+.lista.compacta { gap: 8px; margin-top: 26px; } .compacta .it { padding: 6px 24px; } .compacta .it .sb { font-size: 19px; margin-top: 2px; } .compacta .it .pt { font-size: 34px; } .compacta .it .nm { font-size: 32px; } .compacta .it .ps { font-size: 44px; }
+.it.so { display: block; text-align: center; padding: 22px 26px; } .it.so .nm { font-size: 40px; } .compacta .it.so { padding: 13px 24px; } .compacta .it.so .nm { font-size: 34px; }
+.nota { font-size: 26px; font-weight: 700; letter-spacing: 1px; opacity: .9; margin-bottom: 6px; } .conv { margin-top: 18px; text-align: center; font-size: 34px; font-weight: 800; background: #fff; color: var(--red); border-radius: 18px; padding: 18px; }
 .aviso { max-width: 1100px; margin: 0 auto 30px; background: #fff; border-radius: 12px; padding: 14px 18px; font-size: 14px; color: #374151; }
 </style>
 </head>
@@ -70,13 +72,16 @@ function arte(id, titulo, sub, corpo, extraCls = '') {
 }
 // 18/12/2026 (Vitorio): podio de filiais e gerentes = MEDIA DE PONTOS POR RCA na temporada (saldo de pontos dos lances / RCAs)
 const mediaRca = (x) => x.total_vendedores ? x.sg / x.total_vendedores : 0;
-const ordMedia = (a) => [...a].sort((x, y) => mediaRca(y) - mediaRca(x));
+// 18/12 (Vitorio): podio = exatamente a ordem da tabela da Champions
+const ordMedia = ord;   // mesma ordem da tabela (pontos, depois saldo)
 function podio(L, nome, sub) {
-  const [a, b, c] = L, bl = (x, p, cls) => x ? `<div class="pd ${cls}">${p === 1 ? '<div class="coroa">👑</div>' : ''}<div class="nm">${esc(nome(x))}</div><div class="sb">${esc(sub(x))}</div><div class="bl"><b>${p}º</b><span>${mediaRca(x).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} pts/RCA</span></div></div>` : '<div></div>';
+  const [a, b, c] = L, bl = (x, p, cls) => x ? `<div class="pd ${cls}">${p === 1 ? '<div class="coroa">👑</div>' : ''}<div class="nm">${esc(nome(x))}</div><div class="sb">${esc(sub(x))}</div><div class="bl"><b>${p}º</b><span>${nf(x.pts_tabela)} pts</span></div></div>` : '<div></div>';
   return `<div class="podio">${bl(b, 2, 'p2')}${bl(a, 1, 'p1')}${bl(c, 3, 'p3')}</div>`;
 }
+// 18/12/2026 (Vitorio): supervisores e vendedores = SO OS NOMES, em ordem alfabetica; o vencedor e conhecido na Convencao
 function lista(L, nome, sub, compacta) {
-  return `<div class="lista ${compacta ? 'compacta' : ''}">${L.map((x, i) => `<div class="it"><div class="ps">${i + 1}º</div><div><div class="nm">${esc(nome(x))}</div><div class="sb">${esc(sub(x))}</div></div><div class="pt">${nf(x.pts_tabela)}<small>PONTOS</small></div></div>`).join('')}</div>`;
+  const A = L.map((x) => nome(x)).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  return `<div class="lista ${compacta ? 'compacta' : ''}"><div class="nota">Os ${L.length} primeiros colocados, em ordem alfabética</div>${A.map((n) => `<div class="it so"><div class="nm">${esc(n)}</div></div>`).join('')}<div class="conv">🏆 O vencedor será conhecido na <b>Convenção</b>!</div></div>`;
 }
 function desenha() {
   const fil = ordMedia(D.filiais).slice(0, 3), ger = ordMedia(D.gerentes).slice(0, 3);
@@ -85,16 +90,16 @@ function desenha() {
   const venV = ord(D.vendedores.filter((v) => v.canal === 'VAREJO')).slice(0, 7);
   const venA = ordPos(D.as.vendedores, 'pos_brasil').slice(0, 3);
   document.getElementById('g').innerHTML =
-    arte('a1', 'As 3 melhores filiais', 'Média de pontos por RCA', podio(fil, (x) => x.sigla, (x) => `${x.total_vendedores} vendedores`)) +
-    arte('a2', 'Os 3 melhores gerentes', 'Média de pontos por RCA', podio(ger, (x) => tt(x.nome), (x) => (x.filiais || []).join(' · '))) +
-    arte('a3', 'Top 5 supervisores', 'Varejo', lista(supV, (x) => curto(x.supervisor), (x) => x.filial)) +
-    arte('a4', 'Top 5 supervisores', 'Autosserviço (AS)', lista(supA, (x) => curto(x.supervisor), (x) => x.filial)) +
-    arte('a5', 'Top 7 vendedores', 'Varejo', lista(venV, (x) => `${x.rca} - ${curto(x.nome)}`, (x) => `${x.filial} · sup. ${curto(x.supervisor)}`), true) +
-    arte('a6', 'Top 3 vendedores', 'Autosserviço (AS)', lista(venA, (x) => `${x.rca} - ${curto(x.nome)}`, (x) => `${x.filial} · sup. ${curto(x.supervisor)}`));
+    arte('a1', 'As 3 melhores filiais', 'Classificação geral', podio(fil, (x) => x.sigla, (x) => `${x.total_vendedores} vendedores`)) +
+    arte('a2', 'Os 3 melhores gerentes', 'Classificação geral', podio(ger, (x) => tt(x.nome), (x) => (x.filiais || []).join(' · '))) +
+    arte('a3', 'Supervisores destaque', 'Varejo', lista(supV, (x) => curto(x.supervisor), null)) +
+    arte('a4', 'Supervisores destaque', 'Autosserviço (AS)', lista(supA, (x) => curto(x.supervisor), null)) +
+    arte('a5', 'Vendedores destaque', 'Varejo', lista(venV, (x) => curto(x.nome), null, true)) +
+    arte('a6', 'Vendedores destaque', 'Autosserviço (AS)', lista(venA, (x) => curto(x.nome), null));
   // empates no corte (para decidir antes de divulgar)
   const corte = (L, n, k) => { const a = k ? ordPos(L, k) : ord(L); const u = a[n - 1], p = a[n]; return u && p && u.pts_tabela === p.pts_tabela ? `empate no corte do ${n}º (${nf(u.pts_tabela)} pts) — desempate pelo critério da tabela` : null; };
   const E = [['Sup. Varejo', corte(D.supervisores.filter((s) => s.canal === 'VAREJO'), 5)], ['Sup. AS', corte(D.as.supervisores, 5, 'pos')], ['Vend. Varejo', corte(D.vendedores.filter((v) => v.canal === 'VAREJO'), 7)], ['Vend. AS', corte(D.as.vendedores, 3, 'pos_brasil')]].filter((x) => x[1]);
-  document.getElementById('av').innerHTML = '<b>Placar de ' + esc(HORA) + '</b> · fonte: a mesma tabela da Champions. O dia 18/12 ainda conta até o fechamento das 19h30.' + (E.length ? '<br><b>Atenção a empates no corte:</b><br>' + E.map(([a, b]) => `• ${a}: ${b}`).join('<br>') : '');
+  document.getElementById('av').innerHTML = '<b>Placar de ' + esc(HORA) + '</b> · fonte: a mesma tabela da Champions. A Champions encerra hoje, 18/12, às 18h00 (Brasília).' + (E.length ? '<br><b>Atenção a empates no corte:</b><br>' + E.map(([a, b]) => `• ${a}: ${b}`).join('<br>') : '');
 }
 async function baixa(id) {
   const el = document.getElementById(id), cx = el.parentElement; const t = el.style.transform; el.style.transform = 'none'; cx.style.overflow = 'visible';

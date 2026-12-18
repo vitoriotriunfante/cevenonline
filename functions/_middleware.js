@@ -45,7 +45,9 @@ const LOGIN_CHAMP = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-
 <script>f.onsubmit=async(ev)=>{ev.preventDefault();const r=await fetch('/api/champions-login',{method:'POST',headers:{'X-Senha':s.value}});if(r.ok)location.reload();else e.textContent='Senha incorreta';}</script></body></html>`;
 async function travaChampions(request, env, next, p) {
   const { championsEncerrada, marcaChamp } = await import('./_lib/champions_encerrada.js');
-  if (!env.DB || !(await championsEncerrada(env.DB))) return null;
+  if (!env.DB) return null;
+  const sempre = /^\/champions-final(\.html)?\/?$/.test(p) || p === '/api/champions-login';   // artes da divulgacao: so com senha desde ja
+  if (!sempre && !(await championsEncerrada(env.DB))) return null;
   const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
   if (p === '/api/champions-login' && request.method === 'POST') {
     const sv = await env.DB.prepare("SELECT valor FROM config_flags WHERE chave = 'champions_senha'").first().catch(() => null);
