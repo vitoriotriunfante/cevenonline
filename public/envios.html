@@ -12,7 +12,10 @@
 header { background: var(--card); border-bottom: 3px solid var(--red); padding: 12px 18px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; position: sticky; top: 0; z-index: 5; }
 header h1 { font-size: 17px; margin: 0 12px 0 0; color: var(--red); }
 select, input, button { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-main { padding: 16px 18px; max-width: 1500px; margin: 0 auto; }
+main { padding: 14px 16px; }
+table.env { table-layout: fixed; } table.env td { word-wrap: break-word; }
+.res div { margin-bottom: 3px; } .bt { display: inline-flex; gap: 6px; flex-wrap: wrap; } .bt a, .bt button { font-size: 12px; padding: 5px 9px; border-radius: 7px; border: 1px solid var(--line); background: #fff; color: var(--tx); text-decoration: none; cursor: pointer; font-weight: 600; } .bt a.wa { background: #16a34a; border-color: #16a34a; color: #fff; }
+.prev { color: var(--mut); font-size: 12.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 3px; }
 .kp { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
 .k { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; } .k b { display: block; font-size: 22px; } .k span { color: var(--mut); font-size: 12px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
@@ -39,7 +42,7 @@ pre { white-space: pre-wrap; font-family: inherit; background: #f9fafb; border: 
   <div class="kp" id="kp"></div>
   <div class="card" id="motivos"></div>
   <div class="card"><h2>Mensagem por mensagem <span class="sub" style="text-transform:none">(clique para ver o texto e o acompanhamento)</span></h2>
-    <table><thead><tr><th>Hora</th><th>Tipo</th><th>Para</th><th>Por quê</th><th>Status</th><th>Respondeu</th><th>Pedidos depois</th><th>Focos (19h15)</th></tr></thead><tbody id="tb"></tbody></table>
+    <table class="env"><colgroup><col style="width:62px"><col style="width:22%"><col><col style="width:15%"><col style="width:20%"><col style="width:190px"></colgroup><thead><tr><th>Hora</th><th>Para · tipo</th><th>Por quê · mensagem</th><th>Status</th><th>Resultado</th><th>Ações</th></tr></thead><tbody id="tb"></tbody></table>
   </div>
   <p class="sub">Regras de envio para vendedor (18/12/2026): PJ nunca recebe; nada antes das 07:50 locais (TCA, MCD e TCG estão 1 h atrás); 1 mensagem proativa por dia; cobrança de resultado (Cérebro) só a partir das 10:30 locais; pior % da meta recebe primeiro. "Pedidos depois" = pedidos do vendedor que apareceram no CEVEN depois da mensagem (leitura a cada ~30 min). Focos são conferidos às 19h15.</p>
 </main>
@@ -76,24 +79,27 @@ function desenha() {
   $('tb').innerHTML = L.map((x, i) => {
     const id = x.tipo + '|' + x.celular + '|' + x.em, ab = ABERTO.has(id);
     const stt = x.status === 'ENVIADO' ? '<span class="tag ok">enviada</span>' : x.status === 'CONTROLE' ? '<span class="tag">controle</span>' : `<span class="tag bad">${esc(x.status)}</span><div class="sub">${esc(x.motivo || '')}</div>`;
-    const resp = x.status !== 'ENVIADO' ? '' : x.respondeu ? `<span class="ok">✔ ${hm(x.respondeu.em)}</span><div class="sub">${esc(x.respondeu.texto)}</div>` : '<span class="sub">não</span>';
+    const resp = x.respondeu ? `<span class="ok">sim, ${hm(x.respondeu.em)}</span> <span class="sub">“${esc(String(x.respondeu.texto).slice(0, 60))}”</span>` : '<span class="bad">não</span>';
     const ped = x.pedidos_depois == null ? '' : x.pedidos_depois ? `<b class="ok">${x.pedidos_depois}</b> <span class="sub">${rs(x.valor_depois)}</span>` : `<span class="bad">0</span>`;
     const pedA = x.pedidos_antes != null ? `<div class="sub">${x.pedidos_antes} antes</div>` : '';
     const F = x.focos || [], fa = F.filter((f) => f.cumpriu != null);
     const fo = !F.length ? '' : x.focos_avaliados ? `<b>${F.filter((f) => f.cumpriu).length}/${F.length}</b> <span class="sub">cumpridos</span>` : `<span class="sub">${F.length} focos · confere 19h15</span>`;
-    let h = `<tr class="l" data-id="${esc(id)}"><td>${hm(x.em)}</td><td>${esc(x.tipo)}</td><td><b>${esc((x.rca ? x.rca + ' - ' : '') + (x.nome || ''))}</b><div class="sub">${esc(x.filial || '')} · ${esc(x.papel || '')}</div></td>`
-      + `<td>${esc(x.porque || '')}${x.pct_fat != null ? `<div class="sub">meta do mês: fat ${pct(x.pct_fat)} · pos ${pct(x.pct_pos)}</div>` : ''}</td><td>${stt}</td><td>${resp}</td><td>${ped}${pedA}</td><td>${fo}</td></tr>`;
+    const k = D.linhas.indexOf(x);
+    let h = `<tr class="l" data-id="${esc(id)}"><td>${hm(x.em)}</td><td><b>${esc((x.rca ? x.rca + ' - ' : '') + (x.nome || ''))}</b><div class="sub">${esc(x.filial || '')} · ${esc(x.papel || '')} · <b>${esc(x.tipo)}</b></div></td>`
+      + `<td>${esc(x.porque || '')}${x.pct_fat != null ? ` <span class="sub">· meta do mês: fat ${pct(x.pct_fat)} · pos ${pct(x.pct_pos)}</span>` : ''}<div class="prev">${esc(x.texto || '')}</div></td><td>${stt}</td>`
+      + `<td class="res">${x.status === 'ENVIADO' ? `<div>Respondeu: ${resp}</div>${x.pedidos_depois != null ? `<div>Pedidos depois: ${ped} <span class="sub">(${x.pedidos_antes} antes)</span></div>` : ''}${fo ? `<div>Focos: ${fo}</div>` : ''}` : '<span class="sub">não saiu</span>'}</td>`
+      + `<td><span class="bt">${x.celular && x.celular !== '-' ? `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${esc(String(x.celular).replace(/\D/g, ''))}?text=${encodeURIComponent(x.texto || '')}">WhatsApp</a>` : ''}<button data-cp="${k}">Copiar</button></span></td></tr>`;
     if (ab) {
-      h += `<tr><td></td><td colspan="7"><pre>${esc(x.texto || '(sem texto)')}</pre>`;
+      h += `<tr><td></td><td colspan="5"><pre>${esc(x.texto || '(sem texto)')}</pre>`;
       if (F.length) h += '<table><thead><tr><th>Cliente-foco</th><th>Tipo</th><th>Objetivo</th><th>Visitou</th><th>Pedido</th><th>Vendeu sugestão</th><th>Cumpriu</th></tr></thead><tbody>'
         + F.map((f) => { const sn = (v) => v == null ? '<span class="sub">—</span>' : v ? '<span class="ok">sim</span>' : '<span class="bad">não</span>';
           return `<tr><td><a href="/cliente?filial=${encodeURIComponent(x.filial)}&c=${encodeURIComponent(f.cliente)}">${esc(f.nome || '')} #${esc(f.cliente)}</a></td><td>${esc(f.tipo || '')}</td><td class="sub">${esc(f.objetivo || '')}</td><td>${sn(f.visitou)}</td><td>${sn(f.pedido)}${f.valor ? ' <span class="sub">' + rs(Math.round(f.valor)) + '</span>' : ''}</td><td>${sn(f.vendeu_sug)}</td><td>${sn(f.cumpriu)}</td></tr>`; }).join('') + '</tbody></table>';
       h += '</td></tr>';
     }
     return h;
-  }).join('') || '<tr><td colspan="8" class="sub">nenhum envio nesse filtro</td></tr>';
+  }).join('') || '<tr><td colspan="6" class="sub">nenhum envio nesse filtro</td></tr>';
 }
-$('tb').addEventListener('click', (ev) => { if (ev.target.closest('a')) return; const tr = ev.target.closest('tr.l'); if (!tr) return; const id = tr.dataset.id; ABERTO.has(id) ? ABERTO.delete(id) : ABERTO.add(id); desenha(); });
+$('tb').addEventListener('click', async (ev) => { const cp = ev.target.closest('button[data-cp]'); if (cp) { const t = D.linhas[+cp.dataset.cp].texto || ''; try { await navigator.clipboard.writeText(t); } catch { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } cp.textContent = 'Copiado ✓'; setTimeout(() => (cp.textContent = 'Copiar'), 1500); return; } if (ev.target.closest('a')) return; const tr = ev.target.closest('tr.l'); if (!tr) return; const id = tr.dataset.id; ABERTO.has(id) ? ABERTO.delete(id) : ABERTO.add(id); desenha(); });
 $('dia').onchange = carrega; $('tipo').onchange = desenha; $('st').onchange = desenha; $('bus').oninput = desenha;
 carrega();
 </script>

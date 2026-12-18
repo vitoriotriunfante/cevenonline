@@ -1024,7 +1024,7 @@ async function renderHome(el, fresh) {
         <div class="ec-acts" onclick="event.stopPropagation()">
           <button class="act-btn prim" onclick="irPara('cerebro','risco')">🧠 Ver Risco</button>
           <button class="act-btn ${(c6.planos && c6.planos.vencidos) ? 'bad' : ''}" onclick="irPara('cerebro','planos')">📋 Planos (${nf(c6.planos && c6.planos.abertos)})</button>
-          <button class="act-btn" onclick="irPara('cerebro','envios')">📨 Real × Sombra</button>
+          <button class="act-btn" onclick="irPara('cerebro','envios')">📨 Envios do JOTA</button>
         </div>
       </div>
 
@@ -1116,7 +1116,6 @@ async function renderOperacao(el, fresh) {
     <button class="${s === 'mix' ? 'on' : ''}" onclick="irPara('operacao','mix')">🧩 +MIX Reformulado</button>
     <button class="${s === 'justificativas' ? 'on' : ''}" onclick="irPara('operacao','justificativas')">📝 Justificativas</button>
     <button class="${s === 'cliente' ? 'on' : ''}" onclick="irPara('operacao','cliente')">👤 Clientes</button>
-    <button class="${s === 'envios' ? 'on' : ''}" onclick="irPara('operacao','envios')">📨 Envios do JOTA</button>
     <button class="${s === 'supervisores' ? 'on' : ''}" onclick="irPara('operacao','supervisores')">🧭 Supervisores</button>
   </div>`;
   if (s === 'industrias') {
@@ -1143,7 +1142,6 @@ async function renderOperacao(el, fresh) {
   if (s === 'vendedores' && STATE.drill && STATE.drill.rca) src += `#${encodeURIComponent(STATE.drill.filial)}-${Number(STATE.drill.rca)}`;
   else if (s === 'mix') src = '/mix.html';
   else if (s === 'justificativas') src = '/justificativas.html';
-  else if (s === 'envios') src = '/envios.html';
   else if (s === 'cliente') src = '/cliente.html' + (STATE.drill && STATE.drill.cliente ? `?filial=${encodeURIComponent(STATE.drill.filial)}&c=${encodeURIComponent(STATE.drill.cliente)}` : '');
   else if (s === 'supervisores') src = '/estudo.html?aba=supervisores&embed=1';
   el.innerHTML = tabs + `<iframe class="embed-frame" onload="vestirAba(this)" src="${src}"></iframe>`;
@@ -1158,7 +1156,7 @@ async function renderCerebro(el, fresh) {
     <button class="${s === 'risco' ? 'on' : ''}" onclick="irPara('cerebro','risco')">🧠 Sinais &amp; Risco (${nf(R.em_risco)})</button>
     <button class="${s === 'planos' ? 'on' : ''}" onclick="irPara('cerebro','planos')">📋 Planos no Vendedor (${nf(R.planos_abertos)})</button>
     <button class="${s === 'focos' ? 'on' : ''}" onclick="irPara('cerebro','focos')">🎯 Focos Prescritivos</button>
-    <button class="${s === 'envios' ? 'on' : ''}" onclick="irPara('cerebro','envios')">📨 Real × Sombra</button>
+    <button class="${s === 'envios' ? 'on' : ''}" onclick="irPara('cerebro','envios')">📨 Envios do JOTA</button>
   </div>
   <div class="kpis">
     <div class="kpi bad"><div class="kl">Em Risco (Nota ≥ 4)</div><div class="kv c-bad">${nf(R.em_risco)}</div><div class="ks">de ${nf(R.monitorados)} (${esc(D.dia_cerebro)})</div></div>
@@ -1181,9 +1179,8 @@ async function renderCerebro(el, fresh) {
     html += `<div class="card"><div class="tbl-wrap"><table><thead><tr>${thSort('cer_f','dia','Dia')}${thSort('cer_f','filial','Fil.',true)}${thSort('cer_f','rca','RCA')}${thSort('cer_f','tipo','Tipo',true)}${thSort('cer_f','nome','Cliente',true)}${thSort('cer_f','cumpriu','Cumpriu?')}${thSort('cer_f','valor','R$')}</tr></thead><tbody>
       ${F.map((f) => `<tr><td>${esc(f.dia)}</td><td class="l"><b>${esc(f.filial)}</b></td><td>${esc(f.rca)}</td><td class="l"><span class="chip info">${esc(f.tipo)}</span></td><td class="l">${esc(f.nome)}</td><td>${f.cumpriu === 1 ? '<span class="chip ok">SIM</span>' : f.cumpriu === 0 ? '<span class="chip bad">NÃO</span>' : '<span class="chip mut">aguard.</span>'}</td><td>${f.valor ? brl(f.valor) : '—'}</td></tr>`).join('') || '<tr><td colspan="7" class="l c-mut">Sem focos gravados nos últimos 7 dias.</td></tr>'}</tbody></table></div></div>`;
   } else {
-    const E = sortList(D.envios || [], 'cer_e', 'enviado_em');
-    html += `<div class="card"><div class="tbl-wrap"><table><thead><tr>${thSort('cer_e','data','Data')}${thSort('cer_e','status','Status',true)}${thSort('cer_e','regra_id','Regra',true)}${thSort('cer_e','destino_real','Destinatário',true)}<th class="l">Mensagem</th></tr></thead><tbody>
-      ${E.map((e) => `<tr><td>${esc(e.data)}</td><td class="l"><span class="chip ${e.status === 'ENVIADO' ? 'ok' : e.status === 'SOMBRA' ? 'info' : 'bad'}">${esc(e.status)}</span></td><td class="l">${esc(e.regra_id)}</td><td class="l">${esc(e.destino_real || '—')}</td><td class="l wrap c-mut" style="font-size:11.5px">${esc(String(e.texto_preview || '').slice(0, 160))}</td></tr>`).join('')}</tbody></table></div></div>`;
+    // 18/12/2026 (Vitorio: 'achei que os envios do JOTA faziam parte do Cerebro'): o painel completo (quem, o que, por que, motivo do barrado e o que aconteceu depois)
+    el.innerHTML = html + `<iframe class="embed-frame" onload="vestirAba(this)" src="/envios.html"></iframe>`; return;
   }
   el.innerHTML = html;
 }
