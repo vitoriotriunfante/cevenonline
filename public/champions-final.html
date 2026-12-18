@@ -37,6 +37,7 @@
 .pd .bl b { font-size: 110px; line-height: 1; } .pd .bl span { font-size: 26px; margin-top: 6px; }
 .p1 .bl { height: 420px; background: linear-gradient(#ffe066, var(--gold)); } .p2 .bl { height: 320px; background: linear-gradient(#f3f4f6, var(--silver)); } .p3 .bl { height: 250px; background: linear-gradient(#f0b27a, var(--bronze)); }
 .foto { width: 170px; height: 170px; border-radius: 50%; object-fit: cover; border: 7px solid #fff; box-shadow: 0 8px 24px rgba(0,0,0,.35); display: block; margin: 0 auto 10px; } .p1 .foto { width: 210px; height: 210px; border-color: #fcd34d; }
+.it.so .fl { display: inline-block; font-size: .62em; font-weight: 800; background: #fff; color: var(--red); border-radius: 8px; padding: 2px 10px; margin-left: 10px; vertical-align: middle; letter-spacing: 1px; }
 .teaser { margin-top: 16px; background: #fff; color: #111827; border-radius: 20px; padding: 18px 22px; text-align: center; } .teaser .q { font-size: 32px; font-weight: 800; line-height: 1.2; } .teaser .q b { color: var(--red); } .teaser .v { font-size: 24px; font-weight: 600; margin-top: 8px; opacity: .8; } .teaser .nv { margin-top: 12px; font-size: 42px; font-weight: 900; color: #fff; background: var(--red); border-radius: 14px; padding: 10px; letter-spacing: 1px; }
 .coroa { font-size: 70px; line-height: 1; }
 /* LISTA */
@@ -85,8 +86,8 @@ function podio(L, nome, sub, foto) {
 }
 // 18/12/2026 (Vitorio): supervisores e vendedores = SO OS NOMES, em ordem alfabetica; o vencedor e conhecido na Convencao
 function lista(L, nome, sub, compacta, fim) {
-  const A = L.map((x) => nome(x)).sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  return `<div class="lista ${compacta ? 'compacta' : ''}"><div class="nota">Os ${L.length} primeiros colocados, em ordem alfabética</div>${A.map((n) => `<div class="it so"><div class="nm">${esc(n)}</div></div>`).join('')}${fim || '<div class="conv">🏆 O vencedor será conhecido na <b>Convenção</b>!</div>'}</div>`;
+  const A = L.map((x) => ({ n: nome(x), f: x.filial || '' })).sort((a, b) => a.n.localeCompare(b.n, 'pt-BR'));
+  return `<div class="lista ${compacta ? 'compacta' : ''}"><div class="nota">Os ${L.length} primeiros colocados, em ordem alfabética</div>${A.map((o) => `<div class="it so"><div class="nm">${esc(o.n)}${o.f ? ` <span class="fl">${esc(o.f)}</span>` : ''}</div></div>`).join('')}${fim || '<div class="conv">🏆 O vencedor será conhecido na <b>Convenção</b>!</div>'}</div>`;
 }
 // 18/12 (Vitorio): premio = 1 moto eletrica para o melhor vendedor do Varejo e 1 para o melhor do AS; 7 vagas Varejo e 3 AS na Convencao
 const teaser = (n) => `<div class="teaser"><div class="q">🏍️ Quem será o <b>1º lugar</b> e vai levar uma <b>MOTO ELÉTRICA</b> pra casa?</div><div class="v">Estes ${n} já garantiram a vaga na Convenção.</div><div class="nv">NOS VEMOS NA CONVENÇÃO!</div></div>`;
