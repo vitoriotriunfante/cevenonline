@@ -56,6 +56,7 @@ async function travaChampions(request, env, next, p) {
   // TV e Matriz: sem lance nenhum (a ronda de vendas continua)
   if (p === '/api/tv-lances') return request.method === 'GET' ? J({ lances: [], encerrada: true }) : J({ erro: 'Champions encerrada: lance nao e mais gravado' });
   if (!CHAMP.test(p)) return null;
+  if (/^\/api\/(brasileirao-lances|liga-as)(\/|$)/.test(p) && !(await (await import('./_lib/champions_encerrada.js')).apiTrancada(env.DB))) return null;   // geracao final da tabela
   const sv = await env.DB.prepare("SELECT valor FROM config_flags WHERE chave = 'champions_senha'").first().catch(() => null);
   const ck = (request.headers.get('Cookie') || '').match(/(?:^|;\s*)champ_ok=([0-9a-f]{64})/);
   if (sv && sv.valor && ck && ck[1] === await marcaChamp(sv.valor)) {

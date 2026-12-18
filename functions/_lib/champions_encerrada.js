@@ -29,3 +29,9 @@ export async function marcaChamp(senha) {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('champ|' + String(senha || '')));
   return [...new Uint8Array(h)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
+
+// 18/12/2026: as APIs que o gerador da tabela le (brasileirao-lances, liga-as) trancam so depois da geracao final ('champions_api_trava', mesma forma)
+export async function apiTrancada(db) {
+  try { const r = await db.prepare("SELECT valor FROM config_flags WHERE chave = 'champions_api_trava'").first(); const x = String((r && r.valor) || '').trim();
+    const agoraSP = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 16).replace('T', ' '); return x.toLowerCase() === 'on' || (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(x) && agoraSP >= x); } catch (e) { return true; }
+}
