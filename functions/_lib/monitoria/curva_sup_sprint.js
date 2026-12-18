@@ -2,9 +2,10 @@
 // FICHA DO ARQUIVO: functions/_lib/monitoria/curva_sup_sprint.js
 // O QUE É: envio UNICO do sprint de sabado 19/12/2026 (Vitorio, 18/12: "amanha as 08 da manha a curva negativa do time dele com no minimo 5 clientes
 //   por vendedor... so supervisores de varejo, respeitando as cotas e pegando os piores"). Ferias coletivas: nenhum outro proativo esta ligado.
-// QUEM: supervisores de VAREJO (a separacao Varejo/AS da Champions), do pior % da meta do mes (soma dos vendedores, analise_vendedor_mes) para o melhor.
-// COMO: 2 envios por chamada (o relogio de 5 min do cron-ceven-partner chama) = os 41 em ~1h45. EXCECAO pedida pelo Vitorio (18/12: 'eu pedi uma excecao'):
-//   TODOS os supervisores de varejo recebem, sem a cota diaria; a excecao vale so para esta mensagem (cfg.excecaoTrava); wa_trava_total continua 'on'.
+// QUEM: supervisores de VAREJO (a separacao Varejo/AS da Champions), do pior % da meta do mes (faturado + carteira, gerot_supervisor_mes) para o melhor;
+//   quem ja bateu a meta nao recebe; no maximo 30.
+// COMO: 2 envios por chamada (o relogio de 5 min do cron-ceven-partner chama). EXCECAO pedida pelo Vitorio (18/12: 'eu pedi uma excecao'):
+//   sem a cota diaria; a excecao vale so para esta mensagem (cfg.excecaoTrava); wa_trava_total continua 'on'.
 // LIGA: config_flags 'curva_sup_sprint' = 'AAAA-MM-DD' (o dia do envio). Horario: a partir das 08h00 locais (TCA/MCD/TCG 1 h a menos), ate 13h.
 // REGISTRO: curva_sup_envios (dia, filial, nome, pct, status, motivo, em) + bot_msgs tipo 'proativo_curva_sup'.
 // =========================================================================
@@ -14,26 +15,26 @@ import R from '../../../public/regras.js';
 import { variantes } from '../jota/base.js';
 import { minutoLocal } from './regra_proativo.js';
 
+const MAX = 30;
 const DATASET = 'https://raw.githubusercontent.com/vitoriotriunfante/cevenonline/main/public/dados_brasileirao.json';
 const up = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
 
 export async function filaCurvaSup(env) {
   const D = await (await fetch(DATASET, { signal: AbortSignal.timeout(20000) })).json();
   const varejo = new Map((D.supervisores || []).filter((s) => s.canal === 'VAREJO').map((s) => [s.filial + '|' + up(s.supervisor), s]));
-  const eq = JSON.parse(((await env.DB.prepare('SELECT conteudo_json FROM config_equipe_soberana ORDER BY atualizado_em DESC LIMIT 1').first()) || {}).conteudo_json || '{}');
-  const supDe = new Map(); for (const [f, L] of Object.entries(eq.filiais || {})) for (const v of L) supDe.set(f + '|' + v.rca, f + '|' + up(v.supervisor));
+  // META = FATURADO + CARTEIRA (Vitorio, 18/12: "ja falei 500x para pegar o fat + cart"), por supervisor, do GEROT (recarrega ao longo do dia)
   const mes = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 7);
-  const { results: A } = await env.DB.prepare('SELECT filial, rca, fat_liq, meta_fat FROM analise_vendedor_mes WHERE mes = ?').bind(mes).all();
+  const { results: A } = await env.DB.prepare('SELECT filial, supervisor, fat_liq, carteira, meta FROM gerot_supervisor_mes WHERE mes = ?').bind(mes).all();
   const soma = new Map();
-  for (const a of A || []) { const k = supDe.get(a.filial + '|' + a.rca); if (!k || !varejo.has(k)) continue; const s = soma.get(k) || { f: 0, m: 0 }; s.f += Number(a.fat_liq) || 0; s.m += Number(a.meta_fat) || 0; soma.set(k, s); }
+  for (const a of A || []) { const k = a.filial + '|' + up(a.supervisor); if (!varejo.has(k)) continue; const s = soma.get(k) || { f: 0, m: 0 }; s.f += (Number(a.fat_liq) || 0) + (Number(a.carteira) || 0); s.m += Number(a.meta) || 0; soma.set(k, s); }
   const { results: C } = await env.DB.prepare("SELECT celular, nome, papel, filial, grupo, rca, supervisor FROM bot_contatos WHERE papel = 'supervisor' AND ativo = 1 AND COALESCE(situacao,'ativo') = 'ativo'").all();
   const fila = [];
   for (const c of C || []) {
     const k = c.filial + '|' + up(c.nome); if (!varejo.has(k)) continue;
     const s = soma.get(k); fila.push({ c, k, pct: s && s.m > 0 ? Math.round((1000 * s.f) / s.m) / 10 : null });
   }
-  fila.sort((a, b) => (a.pct == null ? 999 : a.pct) - (b.pct == null ? 999 : b.pct));
-  return fila;
+  // so quem ainda nao bateu a meta, no maximo os MAX piores (Vitorio, 18/12: 'envie para os 30 piores... tem supervisor que ja bateu a meta')
+  return fila.filter((x) => x.pct != null && x.pct < 100).sort((a, b) => a.pct - b.pct).slice(0, MAX);
 }
 
 export async function textoCurvaSup(env, origin, c) {
@@ -58,6 +59,7 @@ async function umCurvaSup(env, origin, { forcarAgora = false } = {}) {
   const ja = new Set((J || []).map((x) => x.filial + '|' + x.nome));
   const prox = fila.find((x) => !ja.has(x.c.filial + '|' + x.c.nome) && (forcarAgora || (minutoLocal(x.c.filial) >= 8 * 60 && minutoLocal(x.c.filial) < 13 * 60)));
   // 18/12/2026 (Vitorio: 'apenas 1 msg por supervisor e pronto... depois JOTA proativo desligado ate segunda ordem'): todos tentados ou passou das 13h = desliga o agendamento
+  if (ja.size >= MAX) { await db.prepare("UPDATE config_flags SET valor = 'feito' WHERE chave = 'curva_sup_sprint'").run(); return { pulado: 'encerrado: limite de ' + MAX }; }
   if (!fila.length) return { pulado: 'fila vazia: nada marcado como feito' };
   const todos = fila.every((x) => ja.has(x.c.filial + '|' + x.c.nome));
   if (todos || new Date(Date.now() - 3 * 3600e3).getUTCHours() >= 14) { await db.prepare("UPDATE config_flags SET valor = 'feito' WHERE chave = 'curva_sup_sprint'").run(); return { pulado: 'encerrado: proativo desligado' }; }
