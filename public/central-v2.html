@@ -1116,6 +1116,7 @@ async function renderOperacao(el, fresh) {
     <button class="${s === 'mix' ? 'on' : ''}" onclick="irPara('operacao','mix')">🧩 +MIX Reformulado</button>
     <button class="${s === 'justificativas' ? 'on' : ''}" onclick="irPara('operacao','justificativas')">📝 Justificativas</button>
     <button class="${s === 'cliente' ? 'on' : ''}" onclick="irPara('operacao','cliente')">👤 Clientes</button>
+    <button class="${s === 'envios' ? 'on' : ''}" onclick="irPara('operacao','envios')">📨 Envios do JOTA</button>
     <button class="${s === 'supervisores' ? 'on' : ''}" onclick="irPara('operacao','supervisores')">🧭 Supervisores</button>
   </div>`;
   if (s === 'industrias') {
@@ -1142,6 +1143,7 @@ async function renderOperacao(el, fresh) {
   if (s === 'vendedores' && STATE.drill && STATE.drill.rca) src += `#${encodeURIComponent(STATE.drill.filial)}-${Number(STATE.drill.rca)}`;
   else if (s === 'mix') src = '/mix.html';
   else if (s === 'justificativas') src = '/justificativas.html';
+  else if (s === 'envios') src = '/envios.html';
   else if (s === 'cliente') src = '/cliente.html' + (STATE.drill && STATE.drill.cliente ? `?filial=${encodeURIComponent(STATE.drill.filial)}&c=${encodeURIComponent(STATE.drill.cliente)}` : '');
   else if (s === 'supervisores') src = '/estudo.html?aba=supervisores&embed=1';
   el.innerHTML = tabs + `<iframe class="embed-frame" onload="vestirAba(this)" src="${src}"></iframe>`;

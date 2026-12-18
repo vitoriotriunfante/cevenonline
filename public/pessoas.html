@@ -126,7 +126,7 @@ function desenha() {
       + '<td class="esconde mini">' + esc(p.papel === 'vendedor' ? (p.sup_cod ? p.sup_cod + ' - ' : '') + p.supervisor : p.gerente || '') + '</td>'
       + '<td class="esconde">' + esc(p.canal || '') + '</td>'
       + '<td><button class="mais" data-fx="1" title="Histórico e mudanças com data">⋯</button></td>'
-      + '<td>' + (p.pj ? '<span class="tag warn" title="lista de PJ da liberação de acesso">PJ</span><div class="mini">' + (p.pj_aceite ? 'aceitou ' + esc(String(p.pj_aceite).slice(0, 10)) : 'sem aceite') + '</div>' : p.papel === 'vendedor' ? '<span class="tag">CLT</span>' : '') + '</td>'
+      + '<td>' + (vend ? '<select data-c="vinculo" title="PJ nunca recebe mensagem proativa do JOTA (cláusula pétrea)" style="font-weight:700;' + (p.pj ? 'color:#b45309' : '') + '"><option value="CLT"' + (p.pj ? '' : ' selected') + '>CLT</option><option value="PJ"' + (p.pj ? ' selected' : '') + '>PJ</option></select>' + (p.pj ? '<div class="mini">' + (p.pj_aceite ? 'aceitou ' + esc(String(p.pj_aceite).slice(0, 10)) : 'sem aceite') + '</div>' : '') : p.pj ? '<span class="tag warn">PJ</span>' : p.papel === 'vendedor' ? '<span class="tag">CLT</span>' : '') + '</td>'
       + '<td>' + (vend ? '<button class="sw' + (p.mostra ? ' on' : '') + '" data-c="mostra" title="Aparece na Champions e na TV"></button>' : '') + '</td>'
       + '<td>' + (/@g\.us/.test(p.celular) ? 'grupo' : '<input class="cel" data-c="celular" value="' + esc(celFmt(p.celular)) + '" placeholder="sem celular">') + '</td>'
       + '<td>' + (!p.celular || /@g.us/.test(p.celular) ? '' : p.pj ? '<span class="tag">PJ linha própria</span>' : p.linha === 'ATIVO' ? '<span class="tag ok">corporativa</span>' : p.linha === 'SUSPENSO' ? '<span class="tag warn">SUSPENSA</span>' : '<span class="tag">não corporativa</span>') + '</td>'
@@ -148,7 +148,7 @@ $('tb').addEventListener('click', (ev) => { const b = ev.target.closest('button.
   if (c === 'jota_ativo' && !novo && !confirm('Desligar o JOTA para ' + p.nome + '? Ele para de responder a esse número.')) return;
   grava(p, c, novo); });
 $('tb').addEventListener('change', (ev) => { const el = ev.target; const tr = el.closest('tr'); if (!tr || !el.dataset.c) return; const p = P[tr.dataset.i];
-  if (el.dataset.c === 'vinculo') grava(p, 'vinculo', el.value);
+  if (el.dataset.c === 'vinculo') { if (confirm('Marcar ' + p.nome + ' como ' + el.value + '?' + (el.value === 'PJ' ? ' PJ nunca recebe mensagem proativa do JOTA.' : ' Volta a poder receber as mensagens do dia.'))) grava(p, 'vinculo', el.value).then((ok) => { if (ok) { p.pj = el.value === 'PJ'; desenha(); } }); else desenha(); }
   if (el.dataset.c === 'celular') { if (!el.value.trim()) { desenha(); return; } if (confirm('Gravar ' + el.value + ' como o celular de ' + p.nome + ' no JOTA?')) grava(p, 'celular', el.value); else desenha(); } });
 // FICHA: historico + mudanca com data de vigencia (cadastro vivo, 11/12/2026)
 let FX = null;

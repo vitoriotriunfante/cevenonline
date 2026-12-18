@@ -10,6 +10,7 @@
 // =========================================================================
 import { cotaEnvio } from '../jota/base.js';
 import R from '../../../public/regras.js';
+import { podeVendedor } from './regra_proativo.js';
 
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
 const mesmoNome = (a, b) => { const A = norm(a).split(' '), B = norm(b).split(' '); if (!A[0] || !B[0]) return false; return norm(a) === norm(b) || (A[0] === B[0] && A.length > 1 && B.length > 1 && A[1] === B[1]); };
@@ -98,21 +99,25 @@ async function entrega(env, db, { dry, regra, papel, celular, nome, filial, rca,
   let status = 'ERRO';
   // 1 POR PESSOA POR DIA (Vitorio, 10/12/2026: 'mandou basicamente a mesma msg as 10 depois as 11... o cara vai bloquear a gente'): parceiro, nao cobrador
   if (ja && Number(ja.eu) > 0) return 'JA_RECEBEU_HOJE';
+  // 18/12/2026: vendedor passa pela regra unica (PJ nunca, 1 proativa por dia somando jogo/foco, cobranca de resultado so a partir das 10:30 locais)
+  let motivo = null;
+  if (papel === 'vendedor') { const pode = await podeVendedor(db, { celular, filial, rca, tipo: 'resultado' }); if (!pode.ok) { if (pode.espera) return 'ESPERA'; motivo = pode.motivo; } }
   // o registro em monitoria_envios ja falhou calado (10/12 11h05): confere tambem a conversa
   const jb = await db.prepare("SELECT 1 x FROM bot_msgs WHERE celular = ? AND direcao = 'out' AND tipo = 'proativo_cerebro' AND quando >= ? LIMIT 1").bind(celular, hoje + ' 03:00:00').first().catch(() => null);
   if (jb) return 'JA_RECEBEU_HOJE';
-  if (ja && Number(ja.n) >= capPapel) status = 'COTA_PAPEL';
+  if (motivo) status = 'ADIADO';
+  else if (ja && Number(ja.n) >= capPapel) { status = 'COTA_PAPEL'; motivo = `cota do papel ${papel} (${capPapel}/dia)`; }
   else try {
     const cota = await cotaEnvio(env, celular, { manual: true });
-    if (!cota.ok) status = 'BLOQUEADO_COTA';
+    if (!cota.ok) { status = 'BLOQUEADO_COTA'; motivo = 'cota do dia (wa_teto) esgotada'; }
     else {
       const rt = await R.enviarTexto(R.evoCfg(env), celular, texto);
-      status = rt && rt.ok ? 'ENVIADO' : 'ERRO';
+      status = rt && rt.ok ? 'ENVIADO' : 'ERRO'; if (status !== 'ENVIADO') motivo = String((rt && rt.erro) || 'falha no envio').slice(0, 160);
       if (status === 'ENVIADO') await db.prepare("INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?, ?, 'out', ?, 'proativo_cerebro')").bind(celular, nome, texto.slice(0, 2500)).run().catch(() => {});
     }
-  } catch (e) { status = 'ERRO'; }
-  await db.prepare('INSERT INTO monitoria_envios (regra_id, data, celular, destino_real, papel, filial, rca, modo, texto_preview, bonequinho, status, enviado_em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-    .bind(regra, hoje, celular, nome, papel, filial, rca != null ? String(rca) : null, 'CEREBRO', texto.length > 1800 ? texto.slice(0, 1500) + '\n…\n' + texto.slice(-290) : texto, 'nota:' + nota, status, new Date().toISOString()).run().catch(() => {});
+  } catch (e) { status = 'ERRO'; motivo = String(e && e.message || e).slice(0, 160); }
+  await db.prepare('INSERT INTO monitoria_envios (regra_id, data, celular, destino_real, papel, filial, rca, modo, texto_preview, bonequinho, status, enviado_em, motivo) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(regra, hoje, celular, nome, papel, filial, rca != null ? String(rca) : null, 'CEREBRO', texto.length > 1800 ? texto.slice(0, 1500) + '\n…\n' + texto.slice(-290) : texto, 'nota:' + nota, status, new Date().toISOString(), motivo).run().catch(() => {});
   return status;
 }
 

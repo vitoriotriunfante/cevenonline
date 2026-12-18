@@ -135,6 +135,11 @@ async function aplica(env, quem, b) {
     const antes = v[campo]; v[campo] = valor; if (campo === 'vinculo') v.vinculo_fonte = 'pessoas'; v.decidido_em = new Date().toISOString(); v.decidido_por = quem;
     let sim = 0, nao = 0; for (const f in E.c.filiais) for (const x of lista(E.c.filiais[f])) (x.mostra !== false ? sim++ : nao++); E.c.total_sim = sim; E.c.total_nao = nao;
     await env.DB.prepare("UPDATE config_equipe_soberana SET conteudo_json = ?, atualizado_por = ?, atualizado_em = datetime('now') WHERE id = 1").bind(JSON.stringify(E.c), quem + ' (Pessoas)').run();
+    // 18/12/2026 (Vitorio: 'coloque para eu poder ajustar se o cara e PJ ou CLT'): a lista que vale para envio e acesso e vendedor_pj
+    if (campo === 'vinculo' && valor) {
+      if (valor === 'PJ') await env.DB.prepare("INSERT INTO vendedor_pj (filial, rca, nome, supervisor, fonte, ativo, desde) VALUES (?, ?, ?, ?, ?, 1, date('now')) ON CONFLICT(filial, rca) DO UPDATE SET ativo = 1, fonte = excluded.fonte").bind(m[1], Number(m[2]), v.nome || '', v.supervisor || '', 'pessoas: ' + quem).run();
+      else await env.DB.prepare('UPDATE vendedor_pj SET ativo = 0, fonte = ? WHERE filial = ? AND rca = ?').bind('pessoas CLT: ' + quem, m[1], Number(m[2])).run();
+    }
     await log(antes, valor); return j({ ok: true });
   }
   if (campo === 'celular' || campo === 'jota_ativo') {

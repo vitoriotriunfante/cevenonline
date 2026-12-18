@@ -9,6 +9,7 @@
 // =========================================================================
 import { cotaEnvio, TETO_PESSOAS } from '../jota/base.js';
 import R from '../../../public/regras.js';
+import { podeVendedor } from './regra_proativo.js';
 
 const RESERVA_SUP = 20, POR_RODADA = 3, REGRA = 'VENDEDOR:foco';
 
@@ -34,8 +35,10 @@ export async function executarFocoVendedores(env, origin) {
   const { criaBase } = await import('../jota/fontes.js'), { carregaEscopo } = await import('../jota/escopo.js'), MO = await import('../jota/respostas/momentos.js');
   const out = [];
   for (const v of C) {
-    let status = 'ERRO', texto = '';
-    try {
+    let status = 'ERRO', texto = '', motivo = null;
+    const pode = await podeVendedor(db, { celular: v.celular, filial: v.filial, rca: v.rca, tipo: 'abertura' });
+    if (!pode.ok) { if (pode.espera) continue; status = 'ADIADO'; motivo = pode.motivo; }
+    else try {
       const B = criaBase(origin, env), c = { celular: v.celular, nome: v.nome, papel: 'vendedor', filial: v.filial, rca: String(v.rca) };
       const Ev = await carregaEscopo(B, { nome: v.nome, filiais: [v.filial], grupo: null, supervisor: null, rca: String(v.rca), nacional: false });
       const m = await MO.respMomento(B, c, Ev, 'plano');
@@ -43,12 +46,12 @@ export async function executarFocoVendedores(env, origin) {
       if (!texto) status = 'SEM_TEXTO';
       else {
         const cota = await cotaEnvio(env, v.celular, { manual: true });
-        if (!cota.ok) status = 'BLOQUEADO_COTA';
-        else { const rt = await R.enviarTexto(R.evoCfg(env), v.celular, texto); status = rt && rt.ok ? 'ENVIADO' : 'ERRO'; if (status === 'ENVIADO') await db.prepare("INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?, ?, 'out', ?, 'proativo_foco')").bind(v.celular, v.nome, texto.slice(0, 2500)).run().catch(() => {}); }
+        if (!cota.ok) { status = 'BLOQUEADO_COTA'; motivo = 'cota do dia (wa_teto) esgotada'; }
+        else { const rt = await R.enviarTexto(R.evoCfg(env), v.celular, texto); status = rt && rt.ok ? 'ENVIADO' : 'ERRO'; if (status !== 'ENVIADO') motivo = String((rt && rt.erro) || 'falha no envio').slice(0, 160); if (status === 'ENVIADO') await db.prepare("INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?, ?, 'out', ?, 'proativo_foco')").bind(v.celular, v.nome, texto.slice(0, 2500)).run().catch(() => {}); }
       }
-    } catch (e) { status = 'ERRO'; }
-    await db.prepare('INSERT INTO monitoria_envios (regra_id, data, celular, destino_real, papel, filial, rca, modo, texto_preview, bonequinho, status, enviado_em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-      .bind(REGRA, hoje, v.celular, v.nome, 'vendedor', v.filial, String(v.rca), 'PILOTO', texto.slice(0, 1800), 'conv5d:' + (v.conv == null ? '-' : v.conv), status, new Date().toISOString()).run().catch(() => {});
+    } catch (e) { status = 'ERRO'; motivo = String(e && e.message || e).slice(0, 160); }
+    await db.prepare('INSERT INTO monitoria_envios (regra_id, data, celular, destino_real, papel, filial, rca, modo, texto_preview, bonequinho, status, enviado_em, motivo) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(REGRA, hoje, v.celular, v.nome, 'vendedor', v.filial, String(v.rca), 'PILOTO', texto.slice(0, 1800), 'conv5d:' + (v.conv == null ? '-' : v.conv), status, new Date().toISOString(), motivo).run().catch(() => {});
     out.push({ rca: v.rca, filial: v.filial, status });
   }
   return { folga, enviados: out.filter((x) => x.status === 'ENVIADO').length, out };

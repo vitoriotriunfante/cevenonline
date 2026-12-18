@@ -12,6 +12,7 @@
 // =========================================================================
 import { cotaEnvio, hojeSP, N, titulo } from '../jota/base.js';
 import R from '../../../public/regras.js';
+import { podeVendedor, pctMetaMes } from './regra_proativo.js';
 
 const todos = async (db, sql, ...b) => { try { return (await db.prepare(sql).bind(...b).all()).results || []; } catch (e) { return []; } };
 const flag = async (db, k) => { try { const r = await db.prepare('SELECT valor FROM config_flags WHERE chave = ?').bind(k).first(); return r ? r.valor : null; } catch (e) { return null; } };
@@ -413,11 +414,14 @@ export async function rodarJogo(env, opts = {}) {
   const piloto = String((await flag(db, 'jogo_piloto')) || 'ativos'), lista = piloto === 'ativos' ? null : new Set(piloto.split(',').map((s) => s.trim().toUpperCase()));
   const V = await todos(db, `SELECT c.celular, c.nome, c.filial, c.rca, (SELECT COUNT(*) FROM bot_msgs m WHERE m.celular = c.celular AND m.direcao = 'in' AND m.quando >= datetime('now', '-30 days')) msgs FROM bot_contatos c WHERE c.papel = 'vendedor' AND COALESCE(c.situacao, CASE WHEN c.ativo = 1 THEN 'ativo' END) = 'ativo' AND c.rca IS NOT NULL AND NOT EXISTS (SELECT 1 FROM vendedor_pj p WHERE p.ativo = 1 AND p.filial = c.filial AND p.rca = CAST(c.rca AS INTEGER))
     AND (SELECT COUNT(*) FROM bot_msgs m WHERE m.celular = c.celular AND m.direcao = 'in' AND m.quando >= datetime('now', '-30 days')) >= 3 ORDER BY msgs DESC`);
+  // 18/12/2026 (Vitorio: 'nao temos muito mais vendedores que estao piores?'): pior % da meta do mes recebe primeiro
+  const PM = await pctMetaMes(db), pm = (v) => { const x = PM.get(`${String(v.filial).toUpperCase()}|${Number(v.rca)}`); return x == null ? 9 : x; };
+  V.sort((a, b) => pm(a) - pm(b));
   const ramp = opts.ensaio ? null : await rampaDoDia(db, hoje), quota = ramp ? ramp.hoje : Infinity;
   const elegiveis = new Set(V.slice(0, quota).map((v) => v.celular));
   const C = new Set((await todos(db, 'SELECT DISTINCT filial, CAST(rca AS INTEGER) r FROM cv_checkin WHERE dia = ?', hoje)).map((x) => `${x.filial}|${x.r}`));
   const CAN = await canaisGestao(db);
-  const ja = new Set((await todos(db, 'SELECT celular FROM jogo_envios WHERE dia = ?', hoje)).map((x) => x.celular));
+  const ja = new Set((await todos(db, 'SELECT celular FROM jogo_envios WHERE dia = ? AND status = \'ENVIADO\'', hoje)).map((x) => x.celular));
   const out = { dia: hoje, ligado, candidatos: 0, enviados: 0, amostras: [] };
 
   for (const v of V) {
@@ -433,19 +437,23 @@ export async function rodarJogo(env, opts = {}) {
     if (!mj) continue;
     const t = mj.texto;
     if (!ligado) { out.amostras.push({ vendedor: `${v.filial} ${v.rca} ${v.nome}`, texto: t, focos: mj.focos.length }); continue; }
-    const cota = await cotaEnvio(env, v.celular, { manual: true }); let st = 'BLOQUEADO_COTA';
+    // regra unica do vendedor (PJ nunca, 07:50 local, 1 por dia): barrado fica ADIADO com o motivo e volta na proxima rodada
+    const pode = await podeVendedor(db, { celular: v.celular, filial: v.filial, rca: v.rca, tipo: 'abertura' });
+    let motivo = pode.ok ? null : pode.motivo;
+    const cota = pode.ok ? await cotaEnvio(env, v.celular, { manual: true }) : { ok: false }; let st = pode.ok ? 'BLOQUEADO_COTA' : 'ADIADO';
+    if (pode.ok && !cota.ok) motivo = 'cota do dia (wa_teto) esgotada';
     if (cota.ok) {
       const cfg = env.EVO_URL && env.EVO_KEY ? R.evoCfg(env) : null;
       const rt = cfg ? await R.enviarTexto(cfg, v.celular, t) : { ok: false };
-      st = rt && rt.ok ? 'ENVIADO' : 'ERRO';
+      st = rt && rt.ok ? 'ENVIADO' : (rt && /^trava/.test(String(rt.erro || '')) ? 'ADIADO' : 'ERRO'); if (st !== 'ENVIADO') motivo = String((rt && rt.erro) || 'falha no envio').slice(0, 160);
       if (st === 'ENVIADO') await db.prepare("INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?, ?, 'out', ?, 'jogo')").bind(v.celular, v.nome, t.slice(0, 2500)).run().catch(() => {});
     }
-    await db.prepare("INSERT OR IGNORE INTO jogo_envios (dia, celular, filial, rca, status, texto, em) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))").bind(hoje, v.celular, v.filial, String(v.rca), st, t.slice(0, 1500)).run().catch(() => {});
+    await db.prepare("INSERT OR REPLACE INTO jogo_envios (dia, celular, filial, rca, status, texto, em, motivo) VALUES (?, ?, ?, ?, ?, ?, datetime('now'), ?)").bind(hoje, v.celular, v.filial, String(v.rca), st, t.slice(0, 1500), motivo).run().catch(() => {});
     if (st === 'ENVIADO') {
       await gravaFocos(db, hoje, v, v.celular, mj.focos);
       out.enviados++;
       await new Promise((r) => setTimeout(r, 4000 + Math.random() * 5000));
-    }
+    } else if (st === 'ADIADO' && /90 s/.test(motivo || '')) break; // fila: o proximo sai na proxima rodada (90 s entre proativas)
   }
   out.rampa = ramp;
   return out;
