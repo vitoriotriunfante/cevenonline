@@ -56,7 +56,10 @@ async function umCurvaSup(env, origin, { forcarAgora = false } = {}) {
   const { results: J } = await db.prepare('SELECT filial, nome FROM curva_sup_envios WHERE dia = ?').bind(dia).all();
   const ja = new Set((J || []).map((x) => x.filial + '|' + x.nome));
   const prox = fila.find((x) => !ja.has(x.c.filial + '|' + x.c.nome) && (forcarAgora || (minutoLocal(x.c.filial) >= 8 * 60 && minutoLocal(x.c.filial) < 13 * 60)));
-  if (!prox) return { pulado: 'ninguem na janela (08h-11h local) ou todos ja receberam' };
+  // 18/12/2026 (Vitorio: 'apenas 1 msg por supervisor e pronto... depois JOTA proativo desligado ate segunda ordem'): todos tentados ou passou das 13h = desliga o agendamento
+  const todos = fila.every((x) => ja.has(x.c.filial + '|' + x.c.nome));
+  if (todos || new Date(Date.now() - 3 * 3600e3).getUTCHours() >= 14) { await db.prepare("UPDATE config_flags SET valor = 'feito' WHERE chave = 'curva_sup_sprint'").run(); return { pulado: 'encerrado: proativo desligado' }; }
+  if (!prox) return { pulado: 'ninguem na janela agora' };
   const texto = await textoCurvaSup(env, origin, prox.c);
   const antes = ((await db.prepare("SELECT valor FROM config_flags WHERE chave = 'wa_trava_total'").first()) || {}).valor || 'on';
   let e;
