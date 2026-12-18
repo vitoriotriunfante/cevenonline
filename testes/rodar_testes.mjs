@@ -1117,5 +1117,20 @@ secao('24. Blindagem D1 (gate_3way/tv-vendedor/lab/justificativas) e escopo de g
   ok(piSrc.includes('grupoRaw] = marcador.split') && giSrc.includes('esc.grupo') && entSrc.includes('grpGer'), 'entende.js e gerot_industria.js propagam trava de grupo do gerente');
 }
 
+secao('18. CUSTO D1 (Vitorio, 18/12/2026: "isso tem que estar no gabarito ou vai inviabilizar o projeto")');
+{
+  // dez/2026: o VIEW cv_venda_dia recalculava pedidos+visitas a cada leitura (163 mil/dia = 1,5 bi de linhas). Tela e JOTA leem TABELA; o calculo pesado so na coleta.
+  const lista = (dir) => { const out = []; const anda = (d) => { for (const n of readdirSync(join(RAIZ, d), { withFileTypes: true })) { const q = d + '/' + n.name; if (n.isDirectory()) { if (n.name !== 'node_modules') anda(q); } else if (/\.(js|mjs)$/.test(n.name)) out.push(q); } }; anda(dir); return out; };
+  const fx = lista('functions');
+  const views = fx.filter((a) => /CREATE\s+VIEW/i.test(ler(a)));
+  ok(!views.length, 'nenhum codigo cria VIEW no D1 (view pesado em caminho quente = conta alta)' + (views.length ? ': ' + views.join(', ') : ''));
+  const calc = fx.filter((a) => a !== 'functions/api/cron-ceven-partner.js' && /cv_venda_dia_calc/.test(ler(a)));
+  ok(!calc.length, 'so a coleta (cron-ceven-partner) le cv_venda_dia_calc' + (calc.length ? ': ' + calc.join(', ') : ''));
+  const cp = ler('functions/api/cron-ceven-partner.js');
+  ok(/INSERT INTO cv_venda_dia_t/.test(cp) && /IS NOT excluded\./.test(cp), 'cv_venda_dia_t e atualizado na coleta gravando so a linha que mudou');
+  const apaga = fx.filter((a) => /^functions\/api\/cron-/.test(a) && ler(a).split('\n').some((l) => /DELETE FROM (ceven_api_pedidos_itens|ceven_api_pedidos|ceven_api_visitas|cv_venda_dia_t)\b/.test(l) && !/dia < date\('now', '-\d+ days'\)/.test(l)));
+  ok(!apaga.length, 'cron nao apaga e regrava as tabelas grandes da coleta (so limpeza por idade)' + (apaga.length ? ': ' + apaga.join(', ') : ''));
+}
+
 console.log(`\nRESULTADO: ${total - falhas} de ${total} verificacoes OK` + (falhas ? ` | ${falhas} FALHARAM` : ''));
 process.exit(falhas ? 1 : 0);
