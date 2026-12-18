@@ -37,9 +37,41 @@ const LOGIN = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><me
 <body><form id="f"><b>🔒 +MIX — acesso restrito</b><input id="s" type="password" placeholder="Senha da Diretoria" autofocus><button>Entrar</button><div id="e"></div></form>
 <script>f.onsubmit=async(ev)=>{ev.preventDefault();const r=await fetch('/api/mix-login',{method:'POST',headers:{'X-Equipe-Senha':s.value}});if(r.ok)location.reload();else e.textContent=(await r.json().catch(()=>({}))).erro||'Senha incorreta';}</script></body></html>`;
 
+// CHAMPIONS ENCERRADA (Vitorio, 18/12/2026, 18h00): so o Vitorio, com senha extra (config_flags champions_senha). Ver functions/_lib/champions_encerrada.js
+const CHAMP = /^\/(brasileirao|championstriunfante|liga-as|champions-final)(\.html)?\/?$|^\/(dados_brasileirao[^/]*|brasileirao_posicoes[^/]*|pontuacao_brasileirao[^/]*)$|^\/api\/(liga-as|liga-clube|brasileirao-lances|placar-semanal|champions-oculta)(\/|$)/;
+const LOGIN_CHAMP = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Champions — encerrada</title>
+<style>body{font-family:Inter,system-ui;background:#c8102e;color:#fff;display:grid;place-items:center;min-height:100vh;margin:0}.c{background:#fff;color:#111827;padding:28px;border-radius:16px;width:min(360px,90vw);text-align:center}h1{color:#c8102e;font-size:22px;margin:0 0 6px}p{color:#4b5563;font-size:14px}input,button{width:100%;padding:11px;margin-top:10px;border-radius:9px;border:1px solid #e5e7eb;font:inherit;box-sizing:border-box}button{background:#c8102e;color:#fff;border:0;font-weight:700}#e{color:#c8102e;font-size:13px;margin-top:8px}</style></head>
+<body><form class="c" id="f"><h1>🏆 Champions Triunfante 2026</h1><p>A temporada foi encerrada. Obrigado pela participação! Os resultados estão sendo apurados. Em 2027 tem mais.</p><input id="s" type="password" placeholder="Senha da Diretoria (Champions)"><button>Entrar</button><div id="e"></div></form>
+<script>f.onsubmit=async(ev)=>{ev.preventDefault();const r=await fetch('/api/champions-login',{method:'POST',headers:{'X-Senha':s.value}});if(r.ok)location.reload();else e.textContent='Senha incorreta';}</script></body></html>`;
+async function travaChampions(request, env, next, p) {
+  const { championsEncerrada, marcaChamp } = await import('./_lib/champions_encerrada.js');
+  if (!env.DB || !(await championsEncerrada(env.DB))) return null;
+  const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+  if (p === '/api/champions-login' && request.method === 'POST') {
+    const sv = await env.DB.prepare("SELECT valor FROM config_flags WHERE chave = 'champions_senha'").first().catch(() => null);
+    const dada = request.headers.get('X-Senha') || '';
+    if (!sv || !sv.valor || dada !== sv.valor) return J({ erro: 'senha incorreta' }, 401);
+    return new Response(JSON.stringify({ ok: true }), { headers: { 'Content-Type': 'application/json', 'Set-Cookie': 'champ_ok=' + (await marcaChamp(sv.valor)) + '; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax' } });
+  }
+  // TV e Matriz: sem lance nenhum (a ronda de vendas continua)
+  if (p === '/api/tv-lances') return request.method === 'GET' ? J({ lances: [], encerrada: true }) : J({ erro: 'Champions encerrada: lance nao e mais gravado' });
+  if (!CHAMP.test(p)) return null;
+  const sv = await env.DB.prepare("SELECT valor FROM config_flags WHERE chave = 'champions_senha'").first().catch(() => null);
+  const ck = (request.headers.get('Cookie') || '').match(/(?:^|;\s*)champ_ok=([0-9a-f]{64})/);
+  if (sv && sv.valor && ck && ck[1] === await marcaChamp(sv.valor)) {
+    if (p === '/api/champions-oculta') return null;
+    const r = await next(); const h = new Headers(r.headers); h.set('Cache-Control', 'private, no-store');
+    return new Response(r.body, { status: r.status, headers: h });
+  }
+  if (p === '/api/champions-oculta') return J({ oculta: true, encerrada: true });
+  if (p.startsWith('/api/') || /\.json$/.test(p)) return J({ erro: 'Champions encerrada' }, 401);
+  return new Response(LOGIN_CHAMP, { status: 401, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
 export async function onRequest(ctx) {
   const { request, env, next } = ctx;
   const p = new URL(request.url).pathname;
+  if (CHAMP.test(p) || p === '/api/tv-lances' || p === '/api/champions-login') { const t = await travaChampions(request, env, next, p); if (t) return t; if (p === '/api/champions-login') return new Response('{}', { status: 404 }); }
   if (!PROTEGIDO.test(p)) return next();
   const ck = (request.headers.get('Cookie') || '').match(/(?:^|;\s*)mix_ok=([0-9a-f]{64})/);
   if (env.EQUIPE_SENHA && ck && ck[1] === await marcaMix(env)) {

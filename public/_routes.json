@@ -1,5 +1,28 @@
 {
   "version": 1,
-  "include": ["/api/*", "/mix", "/mix.html", "/mix/*", "/dados_mix*", "/mix_cubo*", "/mix_rec*", "/mix_vend*", "/mix_cli*", "/mix_hist*", "/vendas_mes*"],
+  "include": [
+    "/api/*",
+    "/mix",
+    "/mix.html",
+    "/mix/*",
+    "/dados_mix*",
+    "/mix_cubo*",
+    "/mix_rec*",
+    "/mix_vend*",
+    "/mix_cli*",
+    "/mix_hist*",
+    "/vendas_mes*",
+    "/brasileirao",
+    "/brasileirao.html",
+    "/championstriunfante",
+    "/championstriunfante/*",
+    "/liga-as",
+    "/liga-as.html",
+    "/champions-final",
+    "/champions-final.html",
+    "/dados_brasileirao*",
+    "/brasileirao_posicoes*",
+    "/pontuacao_brasileirao*"
+  ],
   "exclude": []
 }

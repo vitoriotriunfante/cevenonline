@@ -505,6 +505,8 @@ function aplicarFallbackWinthorClube(filial, codigo, d, fb) {
 export async function onRequestGet({ env, request }) {
   const cors = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
   if (!env.DB) return new Response(JSON.stringify({ erro: 'D1 (env.DB) não configurado' }), { status: 503, headers: cors });
+  // CHAMPIONS ENCERRADA (Vitorio, 18/12/2026 18h): nao gera mais lance nenhum
+  if (await (await import('../_lib/champions_encerrada.js')).championsEncerrada(env.DB)) return new Response(JSON.stringify({ pulado: 'Champions encerrada' }), { headers: cors });
 
   const t0 = Date.now();
   const t = agoraSP();

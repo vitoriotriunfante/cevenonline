@@ -967,7 +967,8 @@ async function renderHome(el, fresh) {
       </div>
 
       <!-- CARD 4: CHAMPIONS -->
-      <div class="ecard ${c4.placar_secreto ? 'bad' : 'ok'} clickable" onclick="irPara('champions','placar')">
+      ${c4.encerrada ? `<div class="ecard clickable" onclick="irPara('champions')"><div class="ec-head"><div class="ec-title">🏆 Champions</div></div><div class="ec-big">Encerrada</div><div class="ec-lines"><div>Temporada 2026 encerrada em 18/12 às 18h. Acesso só com senha.</div></div></div>` : ''}
+      <div class="ecard ${c4.placar_secreto ? 'bad' : 'ok'} clickable" style="${c4.encerrada ? 'display:none' : ''}" onclick="irPara('champions','placar')">
         <div class="ec-hd">
           <div class="ec-title">🏆 Champions</div>
           <div class="ec-meta"><span class="chip bad">Acelerador ${esc(c4.acelerador_hoje)}</span></div>
@@ -1193,6 +1194,8 @@ async function renderCerebro(el, fresh) {
 // =========================================================================
 async function renderChampions(el, fresh) {
   const D = await getView('champions', '', fresh), s = STATE.sub || 'placar';
+  // 18/12/2026: Champions encerrada; tudo atras da senha extra do Vitorio
+  if (D && D.encerrada) { el.innerHTML = `<div class="card" style="text-align:center;padding:34px"><div style="font-size:46px">🏆</div><h2 style="margin:8px 0">Champions Triunfante 2026 — encerrada</h2><p class="mut">Encerrada em 18/12/2026 às 18h. Placar, tabelas e artes de divulgação ficam só com a senha da Champions.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px"><a class="act-btn prim" href="/championstriunfante" target="_blank">🔒 Abrir a Champions</a><a class="act-btn" href="/champions-final" target="_blank">🎨 Artes de divulgação</a></div></div>`; return; }
   let html = `<div class="subtabs">
     <button class="${s === 'placar' ? 'on' : ''}" onclick="irPara('champions','placar')">🏆 Placar</button>
     <button class="${s === 'supervisores' ? 'on' : ''}" onclick="irPara('champions','supervisores')">🧭 Supervisores</button>

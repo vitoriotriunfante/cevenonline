@@ -78,6 +78,8 @@ export async function respostaPronta(B, c, texto0, anteriores) {
   return c && c.pj ? filtraPJ(r) : r;
 }
 async function respostaPronta0(B, c, texto0, anteriores) {
+  // CHAMPIONS ENCERRADA (Vitorio, 18/12/2026): o JOTA nao responde mais nada da Champions (functions/_lib/champions_encerrada.js)
+  if (B && B.env && B.env.DB && c && c.papel !== 'industria') { try { const CE = await import('../champions_encerrada.js'); if (CE.RE_CHAMPIONS.test(String(texto0 || '').toUpperCase()) && await CE.championsEncerrada(B.env.DB)) return CE.MSG_ENCERRADA; } catch (e) {} }
   // JOTA INDUSTRIA (28/11/2026): executivo de uma industria so ve a propria industria (functions/_lib/jota/respostas/industria_exec.js)
   // SINONIMOS APROVADOS PELO VITORIO (Curador, "APROVAR n"; 28/11/2026): termo do campo -> o que o Jota entende
   if (B && B.env && B.env.DB) texto0 = await (await import('./comando_admin.js')).aplicaSinonimos(B.env.DB, texto0);
@@ -576,6 +578,7 @@ export async function respostaInterna(B, c, texto, anteriores) {
           }
         }
         else if (chave === '__prospect__') { const Ev = await carregaEscopo(B, esc), v = Ev.vend[0]; const { respProspectsPorCnae } = await import('./respostas/segmentos_pastas.js'); r = v ? await respProspectsPorCnae(B, v, null) : 'Não achei os seus dados na base agora.'; }
+        else if (chave === '__liga__' && await (await import('../champions_encerrada.js')).championsEncerrada(B.env.DB)) r = (await import('../champions_encerrada.js')).MSG_ENCERRADA;
         else if (chave === '__liga__') { const Ev = await carregaEscopo(B, esc), v = Ev.vend[0]; r = v ? await respLiga(B, Ev, v, t, c.papel) : 'Não achei os seus dados na base agora.'; }
         else if (chave === '__regras__') { const { respRegrasLiga } = await import('./respostas/liga_mix.js'); r = await respRegrasLiga(B, c.papel); }
         else if (chave === '__produto__') {

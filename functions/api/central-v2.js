@@ -546,6 +546,8 @@ function pontosLance(l) {
 }
 
 async function viewChampions(db, hoje, mes) {
+  // 18/12/2026: Champions encerrada -> a Central nao mostra mais dado nenhum; so o botao com senha (functions/_lib/champions_encerrada.js)
+  if (await (await import('../_lib/champions_encerrada.js')).championsEncerrada(db)) return { encerrada: true };
   const [eq, lances, travas] = await Promise.all([
     mapaEquipe(db),
     qAll(db, "SELECT dia, hora_sp, UPPER(filial) filial, rca, vendedor, nivel, chave, cliente, obs FROM tv_lances WHERE dia >= ? AND dia <= ? AND nivel <> 'marker' ORDER BY dia DESC, hora_sp DESC LIMIT 12000", `${mes}-01`, `${mes}-31`),
@@ -1157,7 +1159,7 @@ async function viewHome(db, env, hoje, mes, escopo) {
       piores: filhosPosPiores.slice(0, 3).map((x) => ({ label: x.label, pct_pos: x.pct_pos })),
       filhos: filhosPosPiores,
     },
-    card4_champions: {
+    card4_champions: (await (await import('../_lib/champions_encerrada.js')).championsEncerrada(db)) ? { encerrada: true } : {
       placar_secreto: placarSecreto, ocultar_para_perfil: ocultarPlacar,
       acelerador_hoje: ACEL_SEM_FINAL[hoje] ? `${ACEL_SEM_FINAL[hoje]}x hoje` : '1x',
       gols: chGols, faltas: chFaltas, pts_total: ocultarPlacar ? null : chPts,
