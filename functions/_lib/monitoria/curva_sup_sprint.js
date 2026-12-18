@@ -3,9 +3,9 @@
 // O QUE É: envio UNICO do sprint de sabado 19/12/2026 (Vitorio, 18/12: "amanha as 08 da manha a curva negativa do time dele com no minimo 5 clientes
 //   por vendedor... so supervisores de varejo, respeitando as cotas e pegando os piores"). Ferias coletivas: nenhum outro proativo esta ligado.
 // QUEM: supervisores de VAREJO (a separacao Varejo/AS da Champions), do pior % da meta do mes (soma dos vendedores, analise_vendedor_mes) para o melhor.
-// COMO: 1 envio por chamada (o relogio de 5 min do cron-ceven-partner chama). A trava do WhatsApp (public/regras.js) fica em 'cota' so durante o envio
-//   e volta para 'on': a cota de supervisor (15% de wa_teto.pessoas) e o intervalo de 90 s valem. Cota esgotada = encerra o dia.
-// LIGA: config_flags 'curva_sup_sprint' = 'AAAA-MM-DD' (o dia do envio). Horario: a partir das 08h00 locais (TCA/MCD/TCG 1 h a menos), ate 11h.
+// COMO: 2 envios por chamada (o relogio de 5 min do cron-ceven-partner chama) = os 41 em ~1h45. EXCECAO pedida pelo Vitorio (18/12: 'eu pedi uma excecao'):
+//   TODOS os supervisores de varejo recebem, sem a cota diaria; a trava do WhatsApp fica 'off' so durante cada envio e volta ao valor anterior.
+// LIGA: config_flags 'curva_sup_sprint' = 'AAAA-MM-DD' (o dia do envio). Horario: a partir das 08h00 locais (TCA/MCD/TCG 1 h a menos), ate 13h.
 // REGISTRO: curva_sup_envios (dia, filial, nome, pct, status, motivo, em) + bot_msgs tipo 'proativo_curva_sup'.
 // =========================================================================
 import { respostaPronta } from '../jota/entende.js';
@@ -43,25 +43,28 @@ export async function textoCurvaSup(env, origin, c) {
 }
 
 // 1 envio por chamada. Devolve o que fez.
-export async function passoCurvaSup(env, origin, { forcarAgora = false } = {}) {
+export async function passoCurvaSup(env, origin, o = {}) {
+  const out = []; for (let i = 0; i < 2; i++) { const r = await umCurvaSup(env, origin, o); out.push(r); if (r.pulado || r.status !== 'ENVIADO') break; await new Promise((ok) => setTimeout(ok, 4000)); }
+  return out;
+}
+async function umCurvaSup(env, origin, { forcarAgora = false } = {}) {
   const db = env.DB, dia = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
   const flag = ((await db.prepare("SELECT valor FROM config_flags WHERE chave = 'curva_sup_sprint'").first()) || {}).valor;
   if (flag !== dia) return { pulado: 'nao agendado para hoje' };
   await db.prepare('CREATE TABLE IF NOT EXISTS curva_sup_envios (dia TEXT, filial TEXT, nome TEXT, pct REAL, status TEXT, motivo TEXT, em TEXT, PRIMARY KEY (dia, filial, nome))').run();
-  if (await db.prepare("SELECT 1 x FROM curva_sup_envios WHERE dia = ? AND status = 'COTA_ESGOTADA'").bind(dia).first()) return { pulado: 'cota esgotada hoje' };
-  const fila = await filaCurvaSup(env);
+    const fila = await filaCurvaSup(env);
   const { results: J } = await db.prepare('SELECT filial, nome FROM curva_sup_envios WHERE dia = ?').bind(dia).all();
   const ja = new Set((J || []).map((x) => x.filial + '|' + x.nome));
-  const prox = fila.find((x) => !ja.has(x.c.filial + '|' + x.c.nome) && (forcarAgora || (minutoLocal(x.c.filial) >= 8 * 60 && minutoLocal(x.c.filial) < 11 * 60)));
+  const prox = fila.find((x) => !ja.has(x.c.filial + '|' + x.c.nome) && (forcarAgora || (minutoLocal(x.c.filial) >= 8 * 60 && minutoLocal(x.c.filial) < 13 * 60)));
   if (!prox) return { pulado: 'ninguem na janela (08h-11h local) ou todos ja receberam' };
   const texto = await textoCurvaSup(env, origin, prox.c);
   const antes = ((await db.prepare("SELECT valor FROM config_flags WHERE chave = 'wa_trava_total'").first()) || {}).valor || 'on';
   let e;
   try {
-    if (antes === 'on') await db.prepare("UPDATE config_flags SET valor = 'cota' WHERE chave = 'wa_trava_total'").run();
+    await db.prepare("UPDATE config_flags SET valor = 'off' WHERE chave = 'wa_trava_total'").run();
     e = await enviar(env, prox.c.celular, texto);
   } finally {
-    if (antes === 'on') await db.prepare("UPDATE config_flags SET valor = 'on' WHERE chave = 'wa_trava_total'").run();
+    await db.prepare("UPDATE config_flags SET valor = ? WHERE chave = 'wa_trava_total'").bind(antes).run();
   }
   const erro = e && !e.ok ? String(e.erro || 'falhou') : null;
   const status = e && e.ok ? 'ENVIADO' : /cota de supervisor esgotada/.test(erro || '') ? 'COTA_ESGOTADA' : /90 s/.test(erro || '') ? null : 'ERRO';
