@@ -92,6 +92,7 @@ def _fetch_json_retry(url, timeout=60, tentativas=4, label=''):
                 time.sleep(espera)
     raise RuntimeError(f"falha apos {tentativas} tentativas ({label or url}): {ultimo_erro}")
 
+_EXTRATO = {}
 def carregar_lances_api():
     lances = []
     for dia in _dias_desde(INICIO_TEMPORADA):
@@ -307,6 +308,8 @@ for rca, meta in rca_map.items():
         if _mult_d > 1 and pts > 0:
             pts *= _mult_d   # Multiplicador oficial do dia: Vitoria/Empate multiplicados pela cota do dia
         resultado_dia_vendedor[(rca, d)] = resultado
+        if os.environ.get('BRASILEIRAO_EXTRATO'):  # 18/12/2026 auditoria final: extrato dia a dia (nao muda o calculo)
+            _EXTRATO.setdefault(f'{fil}|{rca}', []).append({'dia': d, 'score_dia': score_dia, 'resultado': resultado, 'pts': pts})
         pts_tabela += pts
         forma.append(resultado)
 
@@ -863,6 +866,8 @@ if not PRE_TEMPORADA and not os.environ.get('BRASILEIRAO_SAIDA') and DIAS_RODADA
     with open(_hp, 'w', encoding='utf-8') as _fh: json.dump(_hist, _fh, ensure_ascii=False)
     print('posicoes do jogo anterior:', resultado_final.get('pos_anterior_de', 'sem historico ainda'))
 
+if os.environ.get('BRASILEIRAO_EXTRATO'):
+    with open(os.environ['BRASILEIRAO_EXTRATO'], 'w', encoding='utf-8') as _fx: json.dump(_EXTRATO, _fx, ensure_ascii=False)
 with open(os.environ.get('BRASILEIRAO_SAIDA') or 'public/dados_brasileirao.json', 'w', encoding='utf-8') as f:  # BRASILEIRAO_SAIDA so para teste
     json.dump(resultado_final, f, ensure_ascii=False, indent=2)
 
