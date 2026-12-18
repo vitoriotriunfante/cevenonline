@@ -876,6 +876,22 @@ export async function onRequestGet({ request, env, waitUntil }) {
     }
   }
 
+  // 18/12/2026 (CUSTO D1: o view cv_venda_dia era recalculado a cada leitura, 163 mil consultas/dia = ~1 bilhao de linhas lidas/dia):
+  // cv_venda_dia virou view fino sobre a TABELA cv_venda_dia_t, recalculada aqui so para as filiais lidas, hoje e ontem, e gravando so a linha que mudou.
+  if (resultados.some((r) => r && (r.bloco === 'pedidos' || r.bloco === 'visitas'))) {
+    const ontem = new Date(Date.parse(dia + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
+    const FX = filial === 'TODAS' ? FILIAIS : [filial];
+    const st = [];
+    for (const fx of FX) for (const d of [dia, ontem]) {
+      st.push(env.DB.prepare(`INSERT INTO cv_venda_dia_t (dia, filial, rca, sup_cod, nome, total_pedido, total_faturado, roteiros, visitas_rota, ped_rota, ped_fora, ped_total, media_sku, mudou_em) SELECT dia, filial, rca, sup_cod, nome, total_pedido, total_faturado, roteiros, visitas_rota, ped_rota, ped_fora, ped_total, media_sku, mudou_em FROM cv_venda_dia_calc WHERE dia = ? AND filial = ?
+        ON CONFLICT (dia, filial, rca) DO UPDATE SET sup_cod = excluded.sup_cod, nome = excluded.nome, total_pedido = excluded.total_pedido, total_faturado = excluded.total_faturado, roteiros = excluded.roteiros, visitas_rota = excluded.visitas_rota, ped_rota = excluded.ped_rota, ped_fora = excluded.ped_fora, ped_total = excluded.ped_total, media_sku = excluded.media_sku, mudou_em = excluded.mudou_em
+        WHERE cv_venda_dia_t.sup_cod IS NOT excluded.sup_cod OR cv_venda_dia_t.nome IS NOT excluded.nome OR cv_venda_dia_t.total_pedido IS NOT excluded.total_pedido OR cv_venda_dia_t.total_faturado IS NOT excluded.total_faturado OR cv_venda_dia_t.roteiros IS NOT excluded.roteiros OR cv_venda_dia_t.visitas_rota IS NOT excluded.visitas_rota OR cv_venda_dia_t.ped_rota IS NOT excluded.ped_rota OR cv_venda_dia_t.ped_fora IS NOT excluded.ped_fora OR cv_venda_dia_t.ped_total IS NOT excluded.ped_total OR cv_venda_dia_t.media_sku IS NOT excluded.media_sku OR cv_venda_dia_t.mudou_em IS NOT excluded.mudou_em`).bind(d, fx));
+      st.push(env.DB.prepare(`INSERT INTO cv_lido (dia, filial, lido_em) SELECT dia, filial, MAX(sincronizado_em) FROM ceven_api_pedidos WHERE dia = ? AND filial = ? GROUP BY dia, filial
+        ON CONFLICT (dia, filial) DO UPDATE SET lido_em = excluded.lido_em WHERE cv_lido.lido_em IS NOT excluded.lido_em`).bind(d, fx));
+    }
+    for (let i = 0; i < st.length; i += 8) await env.DB.batch(st.slice(i, i + 8)).catch((e) => erros.push({ bloco: 'cv_venda_dia', erro: String(e && e.message || e).slice(0, 160) }));
+  }
+
   let pedidoStatus = null;
   if (resultados.some((r) => r.bloco === 'pedidos' && (r.pedidos || 0) > 0)) {
     pedidoStatus = await sincronizaPedidoStatus(env, dia).catch((e) => ({ erro: String(e && e.message || e).slice(0, 140) }));
