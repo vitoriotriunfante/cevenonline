@@ -1,0 +1,71 @@
+// =========================================================================
+// FICHA DO ARQUIVO: functions/_lib/monitoria/curva_sup_sprint.js
+// O QUE É: envio UNICO do sprint de sabado 19/12/2026 (Vitorio, 18/12: "amanha as 08 da manha a curva negativa do time dele com no minimo 5 clientes
+//   por vendedor... so supervisores de varejo, respeitando as cotas e pegando os piores"). Ferias coletivas: nenhum outro proativo esta ligado.
+// QUEM: supervisores de VAREJO (a separacao Varejo/AS da Champions), do pior % da meta do mes (soma dos vendedores, analise_vendedor_mes) para o melhor.
+// COMO: 1 envio por chamada (o relogio de 5 min do cron-ceven-partner chama). A trava do WhatsApp (public/regras.js) fica em 'cota' so durante o envio
+//   e volta para 'on': a cota de supervisor (15% de wa_teto.pessoas) e o intervalo de 90 s valem. Cota esgotada = encerra o dia.
+// LIGA: config_flags 'curva_sup_sprint' = 'AAAA-MM-DD' (o dia do envio). Horario: a partir das 08h00 locais (TCA/MCD/TCG 1 h a menos), ate 11h.
+// REGISTRO: curva_sup_envios (dia, filial, nome, pct, status, motivo, em) + bot_msgs tipo 'proativo_curva_sup'.
+// =========================================================================
+import { respostaPronta } from '../jota/entende.js';
+import { criaBase } from '../jota/fontes.js';
+import { enviar } from '../jota/base.js';
+import { minutoLocal } from './regra_proativo.js';
+
+const DATASET = 'https://raw.githubusercontent.com/vitoriotriunfante/cevenonline/main/public/dados_brasileirao.json';
+const up = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
+
+export async function filaCurvaSup(env) {
+  const D = await (await fetch(DATASET, { signal: AbortSignal.timeout(20000) })).json();
+  const varejo = new Map((D.supervisores || []).filter((s) => s.canal === 'VAREJO').map((s) => [s.filial + '|' + up(s.supervisor), s]));
+  const eq = JSON.parse(((await env.DB.prepare('SELECT conteudo_json FROM config_equipe_soberana ORDER BY atualizado_em DESC LIMIT 1').first()) || {}).conteudo_json || '{}');
+  const supDe = new Map(); for (const [f, L] of Object.entries(eq.filiais || {})) for (const v of L) supDe.set(f + '|' + v.rca, f + '|' + up(v.supervisor));
+  const mes = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 7);
+  const { results: A } = await env.DB.prepare('SELECT filial, rca, fat_liq, meta_fat FROM analise_vendedor_mes WHERE mes = ?').bind(mes).all();
+  const soma = new Map();
+  for (const a of A || []) { const k = supDe.get(a.filial + '|' + a.rca); if (!k || !varejo.has(k)) continue; const s = soma.get(k) || { f: 0, m: 0 }; s.f += Number(a.fat_liq) || 0; s.m += Number(a.meta_fat) || 0; soma.set(k, s); }
+  const { results: C } = await env.DB.prepare("SELECT celular, nome, papel, filial, grupo, rca, supervisor FROM bot_contatos WHERE papel = 'supervisor' AND ativo = 1 AND COALESCE(situacao,'ativo') = 'ativo'").all();
+  const fila = [];
+  for (const c of C || []) {
+    const k = c.filial + '|' + up(c.nome); if (!varejo.has(k)) continue;
+    const s = soma.get(k); fila.push({ c, k, pct: s && s.m > 0 ? Math.round((1000 * s.f) / s.m) / 10 : null });
+  }
+  fila.sort((a, b) => (a.pct == null ? 999 : a.pct) - (b.pct == null ? 999 : b.pct));
+  return fila;
+}
+
+export async function textoCurvaSup(env, origin, c) {
+  const B = criaBase(origin, env); B.exMin = 5;
+  const r = String(await respostaPronta(B, c, 'curva negativa da equipe', []));
+  const nome = String(c.nome || '').split(' ')[0]; const n1 = nome.charAt(0) + nome.slice(1).toLowerCase();
+  return `☀️ Bom dia, ${n1}! *Sprint final hoje até as 15h* 🏁\nSegue a curva negativa da sua equipe — no mínimo 5 clientes por vendedor para atacar agora (🔁 = comprou no mês passado, comece por eles):\n\n` + r.replace(/\n*🎯 \*Sugestão do Jota:\*[^\n]*/, '').replace(/\n*\*0\* Voltar ao menu.*$/s, '');
+}
+
+// 1 envio por chamada. Devolve o que fez.
+export async function passoCurvaSup(env, origin, { forcarAgora = false } = {}) {
+  const db = env.DB, dia = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+  const flag = ((await db.prepare("SELECT valor FROM config_flags WHERE chave = 'curva_sup_sprint'").first()) || {}).valor;
+  if (flag !== dia) return { pulado: 'nao agendado para hoje' };
+  await db.prepare('CREATE TABLE IF NOT EXISTS curva_sup_envios (dia TEXT, filial TEXT, nome TEXT, pct REAL, status TEXT, motivo TEXT, em TEXT, PRIMARY KEY (dia, filial, nome))').run();
+  if (await db.prepare("SELECT 1 x FROM curva_sup_envios WHERE dia = ? AND status = 'COTA_ESGOTADA'").bind(dia).first()) return { pulado: 'cota esgotada hoje' };
+  const fila = await filaCurvaSup(env);
+  const { results: J } = await db.prepare('SELECT filial, nome FROM curva_sup_envios WHERE dia = ?').bind(dia).all();
+  const ja = new Set((J || []).map((x) => x.filial + '|' + x.nome));
+  const prox = fila.find((x) => !ja.has(x.c.filial + '|' + x.c.nome) && (forcarAgora || (minutoLocal(x.c.filial) >= 8 * 60 && minutoLocal(x.c.filial) < 11 * 60)));
+  if (!prox) return { pulado: 'ninguem na janela (08h-11h local) ou todos ja receberam' };
+  const texto = await textoCurvaSup(env, origin, prox.c);
+  const antes = ((await db.prepare("SELECT valor FROM config_flags WHERE chave = 'wa_trava_total'").first()) || {}).valor || 'on';
+  let e;
+  try {
+    if (antes === 'on') await db.prepare("UPDATE config_flags SET valor = 'cota' WHERE chave = 'wa_trava_total'").run();
+    e = await enviar(env, prox.c.celular, texto);
+  } finally {
+    if (antes === 'on') await db.prepare("UPDATE config_flags SET valor = 'on' WHERE chave = 'wa_trava_total'").run();
+  }
+  const erro = e && !e.ok ? String(e.erro || 'falhou') : null;
+  const status = e && e.ok ? 'ENVIADO' : /cota de supervisor esgotada/.test(erro || '') ? 'COTA_ESGOTADA' : /90 s/.test(erro || '') ? null : 'ERRO';
+  if (status) await db.prepare("INSERT OR REPLACE INTO curva_sup_envios (dia, filial, nome, pct, status, motivo, em) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))").bind(dia, prox.c.filial, prox.c.nome, prox.pct, status, erro).run();
+  if (e && e.ok) await db.prepare('INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?,?,?,?,?)').bind(prox.c.celular, prox.c.nome, 'out', texto.slice(0, 4000), 'proativo_curva_sup').run();
+  return { filial: prox.c.filial, nome: prox.c.nome, pct: prox.pct, status: status || 'TENTA_DE_NOVO (90 s)', erro };
+}

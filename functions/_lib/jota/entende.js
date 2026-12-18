@@ -1753,10 +1753,11 @@ _Devolução do mês no GEROT (${E.nome}): *${R$(tot)}*. Os motivos acima cobrem
             const ord = L0.filter((x) => x.nao.length).sort((a, b) => b.nao.length - a.nao.length);
             const tot = L0.reduce((a, x) => a + x.tot, 0), falta = L0.reduce((a, x) => a + x.nao.length, 0), voltaM1 = L0.reduce((a, x) => a + x.nao.filter((c) => c.m1 > 0).length, 0);
             return [`👥 *Quem falta positivar — ${E.nome}*`, `Carteira: *${N(tot)}* clientes · *sem compra e sem pedido no mês: ${N(falta)}*` + (voltaM1 ? ` · ${N(voltaM1)} deles compraram no mês passado (mês inteiro) 🔁` : ''), '',
-            ...ord.slice(0, 15).map((x, i) => `${numL(i)} *${vn(x.v)}*: *${x.nao.length}* de ${x.tot}` + (x.nao[0] && x.nao[0].m1 > 0 ? ` · ex.: ${x.nao.filter((c) => c.m1 > 0).slice(0, 2).map((c) => c.nome).join(', ')}` : '')),
+            // 18/12/2026 (Vitorio, sprint de sabado): B.exMin = no minimo N clientes por vendedor, um por linha (os que compraram no mes passado primeiro)
+            ...ord.slice(0, 15).map((x, i) => `${numL(i)} *${vn(x.v)}*: *${x.nao.length}* de ${x.tot}` + (B.exMin ? '\n' + x.nao.slice(0, B.exMin).map((c) => `   • ${c.nome} (#${c.id})${c.m1 > 0 ? ' 🔁' : ''}`).join('\n') : (x.nao[0] && x.nao[0].m1 > 0 ? ` · ex.: ${x.nao.filter((c) => c.m1 > 0).slice(0, 2).map((c) => c.nome).join(', ')}` : ''))),
             ord.length > 15 ? `… e mais ${ord.length - 15} vendedores` : '',
             // 17/11/2026 (auditoria ampla: supervisor pediu "quem falta positivar" e nao veio nenhum cliente): os clientes a recuperar primeiro, da equipe toda
-            ...(() => { const R = ord.flatMap((x) => x.nao.filter((c) => c.m1 > 0).map((c) => ({ c, v: x.v }))).slice(0, 8); return R.length ? ['', '🔁 *Recuperar primeiro (compraram no mês passado):*', ...R.map((y) => `• ${y.c.nome} (#${y.c.id}) · ${vn(y.v)}`)] : []; })(),
+            ...(() => { if (B.exMin) return []; const R = ord.flatMap((x) => x.nao.filter((c) => c.m1 > 0).map((c) => ({ c, v: x.v }))).slice(0, 8); return R.length ? ['', '🔁 *Recuperar primeiro (compraram no mês passado):*', ...R.map((y) => `• ${y.c.nome} (#${y.c.id}) · ${vn(y.v)}`)] : []; })(),
               '', SUGESTAO + `digite o número (ex: *1*) para ver a lista daquele vendedor; comece pelos 🔁 (compraram no mês passado).`].filter((x, i, a) => x !== '' || (a[i + 1] && /^🔁|^🎯/.test(a[i + 1]))).join('\n');
           }
         }

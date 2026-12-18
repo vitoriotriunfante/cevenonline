@@ -905,6 +905,8 @@ export async function onRequestGet({ request, env, waitUntil }) {
     // 02/12/2026: PLANO B do webhook (Evolution para de entregar): busca as mensagens recentes de contatos e entrega ao bot as que faltaram
     // (desligado 02/12: o Evolution 'surdo' nao guarda as mensagens novas e as conversas vem como @lid; so carregava o Evolution a cada 5 min)
     // 01/12/2026: mensagem da manha para vendedores do grupo tratamento, dentro da cota (functions/_lib/monitoria/vendedores_foco.js)
+    // 18/12/2026 (Vitorio): sprint de sabado 19/12 — curva negativa para os supervisores de varejo piores, 1 por ciclo, dentro da cota (flag curva_sup_sprint)
+    try { const CS = await import('../_lib/monitoria/curva_sup_sprint.js'); semResposta = { ...(semResposta || {}), curva_sup: await CS.passoCurvaSup(env, u.origin) }; } catch (e) { semResposta = { ...(semResposta || {}), curva_sup: { erro: String((e && e.message) || e).slice(0, 120) } }; }
     try { const VF = await import('../_lib/monitoria/vendedores_foco.js'); semResposta = { ...(semResposta || {}), foco_vendedores: await VF.executarFocoVendedores(env, u.origin) }; } catch (e) { /* segue */ }
     // 01/12/2026 (Jota surdo de 13h25 a 16h30 sem ninguem saber): dia util 08h-19h BRT, nenhuma mensagem recebida ha 30 min = avisa o Vitorio (1x por hora)
     try {
