@@ -106,7 +106,8 @@
         const modo = String((tv && tv.valor) || 'on').toLowerCase();
         // 17/12/2026 (21 de 30 vagas do dia gastas sem sair nada): a cota do dia (wa_cota, reservada antes em cotaEnvio) volta quando esta trava recusa o envio
         const devolve = async (erro) => { try { const d0 = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10); await db.prepare('UPDATE wa_cota SET n = n - 1 WHERE dia = ? AND substr(celular, -8) = ? AND n > 0').bind(d0, fim).run(); await db.prepare('DELETE FROM wa_cota WHERE dia = ? AND substr(celular, -8) = ? AND n <= 0').bind(d0, fim).run(); } catch (e) {} return { ok: false, status: 0, erro }; };
-        if (modo !== 'off' && fim !== '87525605') {
+        // cfg.excecaoTrava: envio unico autorizado pelo Vitorio (sprint de 19/12/2026, _lib/monitoria/curva_sup_sprint.js); vale so para aquela mensagem, a trava geral nao muda
+        if (modo !== 'off' && fim !== '87525605' && !cfg.excecaoTrava) {
           const escreveu = fim.length === 8 ? await db.prepare("SELECT 1 x FROM bot_msgs WHERE direcao = 'in' AND quando > datetime('now', '-24 hours') AND substr(celular, -8) = ? LIMIT 1").bind(fim).first() : null;
           if (!escreveu) {
             if (modo !== 'cota') return devolve('trava total: so resposta (restricao do WhatsApp)');

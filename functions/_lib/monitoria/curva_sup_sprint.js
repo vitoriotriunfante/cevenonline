@@ -4,13 +4,14 @@
 //   por vendedor... so supervisores de varejo, respeitando as cotas e pegando os piores"). Ferias coletivas: nenhum outro proativo esta ligado.
 // QUEM: supervisores de VAREJO (a separacao Varejo/AS da Champions), do pior % da meta do mes (soma dos vendedores, analise_vendedor_mes) para o melhor.
 // COMO: 2 envios por chamada (o relogio de 5 min do cron-ceven-partner chama) = os 41 em ~1h45. EXCECAO pedida pelo Vitorio (18/12: 'eu pedi uma excecao'):
-//   TODOS os supervisores de varejo recebem, sem a cota diaria; a trava do WhatsApp fica 'off' so durante cada envio e volta ao valor anterior.
+//   TODOS os supervisores de varejo recebem, sem a cota diaria; a excecao vale so para esta mensagem (cfg.excecaoTrava); wa_trava_total continua 'on'.
 // LIGA: config_flags 'curva_sup_sprint' = 'AAAA-MM-DD' (o dia do envio). Horario: a partir das 08h00 locais (TCA/MCD/TCG 1 h a menos), ate 13h.
 // REGISTRO: curva_sup_envios (dia, filial, nome, pct, status, motivo, em) + bot_msgs tipo 'proativo_curva_sup'.
 // =========================================================================
 import { respostaPronta } from '../jota/entende.js';
 import { criaBase } from '../jota/fontes.js';
-import { enviar } from '../jota/base.js';
+import R from '../../../public/regras.js';
+import { variantes } from '../jota/base.js';
 import { minutoLocal } from './regra_proativo.js';
 
 const DATASET = 'https://raw.githubusercontent.com/vitoriotriunfante/cevenonline/main/public/dados_brasileirao.json';
@@ -52,26 +53,31 @@ async function umCurvaSup(env, origin, { forcarAgora = false } = {}) {
   const flag = ((await db.prepare("SELECT valor FROM config_flags WHERE chave = 'curva_sup_sprint'").first()) || {}).valor;
   if (flag !== dia) return { pulado: 'nao agendado para hoje' };
   await db.prepare('CREATE TABLE IF NOT EXISTS curva_sup_envios (dia TEXT, filial TEXT, nome TEXT, pct REAL, status TEXT, motivo TEXT, em TEXT, PRIMARY KEY (dia, filial, nome))').run();
-    const fila = await filaCurvaSup(env);
+  const fila = await filaCurvaSup(env);
   const { results: J } = await db.prepare('SELECT filial, nome FROM curva_sup_envios WHERE dia = ?').bind(dia).all();
   const ja = new Set((J || []).map((x) => x.filial + '|' + x.nome));
   const prox = fila.find((x) => !ja.has(x.c.filial + '|' + x.c.nome) && (forcarAgora || (minutoLocal(x.c.filial) >= 8 * 60 && minutoLocal(x.c.filial) < 13 * 60)));
   // 18/12/2026 (Vitorio: 'apenas 1 msg por supervisor e pronto... depois JOTA proativo desligado ate segunda ordem'): todos tentados ou passou das 13h = desliga o agendamento
+  if (!fila.length) return { pulado: 'fila vazia: nada marcado como feito' };
   const todos = fila.every((x) => ja.has(x.c.filial + '|' + x.c.nome));
   if (todos || new Date(Date.now() - 3 * 3600e3).getUTCHours() >= 14) { await db.prepare("UPDATE config_flags SET valor = 'feito' WHERE chave = 'curva_sup_sprint'").run(); return { pulado: 'encerrado: proativo desligado' }; }
   if (!prox) return { pulado: 'ninguem na janela agora' };
-  const texto = await textoCurvaSup(env, origin, prox.c);
-  const antes = ((await db.prepare("SELECT valor FROM config_flags WHERE chave = 'wa_trava_total'").first()) || {}).valor || 'on';
-  let e;
+  // RESERVA ANTES DE ENVIAR: no maximo 1 tentativa por supervisor, mesmo com dois ciclos ao mesmo tempo
+  const chave = [dia, prox.c.filial, prox.c.nome];
+  const res = await db.prepare("INSERT OR IGNORE INTO curva_sup_envios (dia, filial, nome, pct, status, em) VALUES (?, ?, ?, ?, 'ENVIANDO', datetime('now'))").bind(...chave, prox.pct).run();
+  if (!(res.meta && res.meta.changes === 1)) return { pulado: 'outro ciclo ja pegou este supervisor' };
+  let status = 'ERRO', motivo = null, texto = '';
   try {
-    await db.prepare("UPDATE config_flags SET valor = 'off' WHERE chave = 'wa_trava_total'").run();
-    e = await enviar(env, prox.c.celular, texto);
-  } finally {
-    await db.prepare("UPDATE config_flags SET valor = ? WHERE chave = 'wa_trava_total'").bind(antes).run();
-  }
-  const erro = e && !e.ok ? String(e.erro || 'falhou') : null;
-  const status = e && e.ok ? 'ENVIADO' : /cota de supervisor esgotada/.test(erro || '') ? 'COTA_ESGOTADA' : /90 s/.test(erro || '') ? null : 'ERRO';
-  if (status) await db.prepare("INSERT OR REPLACE INTO curva_sup_envios (dia, filial, nome, pct, status, motivo, em) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))").bind(dia, prox.c.filial, prox.c.nome, prox.pct, status, erro).run();
-  if (e && e.ok) await db.prepare('INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?,?,?,?,?)').bind(prox.c.celular, prox.c.nome, 'out', texto.slice(0, 4000), 'proativo_curva_sup').run();
-  return { filial: prox.c.filial, nome: prox.c.nome, pct: prox.pct, status: status || 'TENTA_DE_NOVO (90 s)', erro };
+    texto = await textoCurvaSup(env, origin, prox.c);
+    if (!/ • .*#\d+/.test(texto)) { status = 'SEM_LISTA'; motivo = 'a carteira nao trouxe clientes; nada foi enviado'; }
+    else {
+      const cfg = { ...R.evoCfg(env), excecaoTrava: 'curva_sup_sprint' };   // excecao so desta mensagem; wa_trava_total continua 'on'
+      let e = null;
+      for (const n of variantes(prox.c.celular)) { e = await R.enviarTexto(cfg, n, texto); if (e.ok || !(e.status >= 400 && e.status < 500)) break; }   // outra grafia do numero so quando o WhatsApp recusou; sem resposta = nao repete
+      if (e && e.ok) status = 'ENVIADO'; else motivo = String((e && (e.erro || e.status)) || 'falhou').slice(0, 200);
+    }
+  } catch (x) { motivo = String((x && x.message) || x).slice(0, 200); }
+  await db.prepare('UPDATE curva_sup_envios SET status = ?, motivo = ? WHERE dia = ? AND filial = ? AND nome = ?').bind(status, motivo, ...chave).run();
+  if (status === 'ENVIADO') await db.prepare('INSERT INTO bot_msgs (celular, nome, direcao, texto, tipo) VALUES (?,?,?,?,?)').bind(prox.c.celular, prox.c.nome, 'out', texto.slice(0, 4000), 'proativo_curva_sup').run();
+  return { filial: prox.c.filial, nome: prox.c.nome, pct: prox.pct, status, motivo };
 }
