@@ -1158,6 +1158,11 @@ secao('19. MENUS DO JOTA por papel e tela de casos (Vitorio, 21/12/2026: "revisa
     ok(FE.semRotaRegular('2026-12-21') && FE.semRotaRegular('2027-01-04') && !FE.semRotaRegular('2027-01-05') && !FE.semRotaRegular('2026-12-18'), 'sem rota regular de 19/12 a 04/01; volta sozinho em 05/01');
     const r = AC.tiraRota('Digitado: *R$ 1* em *1* pedido\nVisitas da rota: 97 de 3.180 (com venda na rota: 11) · zerados: 268\n• *TPA* R$ 1 · 2 ped. · visitas 11/197 · 12 zerado(s)\n🎯 *Sugestão do Jota:* ver os zerados da TPH.');
     ok(!/visita|zerad/i.test(r) && /Digitado/.test(r) && /2 ped\./.test(r), 'sem rota regular: resposta da venda sai sem visitas e zerados (Vitorio 21/12/2026)'); }
+  const evh = ler('public/estudo-vendedores.html');
+  ok(/function blocoScore/.test(evh) && /vale \$\{tot\} pts/.test(evh), 'ficha do vendedor: score explicado (Resultado 60 + Comportamento 40, nota x peso, cores)');
+  ok(/const IV_SENT/.test(evh) && /celIV\(/.test(evh), 'ficha do vendedor: IVs com cor contra a filial e seta contra o mes anterior');
+  ok(/function abreCliente/.test(evh) && /function abreCliente/.test(jh) && /irPara\('operacao', 'cliente'/.test(evh), 'clicar no cliente abre a aba Clientes da Central (historico completo)');
+  ok(!/\.tag \{[^}]*background:#1b2742/.test(evh), 'ficha do vendedor: selo legivel no modo claro (sem fundo escuro fixo)');
   ok(/renderUsoParte/.test(cv) && /irPara\('cerebro','usojota'\)/.test(cv) && !/irPara\('gestao','uso'\)/.test(cv), 'Central: uso do JOTA no MONITOR.IA; Gestao = equipe e pessoas');
 }
 

@@ -37,7 +37,10 @@
   .score { font-size:42px; font-weight:800; line-height:1; }
   .bar { height:8px; background:var(--az); border-radius:3px; display:inline-block; vertical-align:middle; }
   textarea { width:100%; min-height:80px; }
-  .tag { display:inline-block; padding:1px 7px; border-radius:10px; font-size:12px; background:#1b2742; }
+  .tag { display:inline-block; padding:1px 7px; border-radius:10px; font-size:12px; background:color-mix(in srgb, var(--az) 14%, transparent); color:var(--tx); border:1px solid color-mix(in srgb, var(--az) 30%, transparent); }
+  .sgr { border:1px solid var(--borda); border-radius:9px; padding:6px 9px; margin-bottom:6px; } .sgh { display:flex; gap:8px; align-items:baseline; margin-bottom:3px; } .sgp { margin-left:auto; font-size:18px; font-weight:800; } .sgp small { font-size:11.5px; font-weight:500; color:var(--mut); margin-left:4px; }
+  .sit { display:grid; grid-template-columns:minmax(0,1fr) 90px 34px 62px; gap:8px; align-items:center; font-size:12.5px; padding:2px 0; } .sil { color:var(--mut); } .sib { height:7px; background:color-mix(in srgb, var(--mut) 20%, transparent); border-radius:4px; overflow:hidden; } .sib i { display:block; height:100%; background:currentColor; } .sib i.ok { color:var(--g); } .sib i.med { color:var(--a); } .sib i.ruim { color:var(--v); } .sit b { text-align:right; } .sipt { text-align:right; font-size:11.5px; }
+  @media (max-width:700px) { .sit { grid-template-columns:minmax(0,1fr) 60px 30px; } .sipt { display:none; } }
   details summary { cursor:pointer; }
   .presets button { font-size:13px; }
 </style>
@@ -81,6 +84,17 @@ const pcIV = (v) => v == null ? '—' : (Math.round(Number(v) * 10) / 10).toLoca
 const pc = (v) => v == null ? '—' : Math.round(v * 100) + '%';   // a base guarda fracao (1 = 100%)
 const cor = (v) => v == null ? '' : v >= 1 ? 'ok' : v >= 0.85 ? 'med' : 'ruim';
 const cs = (s) => s == null ? '' : s >= 70 ? 'ok' : s >= 50 ? 'med' : 'ruim';
+// 21/12/2026 (Vitorio: "precisa estar claro como e a pontuacao e o que influencia em Resultado e Comportamento... com cores"):
+// cada item = nota 0-100 x peso; Resultado vale 60 pts e Comportamento 40; o score e a soma dos pontos
+function blocoScore(R, s) {
+  const grupo = (g, ic, tot, nota) => { const L = R.map((r, i) => [r, i]).filter(([r]) => r[0] === g);
+    const pts = L.reduce((a, [r, i]) => a + (s.score_itens && s.score_itens[i] != null ? s.score_itens[i] * r[2] / 100 : 0), 0);
+    return `<div class="sgr"><div class="sgh">${ic} <b>${g}</b> <span class="mut">vale ${tot} pts</span><span class="sgp ${cs(nota)}">${nota ?? '—'}<small>/100 → ${Math.round(pts)} de ${tot} pts</small></span></div>` +
+      L.map(([r, i]) => { const n = s.score_itens ? s.score_itens[i] : null;
+        return `<div class="sit"><span class="sil">${esc(r[1])}</span><span class="sib"><i class="${cs(n)}" style="width:${n == null ? 0 : Math.max(2, n)}%"></i></span><b class="${cs(n)}">${n ?? '—'}</b><span class="mut sipt">${n == null ? '—' : '+' + (Math.round(n * r[2] / 10) / 10).toString().replace('.', ',')} de ${r[2]}</span></div>`; }).join('') + '</div>'; };
+  return grupo('Resultado', '🎯', 60, s.score_res) + grupo('Comportamento', '🧭', 40, s.score_comp) +
+    '<div class="mut" style="font-size:11.5px;margin-top:4px">Score = pontos do Resultado + pontos do Comportamento. Cada item: nota 0–100 × peso. <b class="ok">verde ≥ 70</b> · <b class="med">amarelo 50–69</b> · <b class="ruim">vermelho &lt; 50</b>.</div>';
+}
 const rs = (v) => v == null ? '—' : 'R$ ' + Math.round(v).toLocaleString('pt-BR');
 const tt = (s) => String(s || '').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -151,7 +165,7 @@ function pinta() {
     <div style="flex:1;min-width:260px"><h3 style="font-size:18px">${f.rca} - ${esc(tt(g.nome || m.vendedor))} · ${f.filial}</h3><div class="mut">Supervisor: ${esc(tt(g.supervisor) || m.sup_cod || '—')} · canal ${esc(g.canal || m.canal || '—')}${g.grupo ? ' · ' + esc(g.grupo) : ''}</div>
       <div style="margin-top:6px"><label><input type="checkbox" id="fPri" ${f.flag && f.flag.prioridade ? 'checked' : ''}> 🚩 Prioridade</label> <input id="fMot" size="30" placeholder="por quê (sua experiência)" value="${esc(f.flag ? f.flag.motivo : '')}"> <button id="fGrava">Gravar</button></div></div>
     <div style="text-align:center"><div class="mut">Score ${mesBR(m.mes)}</div><div class="score ${cs(s.score)}">${s.score ?? '—'}</div><div class="mut">Resultado <b class="${cs(s.score_res)}">${s.score_res ?? '—'}</b> · Comportamento <b class="${cs(s.score_comp)}">${s.score_comp ?? '—'}</b></div></div>
-    <div style="min-width:260px"><table>${(f.score_regra || []).map((r, i) => `<tr><td class="l mut">${esc(r[1])} <span class="tag">${r[2]}</span></td><td class="${cs(s.score_itens && s.score_itens[i])}">${s.score_itens && s.score_itens[i] != null ? s.score_itens[i] : '—'}</td></tr>`).join('')}</table></div></div>`);
+    <div style="flex:2;min-width:300px">${blocoScore(f.score_regra || [], s)}</div></div>`);
   // RV
   const tend = gt.tend != null ? Number(gt.tend) : null;
   const abertoAtual = !m.mes_fechado;
@@ -199,6 +213,16 @@ function pinta() {
   if (blocoAberto === 'dias') carregaDias(DIA_MES || ($('mes') && $('mes').value) || '');
 }
 const IVN = [['eficiencia_pct', 'Eficiência', 'p'], ['eficacia_pct', 'Eficácia', 'p'], ['hora_checkin', '1º check-in', 't'], ['hora_checkout', 'Últ. checkout', 't'], ['min_visita', 'Tempo de visita (min)', 'n'], ['min_rota', 'Tempo de rota (min)', 'n'], ['hora_ped1', '1º pedido', 't'], ['pct_ped18', 'Pedidos após 18h', 'p'], ['venda_captada', 'Venda captada', 'r'], ['venda_sem_visita', 'Venda sem visita', 'r'], ['pct_sem_visita', '% sem visita', 'p'], ['cobertura_pdv_pct', 'Cobertura de PDV', 'p'], ['carteira_visitada_pct', 'Carteira visitada', 'p']];
+// sentido de cada IV: 1 = maior e melhor, -1 = menor e melhor, 0 = sem julgamento (21/12/2026: verde/vermelho e setinha mes a mes)
+const IV_SENT = { eficiencia_pct: 1, eficacia_pct: 1, hora_checkin: -1, hora_checkout: 0, min_visita: 0, min_rota: 1, hora_ped1: -1, pct_ped18: -1, venda_captada: 1, venda_sem_visita: 0, pct_sem_visita: -1, cobertura_pdv_pct: 1, carteira_visitada_pct: 1 };
+const numIV = (x, t) => x == null || x === '' ? null : t === 't' ? (/^\d{1,2}:\d{2}/.test(String(x)) ? Number(String(x).slice(0, 2)) * 60 + Number(String(x).slice(3, 5)) : null) : Number(x);
+function celIV(k, t, x, ant, ref, aberto) {
+  const sd = IV_SENT[k] || 0, a = numIV(x, t), b = numIV(ant, t), r = numIV(ref, t);
+  let seta = '';
+  if (a != null && b != null && a !== b && !(aberto && t === 'r')) { const melhor = sd ? (a - b) * sd > 0 : null; seta = ` <span class="${melhor == null ? 'mut' : melhor ? 'ok' : 'ruim'}" title="contra o mês anterior">${a > b ? '▲' : '▼'}</span>`; }
+  const cl = sd && r != null && a != null && !(aberto && t === 'r') ? ((a - r) * sd >= 0 ? 'ok' : 'ruim') : '';
+  return `<td class="${cl}">${fmtIV(x, t)}${seta}</td>`;
+}
 const fmtIV = (x, t) => x == null ? '—' : t === 'p' ? pc(x > 1.5 ? x / 100 : x) : t === 'r' ? rs(x) : t === 'n' ? Math.round(x) : esc(x);
 function detalhe(b) {
   const f = F, fu = f.funil || {}, v = f.visitas60 || {};
@@ -208,8 +232,8 @@ function detalhe(b) {
   if (b === 'iv') {
     const V = f.iv.vendedor, mF = f.iv.filial.find((x) => x.mes === f.iv.mes_melhor) || f.iv.filial.slice(-1)[0] || {}, mB = f.iv.brasil.find((x) => x.mes === f.iv.mes_melhor) || f.iv.brasil.slice(-1)[0] || {};
     if (!V.length) return '<div class="box mut">O GEROT não tem os IVs deste vendedor.</div>';
-    return `<div class="box"><h3>📊 IVs do GEROT (Visão Campo) <small>meses dele · e no último mês: filial, Brasil e o melhor vendedor do Brasil</small></h3><table><tr><th class="l">Indicador</th>${V.map((x) => `<th>${mesBR(x.mes)}</th>`).join('')}<th>${f.filial}</th><th>Brasil</th><th class="l">Melhor do Brasil (${mesBR(f.iv.mes_melhor)})</th></tr>` +
-      IVN.map(([k, n, t]) => `<tr><td class="l">${n}</td>${V.map((x) => `<td>${fmtIV(x[k], t)}</td>`).join('')}<td class="mut">${fmtIV(mF[k], t)}</td><td class="mut">${fmtIV(mB[k], t)}</td><td class="l mut">${f.iv.melhor[k] ? fmtIV(f.iv.melhor[k].v, t) + ' · ' + esc(tt(f.iv.melhor[k].quem)) : '—'}</td></tr>`).join('') + '</table></div>';
+    return `<div class="box"><h3>📊 IVs do GEROT (Visão Campo) <small>meses dele · e no último mês: filial, Brasil e o melhor vendedor do Brasil</small></h3><div class="mut" style="margin-bottom:4px">Cor = melhor (<b class="ok">verde</b>) ou pior (<b class="ruim">vermelho</b>) que a média da filial · ▲▼ = subiu ou caiu contra o mês anterior (verde se melhorou) · ↑ maior é melhor, ↓ menor é melhor · venda do mês aberto ainda não fechou: sem cor.</div><table><tr><th class="l">Indicador</th>${V.map((x) => `<th>${mesBR(x.mes)}</th>`).join('')}<th>${f.filial}</th><th>Brasil</th><th class="l">Melhor do Brasil (${mesBR(f.iv.mes_melhor)})</th></tr>` +
+      IVN.map(([k, n, t]) => `<tr><td class="l">${n}${IV_SENT[k] ? `<span class="mut" title="${IV_SENT[k] > 0 ? 'maior é melhor' : 'menor é melhor'}"> ${IV_SENT[k] > 0 ? '↑' : '↓'}</span>` : ''}</td>${V.map((x, i) => celIV(k, t, x[k], i ? V[i - 1][k] : null, mF[k], x.mes === new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 7))).join('')}<td class="mut">${fmtIV(mF[k], t)}</td><td class="mut">${fmtIV(mB[k], t)}</td><td class="l mut">${f.iv.melhor[k] ? fmtIV(f.iv.melhor[k].v, t) + ' · ' + esc(tt(f.iv.melhor[k].quem)) : '—'}</td></tr>`).join('') + '</table></div>';
   }
   if (b === 'evol') {
     const gt = f.gerot || {}, tend = gt.tend != null ? Number(gt.tend) : null;
@@ -415,7 +439,9 @@ carrega();
 })();
 
 // 17/12/2026 (Vitorio: "ver o cliente especifico e todo o historico clicando nos clientes nas abas"): #codigo abre a Ficha do Cliente
-document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a.cli'); if (!a) return; e.preventDefault(); e.stopPropagation(); const f = String(typeof aberto === 'string' && aberto ? aberto : '').split('-')[0]; window.open('/cliente?filial=' + encodeURIComponent(f) + '&c=' + encodeURIComponent(a.dataset.cli), '_blank'); }, true);
+document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a.cli'); if (!a) return; e.preventDefault(); e.stopPropagation(); const f = String(typeof aberto === 'string' && aberto ? aberto : '').split('-')[0]; abreCliente(f, a.dataset.cli); }, true);
+// 21/12/2026 (Vitorio: 'pq nao consigo clicar no cliente e ir direto para a aba clientes com todo o historico dele?'): dentro da Central abre a aba Clientes
+function abreCliente(fil, cli) { try { if (window.parent !== window && typeof window.parent.irPara === 'function') { window.parent.irPara('operacao', 'cliente', { filial: fil, cliente: String(cli) }); return; } } catch (e) { /* outra origem */ } window.open('/cliente?filial=' + encodeURIComponent(fil) + '&c=' + encodeURIComponent(cli), '_blank'); }
 </script>
 </body>
 </html>
