@@ -108,7 +108,7 @@ export async function respBomDiaGestao(B, nivel, esc) {
   const al = [];
   if (ontV.length) al.push(`zerados ontem: ${ontV.slice(0, 4).map((v) => `${v.rca} - ${nm2(v.nome)}`).join(', ')}${ontV.length > 4 ? ' +' + (ontV.length - 4) : ''}`);
   if (bloq && bloq.n) al.push(`${N(bloq.n)} pedido(s) bloqueado(s) na carteira`);
-  if (naoPediu) al.push(`"cliente não pediu" no mês: ${R$(naoPediu.v)} em ${N(naoPediu.n)} notas (cartão vermelho na Liga)`);
+  if (naoPediu) al.push(`"cliente não pediu" no mês: ${R$(naoPediu.v)} em ${N(naoPediu.n)} notas`);
   if (al.length) L.push('', '⚠️ *Atenção:* ' + al.join(' · '));
   if (recup.length) { L.push('', `🔁 *Recuperar hoje (compraram no mês passado, ainda nada neste):* ${N(recup.length)} clientes — os 5 primeiros:`); (() => { const por = new Map(); for (const x of recup) { if (!por.has(x.rca)) por.set(x.rca, []); por.get(x.rca).push(x); } const out = []; for (let i = 0; out.length < 5 && i < 5; i++) for (const L0 of por.values()) if (L0[i] && out.length < 5) out.push(L0[i]); return out; })().forEach((x) => L.push(`• ${x.nome} · vendedor ${x.rca}`)); }
   // o que um CEO diria: uma frase de decisao

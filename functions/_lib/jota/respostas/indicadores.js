@@ -106,7 +106,7 @@ export async function respSemana(B, E) {
 export async function respDevMotivos(B) {
   const x = await B.devMot(); if (!x) return null;
   const M = Object.entries(x.notas_por_motivo || {}).sort((a, b) => b[1] - a[1]);
-  return [`↩️ *Devoluções por motivo — Brasil (${x.mes})*: ${N(x.notas_com_valor)} notas · ${R$(x.valor_total_devolvido)}`, ...M.slice(0, 10).map(([m, n]) => `• ${titulo(m)}: ${n} notas`), `Notas por filial: ${Object.entries(x.notas_por_filial || {}).sort((a, b) => b[1] - a[1]).map(([f, n]) => `${f} ${n}`).join(' · ')}`, '_"Cliente não pediu" = cartão vermelho (−10); motivo comercial = gol contra (−4)._'].join('\n');
+  return [`↩️ *Devoluções por motivo — Brasil (${x.mes})*: ${N(x.notas_com_valor)} notas · ${R$(x.valor_total_devolvido)}`, ...M.slice(0, 10).map(([m, n]) => `• ${titulo(m)}: ${n} notas`), `Notas por filial: ${Object.entries(x.notas_por_filial || {}).sort((a, b) => b[1] - a[1]).map(([f, n]) => `${f} ${n}`).join(' · ')}`].join('\n');
 }
 export async function respBola(B, E) {
   const R = await Promise.all(E.filiais.map((f) => B.bola(f).then((j) => ({ f, j }))));

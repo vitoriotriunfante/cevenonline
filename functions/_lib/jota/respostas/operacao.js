@@ -93,7 +93,7 @@ export async function respRecorrenciaLances(B, E) {
   if (semLances) return 'Não consegui ler os lances de hoje agora.';
   const S = Object.entries(G).filter(([k]) => E.nacional || supReal(k)).sort((a, b) => (b[1].rec + b[1].reat) - (a[1].rec + a[1].reat));
   return [`⭐ *Recorrência e reativados hoje — ${E.nome}*`, `🔄 Clientes da RECORRÊNCIA positivados (defesa +3): *${N(T.rec)}*`, `🟢 Inativos reativados (+30 dias sem compra): *${N(T.reat)}*`, '',
-    ...S.slice(0, 15).map(([k, x]) => `• ${E.nacional ? k : nome2(k)}: recorrência ${x.rec} · reativados ${x.reat}`), '', SUGESTAO + 'cada recorrência positivada é defesa (+3) na Liga; cobrar os clientes da tag que ainda estão na rota.'].join('\n');
+    ...S.slice(0, 15).map(([k, x]) => `• ${E.nacional ? k : nome2(k)}: recorrência ${x.rec} · reativados ${x.reat}`), '', SUGESTAO + 'cobrar os clientes da tag que ainda estão na rota.'].join('\n');
 }
 // GESTAO DE CAMPO por filial (como o WhatsApp 11:30): compromisso e RET em %
 export async function respGestaoCampo(B, E) {
