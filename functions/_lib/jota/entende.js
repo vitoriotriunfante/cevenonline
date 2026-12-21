@@ -710,7 +710,7 @@ export async function respostaInterna(B, c, texto, anteriores) {
           const o = B.ultOut; B.ultOut = '';
           try { r = await respostaPronta(B, c, q === '__zerados__' ? 'vendedores zerados brasil' : q, []); } finally { B.ultOut = o; }
           // zerados do Brasil: a lista nominal passa de 16 mil caracteres; no menu vai so o resumo por filial e o caminho para os nomes
-          if (q === '__zerados__' && r) r = String(r).split(/\n\n🚨 \*SEM NENHUMA VISITA|\n\n🟡 \*VISITOU E NÃO VENDEU/)[0] + '\n\n👉 Para os nomes, digite *5* e a sigla da filial (ex.: *5 TPH*).';
+          if (q === '__zerados__' && r && /Zerados hoje/.test(String(r))) r = String(r).split(/\n\n🚨 \*SEM NENHUMA VISITA|\n\n🟡 \*VISITOU E NÃO VENDEU/)[0] + '\n\n👉 Para os nomes, digite *5* e a sigla da filial (ex.: *5 TPH*).';
         }
         return String(r == null || r === '' ? 'Sem dado agora.' : r) + '\n' + rodM;
       }

@@ -153,7 +153,10 @@ export async function onRequest({ request, env }) {
     // nome do cliente (carteira do CEVEN) e contatos de quem recebe (vendedor, supervisor, gerente da filial)
     const nomes = {}; const porFil = new Map(); for (const x of L) { if (!porFil.has(x.filial)) porFil.set(x.filial, new Set()); porFil.get(x.filial).add(String(x.cliente)); }
     for (const [f2, set] of porFil) { const cs = [...set]; for (let i = 0; i < cs.length; i += 90) { const pc = cs.slice(i, i + 90);
-      for (const r of await all(db, `SELECT codigo_cliente c, COALESCE(NULLIF(fantasia, ''), razao_social) n FROM ceven_api_carteira WHERE filial = ? AND codigo_cliente IN (${pc.map(() => '?').join(',')})`, f2, ...pc).catch(() => [])) nomes[f2 + '|' + r.c] = r.n; } }
+      for (const r of await all(db, `SELECT codigo_cliente c, COALESCE(NULLIF(fantasia, ''), razao_social) n FROM ceven_api_carteira WHERE filial = ? AND codigo_cliente IN (${pc.map(() => '?').join(',')})`, f2, ...pc).catch(() => [])) nomes[f2 + '|' + r.c] = r.n;
+      // cliente da rota que esta na carteira de outra filial (ex.: TBL x TSJ): o nome vem da rota do CEVEN
+      const falta = pc.filter((c) => !nomes[f2 + '|' + c]);
+      if (falta.length) for (const r of await all(db, `SELECT codigo_cliente c, MAX(fantasia) n FROM ceven_api_rota WHERE dia >= ? AND filial = ? AND codigo_cliente IN (${falta.map(() => '?').join(',')}) GROUP BY codigo_cliente`, dS, f2, ...falta).catch(() => [])) if (r.n) nomes[f2 + '|' + r.c] = r.n; } }
     for (const x of L) x.nome = nomes[x.filial + '|' + x.cliente] || null;
     const fs2 = [...porFil.keys()];
     const contatos = fs2.length ? await all(db, `SELECT celular, nome, papel, upper(substr(filial, 1, 3)) filial, grupo, supervisor, rca FROM bot_contatos WHERE ativo = 1 AND COALESCE(situacao, 'ativo') = 'ativo' AND papel IN ('vendedor', 'supervisor', 'gerente') AND upper(substr(filial, 1, 3)) IN (${fs2.map(() => '?').join(',')})`, ...fs2).catch(() => []) : [];

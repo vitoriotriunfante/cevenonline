@@ -63,3 +63,18 @@ tem painéis que o Evandro não precisa ver, nem o Rudi... quero um plano para d
   Auditado: as 507 pessoas dos Contatos e os 655 vendedores da Gestão aparecem (nada some). Edita Champions (mostra), CLT/PJ, celular do JOTA e JOTA ligado;
   cada campo grava no cadastro dono dele, com trilha em `pessoas_log`. Equipe (tela antiga completa) e Divergências foram para "Mais".
   Pendente: supervisores da árvore com nome repetido/vaga ("GERENTE MCD", "SUPERVISOR 37") aparecem como estão no CEVEN; perfis/telas por pessoa (Fase 3).
+
+## Revisão de arquitetura e UI/UX (21/12/2026) — "reveja TODA a arquitetura"
+**Feito e publicado em 21/12:**
+- **JOTA — menu por papel.** Vendedor e supervisor já tinham; gerente (14 itens, travado na filial/gerência) e diretoria (13 itens, Brasil; `k FIL` = o item numa filial, ex.: `2 TPH`) ganharam menu em `liga_mix.js` (`MENU_GERENTE`, `MENU_DIRETORIA`). Itens escolhidos pelo que 18 gerentes/diretores perguntaram em 60 dias (1.957 mensagens). Cada item chama a MESMA pergunta do texto livre (uma resposta só). Antes: "menu" dava texto genérico e número voltava vazio.
+- **Sem rota regular de 19/12 a 04/01** (`feriados.js` `semRotaRegular`): nenhuma resposta fala de visitas/rota/zerados (acabamento único `tiraRota`); pergunta direta responde que volta em 05/01. Volta sozinho em 05/01.
+- Lista de vendedores do gerente: % da meta = faturado + carteira; "piores" ordena do menor; "10 piores" corta em 10. Positivação sem dia útil restante não divide por 0.
+- **Justificativas** (tela): todo card do estudo sem check-in abre os casos (quem, cliente, motivo, hora em que apareceu, 1º check-in, último check-out, lote), com filtro por situação/supervisor, busca, ordenação e ações: ficha do cliente (aba Clientes da Central), vendedor na Central, WhatsApp pronto para vendedor/supervisor/gerente (o WhatsApp de quem está na Central; o JOTA não envia nada sozinho), copiar. Ranking inteiro e ordenável. No celular as tabelas viram cartão. API: `/api/estudo-justificativas?casos=semck`.
+- **Central reorganizada:** Gestão = Gestão de Equipe + Pessoas. Uso do JOTA × GEROT foi para Cérebro & MONITOR.IA. Travas e Figurinhas foram para Sistema. Removidos links quebrados (Sistema > Equipe abria `/equipe.html`, que não existe, e caía na Matriz; Custos D1 apontava para `/custos.html`). O gabarito agora falha se uma aba embutida apontar para tela inexistente.
+- **Ficha do vendedor:** score explicado (Resultado vale 60, Comportamento 40; cada item nota 0–100 × peso, com barra e cor); IVs com cor contra a filial e seta contra o mês anterior (sentido de cada IV: ↑ maior é melhor, ↓ menor é melhor); clicar no cliente abre a aba Clientes da Central; selo legível no modo claro.
+
+**Pendente (ordem):**
+1. Focos Prescritivos (MONITOR.IA): foco só nasce quando é ENVIADO; tela por vendedor (nome), tipo por extenso, situação enviado/cumpriu/não cumpriu e R$; "pausado" enquanto o proativo estiver desligado. Hoje: 40 focos de 19-21/12 e 111 de 17/12 sem envio; o "12% cumpridos" conta foco que ninguém recebeu.
+2. Auditoria de celular (390×844) de TODAS as abas da Central, com print, e cartões por prioridade; mesma régua no gabarito.
+3. Menus do vendedor/supervisor: tirar Liga (encerrada) sem quebrar a numeração no retorno de janeiro; respostas longas demais para WhatsApp (carteira do supervisor 2,5 mil caracteres, curva 2,6 mil).
+4. Divergência de fonte: "venda Brasil hoje" e "como está o Brasil no mês" somam faturado/carteira por caminhos diferentes (R$ 63,51 mi x R$ 63,38 mi às 15:20 de 21/12).
