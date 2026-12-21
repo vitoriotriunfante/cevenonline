@@ -12,6 +12,11 @@ export const FERIADOS = new Set([
 // SEM EXPEDIENTE (Vitorio, 02/12/2026: 'esse mes vamos trabalhar apenas ate o dia 18... tudo que calcula dias uteis precisa levar em consideracao'):
 // de 19 a 31/12/2026 nao e dia util (meta, ritmo, necessidade por dia, Liga, alertas). Fica separado dos feriados para ser facil mudar.
 export const SEM_EXPEDIENTE = new Set(['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31']);
+// 21/12/2026 (Vitorio: "como nao estamos rodando... apenas visitando clientes chave buscando pedidos... nao faz sentido colocar visitas e vendedores zerados
+// ate dia 04/01... dia 05 voltamos as visitas regulares"): nesse periodo o JOTA nao fala de rota, visitas nem zerados. Volta sozinho em 05/01.
+export const SEM_ROTA_REGULAR = { ini: '2026-12-19', fim: '2027-01-04' };
+export const semRotaRegular = (diaISO) => { const d = String(diaISO || '').slice(0, 10); return d >= SEM_ROTA_REGULAR.ini && d <= SEM_ROTA_REGULAR.fim; };
+export const MSG_SEM_ROTA = '📅 *Sem rota regular até 04/01*: neste período o time só visita clientes-chave atrás de pedido, então visitas e zerados não são cobrados nem contados. As visitas regulares voltam em *05/01*.\n\nPergunte da *venda de hoje*, do *mês*, da *carteira* ou dos *pedidos*.';
 export const ehFeriado = (diaISO) => FERIADOS.has(String(diaISO || '').slice(0, 10)) || SEM_EXPEDIENTE.has(String(diaISO || '').slice(0, 10));
 
 // FIM DE SEMANA NAO TEM LANCE (Vitorio, 19/10/2026: "final de semana nao quero nenhum lance"): sabado e domingo o coletor e a TV nao geram nada.

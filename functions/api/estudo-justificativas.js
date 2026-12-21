@@ -124,6 +124,41 @@ export async function onRequest({ request, env }) {
       WHERE j.filial = ? AND CAST(j.rca AS INTEGER) = ? AND j.dia >= ? ORDER BY j.dia DESC, apareceu DESC LIMIT 400`, f, Number(rca), d0);
     return j({ filial: f, rca: Number(rca), desde: d0, justificativas: L });
   }
+  // 21/12/2026 (Vitorio: "quando eu clico no card... depois de encerrar... ou em lote nao consigo ver o que? quem? que hrs foi feita... sair do macro para o micro"):
+  // ?casos=semck&cat=todas|semdia|antes|durante|depois|lote&filial=TPH&rca=192&dias=30 -> cada justificativa sem check-in, com a mesma regra do estudo acima
+  // (hora em que APARECEU na leitura x 1o check-in / ultimo check-out do dia; lote = 5+ no mesmo minuto), o cliente, o motivo e os contatos para enviar.
+  if (u.searchParams.get('casos') === 'semck') {
+    const VIS0 = '2026-11-30', dl = [7, 15, 30, 60].includes(Number(u.searchParams.get('dias'))) ? Number(u.searchParams.get('dias')) : 30;
+    const d0 = somaDias(hojeSP(), -dl), dS = d0 > VIS0 ? d0 : VIS0;
+    const fil = /^[A-Z]{3}$/.test(String(u.searchParams.get('filial') || '')) ? String(u.searchParams.get('filial')) : null;
+    const rcaF = /^\d{1,6}$/.test(String(u.searchParams.get('rca') || '')) ? Number(u.searchParams.get('rca')) : null;
+    const cat = ['semdia', 'antes', 'durante', 'depois', 'lote'].includes(u.searchParams.get('cat')) ? u.searchParams.get('cat') : null;
+    let W = 'dia >= ?', B = [dS]; if (fil) { W += ' AND filial = ?'; B.push(fil); } if (rcaF != null) { W += ' AND CAST(vendedor_id AS INTEGER) = ?'; B.push(rcaF); }
+    const sv = await all(db, `SELECT filial, CAST(vendedor_id AS INTEGER) rca, dia, codigo_cliente cli, motivo_nao_venda mot, observacao_nao_venda obs, na_rota,
+        substr(checkin_horario, 12, 5) ci, substr(COALESCE(checkout_horario, checkin_horario), 12, 5) co, substr(datetime(sincronizado_em, '-3 hours'), 12, 5) hv
+      FROM ceven_api_visitas WHERE ${W} AND (checkin_horario IS NOT NULL OR COALESCE(motivo_nao_venda, '') <> '')`, ...B);
+    const DD = new Map();
+    for (const r of sv) { const k2 = r.filial + '|' + r.rca + '|' + r.dia; let d = DD.get(k2); if (!d) DD.set(k2, (d = { pri: null, ult: null, J: [] })); if (r.ci) { if (!d.pri || r.ci < d.pri) d.pri = r.ci; if (!d.ult || r.co > d.ult) d.ult = r.co; } if (!r.ci && r.mot && !/PEDIDO A DIGITAR/i.test(r.mot)) d.J.push(r); }
+    let L = [];
+    for (const d of DD.values()) {
+      if (!d.J.length) continue;
+      const mins = {}; for (const r of d.J) mins[r.hv] = (mins[r.hv] || 0) + 1;
+      for (const r of d.J) { const c2 = !d.pri ? 'semdia' : r.hv < d.pri ? 'antes' : r.hv > d.ult ? 'depois' : 'durante';
+        L.push({ dia: r.dia, filial: r.filial, rca: r.rca, cliente: r.cli, motivo: r.mot, obs: r.obs || null, na_rota: r.na_rota, apareceu: r.hv, pri: d.pri, ult: d.ult, cat: c2, lote: mins[r.hv] >= 5 ? mins[r.hv] : 0 }); }
+    }
+    const total = L.length;
+    if (cat) L = L.filter((x) => (cat === 'lote' ? x.lote > 0 : x.cat === cat));
+    L.sort((a, b) => (b.dia + b.apareceu).localeCompare(a.dia + a.apareceu));
+    const achados = L.length; L = L.slice(0, 3000);
+    // nome do cliente (carteira do CEVEN) e contatos de quem recebe (vendedor, supervisor, gerente da filial)
+    const nomes = {}; const porFil = new Map(); for (const x of L) { if (!porFil.has(x.filial)) porFil.set(x.filial, new Set()); porFil.get(x.filial).add(String(x.cliente)); }
+    for (const [f2, set] of porFil) { const cs = [...set]; for (let i = 0; i < cs.length; i += 90) { const pc = cs.slice(i, i + 90);
+      for (const r of await all(db, `SELECT codigo_cliente c, COALESCE(NULLIF(fantasia, ''), razao_social) n FROM ceven_api_carteira WHERE filial = ? AND codigo_cliente IN (${pc.map(() => '?').join(',')})`, f2, ...pc).catch(() => [])) nomes[f2 + '|' + r.c] = r.n; } }
+    for (const x of L) x.nome = nomes[x.filial + '|' + x.cliente] || null;
+    const fs2 = [...porFil.keys()];
+    const contatos = fs2.length ? await all(db, `SELECT celular, nome, papel, upper(substr(filial, 1, 3)) filial, grupo, supervisor, rca FROM bot_contatos WHERE ativo = 1 AND COALESCE(situacao, 'ativo') = 'ativo' AND papel IN ('vendedor', 'supervisor', 'gerente') AND upper(substr(filial, 1, 3)) IN (${fs2.map(() => '?').join(',')})`, ...fs2).catch(() => []) : [];
+    return j({ desde: dS, dias: dl, filial: fil, rca: rcaF, cat, total, achados, casos: L, contatos });
+  }
   const dias = [7, 15, 30, 60].includes(Number(u.searchParams.get('dias'))) ? Number(u.searchParams.get('dias')) : 30;
   const k = 'cache_estudo_justif_v2_' + dias;   // v2 (17/12/2026): estudo sem check-in + correcao da hora e do periodo sem dado de check-in
   if (!u.searchParams.get('recalcula')) {

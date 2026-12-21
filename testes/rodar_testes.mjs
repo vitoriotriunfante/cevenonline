@@ -1133,5 +1133,33 @@ secao('18. CUSTO D1 (Vitorio, 18/12/2026: "isso tem que estar no gabarito ou vai
   ok(!apaga.length, 'cron nao apaga e regrava as tabelas grandes da coleta (so limpeza por idade)' + (apaga.length ? ': ' + apaga.join(', ') : ''));
 }
 
+secao('19. MENUS DO JOTA por papel e tela de casos (Vitorio, 21/12/2026: "revisar todas as perguntas... dos gerentes e diretoria montar um menu")');
+{
+  const LM = await import(pathToFileURL(join(RAIZ, 'functions', '_lib', 'jota', 'respostas', 'liga_mix.js')).href);
+  ok(Array.isArray(LM.MENU_GERENTE) && LM.MENU_GERENTE.length >= 10 && LM.MENU_GERENTE.every((x) => x.r && x.q), 'menu do gerente existe e todo item tem rotulo e pergunta');
+  ok(Array.isArray(LM.MENU_DIRETORIA) && LM.MENU_DIRETORIA.length >= 10 && LM.MENU_DIRETORIA.every((x) => x.r && x.b && /FIL/.test(x.f)), 'menu da diretoria existe: pergunta do Brasil e da filial (k FIL) em todo item');
+  ok(/MENU DO JOTA/.test(LM.respAjuda({ nome: 'MARCELO', papel: 'gerente', filial: 'API' })) && /MENU DO JOTA/.test(LM.respAjuda({ nome: 'VITORIO', papel: 'diretoria' })), "'menu' do gerente e da diretoria devolve o menu numerado (antes: texto generico e numero vazio)");
+  const en = ler('functions/_lib/jota/entende.js');
+  ok(/MENU DO GERENTE E DA DIRETORIA/.test(en) && /〔\(G\|MG\|MS\|V\):/.test(en), 'numero do gerente/diretoria abre o item do menu e respeita painel/cascata (〔G:〕〔MG:〕〔MS:〕〔V:〕)');
+  ok(/const emSubmenu = [^\n]*〔\\d\{1,2\}〕/.test(en), 'vendedor: numero depois de um item do menu e do menu, nao cliente de lista antiga da conversa');
+  ok(!/Liga|Champion/i.test(LM.MENU_GERENTE.concat(LM.MENU_DIRETORIA).map((x) => x.r).join(' ')), 'menus novos sem Liga (Champions encerrada)');
+  const ej = ler('functions/api/estudo-justificativas.js'), jh = ler('public/justificativas.html');
+  ok(/casos === 'semck'|get\('casos'\) === 'semck'/.test(ej) && /casosSemCk/.test(jh) && /data-cat=/.test(jh), 'justificativas: todo card do estudo sem check-in abre os casos (quem, cliente, hora)');
+  ok(/wa\.me\//.test(jh) && !/enviarTexto/.test(ej), 'justificativas: enviar = WhatsApp de quem esta na Central (o JOTA nao envia sozinho)');
+  ok(/@media \(max-width:700px\)[\s\S]*table\.cards tr \{ display:block/.test(jh), 'justificativas: tabelas viram cartao no celular');
+  const it = ler('functions/_lib/jota/intencao.js');
+  ok(/\(Number\(x\.f\) \|\| 0\) \+ \(Number\(x\.p\) \|\| 0\)\) \/ Number\(x\.m\)/.test(it), 'lista de vendedores: % da meta = faturado + carteira (nunca so faturado)');
+  ok(/sem dia útil restante no mês/.test(ler('functions/_lib/jota/respostas/rota.js')), 'positivacao: sem dia util restante nao divide por 0');
+  // Central: todo iframe aponta para tela que existe (21/12/2026: Sistema > Equipe abria /equipe.html, que nao existe, e caia na Matriz)
+  const cv = ler('public/central-v2.html');
+  const quebrados = [...cv.matchAll(/'\/([a-z0-9-]+)(?:\.html)?\?embed=1'/g)].map((m) => m[1]).filter((p) => !existsSync(join(RAIZ, 'public', p + '.html')));
+  ok(!quebrados.length, 'Central: toda aba embutida abre uma tela que existe' + (quebrados.length ? ': ' + quebrados.join(', ') : ''));
+  { const FE = await import(pathToFileURL(join(RAIZ, 'functions', '_lib', 'feriados.js')).href), AC = await import(pathToFileURL(join(RAIZ, 'functions', '_lib', 'jota', 'acabamento.js')).href);
+    ok(FE.semRotaRegular('2026-12-21') && FE.semRotaRegular('2027-01-04') && !FE.semRotaRegular('2027-01-05') && !FE.semRotaRegular('2026-12-18'), 'sem rota regular de 19/12 a 04/01; volta sozinho em 05/01');
+    const r = AC.tiraRota('Digitado: *R$ 1* em *1* pedido\nVisitas da rota: 97 de 3.180 (com venda na rota: 11) · zerados: 268\n• *TPA* R$ 1 · 2 ped. · visitas 11/197 · 12 zerado(s)\n🎯 *Sugestão do Jota:* ver os zerados da TPH.');
+    ok(!/visita|zerad/i.test(r) && /Digitado/.test(r) && /2 ped\./.test(r), 'sem rota regular: resposta da venda sai sem visitas e zerados (Vitorio 21/12/2026)'); }
+  ok(/renderUsoParte/.test(cv) && /irPara\('cerebro','usojota'\)/.test(cv) && !/irPara\('gestao','uso'\)/.test(cv), 'Central: uso do JOTA no MONITOR.IA; Gestao = equipe e pessoas');
+}
+
 console.log(`\nRESULTADO: ${total - falhas} de ${total} verificacoes OK` + (falhas ? ` | ${falhas} FALHARAM` : ''));
 process.exit(falhas ? 1 : 0);

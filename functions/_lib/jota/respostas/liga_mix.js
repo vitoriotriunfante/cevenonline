@@ -1,3 +1,4 @@
+import { semRotaRegular } from '../../feriados.js';   // 21/12/2026: menu da gestao marca 'volta em 05/01' no item de zerados
 // =========================================================================
 // JOTA · functions/_lib/jota/respostas/liga_mix.js
 // O QUE É: lances, Liga, compromisso, +MIX, incentivo, glossário, ajuda.
@@ -348,8 +349,52 @@ export function respMenuVendedor(c) {
   const n = titulo(String(c.nome || '').split(' ')[0]);
   return [`📋 *MENU DO JOTA* — ${n}`, '', ...MENU_VENDEDOR.map(([rot], i) => (c && c.pj && PJ_BLOQ_ITENS.has(i + 1)) ? null : `*${i + 1}.* ${rot}`).filter(Boolean), '', '👉 *Digite o número* (ex.: 1) ou escreva do seu jeito.'].join('\n');
 }
+// MENU DO GERENTE E DA DIRETORIA (Vitorio, 21/12/2026: "dos gerentes e diretoria acho que precisamos montar um menu").
+// Itens = o que gerentes e diretoria mais perguntaram em 60 dias (1.957 mensagens de 18 pessoas: venda hoje 527, por supervisor/vendedor/ranking 246,
+// carteira/pedidos 130, rota/zerados/justificativas 121, positivacao 87, meta 75, industria, devolucao, mix, margem). Cada item chama a MESMA pergunta
+// que ja responde por texto livre (uma resposta so, sem codigo novo de calculo). Texto livre continua valendo; o menu so organiza.
+// q = gerente (travado na filial/gerencia dele) · b = diretoria no Brasil · f = diretoria numa filial ('2 TPH'; FIL vira a sigla).
+export const MENU_GERENTE = [
+  { r: 'Hoje: venda digitada, por vendedor', q: 'venda de hoje' },
+  { r: 'Mês: meta (faturado + carteira), ritmo e positivação', q: 'como esta a filial no mes' },
+  { r: 'Por supervisor: % da meta e venda de hoje', q: 'venda por supervisor' },
+  { r: 'Ranking de vendedores (melhores e piores)', q: 'ranking dos vendedores', sub: [['10 piores vendedores (% da meta)', '10 piores vendedores'], ['Todos os vendedores (% da meta)', 'vendedores da filial']] },
+  { r: 'Zerados e rota de hoje', q: 'vendedores zerados', sub: [['Plano de visitas por supervisor', 'visitas de hoje por supervisor']] },
+  { r: 'Motivos de não venda (justificativas)', q: 'justificativas de hoje' },
+  { r: 'Carteira e pedidos bloqueados', q: 'carteira da filial', sub: [['Só os bloqueados, por motivo', 'pedidos bloqueados']] },
+  { r: 'Quem falta positivar (por vendedor)', q: 'curva negativa da filial', sub: [['Positivação por supervisor', 'positivacao por supervisor']] },
+  { r: 'Indústrias: meta e venda por indústria', q: 'painel das industrias' },
+  { r: 'Devoluções por motivo', q: 'devolucoes por motivo' },
+  { r: 'Mix por supervisor', q: 'mix da filial' },
+  { r: 'Fechamento do mês passado', q: 'fechamento do mes passado' },
+  { r: 'Abrir um supervisor (como ele vê)', q: '__sup__' },
+  { r: 'Abrir um vendedor (o menu dele)', q: '__vend__' },
+];
+export const MENU_DIRETORIA = [
+  { r: 'Hoje: venda digitada por filial / gerência', b: 'venda brasil hoje', f: 'venda de hoje FIL' },
+  { r: 'Mês: meta (faturado + carteira) e ritmo por filial', b: 'como esta o brasil no mes', f: 'como esta FIL no mes' },
+  { r: 'Margem de contribuição por filial', b: 'margem por filial', f: 'margem FIL' },
+  { r: 'Ranking de vendedores (melhores do Brasil)', b: 'ranking dos vendedores brasil', f: 'ranking dos vendedores FIL' },
+  { r: 'Zerados e rota de hoje (por filial)', b: '__zerados__', f: 'vendedores zerados FIL' },
+  { r: 'Motivos de não venda (justificativas)', b: 'justificativas brasil', f: 'justificativas FIL' },
+  { r: 'Carteira e pedidos bloqueados', b: 'carteira brasil', f: 'carteira FIL' },
+  { r: 'Positivação por filial', b: 'positivacao por filial', f: 'positivacao FIL' },
+  { r: 'Quem falta positivar (curva negativa)', b: 'curva negativa brasil', f: 'curva negativa FIL' },
+  { r: 'Indústrias: meta e venda por indústria', b: 'painel das industrias brasil', f: 'painel das industrias FIL' },
+  { r: 'Devoluções por filial', b: 'devolucoes por filial', f: 'devolucoes por motivo FIL' },
+  { r: 'Mix por filial', b: 'mix por filial', f: 'mix da filial FIL' },
+  { r: 'Fechamento do mês passado', b: 'fechamento do mes passado brasil', f: 'fechamento do mes passado FIL' },
+];
+export function respMenuGestao(c, dir) {
+  const n = titulo(String(c.nome || '').split(' ')[0]), M = dir ? MENU_DIRETORIA : MENU_GERENTE;
+  const onde = dir ? 'Brasil' : (String(c.filial || '') + (c.grupo ? ' · ' + titulo(String(c.grupo).toLowerCase()) : ''));
+  return [`📋 *MENU DO JOTA* — ${n} (${dir ? 'diretoria' : 'gerente'} · ${onde})`, '', ...M.map((x, i) => `*${i + 1}.* ${x.r}${semRotaRegular(new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10)) && /Zerados/.test(x.r) ? ' _(volta em 05/01)_' : ''}`), '',
+    '👉 *Digite o número* (ex.: 1) ou escreva do seu jeito.', ...(dir ? ['_Para uma filial, digite o número e a sigla: *2 TPH*._'] : [])].join('\n');
+}
 export function respAjuda(c) {
   if (c && c.papel === 'vendedor') return respMenuVendedor(c);
   if (c && c.papel === 'supervisor') return respMenuSupervisor(c);   // 10/11/2026: supervisor tambem tem indice
+  if (c && /^(diretoria|ceo)$/i.test(String(c.papel || ''))) return respMenuGestao(c, true);   // 21/12/2026: menu da diretoria
+  if (c && /^gerente$/i.test(String(c.papel || '')) && /^[A-Z]{3}$/.test(String(c.filial || ''))) return respMenuGestao(c, false);   // 21/12/2026: menu do gerente
   return [`Oi, ${titulo(String(c.nome).split(' ')[0])}! Sou o *Jota* ⚽, do +MIX. Pergunte do seu jeito, por exemplo:`, '• "como está?" / "como está TPH?"' + ((c.papel === 'diretoria' || c.papel === 'ceo') ? ' (sem filial = Brasil todo)' : ''), '• "hoje" / "acumulado de hoje da rota"', '• "por supervisor" · "supervisor Nome" · "vendedor Nome"', '• "zerados" · "visitas" · "eficácia"', '• "quanto falta" · "positivação" · "ranking" · "top 10 hoje"', '• "devoluções" · "pênaltis" · "impedimentos" · "liga"', '• "compromisso" · "quem não fez RET"', '• "+mix" · "quem compra Oreo"', '• "o que é positivação?"'].join('\n');
 }

@@ -479,7 +479,7 @@ export async function respostaInterna(B, c, texto, anteriores) {
       if (/〔M:/.test(ult) && /^\W*(ESCREVA |VER |QUERO )?MAIS\W*$/.test(t)) return respMenuVendedor(c);
       const interno = async (q) => { const o = B.semIndice; B.semIndice = true; try { return await respostaPronta(B, c, q, []); } finally { B.semIndice = o; } };
       const nm = t.match(/^\W*(\d{1,2})(?:[.,](\d{1,2}))?\W*$/);
-      const emSubmenu = /MENU DO JOTA/.test(ult) || /📌 \*Quer detalhar\?\*/.test(ult);
+      const emSubmenu = /MENU DO JOTA/.test(ult) || /📌 \*Quer detalhar\?\*/.test(ult) || /〔\d{1,2}〕/.test(ult);   // 21/12/2026: depois da resposta de um item do menu, o numero e do menu (nao um cliente de uma lista antiga da conversa)
       const idListaUlt = nm && !nm[2] ? (ult.match(new RegExp('^' + nm[1] + '\\.\\s+.*?\\(#(\\d+)\\)', 'm')) || [])[1] : null;
       const idListaCtx = !idListaUlt && nm && !nm[2] && !emSubmenu && B._ctxClientes ? (B._ctxClientes.find((x) => x.n === Number(nm[1])) || {}).id || null : null;
       const clienteDaLista = Boolean(idListaUlt || idListaCtx);
@@ -680,6 +680,39 @@ export async function respostaInterna(B, c, texto, anteriores) {
         const k = temaDoTexto(t);
         if (k) return abre(k, null);
         if (!t || /^\W*(?:(?:\d+|MEN\d+)[.\s-]+)?(MENUS?|OPCOES|OPCAO|AJUDA|HELP|OI|OLA|BOM DIA+|BOA TA?RD[ER]+|BOA RA+RDE+|BOA NOITE+|E AI|FALA+(?: PRA MIM)?)\W*(JOTA)?\W*$/.test(tOrig)) return respMenuVendedor(c);
+      }
+    }
+    // MENU DO GERENTE E DA DIRETORIA (Vitorio, 21/12/2026): 'menu' / '0' = o menu; numero = o item (a mesma pergunta do texto livre); 'k FIL' = o item
+    // numa filial (diretoria). So quando a ultima resposta nao numerou outra coisa (painel 〔G:〕, cascata 〔MG:〕/〔MS:〕, menu de vendedor 〔V:〕, lista 'digite o numero').
+    if (c && !B.semIndice && !rcaV && (/^(diretoria|ceo)$/i.test(String(c.papel || '')) || (/^gerente$/i.test(String(c.papel || '')) && /^[A-Z]{3}$/.test(String(c.filial || ''))))) {
+      const LMG = await import('./respostas/liga_mix.js'), dirM = !/^gerente$/i.test(String(c.papel || '')), MM = dirM ? LMG.MENU_DIRETORIA : LMG.MENU_GERENTE;
+      const ultM = String(B.ultOut || ''), outroM = /〔(G|MG|MS|V):/.test(ultM), listaM = /digite o número/i.test(ultM.replace(/📌 \*Quer detalhar\?\*[^\n]*/g, '')) && !/MENU DO JOTA/.test(ultM);   // o rodape 'Quer detalhar? Digite o numero' e do proprio menu
+      if (/^\W*(MENUS?|MENU DO JOTA|INDICE|OPCOES|OPCAO|AJUDA|HELP)\W*(JOTA)?\W*$/.test(tOrig) || (/^\W*0\W*$/.test(tOrig) && !outroM)) return LMG.respMenuGestao(c, dirM);
+      const nmM = tOrig.match(/^\W*(\d{1,2})(?:[.,](\d{1,2}))?(?:\s+(TBE|TSJ|TPH|ABC|TBL|API|MCD|TCV|TCA|TPA|TCG))?\W*$/);
+      if (nmM && !outroM && !listaM) {
+        let k = Number(nmM[1]), s2 = nmM[2] != null ? Number(nmM[2]) : null; const filM = dirM ? (nmM[3] || null) : null;
+        const mkM = ultM.match(/〔D(\d{1,2})〕/);
+        if (s2 == null && mkM && !/MENU DO JOTA/.test(ultM) && MM[Number(mkM[1]) - 1] && k <= ((MM[Number(mkM[1]) - 1].sub) || []).length) { s2 = k; k = Number(mkM[1]); }
+        const it = MM[k - 1];
+        if (!it) return `Esse número não está no menu. Escolha de 1 a ${MM.length}.\n\n` + LMG.respMenuGestao(c, dirM);
+        const subs = it.sub || [];
+        const rodM = (subs.length ? ['', `📌 *Quer detalhar?* Digite o número 〔D${k}〕`, ...subs.map(([rot], i) => `*${i + 1}* ${rot}`), '*0* Voltar ao menu'] : ['', `*0* Voltar ao menu 〔D${k}〕`]).join('\n');
+        let q = s2 != null ? (subs[s2 - 1] || [])[1] : (dirM ? (filM ? it.f.replace('FIL', filM) : it.b) : it.q);
+        if (!q) return `A opção ${k}.${s2} não existe.` + rodM;
+        let r;
+        if (q === '__vend__') r = '🧑‍💼 Mande *vendedor* e o código ou o nome (ex.: *vendedor 1068* ou *vendedor Tamara*) que eu abro o menu dele, com os números que ele vê.';
+        else if (q === '__sup__') {
+          const Eg = await carregaEscopo(B, esc), MO = await import('./respostas/momentos.js'), S = MO.supervisoresDaEquipe((Eg.vend || []).filter((v) => v.ehVendedorReal !== false));
+          const h = Number(new Date(Date.now() - 3 * 3600000).toISOString().slice(11, 13)), mom = h < 12 ? 'abertura' : h < 17 ? 'meio' : 'fechamento';
+          r = !S.length ? 'Não achei os supervisores da sua equipe na base agora.' : [`👥 *Supervisores — ${Eg.nome || c.filial}* (${S.length})`, '', ...S.map(([s3, V], i) => `*${i + 1}.* ${titulo(String(s3).toLowerCase()).split(' ').slice(0, 2).join(' ')} · ${V.length} vendedores`), '', `👉 *Digite o número* do supervisor para ver a equipe dele como ele vê. 〔MG:${mom}〕`].join('\n');
+          return r + '\n*0* Voltar ao menu';
+        } else {
+          const o = B.ultOut; B.ultOut = '';
+          try { r = await respostaPronta(B, c, q === '__zerados__' ? 'vendedores zerados brasil' : q, []); } finally { B.ultOut = o; }
+          // zerados do Brasil: a lista nominal passa de 16 mil caracteres; no menu vai so o resumo por filial e o caminho para os nomes
+          if (q === '__zerados__' && r) r = String(r).split(/\n\n🚨 \*SEM NENHUMA VISITA|\n\n🟡 \*VISITOU E NÃO VENDEU/)[0] + '\n\n👉 Para os nomes, digite *5* e a sigla da filial (ex.: *5 TPH*).';
+        }
+        return String(r == null || r === '' ? 'Sem dado agora.' : r) + '\n' + rodM;
       }
     }
     // PAINEL DAS INDUSTRIAS DA DIRETORIA (Rudinei, 09/11/2026; Vitorio 10/11/2026 'monta'): 'industrias', 'painel das industrias [de outubro]', 'industrias TPH'

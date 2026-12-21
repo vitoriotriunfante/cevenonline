@@ -26,6 +26,18 @@
   .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; } .kpis div { background:var(--bg); border-radius:8px; padding:8px; } .kpis b { display:block; font-size:20px; }
   .bar { height:10px; background:var(--az); border-radius:3px; display:inline-block; vertical-align:middle; }
   ul.ach { margin:4px 0 0 18px; padding:0; } ul.ach li { margin:3px 0; }
+  /* 21/12/2026: cards clicaveis, barra de filtros, acoes e tabela que vira cartao no celular */
+  .ck { cursor:pointer; border:1px solid transparent; position:relative; } .ck:hover { border-color:var(--az); } .ck .ver { display:block; font-size:11.5px; color:var(--az); margin-top:2px; }
+  .barra { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; } .barra input, .barra select { background:var(--bg); color:var(--tx); border:1px solid var(--borda); border-radius:8px; padding:6px 9px; font:inherit; min-width:180px; flex:1 1 180px; max-width:320px; }
+  .acoes { white-space:normal !important; } .bt { display:inline-block; background:var(--bg); color:var(--tx); border:1px solid var(--borda); border-radius:7px; padding:3px 7px; margin:2px 3px 2px 0; font-size:12.5px; text-decoration:none; cursor:pointer; } .bt.wa { border-color:#2f855a; } .bt.off { opacity:.4; cursor:default; }
+  details summary { cursor:pointer; }
+  @media (max-width:700px) {
+    header { position:static; } header h1 { width:100%; } main { padding:8px; } .box { padding:8px; }
+    table.cards, table.cards tbody { display:block; } table.cards tr:first-child { display:none; }
+    table.cards tr { display:block; border:1px solid var(--borda); border-radius:9px; margin:0 0 8px; padding:6px 8px; background:var(--bg); }
+    table.cards td { display:flex; justify-content:space-between; gap:10px; border:0; padding:3px 0; white-space:normal; text-align:right; } table.cards td.l { text-align:right; }
+    table.cards td::before { content:attr(data-l); color:var(--mut); font-size:12px; text-align:left; flex:0 0 auto; } table.cards td.acoes { justify-content:flex-start; flex-wrap:wrap; } table.cards td.acoes::before { display:none; }
+  }
 </style>
 <script src="/clarity.js"></script>
 </head>
@@ -45,6 +57,7 @@
   <div class="box"><h3 id="tTit">Ranking</h3><div class="mut">Clique numa linha para abrir. Clique no título da coluna para ordenar.</div><table id="tab"></table></div>
   <div class="lin"><div class="box" id="motivos"></div><div class="box" id="padroes"></div></div>
   <div class="box" id="semck"></div>
+  <div class="box" id="casos" style="display:none"></div>
   <div class="box" id="digitar"></div>
 </main>
 <script>
@@ -204,25 +217,107 @@ async function listaVend(k, nome) {
     V.map((x) => '<tr class="r" onclick="window.open(\'/cliente?filial=' + f + '&c=' + encodeURIComponent(x.cliente) + '\',\'_blank\')"><td class="l">' + x.dia.slice(8) + '/' + x.dia.slice(5, 7) + '</td><td class="l"><u>' + esc(tt(x.nome || '#' + x.cliente)) + '</u> <span class="mut">#' + esc(x.cliente) + '</span></td><td class="l">' + esc(tt(x.motivo)) + (x.obs ? ' <span class="mut">· ' + esc(x.obs) + '</span>' : '') + '</td><td class="' + (x.checkin ? '' : 'ruim') + '">' + (x.checkin || (x.dia >= (D.vis0 || '2026-11-30') ? 'sem' : '—')) + '</td><td>' + (x.checkout || '—') + '</td><td class="mut">' + (x.checkin ? '' : (x.apareceu || '—')) + '</td><td>' + (x.dias_sem_comprar ?? '—') + '</td></tr>').join('') + '</table>';
 }
 // ===== ESTUDO: JUSTIFICATIVA SEM CHECK-IN — COMO FAZEM (17/12/2026) =====
+// 21/12/2026 (Vitorio: "pq nao tem filtros... ordenadores... clico no card depois de encerrar ou em lote e nao consigo ver o que? quem? que hrs...
+// sair do macro para o micro... abrir no jota... enviar para o vendedor, gerente, supervisor"): todo card abre os casos; ranking inteiro e ordenavel;
+// casos com filtro, busca, ordenacao e acoes (ficha do cliente, vendedor na Central, WhatsApp de quem esta na Central para vendedor/supervisor/gerente, copiar).
+const CAT = { semdia: ['Dia sem nenhum check-in', 'ruim'], antes: ['Antes de começar a rota', ''], durante: ['Durante a rota', ''], depois: ['Depois de encerrar', 'med'], lote: ['Em lote', 'med'] };
+let SCK = { ord: 'js', asc: false, todos: false, busca: '' };
 function semCheckin(okF) {
   const el = $('semck'), S = D.sem_ck; if (!el) return;
   if (!S) { el.innerHTML = '<h3>🕵️ Justificativa sem check-in — como fazem</h3><div class="mut">Recalculando o estudo; volte em instantes.</div>'; return; }
   const V = S.por_vendedor.filter(okF), T = V.reduce((a, v) => { for (const k of ['js', 'sem_ck_dia', 'antes', 'durante', 'depois', 'lote']) a[k] += v[k]; return a; }, { js: 0, sem_ck_dia: 0, antes: 0, durante: 0, depois: 0, lote: 0 });
   const F = $('fil').value, hr = {}; for (const x of S.hora) { if (F && x.filial !== F) continue; hr[x.h] = (hr[x.h] || 0) + x.n; }
   const hmx = Math.max(1, ...Object.values(hr)), htot = Object.values(hr).reduce((a, b) => a + b, 0);
-  const top = [...V].sort((a, b) => b.js - a.js).slice(0, 12);
   const nomeV = (v) => { const n = (D.vend[v.filial + '|' + v.rca] || {}).v; return v.filial + ' · ' + v.rca + (n ? ' - ' + tt(n) : ''); };
-  el.innerHTML = '<h3>🕵️ Justificativa sem check-in — como fazem</h3><div class="mut">Desde ' + S.desde.slice(8) + '/' + S.desde.slice(5, 7) + ' (início do check-in no D1). O CEVEN não manda a hora da justificativa sem check-in: usamos a hora em que ela <b>apareceu</b> na leitura (a cada ~30 min) e comparamos com o 1º check-in e o último check-out do vendedor no dia.</div>' +
-    '<div class="kpis" style="margin-top:8px"><div>Sem check-in<b class="ruim">' + N(T.js) + '</b></div>' +
-    '<div>Dia sem nenhum check-in<b class="ruim">' + pf(P(T.sem_ck_dia, T.js)) + '</b><span class="mut">justificou e não registrou visita nenhuma no dia</span></div>' +
-    '<div>Antes de começar a rota<b>' + pf(P(T.antes, T.js)) + '</b><span class="mut">apareceu antes do 1º check-in</span></div>' +
-    '<div>Durante a rota<b>' + pf(P(T.durante, T.js)) + '</b></div>' +
-    '<div>Depois de encerrar<b class="med">' + pf(P(T.depois, T.js)) + '</b><span class="mut">apareceu após o último check-out</span></div>' +
-    '<div>Em lote<b class="med">' + pf(P(T.lote, T.js)) + '</b><span class="mut">5+ no mesmo minuto</span></div></div>' +
-    '<b>Hora em que apareceram</b><table>' + Object.keys(hr).sort((a, b) => a - b).map((h) => '<tr><td class="l" style="width:50px">' + h + 'h</td><td class="l"><span class="bar" style="width:' + Math.round(220 * hr[h] / hmx) + 'px;' + (h >= 17 || h < 7 ? 'background:var(--v)' : '') + '"></span> ' + pf(P(hr[h], htot)) + '</td></tr>').join('') + '</table>' +
-    '<b>Quem mais justifica sem check-in</b> <span class="mut">(clique para ver as justificativas)</span><table><tr><th class="l">Vendedor</th><th>Sem check-in</th><th>Dias</th><th>Dia sem check-in</th><th>Antes</th><th>Depois</th><th>Em lote</th></tr>' +
-    top.map((v) => '<tr class="r" data-k="' + v.filial + '|' + v.rca + '"><td class="l">' + esc(nomeV(v)) + '</td><td>' + N(v.js) + '</td><td>' + N(v.dias) + '</td><td>' + pf(P(v.sem_ck_dia, v.js)) + '</td><td>' + pf(P(v.antes, v.js)) + '</td><td>' + pf(P(v.depois, v.js)) + '</td><td>' + pf(P(v.lote, v.js)) + '</td></tr>').join('') + '</table>';
-  el.querySelectorAll('tr.r').forEach((tr) => tr.onclick = () => { const v = top.find((x) => x.filial + '|' + x.rca === tr.dataset.k); listaVend(tr.dataset.k, nomeV(v)); });
+  const supV = (v) => { const s = D.sup[v.filial + '|' + v.rca]; return s && s.nome ? tt(s.nome).split(' ').slice(0, 2).join(' ') : '—'; };
+  const R = V.map((v) => ({ ...v, nome: nomeV(v), sup: supV(v), p_semdia: P(v.sem_ck_dia, v.js), p_antes: P(v.antes, v.js), p_depois: P(v.depois, v.js), p_lote: P(v.lote, v.js) }))
+    .filter((v) => !SCK.busca || (v.nome + ' ' + v.sup).toLowerCase().includes(SCK.busca.toLowerCase()));
+  R.sort((a, b) => { const x = a[SCK.ord] ?? -1, y = b[SCK.ord] ?? -1; return (x > y ? 1 : x < y ? -1 : 0) * (SCK.asc ? 1 : -1); });
+  const vis = SCK.todos ? R : R.slice(0, 15);
+  const card = (cat, tit, val, cls, sub) => `<div class="ck" data-cat="${cat}" title="Clique para ver caso a caso">${tit}<b class="${cls}">${val}</b>${sub ? `<span class="mut">${sub}</span>` : ''}<span class="ver">ver casos ›</span></div>`;
+  const C = [['nome', 'Vendedor', 'l'], ['sup', 'Supervisor', 'l'], ['js', 'Sem check-in'], ['dias', 'Dias'], ['p_semdia', 'Dia sem check-in'], ['p_antes', 'Antes'], ['p_depois', 'Depois'], ['p_lote', 'Em lote']];
+  el.innerHTML = '<h3>🕵️ Justificativa sem check-in — como fazem</h3><div class="mut">Desde ' + S.desde.slice(8) + '/' + S.desde.slice(5, 7) + ' (início do check-in no D1). O CEVEN não manda a hora da justificativa sem check-in: usamos a hora em que ela <b>apareceu</b> na leitura (a cada ~30 min) e comparamos com o 1º check-in e o último check-out do vendedor no dia. <b>Clique em qualquer card</b> para ver quem, qual cliente e a que horas.</div>' +
+    '<div class="kpis" style="margin-top:8px">' + card('', 'Sem check-in', N(T.js), 'ruim', 'todas') + card('semdia', 'Dia sem nenhum check-in', pf(P(T.sem_ck_dia, T.js)), 'ruim', N(T.sem_ck_dia) + ' · não registrou visita nenhuma no dia') +
+    card('antes', 'Antes de começar a rota', pf(P(T.antes, T.js)), '', N(T.antes) + ' · antes do 1º check-in') + card('durante', 'Durante a rota', pf(P(T.durante, T.js)), '', N(T.durante)) +
+    card('depois', 'Depois de encerrar', pf(P(T.depois, T.js)), 'med', N(T.depois) + ' · após o último check-out') + card('lote', 'Em lote', pf(P(T.lote, T.js)), 'med', N(T.lote) + ' · 5+ no mesmo minuto') + '</div>' +
+    '<details style="margin:8px 0"><summary><b>Hora em que apareceram</b></summary><table>' + Object.keys(hr).sort((a, b) => a - b).map((h) => '<tr><td class="l" style="width:50px">' + h + 'h</td><td class="l"><span class="bar" style="width:' + Math.round(220 * hr[h] / hmx) + 'px;' + (h >= 17 || h < 7 ? 'background:var(--v)' : '') + '"></span> ' + pf(P(hr[h], htot)) + '</td></tr>').join('') + '</table></details>' +
+    '<div class="barra"><b>Quem justifica sem check-in</b> <span class="mut">(' + N(R.length) + ' vendedores · clique na linha para ver os casos · clique no título para ordenar)</span> <input id="sckBusca" placeholder="🔎 vendedor ou supervisor" value="' + esc(SCK.busca) + '"></div>' +
+    '<table class="cards" id="sckTab"><tr>' + C.map(([k, t, l]) => `<th class="${l || ''}" data-k="${k}">${t}${SCK.ord === k ? (SCK.asc ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>' +
+    vis.map((v) => '<tr class="r" data-k="' + v.filial + '|' + v.rca + '"><td class="l" data-l="Vendedor">' + esc(v.nome) + '</td><td class="l" data-l="Supervisor">' + esc(v.sup) + '</td><td data-l="Sem check-in">' + N(v.js) + '</td><td data-l="Dias">' + N(v.dias) + '</td><td data-l="Dia sem check-in">' + pf(v.p_semdia) + '</td><td data-l="Antes">' + pf(v.p_antes) + '</td><td data-l="Depois">' + pf(v.p_depois) + '</td><td data-l="Em lote">' + pf(v.p_lote) + '</td></tr>').join('') + '</table>' +
+    (R.length > 15 ? `<div style="margin-top:6px"><a href="#" id="sckTodos">${SCK.todos ? 'mostrar só 15' : 'ver todos os ' + N(R.length)}</a></div>` : '');
+  el.querySelectorAll('.ck').forEach((d) => d.onclick = () => casosSemCk({ cat: d.dataset.cat || null }));
+  el.querySelectorAll('#sckTab th').forEach((th) => th.onclick = () => { if (SCK.ord === th.dataset.k) SCK.asc = !SCK.asc; else { SCK.ord = th.dataset.k; SCK.asc = th.dataset.k === 'nome' || th.dataset.k === 'sup'; } semCheckin(okF); });
+  el.querySelectorAll('#sckTab tr.r').forEach((tr) => tr.onclick = () => { const [f, rca] = tr.dataset.k.split('|'); casosSemCk({ filial: f, rca, nome: (R.find((x) => x.filial + '|' + x.rca === tr.dataset.k) || {}).nome }); });
+  const bu = $('sckBusca'); if (bu) bu.oninput = () => { SCK.busca = bu.value; const p = bu.selectionStart; semCheckin(okF); const b2 = $('sckBusca'); b2.focus(); b2.setSelectionRange(p, p); };
+  if ($('sckTodos')) $('sckTodos').onclick = (e) => { e.preventDefault(); SCK.todos = !SCK.todos; semCheckin(okF); };
+}
+// ===== CASOS (micro): cada justificativa sem check-in, com filtro, busca, ordenacao e acoes =====
+let CS = null, CSo = { ord: 'quando', asc: false, cat: '', busca: '', sup: '', n: 100 };
+const so = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+async function casosSemCk(o) {
+  const el = $('casos'); el.style.display = 'block'; el.scrollIntoView({ behavior: 'smooth' });
+  const fil = o.filial || $('fil').value || '';
+  el.innerHTML = '<h3>🔎 Casos</h3><div class="mut">carregando…</div>';
+  const r = await api('/api/estudo-justificativas?casos=semck&dias=' + $('dias').value + (fil ? '&filial=' + fil : '') + (o.rca ? '&rca=' + o.rca : ''));
+  if (r.erro) { el.innerHTML = '<h3>🔎 Casos</h3><div class="ruim">' + esc(msgErro(r.erro)) + '</div>'; return; }
+  CS = { ...r, titulo: o.nome || (fil || 'Brasil') }; CSo = { ...CSo, cat: o.cat || '', busca: '', sup: '', n: 100 };
+  desenhaCasos();
+}
+function contatoDe(x, papel) {
+  const C = (CS.contatos || []).filter((c) => c.papel === papel && c.filial === x.filial);
+  if (papel === 'vendedor') return C.find((c) => Number(c.rca) === Number(x.rca)) || null;
+  const k = x.filial + '|' + x.rca;
+  if (papel === 'supervisor') { const s = D.sup[k]; if (!s || !s.nome) return null; const w = so(s.nome).split(/\s+/).slice(0, 2).join(' '); return C.find((c) => so(c.supervisor || c.nome).includes(w)) || C.find((c) => so(c.nome).includes(w.split(' ')[0]) && so(c.nome).includes(w.split(' ')[1] || '')) || null; }
+  const g = D.grupo[k]; return C.find((c) => !g || !c.grupo || so(c.grupo) === so(g)) || null;
+}
+const CATX = (x) => (CAT[x.cat] || [x.cat])[0] + (x.lote ? ` · em lote (${x.lote} no mesmo minuto)` : '');
+function textoCaso(x) {
+  const vn = (D.vend[x.filial + '|' + x.rca] || {}).v;
+  return [`🕵️ *Justificativa sem check-in* — ${x.dia.slice(8)}/${x.dia.slice(5, 7)}`, `Vendedor: *${x.rca}${vn ? ' - ' + tt(vn) : ''}* (${x.filial})`, `Cliente: *${tt(x.nome || '')}* #${x.cliente}`, `Motivo: ${tt(x.motivo)}${x.obs ? ' · ' + x.obs : ''}`,
+    `Apareceu no CEVEN às *${x.apareceu}* · 1º check-in do dia: ${x.pri || '*nenhum*'} · último check-out: ${x.ult || '—'}`, `Situação: *${CATX(x)}*`, '', 'Pode me explicar o que aconteceu nessa visita?'].join('\n');
+}
+function textoResumo(L) {
+  const x0 = L[0], vn = (D.vend[x0.filial + '|' + x0.rca] || {}).v;
+  return [`🕵️ *Justificativas sem check-in* — ${x0.rca}${vn ? ' - ' + tt(vn) : ''} (${x0.filial}) · ${L.length} caso(s)`, '', ...L.slice(0, 15).map((x) => `• ${x.dia.slice(8)}/${x.dia.slice(5, 7)} ${x.apareceu} · ${tt(x.nome || '#' + x.cliente)} · ${tt(x.motivo)} · ${CATX(x)}`), L.length > 15 ? `… e mais ${L.length - 15}` : '', '', 'Vamos conversar sobre essas visitas?'].filter((l) => l !== '').join('\n');
+}
+const wa = (c, txt) => c ? `https://wa.me/${String(c.celular).replace(/\D/g, '')}?text=${encodeURIComponent(txt)}` : null;
+function desenhaCasos() {
+  const el = $('casos'); if (!CS) return;
+  let L = CS.casos.slice();
+  if (CSo.cat) L = L.filter((x) => (CSo.cat === 'lote' ? x.lote > 0 : x.cat === CSo.cat));
+  if (CSo.sup) L = L.filter((x) => ((D.sup[x.filial + '|' + x.rca] || {}).nome || '') === CSo.sup);
+  if ($('mot').value) L = L.filter((x) => x.motivo === $('mot').value);
+  if (CSo.busca) { const b = so(CSo.busca); L = L.filter((x) => so([x.nome, x.cliente, x.motivo, x.rca, (D.vend[x.filial + '|' + x.rca] || {}).v].join(' ')).includes(b)); }
+  const val = { quando: (x) => x.dia + x.apareceu, vend: (x) => x.filial + String(x.rca).padStart(6, '0'), cli: (x) => so(x.nome), mot: (x) => so(x.motivo), cat: (x) => x.cat, lote: (x) => x.lote };
+  L.sort((a, b) => { const f = val[CSo.ord] || val.quando, x = f(a), y = f(b); return (x > y ? 1 : x < y ? -1 : 0) * (CSo.asc ? 1 : -1); });
+  const sups = [...new Set(CS.casos.map((x) => (D.sup[x.filial + '|' + x.rca] || {}).nome).filter(Boolean))].sort();
+  const umVend = CS.rca != null, vis = L.slice(0, CSo.n);
+  const C = [['quando', 'Quando'], ['vend', 'Vendedor'], ['cli', 'Cliente'], ['mot', 'Motivo'], ['cat', 'Situação'], ['lote', 'Lote']];
+  const resumoBtn = umVend && L.length ? (() => { const t = textoResumo(L); const v = contatoDe(L[0], 'vendedor'), s = contatoDe(L[0], 'supervisor'), g = contatoDe(L[0], 'gerente');
+    return `<div class="acoes" style="margin:6px 0">Enviar o resumo (${N(Math.min(L.length, 15))} casos): ${[['Vendedor', v], ['Supervisor', s], ['Gerente', g]].map(([n, c]) => c ? `<a class="bt wa" target="_blank" href="${wa(c, t)}">📲 ${n}</a>` : `<span class="bt off" title="sem celular cadastrado no JOTA">📲 ${n} —</span>`).join(' ')} <button class="bt" data-copia="${esc(t)}">📋 Copiar</button></div>`; })() : '';
+  el.innerHTML = `<h3>🔎 Casos — ${esc(CS.titulo)} · ${N(L.length)} de ${N(CS.achados)} <button onclick="this.closest('.box').style.display='none'">✕ fechar</button></h3>` +
+    `<div class="mut">Desde ${CS.desde.slice(8)}/${CS.desde.slice(5, 7)}. "Apareceu" = hora em que a justificativa surgiu na leitura do CEVEN. Os botões 📲 abrem o <b>seu</b> WhatsApp com a mensagem pronta (o JOTA não envia nada sozinho).</div>` +
+    `<div class="barra"><select id="csCat"><option value="">Todas as situações</option>${Object.entries(CAT).map(([k, [t]]) => `<option value="${k}" ${CSo.cat === k ? 'selected' : ''}>${t}</option>`).join('')}</select>` +
+    (umVend ? '' : `<select id="csSup"><option value="">Todos os supervisores</option>${sups.map((s) => `<option ${CSo.sup === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>`) +
+    `<input id="csBusca" placeholder="🔎 cliente, vendedor, motivo" value="${esc(CSo.busca)}"></div>` + resumoBtn +
+    `<table class="cards" id="csTab"><tr>${C.map(([k, t]) => `<th class="l" data-k="${k}">${t}${CSo.ord === k ? (CSo.asc ? ' ▲' : ' ▼') : ''}</th>`).join('')}<th class="l">Ações</th></tr>` +
+    vis.map((x, i) => { const vn = (D.vend[x.filial + '|' + x.rca] || {}).v, t = textoCaso(x), cv = contatoDe(x, 'vendedor'), cs = contatoDe(x, 'supervisor'), cg = contatoDe(x, 'gerente');
+      return `<tr><td class="l" data-l="Quando"><b>${x.dia.slice(8)}/${x.dia.slice(5, 7)} ${x.apareceu}</b><br><span class="mut">1º check-in ${x.pri || 'nenhum'} · últ. check-out ${x.ult || '—'}</span></td>` +
+        `<td class="l" data-l="Vendedor">${x.filial} · ${x.rca}${vn ? ' - ' + esc(tt(vn)) : ''}<br><span class="mut">${esc(tt(((D.sup[x.filial + '|' + x.rca] || {}).nome) || ''))}</span></td>` +
+        `<td class="l" data-l="Cliente"><a target="_blank" href="/cliente?filial=${x.filial}&c=${encodeURIComponent(x.cliente)}">${esc(tt(x.nome || '#' + x.cliente))}</a> <span class="mut">#${esc(x.cliente)}${x.na_rota === 0 ? ' · fora da rota' : ''}</span></td>` +
+        `<td class="l" data-l="Motivo">${esc(tt(x.motivo))}${x.obs ? ` <span class="mut">· ${esc(x.obs)}</span>` : ''}</td>` +
+        `<td class="l ${(CAT[x.cat] || [])[1] || ''}" data-l="Situação">${(CAT[x.cat] || [x.cat])[0]}</td><td class="l ${x.lote ? 'med' : ''}" data-l="Lote">${x.lote ? x.lote + ' no mesmo minuto' : '—'}</td>` +
+        `<td class="l acoes" data-l="Ações"><a class="bt" target="_blank" href="/estudo-vendedores#${x.filial}-${x.rca}" title="abrir o vendedor na Central">🤖 Vendedor</a>` +
+        [['Vend.', cv], ['Sup.', cs], ['Ger.', cg]].map(([n, c]) => c ? `<a class="bt wa" target="_blank" href="${wa(c, t)}" title="${esc(c.nome)}">📲 ${n}</a>` : `<span class="bt off" title="sem celular cadastrado no JOTA">📲 ${n}</span>`).join('') +
+        `<button class="bt" data-copia="${esc(t)}">📋</button></td></tr>`; }).join('') + '</table>' +
+    (L.length > vis.length ? `<div style="margin-top:6px"><a href="#" id="csMais">ver mais ${N(Math.min(200, L.length - vis.length))} (de ${N(L.length - vis.length)})</a></div>` : '') +
+    (CS.achados > CS.casos.length ? `<div class="mut">Mostrando os ${N(CS.casos.length)} mais recentes de ${N(CS.achados)}. Escolha uma filial para ver todos.</div>` : '');
+  $('csCat').onchange = (e) => { CSo.cat = e.target.value; CSo.n = 100; desenhaCasos(); };
+  if ($('csSup')) $('csSup').onchange = (e) => { CSo.sup = e.target.value; CSo.n = 100; desenhaCasos(); };
+  const b = $('csBusca'); b.oninput = () => { CSo.busca = b.value; const p = b.selectionStart; desenhaCasos(); const b2 = $('csBusca'); b2.focus(); b2.setSelectionRange(p, p); };
+  el.querySelectorAll('#csTab th[data-k]').forEach((th) => th.onclick = () => { if (CSo.ord === th.dataset.k) CSo.asc = !CSo.asc; else { CSo.ord = th.dataset.k; CSo.asc = !['quando', 'lote'].includes(th.dataset.k); } desenhaCasos(); });
+  el.querySelectorAll('[data-copia]').forEach((bt) => bt.onclick = async () => { try { await navigator.clipboard.writeText(bt.dataset.copia); bt.textContent = '✅'; setTimeout(() => { bt.textContent = '📋'; }, 1500); } catch (e) { prompt('Copie:', bt.dataset.copia); } });
+  if ($('csMais')) $('csMais').onclick = (e) => { e.preventDefault(); CSo.n += 200; desenhaCasos(); };
 }
 </script>
 </body>

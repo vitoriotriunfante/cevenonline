@@ -634,7 +634,7 @@ function voltar() {
   const prev = STATE.hist.pop(); if (!prev) return;
   irPara(prev.mod, prev.sub, prev.drill, false, prev.escopo);
 }
-function defaultSub(mod) { return ({ operacao: 'vendedores', cerebro: 'risco', champions: 'placar', gestao: 'uso', sistema: 'saude' })[mod] || ''; }
+function defaultSub(mod) { return ({ operacao: 'vendedores', cerebro: 'risco', champions: 'placar', gestao: 'equipe', sistema: 'saude' })[mod] || ''; }
 function atualizarCrumb() {
   const parts = [MOD_NOMES[STATE.mod] || STATE.mod];
   if (STATE.mod === 'home') {
@@ -992,7 +992,7 @@ async function renderHome(el, fresh) {
       </div>
 
       <!-- CARD 5: JOTA (ADOÇÃO & USO) -->
-      <div class="ecard ${c5.wa_estado === 'open' ? 'ok' : 'warn'} clickable" onclick="irPara('gestao','uso')">
+      <div class="ecard ${c5.wa_estado === 'open' ? 'ok' : 'warn'} clickable" onclick="irPara('cerebro','usojota')">
         <div class="ec-hd">
           <div class="ec-title">🤖 JOTA · Adoção &amp; Uso</div>
           <div class="ec-meta">${c5.wa_estado === 'open' ? '<span class="chip ok">WhatsApp ON</span>' : '<span class="chip warn">WA: ' + esc(c5.wa_estado || '—') + '</span>'}</div>
@@ -1004,8 +1004,8 @@ async function renderHome(el, fresh) {
           <div><b>+MIX no mês:</b> <b class="c-ok">${nf(c5.mix_jota_vends)} RCAs via JOTA</b> × ${nf(c5.mix_admin_vends)} cliques Admin</div>
         </div>
         <div class="ec-acts" onclick="event.stopPropagation()">
-          <button class="act-btn prim" onclick="irPara('gestao','uso')">📊 Uso × GEROT</button>
-          <button class="act-btn" onclick="irPara('gestao','figurinhas')">🎨 Figurinhas &amp; Comandos</button>
+          <button class="act-btn prim" onclick="irPara('cerebro','usojota')">📊 Uso × GEROT</button>
+          <button class="act-btn" onclick="irPara('sistema','figurinhas')">🎨 Figurinhas &amp; Comandos</button>
           <button class="act-btn" onclick="abrirJota()">💬 Conversar</button>
         </div>
       </div>
@@ -1045,7 +1045,7 @@ async function renderHome(el, fresh) {
           <button class="act-btn prim" onclick="irPara('sistema','saude')">🩺 Saúde</button>
           <button class="act-btn" onclick="irPara('sistema','custos')">💰 Custos D1</button>
           <button class="act-btn" onclick="irPara('sistema','divergencias')">⚠️ Divergências</button>
-          <button class="act-btn" onclick="irPara('gestao','travas')">🚦 Travas</button>
+          <button class="act-btn" onclick="irPara('sistema','travas')">🚦 Travas</button>
         </div>
       </div>` : ''}
     </div>
@@ -1159,6 +1159,7 @@ async function renderCerebro(el, fresh) {
     <button class="${s === 'focos' ? 'on' : ''}" onclick="irPara('cerebro','focos')">🎯 Focos Prescritivos</button>
     <button class="${s === 'envios' ? 'on' : ''}" onclick="irPara('cerebro','envios')">📨 Envios do JOTA</button>
     <button class="${s === 'uso' ? 'on' : ''}" onclick="irPara('cerebro','uso')">📊 Uso do menu</button>
+    <button class="${s === 'usojota' ? 'on' : ''}" onclick="irPara('cerebro','usojota')">📈 Uso do JOTA × GEROT</button>
   </div>
   <div class="kpis">
     <div class="kpi bad"><div class="kl">Em Risco (Nota ≥ 4)</div><div class="kv c-bad">${nf(R.em_risco)}</div><div class="ks">de ${nf(R.monitorados)} (${esc(D.dia_cerebro)})</div></div>
@@ -1166,6 +1167,7 @@ async function renderCerebro(el, fresh) {
     <div class="kpi ok"><div class="kl">WA Real Enviado</div><div class="kv c-ok">${nf(eh.enviados)} hj / ${nf(e7.enviados)} 7d</div><div class="ks">Sombra: ${nf(eh.sombra)} hj</div></div>
     <div class="kpi info"><div class="kl">Focos Cumpridos (7d)</div><div class="kv">${R.focos_7d ? pc(R.focos_cumpridos / R.focos_7d * 100) : '—'}</div><div class="ks">${nf(R.focos_cumpridos)} / ${nf(R.focos_7d)}</div></div>
   </div>`;
+  if (s === 'usojota') return renderUsoParte(el, fresh, html.split('<div class="kpis">')[0], 'uso');   // 21/12/2026: uso do JOTA veio da Gestao
   if (s === 'risco') {
     const list = sortList(D.vendedores.filter((v) => !STATE.filters.busca || `${v.gerencia} ${v.nome} ${v.supervisor}`.toUpperCase().includes(STATE.filters.busca.toUpperCase())), 'cer_v', 'nota');
     html += `<div class="alert-box"><b>Critérios 2-de-3 (sem "QUEBROU"):</b> <span class="chip info">Abaixo do normal (20d)</span> <span class="chip warn">Pior 25% da filial</span> <span class="chip bad">Repete 2+ em 5d</span>.</div>
@@ -1235,15 +1237,19 @@ async function renderChampions(el, fresh) {
 // =========================================================================
 // 6. GESTÃO
 // =========================================================================
+// 21/12/2026 (Vitorio: "na aba gestao temos coisas do uso do JOTA... nao deveria estar no MONITOR.IA?" e "botao equipe dentro do sistema indo para a matriz"):
+// Gestao = pessoas e equipe (Gestao de Equipe, a fonte de quem aparece, + Pessoas). Uso do JOTA foi para o MONITOR.IA; Travas e Figurinhas para o Sistema.
 async function renderGestao(el, fresh) {
-  const s = STATE.sub || 'uso';
+  const s = STATE.sub || 'equipe';
+  const velho = { uso: ['cerebro', 'usojota'], figurinhas: ['sistema', 'figurinhas'], travas: ['sistema', 'travas'] }[s];
+  if (velho) return irPara(velho[0], velho[1], null, false);   // link antigo continua funcionando
   const tabs = `<div class="subtabs">
-    <button class="${s === 'uso' ? 'on' : ''}" onclick="irPara('gestao','uso')">📊 Uso JOTA × GEROT &amp; Clarity</button>
-    <button class="${s === 'figurinhas' ? 'on' : ''}" onclick="irPara('gestao','figurinhas')">🎨 Figurinhas &amp; Comandos</button>
-    <button class="${s === 'travas' ? 'on' : ''}" onclick="irPara('gestao','travas')">🚦 Travas WhatsApp</button>
+    <button class="${s === 'equipe' ? 'on' : ''}" onclick="irPara('gestao','equipe')">🗂️ Gestão de Equipe</button>
     <button class="${s === 'pessoas' ? 'on' : ''}" onclick="irPara('gestao','pessoas')">👥 Pessoas</button>
   </div>`;
-  if (s === 'pessoas') { el.innerHTML = tabs + `<iframe class="embed-frame" onload="vestirAba(this)" src="/pessoas.html?embed=1"></iframe>`; return; }
+  el.innerHTML = tabs + `<iframe class="embed-frame" onload="vestirAba(this)" src="${s === 'pessoas' ? '/pessoas.html?embed=1' : '/gestao-equipe?embed=1'}"></iframe>`;
+}
+async function renderUsoParte(el, fresh, tabs, s) {
   const D = await getView('uso_jota', '', fresh);
   if (s === 'uso') {
     const mxH = Math.max(...D.por_hora.map((x) => x.msgs), 1), topU = sortList(D.top_usuarios, 'uj_top', 'msgs'), cl = D.clarity || {};
@@ -1283,9 +1289,12 @@ async function renderSistema(el, fresh) {
     <button class="${s === 'saude' ? 'on' : ''}" onclick="irPara('sistema','saude')">🩺 Saúde 3 Fontes</button>
     <button class="${s === 'custos' ? 'on' : ''}" onclick="irPara('sistema','custos')">💰 Custos D1</button>
     <button class="${s === 'divergencias' ? 'on' : ''}" onclick="irPara('sistema','divergencias')">⚠️ Divergências</button>
-    <button class="${s === 'equipe' ? 'on' : ''}" onclick="irPara('sistema','equipe')">🗂️ Equipe</button>
+    <button class="${s === 'travas' ? 'on' : ''}" onclick="irPara('sistema','travas')">🚦 Travas WhatsApp</button>
+    <button class="${s === 'figurinhas' ? 'on' : ''}" onclick="irPara('sistema','figurinhas')">🎨 Figurinhas &amp; Comandos</button>
     ${STATE.isMaster ? `<button class="${s === 'acessos' ? 'on' : ''}" onclick="irPara('sistema','acessos')">🔐 Liberar Acessos</button>` : ''}
   </div>`;
+  if (s === 'travas' || s === 'figurinhas') return renderUsoParte(el, fresh, tabs, s);
+  if (s === 'equipe') return irPara('gestao', 'equipe', null, false);
   if (s === 'acessos') {
     if (!STATE.isMaster) { el.innerHTML = tabs + `<div class="alert-box warn">Área restrita a Vitório e Milena.</div>`; return; }
     const r = await api('/api/central-auth?acao=lista'), U = r.usuarios || [];
@@ -1294,7 +1303,7 @@ async function renderSistema(el, fresh) {
       ${U.map((u) => `<tr><td class="l"><span class="chip ${u.status === 'aprovado' ? 'ok' : u.status === 'pendente' ? 'warn' : 'bad'}">${esc(u.status)}</span></td><td class="l"><b>${esc(u.nome)}</b></td><td class="l">${esc(u.celular)}<div class="c-mut" style="font-size:11px">${esc(u.email || '')}</div></td><td class="l">${esc(u.perfil)} · ${esc(u.filial || 'Brasil')}</td><td>${u.status !== 'aprovado' ? `<button class="mini-btn red" onclick="acaoUsuario('aprovar','${esc(u.celular)}')">Aprovar</button>` : `<button class="mini-btn" onclick="acaoUsuario('bloquear','${esc(u.celular)}')">Bloquear</button>`}</td></tr>`).join('')}</tbody></table></div></div>`;
     return;
   }
-  const map = { saude: '/saude.html?embed=1', custos: '/custos.html?embed=1', divergencias: '/divergencias.html?embed=1', equipe: '/equipe.html?embed=1' };
+  const map = { saude: '/saude.html?embed=1', custos: '/custos-d1.html?embed=1', divergencias: '/divergencias.html?embed=1' };
   el.innerHTML = tabs + `<iframe class="embed-frame" onload="vestirAba(this)" src="${map[s] || '/saude.html?embed=1'}"></iframe>`;
 }
 async function acaoUsuario(acao, celular) {

@@ -8,8 +8,16 @@ const horaSP = (d) => d.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Pau
 const ZERO_DIA = [/(digitado|vendido|vendeu|hoje)[^\n]{0,25}R\$ 0(?![\d,.])/i, /(?<![\d.,])0 pedidos?\b/i, /visitas?:?\s*\*?0 de \d/i, /(?<![\d.,])0\/\d+ vis/i, /\bsem rota\b/i, /n[aã]o tem clientes na rota de hoje/i, /visitou 0 de/i];
 const SING = { pontos: 'ponto', clientes: 'cliente', pedidos: 'pedido', vendedores: 'vendedor', visitas: 'visita', lances: 'lance', dias: 'dia', notas: 'nota', 'indústrias': 'indústria', produtos: 'produto', itens: 'item', supervisores: 'supervisor', filiais: 'filial', motivos: 'motivo' };
 
+// 21/12/2026: sem rota regular (19/12 a 04/01) = nenhuma resposta fala de visitas, rota ou zerados (feriados.js)
+export function tiraRota(resp) {
+  const fora = [/^\s*🚶/, /^\s*Visitas da rota:/i, /^\s*_?Totais com todos os canais; peça "hoje rota"/, /^\s*⚠️ Rota\/zerados sem leitura/, /^\s*🎯 \*Sugestão do Jota:\*[^\n]*(zerad|visit|\brota\b)/i, /^\s*_⏳ a visitar/];
+  return resp.split('\n').filter((l) => !fora.some((re) => re.test(l)))
+    .map((l) => l.replace(/\s*·\s*visitas?:? \*?\d[\d.]*\*?\s*(?:\/|de)\s*\d[\d.]*(?: \(com venda na rota: \d+\))?/gi, '').replace(/\s*·\s*\*?\d+\*? zerado\(s\)/g, '').replace(/\s*·\s*zerados: \*?\d[\d.]*\*?/gi, '').replace(/\s*·\s*\d+\/\d+ vis\./g, ''))
+    .join('\n').replace(/\n{3,}/g, '\n\n');
+}
 export async function acabamento(B, env, resp) {
   if (!resp || typeof resp !== 'string') return resp;
+  try { const { semRotaRegular } = await import('../feriados.js'); if (semRotaRegular(new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10))) resp = tiraRota(resp); } catch (e) { /* segue */ }
   // 12/11/2026: vendas e visitas de HOJE vindas do Clube da Venda — sempre com a hora da leitura
   if (B && B._clube && !/🟢 Hoje \(CEVEN/.test(resp)) { const dc = new Date(B._clube); resp += `\n\n_🟢 Hoje (CEVEN${isNaN(dc) ? '' : ' · ' + horaSP(dc)}): pedidos colocados._`; }
   // 18/11/2026 (R03): ZERO do dia sem a hora da leitura -> hora da ultima leitura do Clube de HOJE (rota, visitas e pedidos do dia vem do Clube). Sem leitura de hoje, nada.

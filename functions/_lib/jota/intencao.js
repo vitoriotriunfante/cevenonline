@@ -136,6 +136,10 @@ export async function rotearIntencao(B, c, t, info) {
   }
   // 29/11/2026 (gabarito V057): domingo + 'ontem' = sabado. Avisa no topo e segue a resposta normal (B._prefixo e colado em respostaPronta)
   try { const hj0 = hojeSP(); if (new Date(hj0 + 'T12:00:00Z').getUTCDay() === 0 && /\bONTEM\b/.test(t)) B._prefixo = `📅 Hoje é *domingo*: "ontem" foi *sábado* (${new Date(Date.parse(hj0 + 'T12:00:00Z') - 864e5).toISOString().slice(8, 10)}/${hj0.slice(5, 7)}). Sábado tem pouca rota; a semana fechou na sexta.\n\n`; } catch (e) {}
+  // A8 · SEM ROTA REGULAR (21/12/2026 a 04/01/2027, ver feriados.js): pergunta de rota, visitas ou zerados = avisa; venda/pedido/meta seguem normais
+  if (/\b(ZERAD\w*|VISITA\w*|ROTA|ROTEIRO|CHECK ?IN|EFICACIA|EFICIENCIA|A VISITAR)\b/.test(t) && !/\b(PEDIDO\w*|VENDA\w*|VENDI|VENDEU|FATUR\w*|META|CARTEIRA|DEVOLU\w*|POSITIV\w*|MIX|PROSPEC\w*|JUSTIFICATIV\w*|MOTIVO\w*)\b/.test(t)) {
+    try { const { semRotaRegular, MSG_SEM_ROTA } = await import('../feriados.js'); if (semRotaRegular(hojeSP())) return MSG_SEM_ROTA; } catch (e) { /* segue */ }
+  }
   // A9 · FERIADO (auditoria 21/11: em 20/11 o JOTA mostrou 0% vermelho e '42 zerados' num dia sem rota): pergunta do DIA em feriado nacional = avisa, sem cobrar
   if (/\b(HOJE|ZERAD\w*|ROTA|VISITA\w*|BOM DIA|MATINAL|FECHAMENTO DO DIA|QUANTO VENDI)\b/.test(t) && !/\b(MES|ONTEM|SEMANA)\b/.test(t)) {
     try { const { FERIADOS } = await import('../feriados.js'); const hj = hojeSP();
@@ -406,7 +410,7 @@ export async function rotearIntencao(B, c, t, info) {
         if (G.length === 1) {
           const x = G[0], m = Number(x.m) || 0, f = Number(x.f) || 0, p = Number(x.p) || 0;
           return [`🧑‍💼 *${x.rca} - ${titulo(String(x.nome || '').replace(/^\s*\d+\s*-\s*/, '').toLowerCase())}* — ${x.filial}`,
-            `💰 Faturado *${R$(f)}*${p ? ` + pendente ${R$(p)}` : ''}${m ? ` de ${R$(m)} → *${(f / m * 100).toFixed(1).replace('.', ',')}%* da meta` : ' · sem meta no GEROT'}`,
+            `💰 Faturado *${R$(f)}*${p ? ` + pendente ${R$(p)}` : ''}${m ? ` de ${R$(m)} → *${((f + p) / m * 100).toFixed(1).replace('.', ',')}%* da meta (faturado + carteira)` : ' · sem meta no GEROT'}`,
             ...(Number(x.mp) ? [`👥 Positivação: ${N(x.pos)} de ${N(Math.ceil(Number(x.mp)))}`] : []),
             '', '⚠️ _Este vendedor está no GEROT mas não está na Gestão de Equipe: por isso não aparece nas listas, na TV nem na Liga. Se ele é da equipe, inclua-o na Gestão de Equipe._'].join(String.fromCharCode(10));
         }
@@ -426,14 +430,17 @@ export async function rotearIntencao(B, c, t, info) {
       let G0 = []; try { G0 = (await B.env.DB.prepare(`SELECT rca, MAX(vendedor) nome, ${K('Meta (R$)')} m, ${K('Faturado líquido (R$)')} f, ${K('Carteira pendente (R$)')} p FROM gerot_vendedor_mes WHERE ${W} GROUP BY rca`).bind(...bnd).all()).results || []; } catch (e) { G0 = []; }
       G0 = G0.filter((x) => Number(x.m) || Number(x.f) || Number(x.p));
       if (G0.length) {
-        const pc0 = (x) => (Number(x.m) > 0 ? Number(x.f) / Number(x.m) * 100 : null);
-        G0.sort((a, b) => (pc0(b) ?? -1) - (pc0(a) ?? -1) || (Number(b.f) || 0) - (Number(a.f) || 0));
+        // 21/12/2026 (Vitorio: 'ja falei 500 x para pegar o fat + cart'): % da meta = (faturado + carteira) / meta; 'piores' = do menor para o maior; 'N piores/melhores' corta em N
+        const pc0 = (x) => (Number(x.m) > 0 ? ((Number(x.f) || 0) + (Number(x.p) || 0)) / Number(x.m) * 100 : null);
+        const piores0 = /PIOR|MENOR|ABAIXO|MAIS ATRAS/.test(t), qN0 = Number((t.match(/\bTOP (\d{1,2})\b|\b(\d{1,2}) (?:MELHORES|PIORES|MAIORES|MENORES)\b/) || []).slice(1).find(Boolean)) || 0;
+        G0.sort((a, b) => piores0 ? ((pc0(a) ?? 1e9) - (pc0(b) ?? 1e9) || (Number(a.f) || 0) - (Number(b.f) || 0)) : ((pc0(b) ?? -1) - (pc0(a) ?? -1) || (Number(b.f) || 0) - (Number(a.f) || 0)));
         const fat = G0.reduce((a, x) => a + (Number(x.f) || 0), 0), meta = G0.reduce((a, x) => a + (Number(x.m) || 0), 0), pend = G0.reduce((a, x) => a + (Number(x.p) || 0), 0);
         // 08/12/2026 (Vitorio): oculto na Gestao sai da lista, mas a venda dele fica no total acima
         let ocu0 = new Set(); try { const Eo = await carregaEscopo(B, esc); ocu0 = new Set((Eo.ocultos || []).map((v) => String(v.rca))); } catch (e) { ocu0 = new Set(); }
         G0 = G0.filter((x) => !ocu0.has(String(x.rca)));
         const nomeE = sup0 || (rcas0 && rcas0.length) ? `Equipe ${titulo(String(c.supervisor || c.nome || '').toLowerCase()).split(' ').slice(0, 2).join(' ')} (${fil0})` : fil0;
-        const L = [`👥 *Vendedores — ${nomeE}* · ${N(G0.length)}`, `Total: *${R$(fat)}* de ${R$(meta)} (${meta ? (fat / meta * 100).toFixed(1).replace('.', ',') : '—'}%) · pend. ${R$(pend)}`, '_% da meta faturada no mês (GEROT)_', ''];
+        const L = [`👥 *Vendedores — ${nomeE}* · ${N(G0.length)}${piores0 ? ' — piores primeiro' : ''}`, `Total: faturado *${R$(fat)}* + carteira ${R$(pend)} de ${R$(meta)} → *${meta ? ((fat + pend) / meta * 100).toFixed(1).replace('.', ',') : '—'}%*`, '_% da meta = faturado + carteira (GEROT)_', ''];
+        if (qN0) G0 = G0.slice(0, qN0);
         G0.forEach((x, i) => { const pp = pc0(x); L.push(`${i + 1}. ${x.rca} - ${titulo(String(x.nome || '').replace(/^\s*\d+\s*-\s*/, '').toLowerCase()).split(' ').slice(0, 2).join(' ')} — ${pp == null ? '_sem meta_' : '*' + pp.toFixed(1).replace('.', ',') + '%*'} · ${R$(x.f)}${Number(x.m) ? ' de ' + R$(x.m) : ''}${Number(x.p) ? ` · pend. ${R$(x.p)}` : ''}`); });
         L.push('', '_Peça "vendedor <nome>" para abrir um deles._');
         return L.join(String.fromCharCode(10));
