@@ -107,7 +107,8 @@ export function criaBase(origin, env) {
         throw (e.reason || g.reason || new Error('sem ' + k));
       }));
       return {
-        liga: () => maisNovo('liga', 'public/dados_brasileirao.json', '/dados_brasileirao.json'),
+        // 21/12/2026 (Vitorio: o JOTA nao fala mais da Champions): com a Champions encerrada a Liga some de TODAS as respostas (posicao, pontos, lider)
+        liga: async () => { try { const { championsEncerrada } = await import('../champions_encerrada.js'); if (env && env.DB && await championsEncerrada(env.DB)) return null; } catch (e) { /* sem a flag: segue */ } return maisNovo('liga', 'public/dados_brasileirao.json', '/dados_brasileirao.json'); },
         mix: () => maisNovo('mix', 'public/dados_mix.json', '/dados_mix.json'),
       };
     })(),
@@ -130,7 +131,7 @@ export function criaBase(origin, env) {
     }),
     exec: () => memo('exec', () => api('/api/mapa-executivo-live')),
     incentivo: () => memo('inc', () => api('/api/incentivo-outubro')),
-    ligaAs: () => memo('ligaas', () => api('/api/liga-as')),
+    ligaAs: async () => { try { const { championsEncerrada } = await import('../champions_encerrada.js'); if (env && env.DB && await championsEncerrada(env.DB)) return null; } catch (e) { /* segue */ } return memo('ligaas', () => api('/api/liga-as')); },
     semana: (f) => memo('sem' + f, () => api('/api/tv-supervisores-semana?filial=' + f)),
     devMot: () => memo('devmot', () => api('/api/devolucoes-motivos')),
     bola: (f) => memo('bola' + f, () => api('/api/bola-cheia?filial=' + f)),
