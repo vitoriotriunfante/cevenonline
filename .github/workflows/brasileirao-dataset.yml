@@ -24,6 +24,9 @@ env:
 
 jobs:
   gerar:
+    # 21/12/2026: CHAMPIONS ENCERRADA (18/12 18h, tabela final auditada em docs/auditoria_champions_final). As APIs ficam trancadas (401) e o
+    # worker-cron continua disparando a cada 15 min -> 1 e-mail de falha por rodada. Desligado; para religar (novo campeonato) apague a linha 'if'.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

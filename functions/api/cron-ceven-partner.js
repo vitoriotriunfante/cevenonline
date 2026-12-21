@@ -235,7 +235,10 @@ async function syncPedidos(env, filial, dia, usarDesde = true) {
            ON CONFLICT (filial, numero, codigo_produto) DO UPDATE SET
              descricao = excluded.descricao, fornecedor = excluded.fornecedor, marca_propria = excluded.marca_propria,
              qt_pedida = excluded.qt_pedida, qt_faturada = excluded.qt_faturada, qt_cortada = excluded.qt_cortada,
-             valor = excluded.valor, motivo_corte = excluded.motivo_corte, sincronizado_em = excluded.sincronizado_em`
+             valor = excluded.valor, motivo_corte = excluded.motivo_corte, sincronizado_em = excluded.sincronizado_em
+           WHERE ceven_api_pedidos_itens.qt_pedida IS NOT excluded.qt_pedida OR ceven_api_pedidos_itens.qt_faturada IS NOT excluded.qt_faturada OR ceven_api_pedidos_itens.qt_cortada IS NOT excluded.qt_cortada
+              OR ceven_api_pedidos_itens.valor IS NOT excluded.valor OR ceven_api_pedidos_itens.motivo_corte IS NOT excluded.motivo_corte OR ceven_api_pedidos_itens.descricao IS NOT excluded.descricao
+              OR ceven_api_pedidos_itens.fornecedor IS NOT excluded.fornecedor OR ceven_api_pedidos_itens.marca_propria IS NOT excluded.marca_propria`   // 21/12/2026 custo D1: item igual nao regrava (278 mil linhas/dia)
         ).bind(f, num, dLinha, cod, s200(it.descricao, 140), s200(it.fornecedor, 120), mp, it.qt_pedida ?? null, it.qt_faturada ?? null, it.qt_cortada ?? null, vIt, s200(it.motivo_corte, 140), agora)
       );
     }

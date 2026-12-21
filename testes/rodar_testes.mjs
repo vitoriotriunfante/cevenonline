@@ -1128,6 +1128,7 @@ secao('18. CUSTO D1 (Vitorio, 18/12/2026: "isso tem que estar no gabarito ou vai
   ok(!calc.length, 'so a coleta (cron-ceven-partner) le cv_venda_dia_calc' + (calc.length ? ': ' + calc.join(', ') : ''));
   const cp = ler('functions/api/cron-ceven-partner.js');
   ok(/INSERT INTO cv_venda_dia_t/.test(cp) && /IS NOT excluded\./.test(cp), 'cv_venda_dia_t e atualizado na coleta gravando so a linha que mudou');
+  ok(/WHERE ceven_api_pedidos_itens\.qt_pedida IS NOT excluded\.qt_pedida/.test(cp), 'itens de pedido: item igual nao regrava (21/12/2026, 278 mil linhas/dia)');
   const apaga = fx.filter((a) => /^functions\/api\/cron-/.test(a) && ler(a).split('\n').some((l) => /DELETE FROM (ceven_api_pedidos_itens|ceven_api_pedidos|ceven_api_visitas|cv_venda_dia_t)\b/.test(l) && !/dia < date\('now', '-\d+ days'\)/.test(l)));
   ok(!apaga.length, 'cron nao apaga e regrava as tabelas grandes da coleta (so limpeza por idade)' + (apaga.length ? ': ' + apaga.join(', ') : ''));
 }
