@@ -4,6 +4,58 @@ Meta única até 18/12/2026: conversão de visita em pedido **35% → 50%** (Bra
 
 ---
 
+## 📅 21/12/2026 (leitura ~19:20–19:40 SP; primeiro dia SEM EXPEDIENTE; último dia fechado: 18/12)
+
+**Meta encerrada em 18/12: não atingida.** 14–18/12: 5.249/16.506 = **31,8%** (07–11/12: 6.805/18.230 = 37,3%). Meta: 50%.
+
+### 1) Rodou hoje? (falhas primeiro)
+- 🔴 **Falha de dado: `fato_visita` de 21/12 mostra 160 "visitas" e 0 pedido, mas os check-ins são de datas antigas** (09/11 a 19/12; 0 com data de 21/12). Vêm assim de `cv_checkin` (linhas com `dia`=21/12 e `data_hora` antiga). O mesmo ocorre em dias fechados: 16/12 93, 17/12 82, 18/12 122 visitas com check-in de outro dia. Sem elas: 16/12 29,9% (era 29,3%), 17/12 28,8% (28,2%), **18/12 25,7% (24,9%)**, 14–18/12 32,3% (31,8%). De 30/11 a 15/12: 0 casos.
+- ✅ Avisos, jogo e cobrança: **0 linhas hoje, esperado** (21/12 está em `SEM_EXPEDIENTE`; sem rota regular de 19/12 a 04/01).
+- 🔴 `plano_acao_dia` segue sem TPA (18 a 21/12, 10 filiais). Pista, causa não provada: a flag `rota_planejada_ult` de TPA está parada em **07/12**.
+- 🔴 19 linhas presas em `ENVIANDO` (26/11 a 09/12). `monitoria_eventos` sem linha desde 10/12.
+- 🟡 `clube_pedido` sem linha nova desde 17/12 (71 linhas no dia 17; 0 em 18). Não altera a conversão, que usa `cv_pedido` e `ceven_api_pedidos`.
+- ✅ Pedidos CEVEN hoje: 135 (116 clientes); nenhum casa com as 160 "visitas". `bot_msgs` hoje: 60 "pronta" enviadas, 67 recebidas.
+- **18/12 final (envios):** `CEREBRO` 6 ENVIADO, 9 ERRO (8 sem motivo, 1 "já recebeu uma proativa hoje"), 59 BLOQUEADO_COTA, 10 COTA_PAPEL; `VENDEDOR:foco` 9 ENVIADO × 11 ERRO (sem motivo); jogo 16 ENVIADO × 103 BLOQUEADO_COTA × 5 ADIADO; cobrança 11 ENVIADO × 17 BLOQUEADO_COTA × 17 ERRO.
+
+### 2) Resultado do último dia fechado (18/12: 648/2.607 = 24,9%)
+- Filial: TSJ 40,1% (292), TCG 32,8%, ABC 29,2%, TBL 28,4%, TCV 26,3%, API 22,9%, TPH 21,5% (479), TBE 20,3%, TCA 19,5%, TPA 16,2% (303), **MCD 14,0% (178)**.
+- Supervisor (≥15 vis.), topo: KLEBERSON (TBL) 53,3% (45), ANA CRISTINA (TSJ) 44,7% (114), DELINLSON (TCG) 42,4% (33). Fundo: JEFFERSON (TPH) 5,9% (17), TIAGO MARTINES (MCD) 6,7% (45), VINICIUS (MCD) 7,5% (40), LEANDRO (TPA) 7,5% (53), EDERSON (TPH) 8,6% (35).
+- Controle × tratamento (28 T × 22 C; pré 18/11–01/12; dias úteis): pré T 34,0 × C 32,6; 02–18/12 T 35,9 × C 33,1; **DiD +1,5 p.p.** 18/12: T 24,7 × C 25,5 (−0,8).
+- Permutação por supervisor (≥30 visitas, 20.000): 02–18/12 +1,14 (**p = 0,45**, 23 T × 21 C); 02–10/12 +1,81 (p = 0,30); 11–18/12 +0,04 (p = 0,98, 22 × 19). **Efeito do aviso não comprovado; experimento encerrado sem prova.**
+
+### 3) Hipóteses
+| # | Teste | Número | Veredito |
+|---|---|---|---|
+| H1 alerta aumenta conversão | DiD + permutação 02–18/12 | +1,5 p.p. (visitas); +1,14 (supervisor), p = 0,45 | **sem dado suficiente** (encerrada sem prova) |
+| H2, H3, H7, H8 | não reavaliadas | sem dado | **sem dado** (H8 segue refutada) |
+| H4 volume alto + baixa conversão | EDUARDO CABRAL 14–18/12 | 85/606 = 14,0% | **confirmada** |
+| H5 TPA abaixo do Brasil | 14–18/12 | 19,9% × 31,8% | **confirmada** |
+| H6 gap de TPA = 2 supervisores | EDUARDO+LEANDRO × resto | 112/945 = 11,9% × 258/915 = 28,2% | **confirmada** na semana |
+| H9 dia sem aviso derruba o tratamento | dias sem aviso | ver H10 | **refutada** (mantida) |
+| H10 efeito só com aviso saindo | com × sem aviso | +1,81 (p = 0,30) × +0,04 (p = 0,98) | **sem dado suficiente** (direção a favor, nada significativo) |
+| H11 MCD/TPH caem por poucos supervisores | 18/12 final | TPH com 6 supervisores ≤ 16,3% | **refutada** (mantida) |
+| H12 efeito só com supervisor ENVIADO | 3 supervisores com ENVIADO em 18/12 | sem dado | **sem dado** |
+| H13 3 supervisores de TPH | 14–18/12 | LUIZ AUGUSTO+PRISCILA+GERENTE TPH 202/1.051 = 19,2% | **confirmada em parte** (mantida) |
+| H14 JULIO CESAR persistente | 18/12 fechado | 23,3% (43); semana 22,8% | **refutada** (mantida) |
+| H15 queda geral | medida em 17/12 | −12,3 p.p. sem TPA/TPH/MCD; o check-in repetido explica menos de 1 p.p. do total | **confirmada** (causa sem dado; fim de ano é suposição) |
+| H16 fechamento tardio infla a queda | parcial × final de 18/12 | 24,3% → 24,9% (+0,6) | **refutada** para 18/12 (limite era 2 p.p.) |
+| H17 cota barra quem renderia mais | jogo 18/12, mesma filial, ENVIADO × BLOQUEADO_COTA | 07–17/12: 39,3% × 40,4%; 18/12: 38,8% (47/121) × 28,8% (239/829); diferença das diferenças ponderada por filial **+13,5 p.p.** | **indício, não confirmada**: 1 dia, 16 vendedores no jogo, sem sorteio e sem teste de significância |
+
+Novas:
+- **H18 — o coletor regrava o último check-in do cliente como visita do dia.** Teste: `fato_visita` com `substr(checkin,1,10) <> dia`. Número: 93 / 82 / 122 / 160 em 16, 17, 18 e 21/12. Veredito: **confirmada que o dado está assim**; a causa no coletor não foi investigada.
+- **H19 — o jogo aumenta a conversão no mesmo dia.** Teste a partir de 05/01: entre os elegíveis, sortear quem recebe e comparar ≥ 5 dias úteis; confirmada se ENVIADO ficar ≥ 3 p.p. acima com p < 0,05.
+
+### 4) Ajustes recomendados (só recomendação; nada de envio, regra ou cota foi mudado)
+- **Antes de 05/01: corrigir o check-in repetido** (`cv_checkin`): 122 de 2.607 visitas em 18/12 (4,7%). `fato_visita` deveria contar só check-in com data do próprio dia.
+- **Não medir conversão de 19/12 a 04/01** (sem rota regular). Retomar a linha de base em 05/01.
+- **Novo experimento em janeiro com sorteio dentro dos elegíveis do jogo** (H19). O atual, por supervisor, não detectou +1 a +2 p.p. (p = 0,45).
+- **Cota (`wa_teto` = 30 pessoas, 60 mensagens):** o jogo entregou 16 de 124 em 18/12. Avaliar rever só junto com o risco de restrição do WhatsApp (houve uma em 10/11).
+- **Gravar o motivo do ERRO:** 23 dos 24 erros de `CEREBRO` + `VENDEDOR:foco` em 18/12 sem motivo útil; `planos_cobranca` (17 ERRO) não tem coluna de motivo.
+- **Contato direto quando a rota voltar:** EDUARDO CABRAL e LEANDRO AVILA (11,9% na semana × 28,2% do resto de TPA).
+- **Conferir** TPA em `plano_acao_dia`, as 19 `ENVIANDO`, `clube_pedido` parado e `monitoria_eventos` parado.
+
+---
+
 ## 📅 18/12/2026 (leitura ~19:20 SP; `fato_visita` gravada às 18:34 SP: 2.582 visitas, dia ainda incompleto; 17/12 fechou com 3.158 visitas, 28,2%, não os 27,4% lidos ontem)
 
 ### 1) Rodou hoje? (falhas primeiro)
