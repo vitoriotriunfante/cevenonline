@@ -4,6 +4,58 @@ Meta única até 18/12/2026: conversão de visita em pedido **35% → 50%** (Bra
 
 ---
 
+## 📅 22/12/2026 (leitura ~19:20–19:35 SP; sem expediente; último dia útil fechado: 18/12)
+
+**Meta encerrada em 18/12: não atingida.** 14–18/12: 5.249/16.506 = **31,8%**. Meta: 50%.
+
+### 1) Rodou hoje? (falhas primeiro)
+- 🔴 **Falha — saiu cobrança em dia sem expediente:** `PLANO:escalacao_gerente` 1 ENVIADO às 08:06 (gerente MCD, vendedor 1064), por plano com prazo em 21/12 (também sem expediente). O texto do plano é "Verificar clientes sem visita", num período em que o combinado é não falar de visita (19/12–04/01). `escalarPlanosVencidos` (`functions/api/estudo-vendedores.js:162`) não mostra checagem de feriado nem de `SEM_ROTA_REGULAR`.
+- 🟡 Rota em mensagem no período: além da escalação, 2 mensagens de 21/12 citam "sem visita" (10:34 `pronta`, 12:37 `momento_meio`).
+- ✅ Jogo e cobrança do plano (`jogo_envios`, `planos_cobranca`): 0 linhas em 21 e 22/12, esperado. Nenhuma linha de `CEREBRO`/`VENDEDOR` em `monitoria_envios`.
+- ✅ `bot_msgs` 22/12: 38 "pronta", 40 recebidas, 1 `momento_abertura`, 1 comemoração, 1 escalação.
+- 🔴 **`fato_visita` segue contando check-in antigo como visita:** 21/12 160 de 160 e 22/12 203 de 203 (1 "convertida") têm check-in de outra data (03/11 a 19/12). 22/12 também traz 5.239 clientes como planejados.
+- 🔴 `plano_acao_dia` sem TPA (última linha de TPA: **07/12**). 19 linhas presas em `ENVIANDO` (26/11–09/12). `monitoria_eventos` parado desde 10/12. `clube_pedido` sem dia novo desde 17/12.
+- Pedidos CEVEN (`ceven_api_pedidos`): 21/12 fechou com 176 (151 clientes); 22/12 parcial 120 (111 clientes).
+
+### 2) Resultado do último dia útil (18/12: 648/2.607 = 24,9%; conferido hoje, sem mudança)
+- Filial: TSJ 40,1%, TCG 32,8%, ABC 29,2%, TBL 28,4%, TCV 26,3%, API 22,9%, TPH 21,5%, TBE 20,3%, TCA 19,5%, TPA 16,2%, MCD 14,0%.
+- Supervisor (≥15 vis.), topo: KLEBERSON (TBL) 53,3% (45), ANA CRISTINA (TSJ) 44,7% (114), DELINLSON (TCG) 42,4% (33). Fundo: JEFFERSON (TPH) 5,9% (17), TIAGO MARTINES (MCD) 6,7% (45), VINICIUS (MCD) 7,5% (40), LEANDRO (TPA) 7,5% (53), EDERSON (TPH) 8,6% (35).
+- Controle × tratamento em 18/12: T 24,7% (1.171 vis.) × C 25,5% (1.144) = −0,8 p.p. Período 02–18/12 (calculado em 21/12, sem dia útil novo): DiD +1,5 p.p., p = 0,45. **Efeito do aviso não comprovado.**
+
+### 3) Hipóteses
+| # | Teste de hoje | Número | Veredito |
+|---|---|---|---|
+| H1 alerta aumenta conversão | sem dia útil novo | +1,5 p.p., p = 0,45 | **sem dado** (suficiente) |
+| H2, H3, H7 | não reavaliadas | sem dado | **sem dado** |
+| H4 volume alto + baixa conversão | sem dia novo | 14,0% em 14–18/12 | **confirmada** (mantida) |
+| H5 TPA abaixo do Brasil | sem dia novo | 19,9% × 31,8% | **confirmada** (mantida) |
+| H6 gap de TPA = 2 supervisores | sem dia novo | 11,9% × 28,2% | **confirmada** (mantida) |
+| H8 sem TPA o tratamento ganha mais | sem dia novo | +0,2 (anterior) | **refutada** (mantida) |
+| H9 dia sem aviso derruba o tratamento | sem dia novo | +4,5 p.p. (17/12) | **refutada** (mantida) |
+| H10 efeito só com aviso saindo | sem dia novo | p = 0,30 × 0,98 | **sem dado** (suficiente) |
+| H11 MCD/TPH caem por poucos supervisores | sem dia novo | 6 supervisores de TPH ≤ 16,3% | **refutada** (mantida) |
+| H12 efeito só com supervisor ENVIADO | 0 aviso hoje | sem dado | **sem dado** |
+| H13 3 supervisores de TPH | sem dia novo | 19,2% em 14–18/12 | **confirmada em parte** (mantida) |
+| H14 JULIO CESAR persistente | sem dia novo | 23,3% em 18/12 | **refutada** (mantida) |
+| H15 queda geral | sem dia novo | −12,3 p.p. | **confirmada** (causa sem dado) |
+| H16 fechamento tardio infla a queda | 18/12 não mudou desde 19/12 | 648/2.607 | **refutada** (mantida) |
+| H17 cota barra quem renderia mais | 0 jogo hoje | +13,5 p.p. de 1 dia | **sem dado** novo |
+| H18 check-in antigo vira visita do dia | `ceven_api_visitas` de 22/12 | 203/203 antigos; só 2 têm linha no dia do check-in | **confirmada**, mas "regrava o último" não está provado |
+| H19 jogo aumenta conversão no dia | só a partir de 05/01 | sem dado | **sem dado** |
+
+Sobre H18: o coletor (`functions/api/cron-ceven-partner.js`, `syncVisitas`) grava o `checkin_horario` recebido sem conferir se é do dia. Como só 2 de 203 têm linha no dia do check-in, parte pode ser visita real **ausente do dia certo**, e não cópia. Testar antes de filtrar.
+
+Nova:
+- **H20 — o bloqueio de dia sem expediente e sem rota não cobre todos os envios.** Teste: contar saídas com cobrança de visita entre 21/12 e 04/01. Número até hoje: 3 mensagens, 1 delas cobrança automática a gerente. Veredito: **confirmada**.
+
+### 4) Ajustes recomendados (só recomendação; nada de envio, regra ou cota foi mudado)
+- **Segurar a escalação de planos até 05/01** (usar `ehFeriado`/`semRotaRegular`): 1 cobrança saiu hoje. Há 2 planos em `estudo_planos`, ambos já escalados; o risco é com planos novos.
+- **Check-in antigo:** antes de 05/01, chamar o CEVEN para 1 vendedor e 1 dia e ver qual data vem na resposta (363 linhas em 21–22/12, 122 em 18/12). Só depois filtrar ou mover.
+- **Conversão:** não medir de 19/12 a 04/01; retomar a linha de base em 05/01, com o sorteio da H19.
+- **Conferir** TPA em `plano_acao_dia` (sem linha desde 07/12) e as 19 `ENVIANDO`.
+
+---
+
 ## 📅 21/12/2026 (leitura ~19:20–19:40 SP; primeiro dia SEM EXPEDIENTE; último dia fechado: 18/12)
 
 **Meta encerrada em 18/12: não atingida.** 14–18/12: 5.249/16.506 = **31,8%** (07–11/12: 6.805/18.230 = 37,3%). Meta: 50%.
