@@ -94,3 +94,39 @@ Vitório: "acha que ficou nível NASA? comparações? mês a mês? compromisso? 
 3. **Compromisso calibrado**: por vendedor, combinado/dia × digitado/dia, razão, cumpriu e quantos valores diferentes. **Mapa vendedor × dia** (✓/✗, borda azul quando o supervisor estava junto), que substitui a lista longa e o dia a dia.
 4. Cards, a equipe com ⭐ **próximo RET** (nunca acompanhados, de quem menos vende para quem mais vende), o checklist compacto e as visitas do RET (recolhidas).
 - O RCA do próprio supervisor (ex.: 1102 - Sup Rodrigo Farias) não conta como vendedor da equipe.
+
+### 22/12/2026 (manhã) — Supervisores: desvios × destaques, RET a RET, tudo clicável
+Pedidos do Vitório:
+- "pq os cards não são clicáveis para análise?"
+- "o RET é efetivo? quando o supervisor visita vende mais? o vendedor evolui comparando os RETs (dia 10 × dia 18)? durante o dia evolui?"
+- "compromisso: cumpre? não cumpre?"
+- "não precisa de perguntas... tratar os desvios e ver os melhores para parabenizar"
+- "como vou ver por vendedor?"
+
+O que a ficha mostra, de cima para baixo:
+- **Por vendedor**: um botão por vendedor. O detalhe dele traz a tabela **RET a RET** (uma coluna por RET) com:
+  - nota da IA e etapas, com ▲▼ contra o RET anterior;
+  - o que faltou, clientes visitados e quantos compraram em até 7 dias;
+  - a venda e o compromisso do dia;
+  - clientes/dia nos 5 dias antes e nos 5 depois;
+  - a observação do supervisor.
+  Abaixo vêm o compromisso dia a dia e as visitas.
+- **11 indicadores clicáveis**:
+  - RET, nota, cliente que comprou, R$ do dia com ele junto;
+  - 5 dias depois, nota do 1º ao último RET, nota no mesmo dia;
+  - compromisso cumprido, compromisso com ele junto, compromisso calibrado, meta.
+- **🔴 Desvios para tratar × 🏆 Destaques para parabenizar**. Os destaques incluem:
+  - o supervisor, quando é o melhor da filial;
+  - quem evoluiu entre os RETs;
+  - quem positivou mais depois do RET;
+  - quem vende mais com ele junto;
+  - quem cumpre um compromisso que puxa;
+  - RET com nota máxima que virou pedido.
+- **Gráficos de pontos ligados** por vendedor (verde = subiu, vermelho = caiu): R$ do dia sem × com ele, clientes/dia antes × depois do RET e nota do 1º × último RET.
+- Mês a mês (🏆 = melhor da filial), equipe, checklist e visitas.
+
+Contas corrigidas (o gabarito agora roda a ficha num D1 de teste com o caso conhecido):
+- **RET que virou pedido**: conta o pedido do cliente visitado até 7 dias depois, feito por qualquer vendedor. Exemplo: a Rei Pet (TPH) foi visitada em 07/12 e comprou R$ 47 mil em 10/12.
+- **Efeito com ele junto**: mediana do R$ do dia e média de clientes com pedido, sempre no mesmo vendedor. A conta antiga caía pela média; o Leandro, do Jefferson, dava −43% por pedidos de R$ 106 mil e R$ 79 mil em dias sem ele.
+- **Compromisso**: lido pelos dias cumpridos. Até 30% dos dias = não acontece; de 30% a 80% = calibrado; 80% ou mais = fácil demais.
+- O RCA do próprio supervisor (ex.: 526 Jefferson, 1102 Sup Rodrigo Farias) fica fora da equipe. A venda nesse código aparece em separado, como "Vende na própria carteira".

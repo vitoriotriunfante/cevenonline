@@ -1187,10 +1187,57 @@ secao('19. MENUS DO JOTA por papel e tela de casos (Vitorio, 21/12/2026: "revisa
     { const sa = ler('public/supervisores-analise.html'), sj = ler('functions/api/estudo-supervisores.js');   // 22/12/2026: aba Supervisores = desempenho do supervisor
       ok(/supervisores-analise\.html\?embed=1/.test(cv) && /irPara\('cerebro','estudos'\)/.test(cv) && /estudo\.html\?embed=1/.test(cv), 'Central: Supervisores = analise de desempenho; o estudo fica no Cerebro');
       ok(/ceven_api_supervisores_ret/.test(sj) && /ceven_api_compromisso_vend/.test(sj) && /ceven_api_pedidos/.test(sj) && /semRotaRegular/.test(sj) && !/fetch\(/.test(sj), 'estudo-supervisores: RET + compromisso + pedidos do D1 (sem CEVEN direto), dias uteis fora do periodo sem rota');
-      ok(/Vende mais com ele\?/.test(sa) && /o combinado faz sentido\?/.test(sa) && /Clientes visitados no RET/.test(sa) && /max-width: 900px/.test(sa), 'tela Supervisores: RET, efeito na venda, compromisso calibrado, clientes do RET, celular');
-      ok(/Diagnóstico/.test(sa) && /Mês a mês/.test(sa) && /Mapa dos dias/.test(sa) && /Próximo RET/.test(sa) && /diagnostico: D, meses, calib/.test(sj) && /\(CLT\|PJ\|SUP\)/.test(sj), 'Supervisores para decisao: diagnostico com acao, mes a mes x filial, compromisso calibrado/automatico, mapa dos dias, proximo RET; prefixo SUP fora da equipe');
-      ok(/supervisores_ret_detalhe/.test(sj) && /itens_pulados/.test(sj) && /Qualidade do RET/.test(sa) && /Checklist do RET/.test(sa), 'Supervisores: nota e checklist do RET (Preparacao, Gondola, Negociacao, Fechamento) e itens que ele pula'); }
+      ok(/R\$ do dia com ele junto/.test(sa) && /Compromisso calibrado/.test(sa) && /Todas as visitas do RET/.test(sa) && /max-width: 900px/.test(sa), 'tela Supervisores: RET, efeito na venda, compromisso calibrado, clientes do RET, celular');
+      ok(/Desvios para tratar/.test(sa) && /Destaques para parabenizar/.test(sa) && /Mês a mês/.test(sa) && /RET a RET/.test(sa) && /Por vendedor:/.test(sa) && /Próximo RET/.test(sa) && /function halter\(/.test(sa) && /desvios: DESV, destaques: DEST/.test(sj) && /\(CLT\|PJ\|SUP\)/.test(sj), 'Supervisores para decisao: diagnostico com acao, mes a mes x filial, compromisso calibrado/automatico, mapa dos dias, proximo RET; prefixo SUP fora da equipe');
+      ok(/supervisores_ret_detalhe/.test(sj) && /itens_pulados/.test(sj) && /Nota do RET/.test(sa) && /Checklist do RET/.test(sa) && /data-dr="' \+ dr/.test(sa) && /function abre\(dr\)/.test(sa), 'Supervisores: nota e checklist do RET (Preparacao, Gondola, Negociacao, Fechamento) e itens que ele pula'); }
     ok(/pessoas_agenda_em/.test(cj) && /aplicaAgendados\(env\)/.test(cj), 'mudanca agendada vale sozinha (Central aplica 1x por hora)'); }
+}
+
+// ---------------------------------------------------------------- Supervisores: a CONTA da ficha (22/12/2026)
+// Vitorio: "acha realmente que esta no gabarito?" -> nao bastava conferir texto na tela: aqui a ficha roda num D1 de mentira com o caso conhecido.
+secao('Supervisores: conta da ficha (pedido ate 7 dias, mediana, compromisso por dias, evolucao entre RETs, RCA do supervisor)');
+{
+  const { onRequest } = await imp('functions/api/estudo-supervisores.js');
+  const raw = new (require('better-sqlite3'))(':memory:');
+  raw.exec(`CREATE TABLE config_flags (chave TEXT, valor TEXT); INSERT INTO config_flags VALUES ('jota_admin_token','teste-supervisores-0123456789abcdef');
+    CREATE TABLE arvore_supervisores (filial TEXT, rca TEXT, sup_id TEXT, sup_nome TEXT, nome TEXT);
+    CREATE TABLE ceven_api_supervisores_ret (dia TEXT, filial TEXT, supervisor_nome TEXT, codigo_cliente TEXT, cliente_nome TEXT, checkin TEXT, checkout TEXT, vendedor_id TEXT, vendedor_nome TEXT);
+    CREATE TABLE ceven_api_compromisso_vend (dia TEXT, filial TEXT, supervisor_id TEXT, supervisor_nome TEXT, vendedor_id TEXT, vendedor_nome TEXT, positivacao INT, faturamento REAL);
+    CREATE TABLE ceven_api_pedidos (filial TEXT, numero TEXT, dia TEXT, vendedor_id TEXT, codigo_cliente TEXT, valor_digitado REAL);
+    CREATE TABLE gerot_vendedor_mes (mes TEXT, filial TEXT, rca TEXT, cod_sup TEXT, supervisor TEXT, vendedor TEXT, meta REAL, fat_liq REAL, carteira REAL, pos INT, meta_pos INT, dados TEXT);
+    CREATE TABLE supervisores_ret_detalhe (filial TEXT, supervisor TEXT, data_ref TEXT, json TEXT);
+    CREATE TABLE gerot_cliven_clientes (filial TEXT, cliente TEXT, nome TEXT, municipio TEXT);
+    INSERT INTO arvore_supervisores VALUES ('TST','1','9','CARLOS LIMA','ANA'),('TST','2','9','CARLOS LIMA','BIA'),('TST','99','9','CARLOS LIMA','SUP CARLOS LIMA');
+    INSERT INTO gerot_vendedor_mes VALUES ('2026-11','TST','1','9','CARLOS LIMA','ANA',10000,8000,1000,5,10,'{}'),('2026-11','TST','2','9','CARLOS LIMA','BIA',10000,9000,2000,5,10,'{}');`);
+  const DU = ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19'];
+  const P = raw.prepare('INSERT INTO ceven_api_pedidos VALUES (?,?,?,?,?,?)'), Cm = raw.prepare('INSERT INTO ceven_api_compromisso_vend VALUES (?,?,?,?,?,?,?,?)'); let n = 0;
+  for (const d of DU) {
+    const ret = d === '2026-11-12' || d === '2026-11-16';
+    P.run('TST', String(++n), d, '1', '600', ret ? 1500 : d === '2026-11-11' ? 100000 : 1000);   // ANA: pedido gigante dia 11 (fora da curva)
+    P.run('TST', String(++n), d, '2', '700', 800);                                                  // BIA vende 800 todo dia
+    Cm.run(d, 'TST', '9', 'CARLOS LIMA', '1', 'ANA', 0, 1200); Cm.run(d, 'TST', '9', 'CARLOS LIMA', '2', 'BIA', 0, 500); Cm.run(d, 'TST', '9', 'CARLOS LIMA', '99', 'SUP CARLOS LIMA', 0, 300);
+  }
+  P.run('TST', String(++n), '2026-11-13', '1', '500', 3000);   // cliente do RET de 12/11 compra no dia seguinte
+  P.run('TST', String(++n), '2026-11-10', '99', '800', 700);   // venda no codigo do proprio supervisor
+  raw.exec(`INSERT INTO ceven_api_supervisores_ret VALUES ('2026-11-12','TST','CARLOS LIMA','500','11.111.111/0001-11','2026-11-12T09:00:00','2026-11-12T09:20:00','1','ANA'),('2026-11-16','TST','CARLOS LIMA','501','22.222.222/0001-22','2026-11-16T09:00:00','2026-11-16T09:03:00','1','ANA')`);
+  const vis = (t, nota, it) => ({ id: t, checkin_time: t + '.000Z', ia_score: nota, checklist: { steps: [{ name: 'GÔNDOLA', done: it.filter((x) => x[1]).length, total: it.length, items: it.map(([label, done]) => ({ label, done })) }] } });
+  raw.prepare('INSERT INTO supervisores_ret_detalhe VALUES (?,?,?,?)').run('tst1', 'CARLOS LIMA', '2026-11-12', JSON.stringify({ dias: [{ data: '2026-11-12', visitas: [vis('2026-11-12T09:00:00', 70, [['Cross', false], ['Ruptura', false], ['Preço', true]])] }] }));
+  raw.prepare('INSERT INTO supervisores_ret_detalhe VALUES (?,?,?,?)').run('tst1', 'CARLOS LIMA', '2026-11-16', JSON.stringify({ dias: [{ data: '2026-11-16', visitas: [vis('2026-11-16T09:00:00', 90, [['Cross', true], ['Ruptura', true], ['Preço', true]])] }] }));
+  const req = (q) => ({ url: 'https://x.pages.dev/api/estudo-supervisores?' + q + '&de=2026-11-09&ate=2026-11-19&chave=teste-supervisores-0123456789abcdef', headers: { get: () => null } });
+  const d = await (await onRequest({ request: req('ficha=TST%7C9'), env: { DB: d1(raw) } })).json();
+  const ana = (d.vendedores || []).find((v) => v.rca === '1') || {}, bia = (d.calib || []).find((c) => c.rca === '2') || {}, ca = (d.calib || []).find((c) => c.rca === '1') || {};
+  const v12 = (d.visitas || []).find((v) => v.dia === '2026-11-12') || {}, en = ((d.efetividade || {}).entre || {}).lista || [];
+  ok(d.ok === true, 'ficha do supervisor responde no D1 de teste' + (d.erro ? ' (' + d.erro + ')' : ''));
+  ok(!(d.vendedores || []).some((v) => v.rca === '99'), 'o RCA do proprio supervisor ("SUP Carlos Lima") nao entra como vendedor da equipe');
+  ok(d.propria && d.propria.rca === '99' && d.propria.dias.length === 1 && d.propria.dias[0].v === 700, 'venda no codigo do proprio supervisor aparece separada (R$ 700 em 10/11)');
+  ok(v12.valor === 0 && v12.v7 === 3000 && v12.d7 === '2026-11-13' && d.resumo.ret_conv === 50 && d.resumo.ret_conv_dia === 0, 'RET que vira pedido nos 7 dias seguintes conta (cliente visitado 12/11 comprou R$ 3.000 em 13/11): 50% em 7 dias, 0% no dia');
+  ok(ana.media_acomp === 1500 && ana.media_normal === 1000 && ana.efeito_pct === 50, 'efeito com ele junto pela MEDIANA do mesmo vendedor: pedido de R$ 100 mil fora da curva nao vira -50% (deu ' + ana.efeito_pct + '%)');
+  ok(ca.ok === 4 && ca.dias === 9 && ca.leitura === 'calibrado' && bia.ok === 9 && bia.leitura === 'fácil demais', 'compromisso lido pelos DIAS cumpridos: Ana 4 de 9 = calibrado; Bia 9 de 9 = facil demais');
+  ok(en.length === 1 && en[0].delta === 20 && en[0].passou.includes('Cross') && en[0].passou.includes('Ruptura'), 'evolucao entre RETs: nota 70 -> 90 e passou a fazer Cross e Ruptura');
+  ok(((d.efetividade || {}).depois || {}).n === 2, 'antes x depois do RET: os 2 RETs com 3 dias uteis antes e depois entram');
+  ok((d.desvios || []).every((x) => x.k) && (d.destaques || []).every((x) => x.k) && (d.destaques || []).some((x) => /Evoluiu/.test(x.t)), 'todo desvio e destaque abre um detalhe (k) e a evolucao da Ana vira destaque para parabenizar');
+  const l = await (await onRequest({ request: req('lista=1'), env: { DB: d1(raw) } })).json();
+  ok(l.ok && (l.supervisores || []).length === 1 && l.supervisores[0].equipe === 2, 'lista: um supervisor com 2 vendedores (sem o RCA dele)');
 }
 
 console.log(`\nRESULTADO: ${total - falhas} de ${total} verificacoes OK` + (falhas ? ` | ${falhas} FALHARAM` : ''));
