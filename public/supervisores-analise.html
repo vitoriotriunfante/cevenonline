@@ -29,6 +29,15 @@
   .split { display:grid; grid-template-columns:minmax(0, 1fr); gap:12px; } .split.ficha { grid-template-columns:330px minmax(0, 1fr); }
   .lista { max-height:calc(100vh - 120px); overflow:auto; }
   .explica { font-size:12.5px; color:var(--mut); margin:6px 0 0; }
+  .dg { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; }
+  .dg > div { border:1px solid var(--borda); border-left:4px solid var(--mut); border-radius:10px; padding:9px 11px; background:var(--card); }
+  .dg > div.ruim { border-left-color:var(--v); } .dg > div.med { border-left-color:var(--a); } .dg > div.ok { border-left-color:var(--g); }
+  .dg b { display:block; color:var(--tx); } .dg p { margin:3px 0; color:var(--tx); font-size:13px; } .dg .ac { color:var(--mut); font-size:12.5px; }
+  table.mapa td, table.mapa th { padding:3px 4px; font-size:11.5px; text-align:center; } table.mapa td.l { text-align:left; white-space:nowrap; }
+  table.mapa td.c { min-width:26px; border-radius:4px; } td.c.ok { background:color-mix(in srgb, var(--g) 28%, transparent); color:var(--tx); } td.c.ruim { background:color-mix(in srgb, var(--v) 26%, transparent); color:var(--tx); }
+  td.c.sv { background:color-mix(in srgb, var(--mut) 12%, transparent); } td.c.rt { box-shadow:inset 0 0 0 2px var(--az); font-weight:700; }
+  details > summary { cursor:pointer; font-weight:600; font-size:15px; } details[open] > summary { margin-bottom:8px; }
+  .mm small { color:var(--mut); display:block; font-size:11px; }
   @media (max-width: 900px) { .split.ficha { grid-template-columns:minmax(0, 1fr); } .split.ficha .lista { display:none; } .lista { max-height:none; } header h1 { width:100%; } }
 </style>
 <script src="/clarity.js"></script>
@@ -108,38 +117,67 @@ async function ficha(k) {
   const d = await api('/api/estudo-supervisores?ficha=' + encodeURIComponent(x.filial + '|' + x.sup_id) + qPer());
   if (!d.ok) { $('ficha').innerHTML = '<div class="box ruim">' + esc(d.erro || 'erro') + '</div>'; return; }
   const R = d.resumo, H = [];
+  const sx = (v) => v == null ? '—' : (v > 0 ? '+' : '') + v + '%';
   H.push('<div class="box" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button id="volta">← lista</button><div><b style="font-size:17px">' + esc(tt(R.nome)) + '</b> · ' + R.filial + ' <span class="mut">· ' + R.equipe + ' vendedores na árvore do CEVEN · ' + dBR(d.de) + ' a ' + dBR(d.ate) + ' · ' + R.dias_uteis + ' dias úteis</span></div></div>');
+  // 1) DIAGNOSTICO: o que fazer com ele
+  const ordem = { ruim: 0, med: 1, ok: 2 };
+  H.push('<div class="box"><h3>🧠 Diagnóstico <small>o que está errado, com número, e o que cobrar dele</small></h3><div class="dg">'
+    + (d.diagnostico || []).slice().sort((x, y) => ordem[x.n] - ordem[y.n]).map((x) => '<div class="' + x.n + '"><b>' + (x.n === 'ruim' ? '🔴 ' : x.n === 'med' ? '🟡 ' : '🟢 ') + esc(x.t) + '</b><p>' + esc(x.x) + '</p><div class="ac">→ ' + esc(x.a) + '</div></div>').join('') + '</div></div>');
+  // 2) MES A MES contra a filial
+  const LIN = [['ret_pct', 'RET (dias úteis com RET)', '%', 80, 50], ['ret_cobertura', 'Equipe acompanhada', '%', 80, 50], ['ret_nota', 'Nota do RET (IA do CEVEN)', '', 90, 75], ['ret_checklist', 'Checklist feito', '%', 90, 75],
+    ['ret_curtas', 'Visitas com menos de 5 min', '', null, null, true], ['ret_conv', 'Visita do RET que virou pedido', '%', 50, 30], ['efeito_pct', 'Vende mais com ele junto', '±', 5, -5], ['comp_pct', 'Dias com compromisso', '%', 80, 50],
+    ['comp_fat_ok', 'Compromisso de R$ cumprido', '%', 70, 40], ['comp_pos_ok', 'Compromisso de positivação cumprido', '%', 70, 40], ['meta_pct', 'Meta da equipe (fat + carteira)', '%', 100, 90]];
+  const fm = (v, u) => v == null ? '—' : u === '±' ? sx(v) : u === '%' ? v + '%' : String(v);
+  const M = d.meses || [];
+  if (M.length) H.push('<div class="box"><h3>📆 Mês a mês <small>ele x média e melhor supervisor da filial · seta = contra o mês anterior</small></h3><table class="mm"><tr><th class="l">Indicador</th>' + M.map((m) => '<th>' + MESES[Number(m.mes.slice(5)) - 1] + '/' + m.mes.slice(2, 4) + (m.mes === hoje.slice(0, 7) ? ' <span class="tag">até hoje</span>' : '') + '</th>').join('') + '</tr>'
+    + LIN.map(([k, t, u, bom, med, menor]) => '<tr><td class="l">' + t + '</td>' + M.map((m, i) => { const v = m.eu ? m.eu[k] : null, p = i ? (M[i - 1].eu || {})[k] : null;
+      const c = v == null ? '' : menor ? (v === 0 ? 'ok' : v >= 5 ? 'ruim' : 'med') : bom == null ? '' : v >= bom ? 'ok' : v >= med ? 'med' : 'ruim';
+      const seta = v == null || p == null || v === p ? '' : ((v > p) !== !!menor ? ' <span class="ok">▲</span>' : ' <span class="ruim">▼</span>');
+      return '<td><b class="' + c + '">' + fm(v, u) + '</b>' + seta + '<small>filial ' + fm(m.media[k], u) + ' · melhor ' + fm(m.melhor[k], u) + '</small></td>'; }).join('') + '</tr>').join('')
+    + '</table><div class="explica">RET e compromisso estão no D1 desde 26/11/2026; novembro começa nesse dia. Melhor = o melhor supervisor da filial no indicador (' + (M[M.length - 1].n_sup || 0) + ' supervisores).</div></div>');
+  // 3) COMPROMISSO: calibrado ou no automatico + mapa dos dias
+  const cal = d.calib || [];
+  H.push('<div class="box"><h3>🤝 Compromisso: o combinado faz sentido? <small>média do que ele combinou por dia x o que o vendedor digitou nesses dias</small></h3>'
+    + (d.comp_igual_ant != null ? '<p class="' + (d.comp_igual_ant >= 60 ? 'ruim' : 'mut') + '" style="margin:0 0 8px">' + d.comp_igual_ant + '% dos compromissos repetem o valor do dia anterior' + (d.dias_padrao ? ' · em ' + d.dias_padrao + ' dias o time inteiro recebeu o mesmo valor' : '') + (d.comp_igual_ant >= 60 ? ' → compromisso no automático' : '') + '.</p>' : '')
+    + (cal.length ? '<table><tr><th class="l">Vendedor</th><th>Dias</th><th>Combinado/dia</th><th>Digitado/dia</th><th>Digitado ÷ combinado</th><th>Cumpriu</th><th>Valores diferentes</th><th class="l">Leitura</th></tr>'
+      + cal.map((c) => '<tr><td class="l">' + esc(c.rca + ' - ' + tt(c.nome)) + '</td><td>' + c.dias + '</td><td>' + rs(c.comb) + '</td><td>' + rs(c.real) + '</td><td class="' + (c.leitura === 'calibrado' ? 'ok' : c.leitura === 'combinado alto demais' ? 'ruim' : 'med') + '">' + (c.ratio == null ? '—' : String(c.ratio).replace('.', ',') + 'x') + '</td><td>' + c.ok + ' de ' + c.dias + '</td><td class="' + (c.valores <= 2 && c.dias >= 5 ? 'ruim' : '') + '">' + c.valores + '</td><td class="l">' + esc(c.leitura) + '</td></tr>').join('') + '</table>' : '<span class="mut">Nenhum compromisso de faturamento no período.</span>')
+    + '<div class="explica">Calibrado = o vendedor digita entre 60% e 150% do combinado. Acima disso o compromisso é fácil demais e não puxa venda; abaixo, ele combina o que não acontece. "Valores diferentes" baixo = o mesmo número todo dia.</div>');
+  const mp = d.mapa;
+  if (mp && mp.linhas.length) H.push('<details style="margin-top:10px"><summary>🗓️ Mapa dos dias (vendedor × dia)</summary><div style="overflow-x:auto"><table class="mapa"><tr><th class="l">Vendedor</th>' + mp.dias.map((x) => '<th>' + x.slice(8) + '</th>').join('') + '</tr>'
+    + '<tr><td class="l mut">visitas no RET</td>' + mp.ret_por_dia.map((n) => '<td class="' + (n ? '' : 'ruim') + '">' + (n || '✗') + '</td>').join('') + '</tr>'
+    + mp.linhas.map((l) => '<tr><td class="l">' + esc(l.rca + ' ' + tt(l.nome).split(' ')[0]) + '</td>' + l.cel.map(([c, v, r], i) => { const cl = c ? (v >= c ? 'ok' : 'ruim') : 'sv';
+      return '<td class="c ' + cl + (r ? ' rt' : '') + '" title="' + dBR(mp.dias[i]) + ' · combinado ' + (c ? rs(c) : 'nenhum') + ' · digitado ' + rs(v) + (r ? ' · supervisor junto' : '') + '">' + (c ? (v >= c ? '✓' : '✗') : v ? '·' : '') + '</td>'; }).join('') + '</tr>').join('')
+    + '</table></div><div class="explica">✓ verde = digitou o combinado · ✗ vermelho = não digitou · cinza = sem compromisso · borda azul = o supervisor estava junto (RET). Passe o mouse para ver os valores.</div></details>');
+  H.push('</div>');
+  // 4) cards compactos
   const card = (t, n, s, c) => '<div class="kc"><div class="t">' + t + '</div><div class="n ' + (c || '') + '">' + n + '</div><div class="s">' + s + '</div></div>';
   H.push('<div class="grade">'
     + card('🚶 RET', pcT(R.ret_pct), R.ret_dias + ' de ' + R.dias_uteis + ' dias úteis · ' + R.ret_visitas + ' visitas', cor(R.ret_pct, 80, 50))
-    + card('⭐ Qualidade do RET', R.ret_nota ?? '—', 'nota média da IA do CEVEN · checklist ' + (R.ret_checklist != null ? R.ret_checklist + '% feito' : 'sem dado'), cor(R.ret_nota, 90, 75))
-    + card('👥 Equipe acompanhada', pcT(R.ret_cobertura), R.ret_vends + ' de ' + R.equipe + ' vendedores foram a campo com ele', cor(R.ret_cobertura, 80, 50))
-    + card('🛒 RET que virou pedido', pcT(R.ret_conv), rs(R.ret_valor) + ' nos clientes visitados · tempo médio ' + (R.ret_min ?? '—') + ' min' + (R.ret_curtas ? ' · ' + R.ret_curtas + ' visitas com menos de 5 min' : ''), cor(R.ret_conv, 50, 30))
-    + card('📈 Vende mais com ele?', R.efeito_pct == null ? '—' : (R.efeito_pct > 0 ? '+' : '') + R.efeito_pct + '%', 'venda/dia acompanhado ' + rs(R.efeito_acomp) + ' x ' + rs(R.efeito_normal) + ' nos outros dias', R.efeito_pct == null ? '' : R.efeito_pct > 0 ? 'ok' : 'ruim')
-    + card('🤝 Compromisso', pcT(R.comp_pct), R.comp_dias + ' de ' + R.dias_uteis + ' dias · ' + R.comp_linhas + ' compromissos com vendedores', cor(R.comp_pct, 80, 50))
-    + card('✅ Compromisso cumprido', pcT(R.comp_fat_ok), 'faturamento: ' + rs(R.comp_real) + ' digitado de ' + rs(R.comp_fat) + ' combinado · positivação cumprida ' + pcT(R.comp_pos_ok), cor(R.comp_fat_ok, 70, 40))
+    + card('⭐ Qualidade do RET', R.ret_nota ?? '—', 'nota da IA · checklist ' + (R.ret_checklist != null ? R.ret_checklist + '% feito' : 'sem dado') + (d.checklist_igual && d.checklist_igual.n / d.checklist_igual.de >= 0.7 && d.checklist_igual.de >= 8 ? ' · ' + d.checklist_igual.n + ' de ' + d.checklist_igual.de + ' idênticos' : ''), cor(R.ret_nota, 90, 75))
+    + card('🛒 RET que virou pedido', pcT(R.ret_conv), rs(R.ret_valor) + ' · tempo médio ' + (R.ret_min ?? '—') + ' min', cor(R.ret_conv, 50, 30))
+    + card('📈 Vende mais com ele?', sx(R.efeito_pct), rs(R.efeito_acomp) + '/dia com ele x ' + rs(R.efeito_normal) + ' sem', R.efeito_pct == null ? '' : R.efeito_pct > 0 ? 'ok' : 'ruim')
     + card('🎯 Meta da equipe', R.meta_pct == null ? '—' : R.meta_pct.toLocaleString('pt-BR') + '%', 'faturado + carteira ÷ meta (GEROT)', cor(R.meta_pct, 100, 90))
     + '</div>');
-  if (R.etapas || (d.itens_pulados || []).length) H.push('<div class="box"><h3>✅ Checklist do RET <small>quanto de cada etapa ele faz e o que mais deixa de fazer</small></h3><div class="grade" style="margin-bottom:8px">'
-    + ['PREPARAÇÃO', 'GÔNDOLA', 'NEGOCIAÇÃO', 'FECHAMENTO'].map((e) => { const v = (R.etapas || {})[e]; return '<div class="kc"><div class="t">' + e + '</div><div class="n ' + cor(v, 90, 75) + '">' + (v == null ? '—' : v + '%') + '</div></div>'; }).join('') + '</div>'
-    + ((d.itens_pulados || []).length ? '<table><tr><th class="l">Item que ficou sem fazer</th><th>Vezes</th></tr>' + d.itens_pulados.map((x) => '<tr><td class="l">' + esc(x.item) + '</td><td class="ruim">' + x.vezes + '</td></tr>').join('') + '</table>' : '<span class="mut">Fez todos os itens do checklist em todas as visitas.</span>') + '</div>');
-  // por vendedor
-  H.push('<div class="box"><h3>👥 Vendedores da equipe <small>dias que ele acompanhou, venda no dia acompanhado x nos outros dias e compromissos</small></h3><table><tr><th class="l">Vendedor</th><th>Dias acomp.</th><th>Visitas RET</th><th>Venda/dia acomp.</th><th>Venda/dia sem ele</th><th>Diferença</th><th>Compromissos</th><th>Cumpridos (R$)</th></tr>'
-    + d.vendedores.sort((a, b) => b.dias_acomp - a.dias_acomp || b.comp - a.comp).map((v) => '<tr><td class="l">' + esc(v.rca + ' - ' + tt(v.nome)) + (v.na_arvore ? '' : ' <span class="tag">fora da equipe hoje</span>') + '</td><td class="' + (v.dias_acomp ? '' : 'ruim') + '">' + v.dias_acomp + '</td><td>' + v.visitas_ret + '</td><td>' + rs(v.media_acomp) + '</td><td>' + rs(v.media_normal) + '</td><td class="' + (v.efeito_pct == null ? '' : v.efeito_pct > 0 ? 'ok' : 'ruim') + '">' + (v.efeito_pct == null ? '—' : (v.efeito_pct > 0 ? '+' : '') + v.efeito_pct + '%') + '</td><td>' + v.comp + '</td><td>' + (v.comp_fat_n ? v.comp_ok + ' de ' + v.comp_fat_n : '—') + '</td></tr>').join('')
-    + '</table><div class="explica">Venda/dia = pedido digitado no CEVEN pelo vendedor, só dias úteis com venda. "Diferença" compara o dia em que o supervisor foi a campo com ele com os outros dias.</div></div>');
-  // visitas do RET
-  H.push('<div class="box"><h3>🚶 Clientes visitados no RET (' + d.visitas.length + ') <small>com quem, quanto tempo e se o cliente comprou no dia</small></h3>' + (d.visitas.length ? '<table><tr><th class="l">Dia</th><th>Check-in</th><th>Tempo</th><th class="l">Vendedor</th><th class="l">Cliente</th><th>Nota</th><th class="l">Checklist (P · G · N · F)</th><th class="l">Faltou / observação</th><th>Foto · mapa</th><th>Pedido no dia</th></tr>'
+  // 5) equipe + quem acompanhar no proximo RET
+  const sug = new Set((d.sugeridos || []).map((v) => v.rca));
+  H.push('<div class="box"><h3>👥 Equipe: quem ele acompanha <small>venda/dia com ele x sem ele · ⭐ = acompanhar no próximo RET</small></h3>'
+    + (sug.size ? '<p style="margin:0 0 8px"><b>Próximo RET:</b> ' + d.sugeridos.map((v) => esc(v.rca + ' - ' + tt(v.nome)) + ' <span class="mut">(' + rs(v.media_normal) + '/dia, nunca acompanhado)</span>').join(' · ') + (d.media_time ? ' <span class="mut">· média do time ' + rs(d.media_time) + '/dia</span>' : '') + '</p>' : '')
+    + '<table><tr><th class="l">Vendedor</th><th>Dias com ele</th><th>Visitas RET</th><th>Venda/dia com ele</th><th>Venda/dia sem ele</th><th>Diferença</th><th>Compromisso cumprido</th></tr>'
+    + d.vendedores.sort((a, b) => b.dias_acomp - a.dias_acomp || (a.media_normal ?? 0) - (b.media_normal ?? 0)).map((v) => '<tr><td class="l">' + (sug.has(v.rca) ? '⭐ ' : '') + esc(v.rca + ' - ' + tt(v.nome)) + (v.na_arvore ? '' : ' <span class="tag">fora da equipe hoje</span>') + '</td><td class="' + (v.dias_acomp ? '' : 'ruim') + '">' + v.dias_acomp + '</td><td>' + v.visitas_ret + '</td><td>' + rs(v.media_acomp) + '</td><td>' + rs(v.media_normal) + '</td><td class="' + (v.efeito_pct == null ? '' : v.efeito_pct > 0 ? 'ok' : 'ruim') + '">' + sx(v.efeito_pct) + '</td><td>' + (v.comp_fat_n ? v.comp_ok + ' de ' + v.comp_fat_n : '—') + '</td></tr>').join('')
+    + '</table><div class="explica">Venda/dia = pedido digitado no CEVEN, só dias úteis com venda.</div></div>');
+  // 6) checklist compacto
+  if (R.etapas || (d.itens_pulados || []).length) H.push('<div class="box"><h3>✅ Checklist do RET <small>% feito por etapa e o que ele mais pula</small></h3><p style="margin:0 0 6px">'
+    + ['PREPARAÇÃO', 'GÔNDOLA', 'NEGOCIAÇÃO', 'FECHAMENTO'].map((e) => { const v = (R.etapas || {})[e]; return e.charAt(0) + e.slice(1).toLowerCase() + ' <b class="' + cor(v, 90, 75) + '">' + (v == null ? '—' : v + '%') + '</b>'; }).join(' · ')
+    + (d.checklist_igual && d.checklist_igual.de ? ' <span class="mut">· resultado mais comum ' + esc(d.checklist_igual.sig) + ' em ' + d.checklist_igual.n + ' de ' + d.checklist_igual.de + ' visitas</span>' : '') + '</p>'
+    + ((d.itens_pulados || []).length ? '<div class="mut">Mais pulados: ' + d.itens_pulados.slice(0, 6).map((x) => esc(x.item) + ' <b class="ruim">' + x.vezes + '×</b>').join(' · ') + '</div>' : '') + '</div>');
+  // 7) visitas do RET (recolhido)
+  H.push('<div class="box"><details><summary>🚶 Clientes visitados no RET (' + d.visitas.length + ')</summary>' + (d.visitas.length ? '<table><tr><th class="l">Dia</th><th>Check-in</th><th>Tempo</th><th class="l">Vendedor</th><th class="l">Cliente</th><th>Nota</th><th class="l">Checklist (P · G · N · F)</th><th class="l">Faltou / observação</th><th>Foto · mapa</th><th>Pedido no dia</th></tr>'
     + d.visitas.map((v) => '<tr><td class="l">' + dBR(v.dia) + '</td><td>' + hBR(v.checkin) + '</td><td class="' + (v.min != null && v.min < 5 ? 'ruim' : '') + '">' + (v.min ?? '—') + ' min</td><td class="l">' + esc(v.rca + ' - ' + tt(v.vendedor)) + '</td><td class="l">' + esc(tt(v.nome) || v.cnpj || 'Cliente') + ' <a href="#" class="cli" data-cli="' + esc(v.cliente) + '">#' + esc(v.cliente) + ' ↗</a>' + (v.cidade ? ' <span class="mut">' + esc(tt(v.cidade)) + '</span>' : '') + '</td>'
       + '<td class="' + cor(v.nota, 90, 75) + '" title="' + esc(v.feedback || '') + '">' + (v.nota ?? '—') + '</td>'
       + '<td class="l">' + (v.etapas && v.etapas.length ? v.etapas.map((e) => '<span class="' + (e.f >= e.t ? 'ok' : 'ruim') + '" title="' + esc(e.n) + '">' + e.f + '/' + e.t + '</span>').join(' · ') : '<span class="mut">—</span>') + '</td>'
       + '<td class="l" style="min-width:180px">' + (v.faltou && v.faltou.length ? '<span class="ruim">' + esc(v.faltou.join(', ')) + '</span>' : v.etapas ? '<span class="ok">nada</span>' : '') + (v.obs ? '<div class="mut">“' + esc(v.obs) + '”</div>' : '') + '</td>'
       + '<td>' + (v.foto ? '<a href="' + esc(v.foto) + '" target="_blank" rel="noopener">📷</a>' : '') + (v.lat != null ? ' <a href="https://www.google.com/maps?q=' + v.lat + ',' + v.lon + '" target="_blank" rel="noopener" title="precisão ' + Math.round(v.prec || 0) + ' m">📍</a>' : '') + '</td>'
-      + '<td class="' + (v.valor > 0 ? 'ok' : 'mut') + '">' + (v.valor > 0 ? rs(v.valor) : 'não comprou') + '</td></tr>').join('') + '</table>' : '<span class="mut">Nenhuma visita de RET no período.</span>') + '</div>');
-  // compromisso x realizado
-  H.push('<div class="box"><h3>🤝 Compromisso x realizado <small>o que ele combinou com cada vendedor no dia e o que foi digitado</small></h3>' + (d.compromissos.length ? '<table><tr><th class="l">Dia</th><th class="l">Vendedor</th><th>Faturamento combinado</th><th>Digitado</th><th>Positivação combinada</th><th>Clientes com pedido</th></tr>'
-    + d.compromissos.map((c) => '<tr><td class="l">' + dBR(c.dia) + '</td><td class="l">' + esc(c.rca + ' - ' + tt(c.vendedor)) + '</td><td>' + (c.fat_comp ? rs(c.fat_comp) : '—') + '</td><td class="' + (c.fat_comp ? (c.fat_real >= c.fat_comp ? 'ok' : 'ruim') : '') + '">' + rs(c.fat_real) + '</td><td>' + (c.pos_comp || '—') + '</td><td class="' + (c.pos_comp ? (c.pos_real >= c.pos_comp ? 'ok' : 'ruim') : '') + '">' + c.pos_real + '</td></tr>').join('') + '</table>' : '<span class="mut">Nenhum compromisso no período.</span>') + '</div>');
-  // dia a dia
-  H.push('<div class="box"><h3>📅 Dia a dia <small>dias úteis do período</small></h3><table><tr><th class="l">Dia</th><th>Visitas no RET</th><th>Compromissos</th></tr>' + d.dia_a_dia.map((x) => '<tr><td class="l">' + dBR(x.dia) + '</td><td class="' + (x.ret ? '' : 'ruim') + '">' + (x.ret || 'sem RET') + '</td><td class="' + (x.comp ? '' : 'ruim') + '">' + (x.comp || 'sem compromisso') + '</td></tr>').join('') + '</table></div>');
+      + '<td class="' + (v.valor > 0 ? 'ok' : 'mut') + '">' + (v.valor > 0 ? rs(v.valor) : 'não comprou') + '</td></tr>').join('') + '</table>' : '<span class="mut">Nenhuma visita de RET no período.</span>') + '</details></div>');
   $('ficha').innerHTML = H.join('');
   $('volta').onclick = () => { aberto = null; $('ficha').innerHTML = ''; desenha(); };
 }
