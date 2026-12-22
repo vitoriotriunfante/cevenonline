@@ -1184,6 +1184,11 @@ secao('19. MENUS DO JOTA por papel e tela de casos (Vitorio, 21/12/2026: "revisa
     { const ev2 = ler('public/estudo-vendedores.html'), ej = ler('functions/api/estudo-vendedores.js');
       ok(/carteira_mes/.test(ej) && /tr\.cm\[data-cm\]/.test(ev2) && /deixou de comprar/.test(ev2) && /const se = \(a, b, bom = 1\)/.test(ev2), 'ficha: clicar no mes da carteira lista os clientes (voltou/deixou de comprar) e setas mes a mes');
       ok(!/Recompra/.test(ev2) && !/Recompra/.test(ej), 'ficha: meta e Recorrencia (nome do GEROT), nunca Recompra'); }
+    { const sa = ler('public/supervisores-analise.html'), sj = ler('functions/api/estudo-supervisores.js');   // 22/12/2026: aba Supervisores = desempenho do supervisor
+      ok(/supervisores-analise\.html\?embed=1/.test(cv) && /irPara\('cerebro','estudos'\)/.test(cv) && /estudo\.html\?embed=1/.test(cv), 'Central: Supervisores = analise de desempenho; o estudo fica no Cerebro');
+      ok(/ceven_api_supervisores_ret/.test(sj) && /ceven_api_compromisso_vend/.test(sj) && /ceven_api_pedidos/.test(sj) && /semRotaRegular/.test(sj) && !/fetch\(/.test(sj), 'estudo-supervisores: RET + compromisso + pedidos do D1 (sem CEVEN direto), dias uteis fora do periodo sem rota');
+      ok(/Vende mais com ele\?/.test(sa) && /Compromisso x realizado/.test(sa) && /Clientes visitados no RET/.test(sa) && /max-width: 900px/.test(sa), 'tela Supervisores: RET, efeito na venda, compromisso x realizado, clientes do RET, celular');
+      ok(/supervisores_ret_detalhe/.test(sj) && /itens_pulados/.test(sj) && /Qualidade do RET/.test(sa) && /Checklist do RET/.test(sa), 'Supervisores: nota e checklist do RET (Preparacao, Gondola, Negociacao, Fechamento) e itens que ele pula'); }
     ok(/pessoas_agenda_em/.test(cj) && /aplicaAgendados\(env\)/.test(cj), 'mudanca agendada vale sozinha (Central aplica 1x por hora)'); }
 }
 

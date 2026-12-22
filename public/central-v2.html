@@ -1145,7 +1145,7 @@ async function renderOperacao(el, fresh) {
   else if (s === 'mix') src = '/mix.html';
   else if (s === 'justificativas') src = '/justificativas.html';
   else if (s === 'cliente') src = '/cliente.html' + (STATE.drill && STATE.drill.cliente ? `?filial=${encodeURIComponent(STATE.drill.filial)}&c=${encodeURIComponent(STATE.drill.cliente)}` : '');
-  else if (s === 'supervisores') src = '/estudo.html?aba=supervisores&embed=1';
+  else if (s === 'supervisores') src = '/supervisores-analise.html?embed=1';   // 22/12/2026: desempenho do supervisor (RET, compromisso, efeito na venda); o estudo foi para o Cerebro
   el.innerHTML = tabs + `<iframe class="embed-frame" onload="vestirAba(this)" src="${src}"></iframe>`;
 }
 
@@ -1161,6 +1161,7 @@ async function renderCerebro(el, fresh) {
     <button class="${s === 'envios' ? 'on' : ''}" onclick="irPara('cerebro','envios')">📨 Envios do JOTA</button>
     <button class="${s === 'uso' ? 'on' : ''}" onclick="irPara('cerebro','uso')">📊 Uso do menu</button>
     <button class="${s === 'usojota' ? 'on' : ''}" onclick="irPara('cerebro','usojota')">📈 Uso do JOTA × GEROT</button>
+    <button class="${s === 'estudos' ? 'on' : ''}" onclick="irPara('cerebro','estudos')">🔬 Estudos</button>
   </div>
   <div class="kpis">
     <div class="kpi bad"><div class="kl">Em Risco (Nota ≥ 4)</div><div class="kv c-bad">${nf(R.em_risco)}</div><div class="ks">de ${nf(R.monitorados)} (${esc(D.dia_cerebro)})</div></div>
@@ -1168,7 +1169,9 @@ async function renderCerebro(el, fresh) {
     <div class="kpi ok"><div class="kl">WA Real Enviado</div><div class="kv c-ok">${nf(eh.enviados)} hj / ${nf(e7.enviados)} 7d</div><div class="ks">Sombra: ${nf(eh.sombra)} hj</div></div>
     <div class="kpi info"><div class="kl">Focos Cumpridos (7d)</div><div class="kv">${R.focos_7d ? pc(R.focos_cumpridos / R.focos_7d * 100) : '—'}</div><div class="ks">${nf(R.focos_cumpridos)} / ${nf(R.focos_7d)}</div></div>
   </div>`;
-  if (s === 'usojota') return renderUsoParte(el, fresh, html.split('<div class="kpis">')[0], 'uso');   // 21/12/2026: uso do JOTA veio da Gestao
+  if (s === 'usojota') return renderUsoParte(el, fresh, html.split('<div class="kpis">')[0], 'uso');
+  // 22/12/2026 (Vitorio: 'essa tela do estudo tem que ta dentro do Cerebro'): o estudo saiu da aba Supervisores
+  if (s === 'estudos') { el.innerHTML = html.split('<div class="kpis">')[0] + '<iframe class="embed-frame" onload="vestirAba(this)" src="/estudo.html?embed=1"></iframe>'; return; }   // 21/12/2026: uso do JOTA veio da Gestao
   if (s === 'risco') {
     const list = sortList(D.vendedores.filter((v) => !STATE.filters.busca || `${v.gerencia} ${v.nome} ${v.supervisor}`.toUpperCase().includes(STATE.filters.busca.toUpperCase())), 'cer_v', 'nota');
     html += `<div class="alert-box"><b>Critérios 2-de-3 (sem "QUEBROU"):</b> <span class="chip info">Abaixo do normal (20d)</span> <span class="chip warn">Pior 25% da filial</span> <span class="chip bad">Repete 2+ em 5d</span>.</div>

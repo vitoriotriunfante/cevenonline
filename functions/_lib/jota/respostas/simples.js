@@ -19,11 +19,13 @@ export async function respFaltaMeta(B, E) {
   const grp = E.nacional ? 'filial' : 'cod_sup';
   let L = [];
   try { L = (await db.prepare(`SELECT ${grp} k, MAX(supervisor) sup, ${K('Meta (R$)')} m, ${K('Faturado líquido (R$)')} f, ${K('Carteira pendente (R$)')} p FROM gerot_vendedor_mes WHERE ${W} GROUP BY ${grp}`).bind(...bnd).all()).results || []; } catch (e) { return null; }
+  // 22/12/2026: o total soma TUDO (grupo sem meta com devolucao tambem conta: TCV gerente dava +571.616 e o Brasil +571.387); so a linha sem meta nao aparece
+  const TT = L.filter((x) => !E.nacional || FILIAIS.includes(String(x.k))).reduce((a, x) => ({ m: a.m + (Number(x.m) || 0), v: a.v + (Number(x.f) || 0) + (Number(x.p) || 0) }), { m: 0, v: 0 });
   L = L.filter((x) => Number(x.m) > 0).map((x) => ({ ...x, d: (Number(x.f) || 0) + (Number(x.p) || 0) - Number(x.m), pc: ((Number(x.f) || 0) + (Number(x.p) || 0)) / Number(x.m) * 100 }));
   if (!L.length) return null;
   if (E.nacional) L = L.filter((x) => FILIAIS.includes(String(x.k)));
   L.sort((a, b) => a.pc - b.pc);
-  const T = L.reduce((a, x) => ({ m: a.m + Number(x.m), v: a.v + (Number(x.f) || 0) + (Number(x.p) || 0) }), { m: 0, v: 0 });
+  const T = TT;
   let hG = ''; try { const st = await db.prepare('SELECT posicao, em FROM gerot_coleta_status ORDER BY id DESC LIMIT 1').first(); const mm = String((st && st.posicao) || '').match(/(\d{1,2}:\d{2})/); hG = mm ? mm[1] : ''; } catch (e) { /* sem hora */ }
   const nomeL = (x) => (E.nacional ? String(x.k) : titulo(String(x.sup || x.k || '').replace(/^\s*\d+\s*-\s*/, '').toLowerCase()).split(' ').slice(0, 2).join(' '));
   return [`🎯 *Falta para a meta — ${E.nacional ? 'Brasil' : E.nome || E.filial}*`, `_faturado + carteira · GEROT${hG ? ' ' + hG : ''}_`, '',

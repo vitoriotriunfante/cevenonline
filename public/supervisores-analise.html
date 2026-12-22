@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supervisores — desempenho</title>
+<!-- 22/12/2026 (Vitorio: "nessa tela sao os supervisores... quem ta fazendo RET direitinho, compromissos, se quando ele visita o vendedor vende mais,
+     quais clientes ele visitou... analise completa da performance do supervisor, assim como a tela vendedores & dia a dia").
+     Lista a esquerda (ordena por qualquer coluna), ficha a direita. Le /api/estudo-supervisores (RET + compromisso + pedidos do CEVEN no D1, meta do GEROT). -->
+<style>
+  :root { --bg:#0b1220; --card:#121b2e; --borda:#22304d; --tx:#e6ecf5; --mut:#8ea0bf; --az:#3b82f6; --g:#30a46c; --a:#f5a524; --v:#e5484d; }
+  * { box-sizing:border-box; } body { margin:0; background:var(--bg); color:var(--tx); font:14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  header { position:sticky; top:0; z-index:3; background:var(--bg); border-bottom:1px solid var(--borda); padding:8px 14px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  header h1 { font-size:17px; margin:0 8px 0 0; }
+  select, button, input { background:var(--card); color:var(--tx); border:1px solid var(--borda); border-radius:8px; padding:6px 9px; font:inherit; }
+  button { cursor:pointer; } button.on { background:var(--az); border-color:var(--az); color:#fff; }
+  a { color:var(--az); } .mut { color:var(--mut); font-size:12.5px; } .ruim { color:var(--v); } .ok { color:var(--g); } .med { color:var(--a); }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { border-bottom:1px solid var(--borda); padding:6px 7px; text-align:right; white-space:nowrap; }
+  th { position:sticky; top:0; background:var(--card); cursor:pointer; color:var(--mut); font-weight:600; } th.on { color:var(--tx); }
+  td.l, th.l { text-align:left; white-space:normal; }
+  tr.r { cursor:pointer; } tr.r:hover td { background:color-mix(in srgb, var(--az) 8%, transparent); }
+  tr.sel td { background:color-mix(in srgb, var(--az) 16%, transparent) !important; } tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--az); }
+  .wrap { padding:10px 14px 40px; } .box { background:var(--card); border:1px solid var(--borda); border-radius:12px; padding:12px; margin-bottom:12px; overflow-x:auto; }
+  .box h3 { margin:0 0 8px; font-size:15px; } .box h3 small { color:var(--mut); font-weight:400; font-size:12.5px; }
+  .grade { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:10px; margin-bottom:12px; }
+  .kc { background:var(--card); border:1px solid var(--borda); border-radius:12px; padding:10px 12px; } .kc .t { color:var(--mut); font-size:12.5px; } .kc .n { font-size:22px; font-weight:700; } .kc .s { color:var(--mut); font-size:12px; }
+  .tag { display:inline-block; font-size:11px; padding:1px 7px; border-radius:99px; background:color-mix(in srgb, var(--mut) 18%, transparent); color:var(--mut); }
+  .split { display:grid; grid-template-columns:minmax(0, 1fr); gap:12px; } .split.ficha { grid-template-columns:330px minmax(0, 1fr); }
+  .lista { max-height:calc(100vh - 120px); overflow:auto; }
+  .explica { font-size:12.5px; color:var(--mut); margin:6px 0 0; }
+  @media (max-width: 900px) { .split.ficha { grid-template-columns:minmax(0, 1fr); } .split.ficha .lista { display:none; } .lista { max-height:none; } header h1 { width:100%; } }
+</style>
+<script src="/clarity.js"></script>
+</head>
+<body>
+<header>
+  <h1>🧭 Supervisores</h1>
+  <select id="fPer"></select>
+  <select id="fFil"><option value="">Todas as filiais</option></select>
+  <input id="fBus" placeholder="supervisor" style="width:170px">
+  <span class="mut" id="sub">carregando…</span>
+</header>
+<div class="wrap"><div class="split" id="split"><div class="box lista" id="lista">Carregando…</div><div id="ficha"></div></div></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const senha = sessionStorage.getItem('equipe_senha') || '';
+const api = async (u) => { const h = {}; if (senha && senha !== 'sessao') h['X-Equipe-Senha'] = senha;
+  try { const r = await fetch(u, { credentials: 'same-origin', headers: h, cache: 'no-store', signal: AbortSignal.timeout(45000) }); const d = await r.json().catch(() => null); if (r.status === 401) return { erro: 'Entre pela Central JOTA.' }; return d || { erro: 'resposta vazia (' + r.status + ')' }; }
+  catch (e) { return { erro: 'Sem conexão ou demorou demais. Tente de novo.' }; } };
+const tt = (s) => String(s || '').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+const rs = (v) => v == null ? '—' : 'R$ ' + Math.round(v).toLocaleString('pt-BR');
+const pcT = (v) => v == null ? '—' : v + '%';
+const dBR = (d) => d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '—';
+const hBR = (iso) => iso ? new Date(iso).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }) : '—';
+const cor = (v, bom, med) => v == null ? '' : v >= bom ? 'ok' : v >= med ? 'med' : 'ruim';
+const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+// periodos: ultimos 30 dias + meses com RET (desde nov/2026)
+const PER = [['30', 'Últimos 30 dias', '', '']];
+for (let d = new Date(hoje.slice(0, 7) + '-01T12:00:00Z'); d >= new Date('2026-11-01T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1)) { const m = d.toISOString().slice(0, 7), fim = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).toISOString().slice(0, 10); PER.push([m, MESES[d.getUTCMonth()] + '/' + d.getUTCFullYear(), m + '-01', fim < hoje ? fim : hoje]); }
+$('fPer').innerHTML = PER.map((p) => '<option value="' + p[0] + '">' + p[1] + '</option>').join('');
+['ABC', 'API', 'MCD', 'TBE', 'TBL', 'TCA', 'TCG', 'TCV', 'TPA', 'TPH', 'TSJ'].forEach((f) => $('fFil').insertAdjacentHTML('beforeend', '<option>' + f + '</option>'));
+const qPer = () => { const p = PER.find((x) => x[0] === $('fPer').value) || PER[0]; return p[2] ? '&de=' + p[2] + '&ate=' + p[3] : ''; };
+let L = [], META = {}, ord = 'ret_pct', asc = true, aberto = null;
+const COLS = [
+  ['nome', 'Supervisor', 'l'], ['ret_pct', 'RET (dias)', '', 'Dias com RET ÷ dias úteis do período'], ['ret_nota', 'Nota do RET', '', 'Nota média da IA do CEVEN nas visitas do RET (checklist de Preparação, Gôndola, Negociação e Fechamento)'], ['ret_cobertura', 'Equipe acomp.', '', 'Vendedores acompanhados no RET ÷ equipe'],
+  ['ret_conv', 'RET → pedido', '', 'Visitas do RET em que o cliente comprou no mesmo dia'], ['efeito_pct', 'Vende mais?', '', 'Venda do vendedor no dia acompanhado x nos outros dias'],
+  ['comp_pct', 'Compromisso', '', 'Dias com compromisso ÷ dias úteis'], ['comp_fat_ok', 'Cumpriu', '', 'Compromissos de faturamento cumpridos no dia'], ['meta_pct', '% meta', '', 'Faturado + carteira ÷ meta (GEROT, mês do fim do período)'],
+];
+async function carrega() {
+  $('lista').innerHTML = 'Carregando…';
+  const d = await api('/api/estudo-supervisores?lista=1' + qPer() + ($('fFil').value ? '&filial=' + $('fFil').value : ''));
+  if (!d.ok) { $('lista').innerHTML = '<span class="ruim">' + esc(d.erro || 'erro') + '</span>'; return; }
+  L = d.supervisores; META = d;
+  $('sub').textContent = dBR(d.de) + ' a ' + dBR(d.ate) + ' · ' + L.length + ' supervisores · RET até ' + dBR(d.ultimo.ret) + ' · compromisso até ' + dBR(d.ultimo.comp) + (d.ate >= '2026-12-19' ? ' · sem rota regular de 19/12 a 04/01 (fora dos dias úteis)' : '');
+  desenha(); if (aberto) ficha(aberto);
+}
+function desenha() {
+  const b = $('fBus').value.trim().toUpperCase();
+  const V = L.filter((x) => !b || x.nome.toUpperCase().includes(b)).sort((a, c) => { const x = a[ord], y = c[ord]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * (asc ? 1 : -1); });
+  const curta = !!aberto;
+  const cols = curta ? COLS.filter((c) => ['nome', 'ret_pct', 'comp_pct'].includes(c[0])) : COLS;
+  $('split').classList.toggle('ficha', curta);
+  $('lista').innerHTML = (curta ? '' : '<div class="explica" style="margin:0 0 8px">Clique no supervisor para a análise completa. Clique no título da coluna para ordenar (padrão: quem menos fez RET primeiro).</div>')
+    + '<table><tr>' + cols.map(([k, t, c, ti]) => '<th class="' + (c || '') + (ord === k ? ' on' : '') + '" data-k="' + k + '" title="' + esc(ti || '') + '">' + t + (ord === k ? (asc ? ' ▲' : ' ▼') : '') + '</th>').join('') + '</tr>'
+    + V.map((x) => '<tr class="r' + (aberto === x.k ? ' sel' : '') + '" data-k="' + esc(x.k) + '">' + cols.map(([k]) => celula(x, k)).join('') + '</tr>').join('') + '</table>';
+  $('lista').querySelectorAll('th').forEach((th) => th.onclick = () => { if (ord === th.dataset.k) asc = !asc; else { ord = th.dataset.k; asc = th.dataset.k === 'nome'; } desenha(); });
+  $('lista').querySelectorAll('tr.r').forEach((tr) => tr.onclick = () => ficha(tr.dataset.k));
+}
+function celula(x, k) {
+  if (k === 'nome') return '<td class="l"><b>' + esc(tt(x.nome)) + '</b> <span class="mut">' + x.filial + ' · ' + x.equipe + ' vend.</span>' + (x.fora_arvore ? ' <span class="tag">fora da árvore</span>' : '') + '</td>';
+  if (k === 'ret_pct') return '<td class="' + cor(x.ret_pct, 80, 50) + '">' + pcT(x.ret_pct) + '<div class="mut">' + x.ret_dias + ' de ' + x.dias_uteis + ' dias</div></td>';
+  if (k === 'ret_nota') return '<td class="' + cor(x.ret_nota, 90, 75) + '">' + (x.ret_nota ?? '—') + '<div class="mut">' + (x.ret_checklist != null ? 'checklist ' + x.ret_checklist + '%' : 'sem checklist') + '</div></td>';
+  if (k === 'ret_cobertura') return '<td class="' + cor(x.ret_cobertura, 80, 50) + '">' + pcT(x.ret_cobertura) + '<div class="mut">' + x.ret_vends + ' de ' + x.equipe + '</div></td>';
+  if (k === 'ret_conv') return '<td class="' + cor(x.ret_conv, 50, 30) + '">' + pcT(x.ret_conv) + '<div class="mut">' + x.ret_visitas + ' visitas' + (x.ret_curtas ? ' · <span class="ruim">' + x.ret_curtas + ' &lt;5 min</span>' : '') + '</div></td>';
+  if (k === 'efeito_pct') return '<td class="' + (x.efeito_pct == null ? '' : x.efeito_pct > 0 ? 'ok' : 'ruim') + '">' + (x.efeito_pct == null ? '—' : (x.efeito_pct > 0 ? '+' : '') + x.efeito_pct + '%') + '<div class="mut">' + (x.efeito_n ? x.efeito_n + ' dias acomp.' : 'sem dia comparável') + '</div></td>';
+  if (k === 'comp_pct') return '<td class="' + cor(x.comp_pct, 80, 50) + '">' + pcT(x.comp_pct) + '<div class="mut">' + x.comp_dias + ' de ' + x.dias_uteis + ' dias</div></td>';
+  if (k === 'comp_fat_ok') return '<td class="' + cor(x.comp_fat_ok, 70, 40) + '">' + pcT(x.comp_fat_ok) + '<div class="mut">' + rs(x.comp_real) + ' de ' + rs(x.comp_fat) + '</div></td>';
+  if (k === 'meta_pct') return '<td class="' + cor(x.meta_pct, 100, 90) + '">' + (x.meta_pct == null ? '—' : x.meta_pct.toLocaleString('pt-BR') + '%') + '</td>';
+  return '<td>' + esc(x[k]) + '</td>';
+}
+async function ficha(k) {
+  aberto = k; desenha();
+  const x = L.find((y) => y.k === k); if (!x) return;
+  $('ficha').innerHTML = '<div class="box">Carregando a análise de ' + esc(tt(x.nome)) + '…</div>';
+  const d = await api('/api/estudo-supervisores?ficha=' + encodeURIComponent(x.filial + '|' + x.sup_id) + qPer());
+  if (!d.ok) { $('ficha').innerHTML = '<div class="box ruim">' + esc(d.erro || 'erro') + '</div>'; return; }
+  const R = d.resumo, H = [];
+  H.push('<div class="box" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button id="volta">← lista</button><div><b style="font-size:17px">' + esc(tt(R.nome)) + '</b> · ' + R.filial + ' <span class="mut">· ' + R.equipe + ' vendedores na árvore do CEVEN · ' + dBR(d.de) + ' a ' + dBR(d.ate) + ' · ' + R.dias_uteis + ' dias úteis</span></div></div>');
+  const card = (t, n, s, c) => '<div class="kc"><div class="t">' + t + '</div><div class="n ' + (c || '') + '">' + n + '</div><div class="s">' + s + '</div></div>';
+  H.push('<div class="grade">'
+    + card('🚶 RET', pcT(R.ret_pct), R.ret_dias + ' de ' + R.dias_uteis + ' dias úteis · ' + R.ret_visitas + ' visitas', cor(R.ret_pct, 80, 50))
+    + card('⭐ Qualidade do RET', R.ret_nota ?? '—', 'nota média da IA do CEVEN · checklist ' + (R.ret_checklist != null ? R.ret_checklist + '% feito' : 'sem dado'), cor(R.ret_nota, 90, 75))
+    + card('👥 Equipe acompanhada', pcT(R.ret_cobertura), R.ret_vends + ' de ' + R.equipe + ' vendedores foram a campo com ele', cor(R.ret_cobertura, 80, 50))
+    + card('🛒 RET que virou pedido', pcT(R.ret_conv), rs(R.ret_valor) + ' nos clientes visitados · tempo médio ' + (R.ret_min ?? '—') + ' min' + (R.ret_curtas ? ' · ' + R.ret_curtas + ' visitas com menos de 5 min' : ''), cor(R.ret_conv, 50, 30))
+    + card('📈 Vende mais com ele?', R.efeito_pct == null ? '—' : (R.efeito_pct > 0 ? '+' : '') + R.efeito_pct + '%', 'venda/dia acompanhado ' + rs(R.efeito_acomp) + ' x ' + rs(R.efeito_normal) + ' nos outros dias', R.efeito_pct == null ? '' : R.efeito_pct > 0 ? 'ok' : 'ruim')
+    + card('🤝 Compromisso', pcT(R.comp_pct), R.comp_dias + ' de ' + R.dias_uteis + ' dias · ' + R.comp_linhas + ' compromissos com vendedores', cor(R.comp_pct, 80, 50))
+    + card('✅ Compromisso cumprido', pcT(R.comp_fat_ok), 'faturamento: ' + rs(R.comp_real) + ' digitado de ' + rs(R.comp_fat) + ' combinado · positivação cumprida ' + pcT(R.comp_pos_ok), cor(R.comp_fat_ok, 70, 40))
+    + card('🎯 Meta da equipe', R.meta_pct == null ? '—' : R.meta_pct.toLocaleString('pt-BR') + '%', 'faturado + carteira ÷ meta (GEROT)', cor(R.meta_pct, 100, 90))
+    + '</div>');
+  if (R.etapas || (d.itens_pulados || []).length) H.push('<div class="box"><h3>✅ Checklist do RET <small>quanto de cada etapa ele faz e o que mais deixa de fazer</small></h3><div class="grade" style="margin-bottom:8px">'
+    + ['PREPARAÇÃO', 'GÔNDOLA', 'NEGOCIAÇÃO', 'FECHAMENTO'].map((e) => { const v = (R.etapas || {})[e]; return '<div class="kc"><div class="t">' + e + '</div><div class="n ' + cor(v, 90, 75) + '">' + (v == null ? '—' : v + '%') + '</div></div>'; }).join('') + '</div>'
+    + ((d.itens_pulados || []).length ? '<table><tr><th class="l">Item que ficou sem fazer</th><th>Vezes</th></tr>' + d.itens_pulados.map((x) => '<tr><td class="l">' + esc(x.item) + '</td><td class="ruim">' + x.vezes + '</td></tr>').join('') + '</table>' : '<span class="mut">Fez todos os itens do checklist em todas as visitas.</span>') + '</div>');
+  // por vendedor
+  H.push('<div class="box"><h3>👥 Vendedores da equipe <small>dias que ele acompanhou, venda no dia acompanhado x nos outros dias e compromissos</small></h3><table><tr><th class="l">Vendedor</th><th>Dias acomp.</th><th>Visitas RET</th><th>Venda/dia acomp.</th><th>Venda/dia sem ele</th><th>Diferença</th><th>Compromissos</th><th>Cumpridos (R$)</th></tr>'
+    + d.vendedores.sort((a, b) => b.dias_acomp - a.dias_acomp || b.comp - a.comp).map((v) => '<tr><td class="l">' + esc(v.rca + ' - ' + tt(v.nome)) + (v.na_arvore ? '' : ' <span class="tag">fora da equipe hoje</span>') + '</td><td class="' + (v.dias_acomp ? '' : 'ruim') + '">' + v.dias_acomp + '</td><td>' + v.visitas_ret + '</td><td>' + rs(v.media_acomp) + '</td><td>' + rs(v.media_normal) + '</td><td class="' + (v.efeito_pct == null ? '' : v.efeito_pct > 0 ? 'ok' : 'ruim') + '">' + (v.efeito_pct == null ? '—' : (v.efeito_pct > 0 ? '+' : '') + v.efeito_pct + '%') + '</td><td>' + v.comp + '</td><td>' + (v.comp_fat_n ? v.comp_ok + ' de ' + v.comp_fat_n : '—') + '</td></tr>').join('')
+    + '</table><div class="explica">Venda/dia = pedido digitado no CEVEN pelo vendedor, só dias úteis com venda. "Diferença" compara o dia em que o supervisor foi a campo com ele com os outros dias.</div></div>');
+  // visitas do RET
+  H.push('<div class="box"><h3>🚶 Clientes visitados no RET (' + d.visitas.length + ') <small>com quem, quanto tempo e se o cliente comprou no dia</small></h3>' + (d.visitas.length ? '<table><tr><th class="l">Dia</th><th>Check-in</th><th>Tempo</th><th class="l">Vendedor</th><th class="l">Cliente</th><th>Nota</th><th class="l">Checklist (P · G · N · F)</th><th class="l">Faltou / observação</th><th>Foto · mapa</th><th>Pedido no dia</th></tr>'
+    + d.visitas.map((v) => '<tr><td class="l">' + dBR(v.dia) + '</td><td>' + hBR(v.checkin) + '</td><td class="' + (v.min != null && v.min < 5 ? 'ruim' : '') + '">' + (v.min ?? '—') + ' min</td><td class="l">' + esc(v.rca + ' - ' + tt(v.vendedor)) + '</td><td class="l">' + esc(tt(v.nome) || v.cnpj || 'Cliente') + ' <a href="#" class="cli" data-cli="' + esc(v.cliente) + '">#' + esc(v.cliente) + ' ↗</a>' + (v.cidade ? ' <span class="mut">' + esc(tt(v.cidade)) + '</span>' : '') + '</td>'
+      + '<td class="' + cor(v.nota, 90, 75) + '" title="' + esc(v.feedback || '') + '">' + (v.nota ?? '—') + '</td>'
+      + '<td class="l">' + (v.etapas && v.etapas.length ? v.etapas.map((e) => '<span class="' + (e.f >= e.t ? 'ok' : 'ruim') + '" title="' + esc(e.n) + '">' + e.f + '/' + e.t + '</span>').join(' · ') : '<span class="mut">—</span>') + '</td>'
+      + '<td class="l" style="min-width:180px">' + (v.faltou && v.faltou.length ? '<span class="ruim">' + esc(v.faltou.join(', ')) + '</span>' : v.etapas ? '<span class="ok">nada</span>' : '') + (v.obs ? '<div class="mut">“' + esc(v.obs) + '”</div>' : '') + '</td>'
+      + '<td>' + (v.foto ? '<a href="' + esc(v.foto) + '" target="_blank" rel="noopener">📷</a>' : '') + (v.lat != null ? ' <a href="https://www.google.com/maps?q=' + v.lat + ',' + v.lon + '" target="_blank" rel="noopener" title="precisão ' + Math.round(v.prec || 0) + ' m">📍</a>' : '') + '</td>'
+      + '<td class="' + (v.valor > 0 ? 'ok' : 'mut') + '">' + (v.valor > 0 ? rs(v.valor) : 'não comprou') + '</td></tr>').join('') + '</table>' : '<span class="mut">Nenhuma visita de RET no período.</span>') + '</div>');
+  // compromisso x realizado
+  H.push('<div class="box"><h3>🤝 Compromisso x realizado <small>o que ele combinou com cada vendedor no dia e o que foi digitado</small></h3>' + (d.compromissos.length ? '<table><tr><th class="l">Dia</th><th class="l">Vendedor</th><th>Faturamento combinado</th><th>Digitado</th><th>Positivação combinada</th><th>Clientes com pedido</th></tr>'
+    + d.compromissos.map((c) => '<tr><td class="l">' + dBR(c.dia) + '</td><td class="l">' + esc(c.rca + ' - ' + tt(c.vendedor)) + '</td><td>' + (c.fat_comp ? rs(c.fat_comp) : '—') + '</td><td class="' + (c.fat_comp ? (c.fat_real >= c.fat_comp ? 'ok' : 'ruim') : '') + '">' + rs(c.fat_real) + '</td><td>' + (c.pos_comp || '—') + '</td><td class="' + (c.pos_comp ? (c.pos_real >= c.pos_comp ? 'ok' : 'ruim') : '') + '">' + c.pos_real + '</td></tr>').join('') + '</table>' : '<span class="mut">Nenhum compromisso no período.</span>') + '</div>');
+  // dia a dia
+  H.push('<div class="box"><h3>📅 Dia a dia <small>dias úteis do período</small></h3><table><tr><th class="l">Dia</th><th>Visitas no RET</th><th>Compromissos</th></tr>' + d.dia_a_dia.map((x) => '<tr><td class="l">' + dBR(x.dia) + '</td><td class="' + (x.ret ? '' : 'ruim') + '">' + (x.ret || 'sem RET') + '</td><td class="' + (x.comp ? '' : 'ruim') + '">' + (x.comp || 'sem compromisso') + '</td></tr>').join('') + '</table></div>');
+  $('ficha').innerHTML = H.join('');
+  $('volta').onclick = () => { aberto = null; $('ficha').innerHTML = ''; desenha(); };
+}
+document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a.cli'); if (!a) return; e.preventDefault(); const fil = String(aberto || '').split('|')[0];
+  try { if (window.parent !== window && typeof window.parent.irPara === 'function') return window.parent.irPara('operacao', 'cliente', { filial: fil, cliente: a.dataset.cli }); } catch (x) {}
+  window.open('/cliente?filial=' + fil + '&c=' + encodeURIComponent(a.dataset.cli), '_blank'); });
+['fPer', 'fFil'].forEach((id) => $(id).onchange = () => { aberto = null; $('ficha').innerHTML = ''; carrega(); });
+$('fBus').oninput = desenha;
+carrega();
+</script>
+</body>
+</html>
