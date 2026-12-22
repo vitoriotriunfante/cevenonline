@@ -2104,18 +2104,7 @@ async function main() {
   try { const enx = (o, d = 0) => d > 3 || o == null || typeof o !== 'object' ? (typeof o === 'string' ? o.slice(0, 60) : o) : Array.isArray(o) ? o.slice(0, 2).map((x) => enx(x, d + 1)) : Object.fromEntries(Object.entries(o).slice(0, 12).map(([k, v]) => [k, enx(v, d + 1)])); await api('POST', '', { metas_pna: { mes: 'AMOSTRA_META', dados: { meta: enx(cubo.meta), chaves_meta: cubo.meta && typeof cubo.meta === 'object' ? Object.keys(cubo.meta).slice(0, 80) : null, resumo_chaves: cubo.resumo && typeof cubo.resumo === 'object' ? Object.keys(cubo.resumo).slice(0, 80) : null } } }); } catch (e) { log('amostra meta: falhou', String(e.message || e).slice(0, 80)); }   // 30/11: achar a meta de MIX (amostra so no D1)
   try { if (cubo && cubo.metasPna) await api('POST', '', { metas_pna: { mes: String(cubo.mes || '').slice(0, 7) || new Date().toISOString().slice(0, 7), dados: cubo.metasPna } }); } catch (e) { log('metas_pna: falhou', String(e.message || e).slice(0, 80)); }
   log('MOTOR_KEYS:', Object.keys(motor || {}).join(','));
-  // 22/12/2026 (Vitorio: 'a meta e RECORRENCIA'): a pasta da recorrencia no D1 e recalculada aqui e diverge da tela do GEROT (1064 MCD: D1 4/3/0, GEROT 6/5/2).
-  // O motor do GEROT tem pastaDoMes: diagnostico SO de leitura (assinatura e formato) para passar a gravar a lista do proprio GEROT.
-  try {
-    const fp = motor && motor.pastaDoMes;
-    log('PASTA_FN:', typeof fp, String(fp || '').slice(0, 3000).replace(/\s+/g, ' '));
-    if (typeof fp === 'function') {
-      const forma = (o, d = 0) => o == null ? String(o) : Array.isArray(o) ? 'arr[' + o.length + ']' + (o.length && d < 2 ? '<' + forma(o[0], d + 1) + '>' : '') : typeof o === 'object' ? '{' + Object.keys(o).slice(0, 25).map((k) => k + (d < 2 ? ':' + forma(o[k], d + 1) : '')).join(',') + '}' : typeof o;
-      for (const args of [[], [String(cubo.mes || '').slice(0, 7)], [{ mes: String(cubo.mes || '').slice(0, 7) }]]) {
-        try { log('PASTA_TRY', JSON.stringify(args), '->', forma(fp(...args)).slice(0, 2500)); } catch (e) { log('PASTA_TRY', JSON.stringify(args), 'ERRO', e.message); }
-      }
-    }
-  } catch (e) { log('PASTA_FN erro', e.message); }
+  // 22/12/2026: motor.pastaDoMes NAO e a recorrencia (e a pasta de industrias por vendedor: { vendedor: [idx fornecedor] }). A conta da 'Lista do dia 1' esta na tela (ver RECORR_SRC em gerot_motor_lib.mjs).
   const sampleCad = cubo && cubo.clivenCad && cubo.clivenCad.c ? Object.values(cubo.clivenCad.c)[0] : null;
   log('STRUCT_OBS:', JSON.stringify({
     campo: cubo && cubo.campo ? Object.keys(cubo.campo) : null,

@@ -169,7 +169,15 @@ function extrairMotorECubo(cacheFiles, log) {
   }
   if (partesMontadas) log(`cuboPartes montadas: ${partesMontadas}`);
 
-  return { mjs, cubo };
+  // 22/12/2026 (diagnostico so de leitura): onde a tela Recorrencia do GEROT calcula a 'Lista do dia 1' (fora do JSON do cubo)
+  const achados = [];
+  try {
+    for (const termo of ['congelada', 'Lista do dia', 'D-90', '.recencia']) {
+      let p = full.indexOf(Buffer.from(termo)), k = 0;
+      while (p >= 0 && k < 3) { if (!(p >= start && p <= end)) { achados.push({ termo, pos: p, txt: full.toString('utf8', Math.max(0, p - 3000), Math.min(full.length, p + 1500)) }); k++; } p = full.indexOf(Buffer.from(termo), p + termo.length); }
+    }
+  } catch (e) { /* so diagnostico */ }
+  return { mjs, cubo, achados };
 }
 
 function limpaCacheAntigo(cacheDir, blocosAtuais, maxBytes = 900 * 1024 * 1024) {
@@ -247,7 +255,8 @@ export async function carregarCuboEMotor(cookie, opts = {}) {
 
   limpaCacheAntigo(cacheDir, blocos);
 
-  const { mjs, cubo } = extrairMotorECubo(files, log);
+  const { mjs, cubo, achados } = extrairMotorECubo(files, log);
+  for (const a of achados || []) log('RECORR_SRC', a.termo, '@' + a.pos, String(a.txt).replace(/\s+/g, ' '));
   if (!cubo || !cubo.fat) {
     throw new Error('cubo.fat ausente apos montar cuboGerot e cuboParte');
   }
