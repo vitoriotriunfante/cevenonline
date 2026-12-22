@@ -11,6 +11,7 @@
 // =========================================================================
 import { exigeSenhaEquipe } from '../_lib/senha_equipe.js';
 import { usuarioDaSessao } from '../_lib/central_auth.js';
+import { ASSUNTOS, estadoPermissoes } from '../_lib/jota/permissoes.js';
 
 const CORS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
 const j = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: CORS });
@@ -34,7 +35,7 @@ async function lerPessoas({ request, env }) {
   await aplicaAgendados(env);
   const hq = new URL(request.url).searchParams.get('historico'); if (hq !== null) return j({ ok: true, ...(await historico(env, hq)) });
   const E = await equipe(env); if (!E) return j({ ok: false, erro: 'Gestão de Equipe sem dado' }, 503);
-  const { results: bc } = await env.DB.prepare("SELECT celular, nome, papel, filial, grupo, supervisor, ativo, situacao, rca, salvou_jota FROM bot_contatos WHERE papel <> 'grupo'").all();
+  const { results: bc } = await env.DB.prepare("SELECT celular, nome, papel, filial, grupo, supervisor, ativo, situacao, rca, salvou_jota, escopo_json FROM bot_contatos WHERE papel <> 'grupo'").all();
   let cu = []; try { cu = (await env.DB.prepare('SELECT celular, email, nome, papel, filial, perfil, status, ultimo_login FROM central_usuarios').all()).results || []; } catch (e) {}
   const usadosBC = new Set(), usadosCU = new Set();
   const cuPorCel = new Map(cu.map((u) => [fim8(u.celular), u])), cuPorNome = new Map(cu.map((u) => [nrm(u.nome), u]));
@@ -88,10 +89,14 @@ async function lerPessoas({ request, env }) {
     p.linha = cel ? (LC.get(fim8(cel)) || null) : null;
     p.perguntas = (U.get(cel) || {}).n || 0; p.ultima_pergunta = (U.get(cel) || {}).ult || null; p.piloto = PIL.has(cel);
     if (p.salvou_jota === undefined) p.salvou_jota = b.salvou_jota || '';
+    if (b.celular) p.permissoes = estadoPermissoes(b);   // 22/12/2026: assuntos liberados no JOTA, na mesma ficha
     if (p.papel === 'vendedor' && p.rca) { const k = p.filial + '|' + Number(p.rca); p.pj = PJA.has(k); p.pj_aceite = p.pj ? PJA.get(k) : null;
       if (p.id.startsWith('v|')) { p.vinculo_gestao = p.vinculo || ''; p.vinculo = p.pj ? 'PJ' : 'CLT'; } }
   }
-  return j({ ok: true, gerado_em: new Date().toISOString(), equipe_em: E.em, equipe_por: E.por, total: P.length, pessoas: P });
+  // 22/12/2026 (Vitorio: 'Roberto vira gerente em janeiro, Giani vira supervisor de AS'): mudancas agendadas aparecem no topo da tela
+  const NOME = new Map(P.map((x) => [x.id, (x.rca ? x.rca + ' - ' : '') + x.nome]));
+  const agenda = (await q('SELECT id, desde, corpo_json, motivo, quem FROM pessoas_agenda WHERE aplicado_em IS NULL ORDER BY desde, id')).map((a) => { let c = {}; try { c = JSON.parse(a.corpo_json); } catch (e) {} return { desde: a.desde, id: c.id, nome: NOME.get(c.id) || (c.pessoa || {}).nome || c.id, campo: c.campo, valor: c.valor, motivo: a.motivo, quem: a.quem }; });
+  return j({ ok: true, gerado_em: new Date().toISOString(), equipe_em: E.em, equipe_por: E.por, total: P.length, pessoas: P, assuntos: ASSUNTOS.map((a) => ({ id: a.id, nome: a.nome, padrao: a.padrao })), agenda });
 }
 
 const CAMPOS_EQUIPE = { mostra: (x) => x === true || x === 'true' || x === 'SIM', vinculo: (x) => (['CLT', 'PJ', ''].includes(String(x).toUpperCase()) ? String(x).toUpperCase() : null), motivo: (x) => String(x || '').slice(0, 200), grupo: (x) => String(x || '').toUpperCase().slice(0, 30) };
@@ -150,7 +155,8 @@ async function aplica(env, quem, b) {
     if (novo.length !== 12) return j({ ok: false, erro: 'celular inválido: use DDD + número' }, 400);
     const outro = await env.DB.prepare('SELECT nome FROM bot_contatos WHERE substr(celular, -8) = ? AND celular <> ?').bind(novo.slice(-8), dig(pessoa.celular)).first();
     if (outro) return j({ ok: false, erro: 'esse celular já é de ' + outro.nome }, 409);
-    if (pessoa.celular) await env.DB.prepare("UPDATE bot_contatos SET celular = ?, atualizado_em = datetime('now') WHERE celular = ?").bind(novo, dig(pessoa.celular)).run();
+    const tem = pessoa.celular ? await env.DB.prepare('SELECT 1 FROM bot_contatos WHERE celular = ?').bind(dig(pessoa.celular)).first() : null;
+    if (tem) await env.DB.prepare("UPDATE bot_contatos SET celular = ?, atualizado_em = datetime('now') WHERE celular = ?").bind(novo, dig(pessoa.celular)).run();
     else await env.DB.prepare("INSERT INTO bot_contatos (celular, nome, papel, filial, grupo, supervisor, rca, ativo, situacao, atualizado_em) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 'ativo', datetime('now'))").bind(novo, pessoa.nome || '', pessoa.papel || 'vendedor', pessoa.filial || '', pessoa.grupo || null, pessoa.supervisor || null, pessoa.rca || null).run();
     await log(pessoa.celular, novo); return j({ ok: true, celular: novo });
   }
@@ -160,8 +166,13 @@ async function aplica(env, quem, b) {
     valor = col === 'papel' ? String(valor || '').toLowerCase() : String(valor || '').toUpperCase();
     if (col === 'papel' && !['vendedor', 'supervisor', 'gerente', 'diretoria', 'ceo', 'industria'].includes(valor)) return j({ ok: false, erro: 'papel inválido' }, 400);
     const ant = await env.DB.prepare(`SELECT ${col} v FROM bot_contatos WHERE celular = ?`).bind(cel).first();
-    await env.DB.prepare(`UPDATE bot_contatos SET ${col} = ?, atualizado_em = datetime('now') WHERE celular = ?`).bind(valor, cel).run();
+    // 22/12/2026: quem so tinha acesso a Central (ex.: gerente pre-cadastrado) ganha o contato do JOTA quando recebe o cargo
+    if (!ant) { if (col !== 'papel') return j({ ok: false, erro: 'sem contato no JOTA: defina o cargo primeiro' }, 400);
+      await env.DB.prepare("INSERT INTO bot_contatos (celular, nome, papel, filial, grupo, supervisor, rca, ativo, situacao, atualizado_em) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 'ativo', datetime('now'))").bind(cel, String(pessoa.nome || '').toUpperCase(), valor, String(pessoa.filial || '').toUpperCase(), pessoa.grupo || null, pessoa.supervisor || null, pessoa.rca || null).run(); }
+    else await env.DB.prepare(`UPDATE bot_contatos SET ${col} = ?, atualizado_em = datetime('now') WHERE celular = ?`).bind(valor, cel).run();
     try { await env.DB.prepare(`UPDATE central_usuarios SET ${col} = ? WHERE substr(celular, -8) = ?`).bind(valor, cel.slice(-8)).run(); } catch (e) {}
+    // cargo novo de gestao = perfil novo na Central (o master nunca muda por aqui); quem deixa a gestao continua com o acesso que tem ate alguem bloquear
+    if (col === 'papel' && ['gerente', 'diretoria', 'ceo'].includes(valor)) try { await env.DB.prepare("UPDATE central_usuarios SET perfil = ? WHERE substr(celular, -8) = ? AND perfil <> 'master'").bind(valor === 'gerente' ? 'gerente' : 'diretoria', cel.slice(-8)).run(); } catch (e) {}
     await log(ant && ant.v, valor); return j({ ok: true });
   }
   return j({ ok: false, erro: 'campo não editável aqui' }, 400);

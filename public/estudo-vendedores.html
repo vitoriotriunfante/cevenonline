@@ -21,7 +21,7 @@
   th, td { border-bottom:1px solid var(--borda); padding:5px 7px; text-align:right; white-space:nowrap; }
   th { position:sticky; top:0; background:var(--card); cursor:pointer; color:var(--mut); font-weight:600; }
   td.l, th.l { text-align:left; white-space:normal; }
-  tr.r:hover { background:#18243d; cursor:pointer; } tr.sel { background:#1d2d4d; }
+  tr.r:hover { background:color-mix(in srgb, var(--az) 8%, transparent); cursor:pointer; } tr.sel, tr.sel td { background:color-mix(in srgb, var(--az) 16%, transparent) !important; color:var(--tx) !important; } tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--az); }   /* 22/12/2026: sem cor escura fixa (sumia no modo claro) */
   main { padding:10px 12px; }
   main.lista #lado { width:100%; } main.lista #ficha { display:none; }
   main.ficha { display:grid; grid-template-columns:280px minmax(0, 1fr); gap:12px; }
@@ -39,8 +39,9 @@
   textarea { width:100%; min-height:80px; }
   .tag { display:inline-block; padding:1px 7px; border-radius:10px; font-size:12px; background:color-mix(in srgb, var(--az) 14%, transparent); color:var(--tx); border:1px solid color-mix(in srgb, var(--az) 30%, transparent); }
   .sgr { border:1px solid var(--borda); border-radius:9px; padding:6px 9px; margin-bottom:6px; } .sgh { display:flex; gap:8px; align-items:baseline; margin-bottom:3px; } .sgp { margin-left:auto; font-size:18px; font-weight:800; } .sgp small { font-size:11.5px; font-weight:500; color:var(--mut); margin-left:4px; }
-  .sit { display:grid; grid-template-columns:minmax(0,1fr) 90px 34px 62px; gap:8px; align-items:center; font-size:12.5px; padding:2px 0; } .sil { color:var(--mut); } .sib { height:7px; background:color-mix(in srgb, var(--mut) 20%, transparent); border-radius:4px; overflow:hidden; } .sib i { display:block; height:100%; background:currentColor; } .sib i.ok { color:var(--g); } .sib i.med { color:var(--a); } .sib i.ruim { color:var(--v); } .sit b { text-align:right; } .sipt { text-align:right; font-size:11.5px; }
-  @media (max-width:700px) { .sit { grid-template-columns:minmax(0,1fr) 60px 30px; } .sipt { display:none; } }
+  .sith { font-size:11px !important; color:var(--mut); text-transform:uppercase; letter-spacing:.03em; } .sith span:nth-child(3), .sith span:nth-child(4) { text-align:right; }
+  .sit { display:grid; grid-template-columns:minmax(0,1fr) 90px 40px 74px; gap:8px; align-items:center; font-size:12.5px; padding:2px 0; } .sil { color:var(--mut); } .sib { height:7px; background:color-mix(in srgb, var(--mut) 20%, transparent); border-radius:4px; overflow:hidden; } .sib i { display:block; height:100%; background:currentColor; } .sib i.ok { color:var(--g); } .sib i.med { color:var(--a); } .sib i.ruim { color:var(--v); } .sit b { text-align:right; } .sipt { text-align:right; font-size:11.5px; }
+  @media (max-width:700px) { .sit { grid-template-columns:minmax(0,1fr) 40px 34px 64px; } }
   details summary { cursor:pointer; }
   .presets button { font-size:13px; }
 </style>
@@ -87,13 +88,18 @@ const cs = (s) => s == null ? '' : s >= 70 ? 'ok' : s >= 50 ? 'med' : 'ruim';
 // 21/12/2026 (Vitorio: "precisa estar claro como e a pontuacao e o que influencia em Resultado e Comportamento... com cores"):
 // cada item = nota 0-100 x peso; Resultado vale 60 pts e Comportamento 40; o score e a soma dos pontos
 function blocoScore(R, s) {
+  // 22/12/2026 (Vitorio: 'o que e +3 de 25? e +2,9 de 15?'): duas colunas com titulo — NOTA (0-100) e PONTOS (o que a nota rende no peso do item)
+  const pts = (n, p) => n == null ? null : Math.round(n * p / 10) / 10;
+  const f1 = (x) => String(x).replace('.', ',');
   const grupo = (g, ic, tot, nota) => { const L = R.map((r, i) => [r, i]).filter(([r]) => r[0] === g);
-    const pts = L.reduce((a, [r, i]) => a + (s.score_itens && s.score_itens[i] != null ? s.score_itens[i] * r[2] / 100 : 0), 0);
-    return `<div class="sgr"><div class="sgh">${ic} <b>${g}</b> <span class="mut">vale ${tot} pts</span><span class="sgp ${cs(nota)}">${nota ?? '—'}<small>/100 → ${Math.round(pts)} de ${tot} pts</small></span></div>` +
-      L.map(([r, i]) => { const n = s.score_itens ? s.score_itens[i] : null;
-        return `<div class="sit"><span class="sil">${esc(r[1])}</span><span class="sib"><i class="${cs(n)}" style="width:${n == null ? 0 : Math.max(2, n)}%"></i></span><b class="${cs(n)}">${n ?? '—'}</b><span class="mut sipt">${n == null ? '—' : '+' + (Math.round(n * r[2] / 10) / 10).toString().replace('.', ',')} de ${r[2]}</span></div>`; }).join('') + '</div>'; };
+    const soma = L.reduce((a, [r, i]) => a + (pts(s.score_itens ? s.score_itens[i] : null, r[2]) || 0), 0);
+    return `<div class="sgr"><div class="sgh">${ic} <b>${g}</b><span class="sgp ${cs(nota)}">${Math.round(soma)} <small>de ${tot} pts</small></span></div>` +
+      '<div class="sit sith"><span></span><span></span><span>nota</span><span>pontos</span></div>' +
+      L.map(([r, i]) => { const n = s.score_itens ? s.score_itens[i] : null, p = pts(n, r[2]);
+        return `<div class="sit"><span class="sil">${esc(r[1])}</span><span class="sib"><i class="${cs(n)}" style="width:${n == null ? 0 : Math.max(2, n)}%"></i></span><b class="${cs(n)}">${n ?? '—'}</b><span class="sipt">${p == null ? '<span class="mut">sem dado</span>' : `<b>${f1(p)}</b> <span class="mut">de ${r[2]}</span>`}</span></div>`; }).join('') + '</div>'; };
+  const ex = R.findIndex((r) => r[0] === 'Resultado'), nEx = s.score_itens ? s.score_itens[ex] : null;
   return grupo('Resultado', '🎯', 60, s.score_res) + grupo('Comportamento', '🧭', 40, s.score_comp) +
-    '<div class="mut" style="font-size:11.5px;margin-top:4px">Score = pontos do Resultado + pontos do Comportamento. Cada item: nota 0–100 × peso. <b class="ok">verde ≥ 70</b> · <b class="med">amarelo 50–69</b> · <b class="ruim">vermelho &lt; 50</b>.</div>';
+    `<div class="mut" style="font-size:11.5px;margin-top:4px">Cada item recebe uma <b>nota de 0 a 100</b> e vale um número de <b>pontos</b> (o peso). Pontos = nota × peso ÷ 100${nEx != null ? ` — ex.: ${esc(String(R[ex][1]).split(' (')[0])} nota ${nEx} × ${R[ex][2]} ÷ 100 = <b>${f1(pts(nEx, R[ex][2]))} pts</b>` : ''}. <b>Score = soma dos pontos</b> (máx. 100). Nota: <b class="ok">verde ≥ 70</b> · <b class="med">amarelo 50–69</b> · <b class="ruim">vermelho &lt; 50</b>.</div>`;
 }
 const rs = (v) => v == null ? '—' : 'R$ ' + Math.round(v).toLocaleString('pt-BR');
 const tt = (s) => String(s || '').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
@@ -182,7 +188,7 @@ function pinta() {
   H.push(`<div class="box"><h3>4 metas do RV — ${mesBR(m.mes)} <small>${m.mes_fechado ? 'mês fechado' : 'mês aberto: Faturado + Carteira (Captação) e Positivação + Carteira'}</small></h3><div class="kpis">
     ${fatCardHtml}
     ${posCardHtml}
-    <div>Recompra<b class="${cor(m.pct_rec)}">${pc(m.pct_rec)}</b><span class="mut">${m.rec_positivados ?? '—'} de ${m.rec_meta ?? '—'}</span></div>
+    <div>Recorrência<b class="${cor(m.pct_rec)}">${pc(m.pct_rec)}</b><span class="mut">${m.rec_positivados ?? '—'} de ${m.rec_meta ?? '—'}</span></div>
     <div>Mix SKU/cliente<b>${m.mix_sku_cli != null ? Number(m.mix_sku_cli).toFixed(1) : '—'}</b><span class="mut">ticket ${rs(m.ticket)}</span></div></div></div>`);
   // cards (resumo) -> clicar abre o detalhe
   const conv = v.rota ? Math.round(100 * v.compr / v.rota) : null, nCI = (fu.ci_comprou || 0) + (fu.ci_justif || 0) + (fu.ci_nada || 0);
@@ -238,7 +244,7 @@ function detalhe(b) {
   if (b === 'evol') {
     const gt = f.gerot || {}, tend = gt.tend != null ? Number(gt.tend) : null;
     const clByM = new Map((f.cliven || []).map((x) => [x.mes, x])), cadByM = new Map((f.cadastros || []).map((x) => [x.mes, x]));
-    return `<div class="box"><h3>📈 Evolução mês a mês <small>no mês aberto, mostra Faturado + Carteira e Positivação + Carteira junto com o faturado</small></h3><table><tr><th class="l">Mês</th><th>Fat</th><th>Pos</th><th>Recompra</th><th>Mix</th><th>Eficácia</th><th>Eficiência</th><th>Devolução</th><th>Justificativas</th><th>Lances</th><th>Fat/Capt (R$)</th><th>Carteira</th><th>Aprov. Cart.</th><th>Cadastros</th><th>Dias +MIX</th><th>Dias JOTA</th></tr>${f.meses.map((x) => {
+    return `<div class="box"><h3>📈 Evolução mês a mês <small>no mês aberto, mostra Faturado + Carteira e Positivação + Carteira junto com o faturado</small></h3><table><tr><th class="l">Mês</th><th>Fat</th><th>Pos</th><th>Recorrência</th><th>Mix</th><th>Eficácia</th><th>Eficiência</th><th>Devolução</th><th>Justificativas</th><th>Lances</th><th>Fat/Capt (R$)</th><th>Carteira</th><th>Aprov. Cart.</th><th>Cadastros</th><th>Dias +MIX</th><th>Dias JOTA</th></tr>${f.meses.map((x) => {
       const cl = clByM.get(x.mes), cad = cadByM.get(x.mes);
       const fatCel = !x.mes_fechado ? `<td class="${cor(gt.pct_fat_cart ?? tend)}">${pc(gt.pct_fat_cart ?? tend)}<br><span class="mut">fat ${pc(x.pct_fat)}${tend != null ? ' · tend ' + pc(tend) : ''}</span></td>` : `<td class="${cor(x.pct_fat)}">${pc(x.pct_fat)}</td>`;
       const posCel = !x.mes_fechado ? `<td class="${cor(gt.pct_pos_cart ?? x.pct_pos)}">${pc(gt.pct_pos_cart ?? x.pct_pos)}<br><span class="mut">fat ${pc(x.pct_pos)}</span></td>` : `<td class="${cor(x.pct_pos)}">${pc(x.pct_pos)}</td>`;
@@ -250,15 +256,19 @@ function detalhe(b) {
   if (b === 'cart') {
     const gt = f.gerot || {}, mByM = new Map((f.meses || []).map((x) => [x.mes, x])), clByM = new Map((f.cliven || []).map((x) => [x.mes, x])), cadByM = new Map((f.cadastros || []).map((x) => [x.mes, x]));
     const ms = [...new Set([...mByM.keys(), ...clByM.keys(), ...cadByM.keys()])].sort();
-    return `<div class="box"><h3>🗂️ Carteira Total (Cliven) & Cadastros Mês a Mês <small>aproveitamento sobre a carteira completa e ritmo de novos clientes</small></h3><table><tr><th class="l">Mês</th><th>Carteira Total</th><th>Ativos</th><th>Bloq.</th><th>Positivados</th><th>Meta Pos</th><th>Aprov. Carteira</th><th>Cadastros Novos</th><th>Já Compraram</th><th>% 1ª Compra</th><th>Saldo Cad.</th><th>Faturado / Captação</th></tr>${ms.map((mesK) => {
+    const SEQ = []; // 22/12/2026: valores do mes anterior para a seta (melhorou/piorou)
+    return `<div class="box"><h3>🗂️ Carteira Total (Cliven) & Cadastros Mês a Mês <small>clique no mês para ver os clientes · ▲▼ = contra o mês anterior (verde se melhorou)</small></h3><table><tr><th class="l">Mês</th><th>Carteira Total</th><th>Ativos</th><th>Bloq.</th><th>Positivados</th><th>Meta Pos</th><th>Aprov. Carteira</th><th>Cadastros Novos</th><th>Já Compraram</th><th>% 1ª Compra</th><th>Saldo Cad.</th><th>Faturado / Captação</th></tr>${ms.map((mesK) => {
       const xm = mByM.get(mesK) || {}, cl = clByM.get(mesK) || {}, cad = cadByM.get(mesK) || {};
       const abertoM = xm.mes && !xm.mes_fechado;
       const posUs = abertoM && gt.pos_cart != null ? gt.pos_cart : (cl.positivados ?? xm.pos);
       const valUs = abertoM && gt.fat_cart != null ? gt.fat_cart : (xm.fat_liq ?? cl.fat_mes);
       const posTxt = posUs != null ? (abertoM && gt.pos_cart != null && xm.pos != null ? `${posUs} <span class="mut">(${xm.pos} fat.)</span>` : posUs) : '—';
-      return `<tr><td class="l">${mesBR(mesK)}${abertoM ? ' <span class="tag">aberto</span>' : ''}</td><td><b>${cl.clientes_carteira ?? '—'}</b></td><td>${cl.clientes_ativos ?? '—'}</td><td>${cl.clientes_bloq ?? '—'}</td><td>${posTxt}</td><td>${xm.meta_pos ?? '—'}</td><td>${cl.clientes_carteira && posUs != null ? pc(posUs / cl.clientes_carteira) : '—'}</td><td><b>${cad.cadastrados ?? '—'}</b></td><td>${cad.ja_compraram ?? '—'}</td><td>${cad.cadastrados ? pc((cad.ja_compraram || 0) / cad.cadastrados) : '—'}</td><td>${cad.saldo ?? '—'}</td><td>${rs(valUs)}</td></tr>`;
+      const aprov = cl.clientes_carteira && posUs != null ? posUs / cl.clientes_carteira : null, ant = SEQ[SEQ.length - 1] || {}; SEQ.push({ cart: cl.clientes_carteira, pos: posUs, aprov, fat: valUs, bloq: cl.clientes_bloq });
+      const se = (a, b, bom = 1) => { if (a == null || b == null || a === b || abertoM) return ''; const up = a > b; return ` <span class="${up === (bom > 0) ? 'ok' : 'ruim'}">${up ? '▲' : '▼'}</span>`; };
+      return `<tr class="cm" data-cm="${mesK}" title="ver os clientes de ${mesBR(mesK)}" style="cursor:pointer"><td class="l">${mesBR(mesK)} ›${abertoM ? ' <span class="tag">aberto</span>' : ''}</td><td><b>${cl.clientes_carteira ?? '—'}</b>${se(cl.clientes_carteira, ant.cart)}</td><td>${cl.clientes_ativos ?? '—'}</td><td>${cl.clientes_bloq ?? '—'}${se(cl.clientes_bloq, ant.bloq, -1)}</td><td>${posTxt}${se(posUs, ant.pos)}</td><td>${xm.meta_pos ?? '—'}</td><td>${aprov != null ? pc(aprov) : '—'}${se(aprov, ant.aprov)}</td><td><b>${cad.cadastrados ?? '—'}</b></td><td>${cad.ja_compraram ?? '—'}</td><td>${cad.cadastrados ? pc((cad.ja_compraram || 0) / cad.cadastrados) : '—'}</td><td>${cad.saldo ?? '—'}</td><td>${rs(valUs)}${se(valUs, ant.fat)}</td></tr>`;
     }).join('')}</table>
-    <div class="mut" style="margin-top:6px">Carteira total e aproveitamento vêm do Cliven (GEROT). Cadastros novos vêm do GEROT Cadastro de Clientes (quantidade e 1ª compra); o R$ mostrado é o total do vendedor no mês (o GEROT ainda não envia o R$ isolado só dos novos CNPJs).</div></div>`;
+    <div id="cmDet"></div>
+    <div class="mut" style="margin-top:6px">No mês aberto não há seta (o mês ainda não fechou). Carteira total e aproveitamento vêm do Cliven (GEROT). Cadastros novos vêm do GEROT Cadastro de Clientes (quantidade e 1ª compra); o R$ mostrado é o total do vendedor no mês (o GEROT ainda não envia o R$ isolado só dos novos CNPJs).</div></div>`;
   }
   if (b === 'vis') {
     const tot = v.rota || 0, P2 = (x) => tot ? Math.round(100 * (x || 0) / tot) + '%' : '—', ch = f.comp_hora || {}, hF = (ch.filial || {})[f.filial] || {}, hB = ch.brasil || {}, hM = (ch.melhor || {}).h || {};
@@ -439,6 +449,22 @@ carrega();
 })();
 
 // 17/12/2026 (Vitorio: "ver o cliente especifico e todo o historico clicando nos clientes nas abas"): #codigo abre a Ficha do Cliente
+// 22/12/2026 (Vitorio: 'quando clico em carteira nao vejo os clientes ao clicar no mes'): lista do mes com o mes anterior ao lado
+document.addEventListener('click', async (e) => { const tr = e.target.closest && e.target.closest('tr.cm[data-cm]'); if (!tr || e.target.closest('a')) return;
+  const box = $('cmDet'); if (!box) return; const mes = tr.dataset.cm; const [fil, rca] = String(aberto || '').split('-');
+  document.querySelectorAll('tr.cm').forEach((x) => x.classList.toggle('sel', x === tr));
+  box.innerHTML = '<div class="mut" style="margin:8px 0">Carregando os clientes de ' + mesBR(mes) + '…</div>';
+  const d = await api('/api/estudo-vendedores?carteira_mes=' + encodeURIComponent(fil + '-' + rca) + '&mes=' + mes).catch(() => null);
+  if (!d || !d.ok) { box.innerHTML = '<div class="mut">Clientes sem dado agora.</div>'; return; }
+  const sit = (c) => c.pos > 0 && c.m1 > 0 ? ['comprou nos 2 meses', 'ok', 0] : c.pos > 0 ? ['voltou a comprar', 'ok', 1] : c.m1 > 0 ? ['deixou de comprar', 'ruim', 2] : ['sem compra', 'mut', 3];
+  const L = d.clientes.map((c) => ({ ...c, s: sit(c) })).sort((a, b) => a.s[2] - b.s[2] || b.fat - a.fat || b.m1 - a.m1);
+  const n = (k) => L.filter((c) => c.s[2] === k).length;
+  box.innerHTML = '<div class="box" style="margin-top:10px"><h3>' + mesBR(mes) + ' · ' + L.length + ' clientes na carteira <small>' + n(0) + ' compraram nos 2 meses · <span class="ok">' + n(1) + ' voltaram</span> · <span class="ruim">' + n(2) + ' deixaram de comprar</span> · ' + n(3) + ' sem compra</small></h3>'
+    + '<table><tr><th class="l">Cliente</th><th class="l">Cidade</th><th class="l">Situação</th><th>Faturado no mês</th><th>Mês anterior</th><th>Média 3M</th><th>Indústrias</th><th>Última compra</th></tr>'
+    + L.map((c) => '<tr><td class="l">' + esc(tt(c.nome) || 'Cliente') + ' <a class="mut cli" href="#" data-cli="' + esc(c.cliente) + '" title="abrir a ficha do cliente">#' + esc(c.cliente) + ' ↗</a>' + (c.status && !/^(A|ATIVO)$/i.test(c.status) ? ' <span class="tag ruim">' + esc(({ B: 'bloqueado', I: 'inativo' })[String(c.status).toUpperCase()] || c.status) + '</span>' : '') + '</td><td class="l mut">' + esc(tt(c.cidade || '')) + '</td><td class="l"><span class="' + c.s[1] + '">' + c.s[0] + '</span></td><td>' + (c.fat ? rs(c.fat) : '—') + (c.fat && c.m1 ? (c.fat >= c.m1 ? ' <span class="ok">▲</span>' : ' <span class="ruim">▼</span>') : '') + '</td><td class="mut">' + (c.m1 ? rs(c.m1) : '—') + '</td><td class="mut">' + (c.m3 ? rs(c.m3) : '—') + '</td><td>' + (c.ind_pos || 0) + ' de ' + c.ind + '</td><td class="mut">' + (c.ult ? dBR(String(c.ult).slice(0, 10)) : '—') + '</td></tr>').join('')
+    + '</table><div class="mut" style="margin-top:6px">Fonte: Cliven (GEROT), cliente × indústria da carteira do vendedor. Mês anterior = faturado do cliente no mês anterior (M-1).</div></div>';
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a.cli'); if (!a) return; e.preventDefault(); e.stopPropagation(); const f = String(typeof aberto === 'string' && aberto ? aberto : '').split('-')[0]; abreCliente(f, a.dataset.cli); }, true);
 // 21/12/2026 (Vitorio: 'pq nao consigo clicar no cliente e ir direto para a aba clientes com todo o historico dele?'): dentro da Central abre a aba Clientes
 function abreCliente(fil, cli) { try { if (window.parent !== window && typeof window.parent.irPara === 'function') { window.parent.irPara('operacao', 'cliente', { filial: fil, cliente: String(cli) }); return; } } catch (e) { /* outra origem */ } window.open('/cliente?filial=' + encodeURIComponent(fil) + '&c=' + encodeURIComponent(cli), '_blank'); }

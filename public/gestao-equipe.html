@@ -958,10 +958,11 @@ function alternarCamposLogin() {
 let SESSAO_CENTRAL = false;
 async function checarLoginSalvo() {
   try {
-    const r = await fetch('/api/central-auth', { credentials: 'same-origin', cache: 'no-store' });
+    // 22/12/2026: chamava /api/central-auth sem acao (resposta 400) e o login da Central nunca valia: a tela pedia 'Identificacao da Equipe' dentro da Central
+    const r = await fetch('/api/central-auth?acao=eu', { credentials: 'same-origin', cache: 'no-store' });
     if (r.ok) {
-      const u = await r.json();
-      if (u && u.autenticado) {
+      const u = ((await r.json()) || {}).usuario;
+      if (u) {
         const isDir = u.perfil === 'diretoria' || u.perfil === 'master';
         if (isDir) SESSAO_CENTRAL = true;
         if (isDir || u.filial) {

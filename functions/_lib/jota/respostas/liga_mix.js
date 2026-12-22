@@ -356,7 +356,7 @@ export function respMenuVendedor(c) {
 // q = gerente (travado na filial/gerencia dele) · b = diretoria no Brasil · f = diretoria numa filial ('2 TPH'; FIL vira a sigla).
 export const MENU_GERENTE = [
   { r: 'Hoje: venda digitada, por vendedor', q: 'venda de hoje' },
-  { r: 'Mês: meta (faturado + carteira), ritmo e positivação', q: 'como esta a filial no mes' },
+  { r: 'Mês: quanto falta para a meta, por supervisor', q: 'quanto falta para a meta', sub: [['Visão completa da filial (ritmo, positivação)', 'como esta a filial no mes']] },
   { r: 'Por supervisor: % da meta e venda de hoje', q: 'venda por supervisor' },
   { r: 'Ranking de vendedores (melhores e piores)', q: 'ranking dos vendedores', sub: [['10 piores vendedores (% da meta)', '10 piores vendedores'], ['Todos os vendedores (% da meta)', 'vendedores da filial']] },
   { r: 'Zerados e rota de hoje', q: 'vendedores zerados', sub: [['Plano de visitas por supervisor', 'visitas de hoje por supervisor']] },
@@ -372,7 +372,7 @@ export const MENU_GERENTE = [
 ];
 export const MENU_DIRETORIA = [
   { r: 'Hoje: venda digitada por filial / gerência', b: 'venda brasil hoje', f: 'venda de hoje FIL' },
-  { r: 'Mês: meta (faturado + carteira) e ritmo por filial', b: 'como esta o brasil no mes', f: 'como esta FIL no mes' },
+  { r: 'Mês: quanto falta para a meta, por filial', b: 'quanto falta para a meta brasil', f: 'quanto falta para a meta FIL', sub: [['Visão completa (ritmo, positivação, mês passado)', 'como esta o brasil no mes']] },
   { r: 'Margem de contribuição por filial', b: 'margem por filial', f: 'margem FIL' },
   { r: 'Ranking de vendedores (melhores do Brasil)', b: 'ranking dos vendedores brasil', f: 'ranking dos vendedores FIL' },
   { r: 'Zerados e rota de hoje (por filial)', b: '__zerados__', f: 'vendedores zerados FIL' },

@@ -76,7 +76,7 @@ async function carregaFiltrosEquipe(db) {
 const SCORE_REGRA = [
   ['Resultado', 'Faturamento (tendência GEROT no mês aberto; % da meta no mês fechado)', 25],
   ['Resultado', 'Positivação (% da meta; com carteira no mês aberto)', 15],
-  ['Resultado', 'Recompra (% da meta)', 10],
+  ['Resultado', 'Recorrência (% da meta da pasta GEROT)', 10],
   ['Resultado', 'Mix SKU/cliente vs mediana da filial', 10],
   ['Comportamento', 'Eficácia (visita que vira pedido; alvo 50%)', 15],
   ['Comportamento', 'Carteira visitada (%)', 10],
@@ -297,6 +297,20 @@ export async function onRequest({ request, env }) {
     const supsRaw = await all(db, `SELECT DISTINCT a.filial, a.sup_cod, (SELECT MAX(s.sup_nome) FROM arvore_supervisores s WHERE s.filial = a.filial AND CAST(s.sup_id AS TEXT) = CAST(a.sup_cod AS TEXT)) sup_nome FROM analise_vendedor_mes a WHERE a.mes = ? AND a.sup_cod IS NOT NULL ORDER BY 1, 2`, mes).catch(() => all(db, 'SELECT DISTINCT filial, sup_cod FROM analise_vendedor_mes WHERE mes = ? AND sup_cod IS NOT NULL ORDER BY 1, 2', mes));
     const sups = supsRaw.filter((s) => supsOk.has(s.filial + '|' + s.sup_cod));
     return j({ mes, meses, vendedores: L, supervisores: sups, excluidos_n, score_regra: SCORE_REGRA });
+  }
+
+  // 22/12/2026 (Vitorio: 'quando clico em carteira nao vejo os clientes ao clicar no mes'): clientes da carteira (Cliven/GEROT) do vendedor no mes,
+  // com o mes anterior ao lado (comprou / deixou de comprar / voltou). Le pela chave (mes, filial, rca): ~100 linhas por clique.
+  const cmParam = u.searchParams.get('carteira_mes');
+  if (cmParam) {
+    const [F0, r0] = cmParam.split('-'); const F = String(F0 || '').toUpperCase().slice(0, 3), rca = Number(r0), mes = String(u.searchParams.get('mes') || '').slice(0, 7);
+    if (!/^[A-Z]{3}$/.test(F) || !rca || !/^\d{4}-\d{2}$/.test(mes)) return j({ erro: 'carteira_mes=FIL-RCA e mes=AAAA-MM' }, 400);
+    const rv = rcaVars(rca), inR = rv.map(() => '?').join(',');
+    const L = await all(db, `SELECT c.cliente, MAX(c.positivado) pos, SUM(COALESCE(c.fat_mes,0)) fat, SUM(COALESCE(c.m1,0)) m1, SUM(COALESCE(c.media_3m,0)) m3, MAX(c.ult_fat) ult,
+        SUM(CASE WHEN c.positivado > 0 THEN 1 ELSE 0 END) ind_pos, COUNT(*) ind, MAX(k.nome) nome, MAX(k.municipio) cidade, MAX(k.status) status
+      FROM gerot_cliven_carteira c LEFT JOIN gerot_cliven_clientes k ON k.filial = c.filial AND k.cliente = c.cliente
+      WHERE c.mes = ? AND c.filial = ? AND c.rca IN (${inR}) GROUP BY c.cliente`, mes, F, ...rv).catch(() => []);
+    return j({ ok: true, filial: F, rca, mes, clientes: L });
   }
 
   const ddParam = u.searchParams.get('dia_a_dia');

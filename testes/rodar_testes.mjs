@@ -1159,11 +1159,32 @@ secao('19. MENUS DO JOTA por papel e tela de casos (Vitorio, 21/12/2026: "revisa
     const r = AC.tiraRota('Digitado: *R$ 1* em *1* pedido\nVisitas da rota: 97 de 3.180 (com venda na rota: 11) · zerados: 268\n• *TPA* R$ 1 · 2 ped. · visitas 11/197 · 12 zerado(s)\n🎯 *Sugestão do Jota:* ver os zerados da TPH.');
     ok(!/visita|zerad/i.test(r) && /Digitado/.test(r) && /2 ped\./.test(r), 'sem rota regular: resposta da venda sai sem visitas e zerados (Vitorio 21/12/2026)'); }
   const evh = ler('public/estudo-vendedores.html');
-  ok(/function blocoScore/.test(evh) && /vale \$\{tot\} pts/.test(evh), 'ficha do vendedor: score explicado (Resultado 60 + Comportamento 40, nota x peso, cores)');
+  ok(/function blocoScore/.test(evh) && /de \$\{tot\} pts/.test(evh) && /nota × peso ÷ 100/.test(evh), 'ficha do vendedor: score explicado (Resultado 60 + Comportamento 40, nota x peso, cores)');
   ok(/const IV_SENT/.test(evh) && /celIV\(/.test(evh), 'ficha do vendedor: IVs com cor contra a filial e seta contra o mes anterior');
   ok(/function abreCliente/.test(evh) && /function abreCliente/.test(jh) && /irPara\('operacao', 'cliente'/.test(evh), 'clicar no cliente abre a aba Clientes da Central (historico completo)');
   ok(!/\.tag \{[^}]*background:#1b2742/.test(evh), 'ficha do vendedor: selo legivel no modo claro (sem fundo escuro fixo)');
+  { const JG = ler('functions/_lib/monitoria/jogo.js'), c2 = ler('functions/api/central-v2.js');
+    ok(/celularDeTeste\(celular\)\) return/.test(JG) && /!B\.seco\) \{/.test(ler('functions/_lib/jota/respostas/momentos.js')), 'focos: auditoria (55000...), numero de teste e resposta seca nunca viram foco (22/12/2026: 67 de 17-22/12 eram teste)');
+    ok(/export async function avaliaPendentes/.test(JG) && /avaliaPendentes\(db, hoje\)/.test(c2), 'focos: conferencia de todo dia pendente dos ultimos 7, sem depender do relatorio noturno');
+    ok(/focos_7d: focosRows\.filter\(\(f\) => f\.cumpriu != null\)/.test(c2) && /NOT LIKE '55000%'/.test(c2), 'focos: % cumpridos so sobre o que ja foi conferido e sem numero de teste');
+    ok(/Focos por vendedor/.test(cv) && /Proativo desligado/.test(cv), 'focos: tela por vendedor, tipo por extenso e aviso de proativo desligado'); }
+  { const SI = ler('functions/_lib/jota/respostas/simples.js'), IT = ler('functions/_lib/jota/intencao.js');
+    ok(/export async function respFaltaMeta/.test(SI) && /Faturado líquido \(R\$\)/.test(SI) && /Carteira pendente \(R\$\)/.test(SI) && /H00 · QUANTO FALTA PARA A META, SIMPLES/.test(IT), "'quanto falta para a meta' simples: uma linha por filial/supervisor, falta e % (faturado + carteira do GEROT)"); }
+  { // 22/12/2026 (Vitorio: 'ainda resquicios de tema escuro'): tela aberta dentro da Central nao fixa fundo escuro fora das variaveis do :root
+    const pgs = ['estudo-vendedores', 'justificativas', 'custos-d1', 'cliente', 'estudo', 'envios', 'jota-uso', 'saude', 'divergencias'];
+    const ruins = pgs.filter((p) => existsSync(join(RAIZ, 'public', p + '.html'))).flatMap((p) => ler('public/' + p + '.html').split('\n').filter((l) => !/:root|--bg:/.test(l) && /background:\s*#[0-3][0-9a-f][0-3][0-9a-f][0-5][0-9a-f]\b/i.test(l) && !/\.msg|\.barra/.test(l)).map(() => p));
+    ok(!ruins.length, 'telas da Central sem fundo escuro fixo (seguem o tema)' + (ruins.length ? ': ' + [...new Set(ruins)].join(', ') : '')); }
   ok(/renderUsoParte/.test(cv) && /irPara\('cerebro','usojota'\)/.test(cv) && !/irPara\('gestao','uso'\)/.test(cv), 'Central: uso do JOTA no MONITOR.IA; Gestao = equipe e pessoas');
+  { // 22/12/2026 (Vitorio: 'precisa de um botao gestao de equipe e um de pessoas? agrupar tudo... acessos, liberacoes, perfil, menus, cargo'): UM botao
+    const pe = ler('public/pessoas.html'), pj = ler('functions/api/pessoas.js'), ge = ler('public/gestao-equipe.html'), cj = ler('functions/api/central-v2.js');
+    ok(/Equipe &amp; Acessos\n\s*<\/button>/.test(cv) && !/👥 Pessoas<\/button>/.test(cv) && !/Liberar Acessos<\/button>/.test(cv) && /onclick="irPara\('gestao','acessos'\)"/.test(cv), 'Central: um botao Equipe & Acessos (sem abas Gestao/Pessoas, Liberar Acessos dentro dele)');
+    ok(/O que vê hoje/.test(pe) && /Mudanças agendadas/.test(pe) && /acao: 'permissoes'/.test(pe) && /central-auth\?acao=' \+ b\.dataset\.ac/.test(pe) && /f=pend|'f'\)/.test(pe), 'Equipe & Acessos: ficha com o que ve (menu e escopo), assuntos, acesso a Central e agenda');
+    ok(/escopo_json FROM bot_contatos/.test(pj) && /pessoas_agenda WHERE aplicado_em IS NULL ORDER BY desde/.test(pj) && /defina o cargo primeiro/.test(pj) && /perfil <> 'master'/.test(pj), 'pessoas.js: permissoes, agenda no topo, cargo cria contato do JOTA, perfil da Central segue o cargo');
+    ok(/central-auth\?acao=eu/.test(ge), 'Gestao de Equipe dentro da Central usa o login da Central (sem pedir identificacao)');
+    { const ev2 = ler('public/estudo-vendedores.html'), ej = ler('functions/api/estudo-vendedores.js');
+      ok(/carteira_mes/.test(ej) && /tr\.cm\[data-cm\]/.test(ev2) && /deixou de comprar/.test(ev2) && /const se = \(a, b, bom = 1\)/.test(ev2), 'ficha: clicar no mes da carteira lista os clientes (voltou/deixou de comprar) e setas mes a mes');
+      ok(!/Recompra/.test(ev2) && !/Recompra/.test(ej), 'ficha: meta e Recorrencia (nome do GEROT), nunca Recompra'); }
+    ok(/pessoas_agenda_em/.test(cj) && /aplicaAgendados\(env\)/.test(cj), 'mudanca agendada vale sozinha (Central aplica 1x por hora)'); }
 }
 
 console.log(`\nRESULTADO: ${total - falhas} de ${total} verificacoes OK` + (falhas ? ` | ${falhas} FALHARAM` : ''));

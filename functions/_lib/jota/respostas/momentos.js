@@ -350,7 +350,7 @@ export async function respMomento(B, c, Ev, momentoForcado = null) {
       try {
         const [{ montaJogo, gravaFocos }, M, MV] = await Promise.all([import('../../monitoria/jogo.js'), mixRec(B, v), mixVend(B, v)]);
         presc = await montaJogo(B.env.DB, v, hojeSP(), M, true, { mixVend: MV, modo: 'bomdia', incluirJaVisitados: true });
-        if (presc && presc.focos && presc.focos.length) {
+        if (presc && presc.focos && presc.focos.length && !B.seco) {   // 22/12/2026: auditoria seca nunca grava foco
           await gravaFocos(B.env.DB, hojeSP(), v, c && c.celular, presc.focos);
         }
       } catch (e) { presc = null; }

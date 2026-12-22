@@ -2,7 +2,7 @@
 <html lang="pt-BR" data-tema="claro">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pessoas · Central JOTA</title>
+<title>Equipe &amp; Acessos · Central JOTA</title>
 <!-- Central JOTA, Fase 1 (11/12/2026): uma ficha por pessoa = Gestão de Equipe + Contatos do JOTA + Acessos da Central (/api/pessoas).
      Cada campo grava no cadastro dono dele; nada é movido nem apagado. Código na frente do nome ('436 - Nome'). -->
 <style>
@@ -37,13 +37,21 @@ tr:hover td{background:#fbf1f3}
 #fx .cx{background:#fff;border-radius:12px;max-width:620px;width:100%;padding:16px}#fx h3{margin:0 0 4px}#fx .lin{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 #fx .hist{max-height:260px;overflow:auto;border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-size:13px}#fx .hist div{padding:4px 0;border-bottom:1px solid #f1f3f6}
 .btn{background:var(--red);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}.btn.cinza{background:#eef0f3;color:var(--tx)}
+.ag{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 12px;margin:6px 0;font-size:13px}.ag b{color:#9a3412}.ag div{padding:2px 0}
+.sec{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0}.sec h4{margin:0 0 6px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+.ve{display:grid;grid-template-columns:90px 1fr;gap:4px 10px;font-size:13px}.ve span{color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:12px;cursor:pointer;background:#fff;color:var(--tx)}
+.chip.lib{background:#dcfce7;border-color:#86efac;color:#166534}.chip.blq{background:#fde2e4;border-color:#fda4af;color:#9f1239;text-decoration:line-through}.chip.pes{font-weight:700}
+tbody tr{cursor:pointer}
 @media(max-width:760px){.esconde{display:none}input[type=search]{min-width:100%;max-width:none}.wrap{overflow-x:auto}table{min-width:640px}.kpi{min-width:0;flex:1 1 30%}}
 </style>
 <script src="/clarity.js"></script>
 </head>
 <body>
 <div class="top">
-  <h1>👥 Pessoas <small id="sub">carregando…</small></h1>
+  <h1>👥 Equipe &amp; Acessos <small id="sub">carregando…</small></h1>
+  <div class="mini" style="margin:2px 0 6px">Um lugar só: cargo, filial, equipe, o que cada um vê no JOTA e na Central, e mudanças com data. Clique na pessoa para abrir a ficha. <a href="#" id="lkSol">Solicitações e divergências com o CEVEN ›</a></div>
+  <div id="agenda"></div>
   <div class="kpis" id="kpis"></div>
   <div class="filtros">
     <input type="search" id="q" placeholder="Nome, código, celular ou e-mail">
@@ -54,10 +62,13 @@ tr:hover td{background:#fbf1f3}
 </div>
 <div class="wrap"><table><thead><tr id="cab"></tr></thead><tbody id="tb"><tr><td class="vazio">Carregando…</td></tr></tbody></table></div>
 <div class="msg" id="msg"></div>
-<div id="fx"><div class="cx"><h3 id="fxNome"></h3><div class="mini" id="fxSub"></div>
+<div id="fx"><div class="cx"><div style="display:flex;justify-content:space-between;gap:8px"><div><h3 id="fxNome"></h3><div class="mini" id="fxSub"></div></div><button class="btn cinza" id="fxFecha">✕</button></div>
+<div class="sec"><h4>O que vê hoje</h4><div class="ve" id="fxVe"></div></div>
+<div class="sec" id="fxAssSec"><h4>Assuntos no JOTA <span class="mini" style="text-transform:none">(clique: padrão do cargo → liberado → bloqueado)</span></h4><div class="chips" id="fxAss"></div></div>
+<div class="sec"><h4>Mudar (cargo, filial, equipe…) com data</h4>
 <div class="lin"><select id="fxCampo"></select><input id="fxValor" placeholder="novo valor"><select id="fxValSel" style="display:none"></select></div>
 <div class="lin"><label class="mini">Vale a partir de <input type="date" id="fxDesde"></label><input id="fxMotivo" placeholder="motivo (ex.: promovido a gerente)" style="flex:1"></div>
-<div class="lin"><button class="btn" id="fxOk">Gravar</button><button class="btn cinza" id="fxFecha">Fechar</button></div>
+<div class="lin"><button class="btn" id="fxOk">Gravar</button><span class="mini" id="fxDica"></span></div></div>
 <div class="hist" id="fxHist">Carregando histórico…</div></div></div>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -95,7 +106,8 @@ async function carrega(tent = 0) {
     // banco ocupado: tenta sozinho ate 3x antes de mostrar o erro
     if (!d.ok && d.tentar && tent < 3) { $('tb').innerHTML = '<tr><td class="vazio">Banco ocupado, tentando de novo…</td></tr>'; setTimeout(() => carrega(tent + 1), 2500); return; }
     if (!d.ok) { $('tb').innerHTML = '<tr><td class="vazio">' + esc(d.erro || 'Sem acesso. Entre pela Central.') + '</td></tr>'; return; }
-    P = d.pessoas; $('sub').textContent = P.length + ' pessoas · Gestão de Equipe atualizada ' + (d.equipe_em || '') + (d.equipe_por ? ' por ' + d.equipe_por : '');
+    P = d.pessoas; ASS = d.assuntos || []; desenhaAgenda(d.agenda);
+    $('sub').textContent = P.length + ' pessoas · Gestão de Equipe atualizada ' + (d.equipe_em || '') + (d.equipe_por ? ' por ' + d.equipe_por : '');
     const ops = (id, vals) => { const el = $(id), v = el.value; el.innerHTML = el.options[0].outerHTML + vals.map((x) => '<option>' + esc(x) + '</option>').join(''); el.value = v; };
     ops('fPapel', [...new Set(P.map((p) => p.papel).filter(Boolean))].sort((a, b) => (ORD_PAPEL[a] ?? 9) - (ORD_PAPEL[b] ?? 9)));
     ops('fFil', [...new Set(P.map((p) => p.filial).filter(Boolean))].sort());
@@ -142,7 +154,7 @@ async function grava(p, campo, valor) {
   if (campo === 'celular') p.celular = d.celular, p.jota_ativo = p.jota_ativo ?? true; else p[campo] = valor;
   aviso('Gravado: ' + p.nome); desenha(); return true;
 }
-$('tb').addEventListener('click', (ev) => { const fx = ev.target.closest('button[data-fx]'); if (fx) return abreFicha(P[fx.closest('tr').dataset.i]); });
+$('tb').addEventListener('click', (ev) => { if (ev.target.closest('input,select,button.sw')) return; const tr = ev.target.closest('tr[data-i]'); if (tr) abreFicha(P[tr.dataset.i]); });
 $('tb').addEventListener('click', (ev) => { const b = ev.target.closest('button.sw'); if (!b) return; const p = P[b.closest('tr').dataset.i], c = b.dataset.c, novo = !p[c];
   if (c === 'mostra' && !confirm((novo ? 'Colocar ' : 'Tirar ') + p.nome + (novo ? ' na' : ' da') + ' Champions e da TV?')) return;
   if (c === 'jota_ativo' && !novo && !confirm('Desligar o JOTA para ' + p.nome + '? Ele para de responder a esse número.')) return;
@@ -150,31 +162,78 @@ $('tb').addEventListener('click', (ev) => { const b = ev.target.closest('button.
 $('tb').addEventListener('change', (ev) => { const el = ev.target; const tr = el.closest('tr'); if (!tr || !el.dataset.c) return; const p = P[tr.dataset.i];
   if (el.dataset.c === 'vinculo') { if (confirm('Marcar ' + p.nome + ' como ' + el.value + '?' + (el.value === 'PJ' ? ' PJ nunca recebe mensagem proativa do JOTA.' : ' Volta a poder receber as mensagens do dia.'))) grava(p, 'vinculo', el.value).then((ok) => { if (ok) { p.pj = el.value === 'PJ'; desenha(); } }); else desenha(); }
   if (el.dataset.c === 'celular') { if (!el.value.trim()) { desenha(); return; } if (confirm('Gravar ' + el.value + ' como o celular de ' + p.nome + ' no JOTA?')) grava(p, 'celular', el.value); else desenha(); } });
-// FICHA: historico + mudanca com data de vigencia (cadastro vivo, 11/12/2026)
-let FX = null;
-const CAMPOS_FX = (p) => p.id.startsWith('v|')
-  ? [['mostra', 'Champions', ['SIM', 'NÃO']], ['grupo', 'Grupo (gerente)', null], ['motivo', 'Motivo / observação', null]]
-  : [['papel', 'Papel', ['vendedor', 'supervisor', 'gerente', 'diretoria', 'ceo']], ['filial_contato', 'Filial', null], ['grupo_contato', 'Grupo (gerente)', null]];
+// FICHA UNICA (22/12/2026, Vitorio: "agrupar tudo... acessos, liberacoes, perfil... quais menus vao acessar... mudancas de equipe, cargo"):
+// cargo/filial/grupo com data (agenda vale sozinha no dia), o que ve no JOTA e na Central, assuntos liberados e acesso a Central na mesma janela.
+let FX = null, ASS = [], EU = null;
+const PAPEIS = ['vendedor', 'supervisor', 'gerente', 'diretoria', 'ceo'];
+const NOME_CAMPO = { papel: 'Cargo', filial_contato: 'Filial', grupo_contato: 'Grupo (gerente)', mostra: 'Champions', grupo: 'Grupo (gerente)', motivo: 'Observação' };
+const CAMPOS_FX = (p) => {
+  const c = [];
+  if (p.celular) c.push(['papel', 'Cargo', PAPEIS], ['filial_contato', 'Filial', null], ['grupo_contato', 'Grupo (gerente)', null]);
+  if (p.id.startsWith('v|')) c.push(['mostra', 'Champions', ['SIM', 'NÃO']], ['grupo', 'Grupo na Gestão (gerente)', null], ['motivo', 'Observação', null]);
+  return c;
+};
+function veJota(p) {
+  const fil = p.filial || '—';
+  switch (p.papel) {
+    case 'vendedor': return ['Menu do vendedor', 'Só a própria carteira, rota e venda' + (p.rca ? ' (RCA ' + p.rca + ', ' + fil + ')' : '')];
+    case 'supervisor': return ['Menu do supervisor', 'A própria equipe pela árvore do CEVEN' + (p.equipe ? ' (' + p.equipe + ' vendedores)' : '') + ' · ' + fil + '. A equipe muda sozinha quando o CEVEN muda.'];
+    case 'gerente': return ['Menu do gerente', 'A filial ' + fil + (p.grupo ? ', só a gerência ' + p.grupo : ' inteira')];
+    case 'diretoria': case 'ceo': return ['Menu da diretoria', 'Brasil (11 filiais), filial por filial'];
+    case 'industria': return ['JOTA Indústria', 'Só a indústria do cadastro'];
+    default: return ['—', 'sem cargo definido'];
+  }
+}
+function desenhaVe(p) {
+  const [menu, esc0] = veJota(p);
+  const ac = p.acesso === 'aprovado' ? 'entra' + (p.perfil ? ' como ' + p.perfil : '') + (p.ultimo_login ? ' · último acesso ' + String(p.ultimo_login).slice(0, 10) : '') : p.acesso === 'pendente' ? 'pedindo acesso' : p.acesso === 'pre' ? 'pré-cadastrado (ainda não criou a senha)' : p.acesso ? p.acesso : 'sem acesso';
+  const btAc = EU && EU.perfil === 'master' && p.celular && p.acesso ? (p.acesso !== 'aprovado' ? ' <button class="btn" data-ac="aprovar">Aprovar</button>' : ' <button class="btn cinza" data-ac="bloquear">Bloquear</button>') : '';
+  $('fxVe').innerHTML = '<span>JOTA</span><div>' + (p.sem_contato_jota ? '<b style="color:var(--warn)">ainda sem contato no JOTA</b> · defina o cargo abaixo e ele passa a falar com o JOTA (' + esc(menu) + ')' : p.celular ? (p.jota_ativo === false ? '<b style="color:var(--red)">desligado</b> · ' : '') + '<b>' + esc(menu) + '</b> · ' + esc(esc0) : '<b style="color:var(--red)">sem celular</b>: grave o celular na lista para falar com o JOTA') + '</div>'
+    + '<span>Central</span><div>' + esc(ac) + btAc + '</div>'
+    + (p.papel === 'vendedor' ? '<span>Champions</span><div>' + (p.mostra ? 'aparece na TV e na Champions' : 'fora da Champions') + (p.pj ? ' · PJ (nunca recebe proativa)' : '') + '</div>' : '')
+    + (p.supervisor && p.papel === 'vendedor' ? '<span>Supervisor</span><div>' + esc((p.sup_cod ? p.sup_cod + ' - ' : '') + p.supervisor) + ' <span class="mini">(árvore do CEVEN)</span></div>' : '');
+  $('fxVe').querySelectorAll('button[data-ac]').forEach((b) => b.onclick = async () => {
+    if (!confirm((b.dataset.ac === 'aprovar' ? 'Liberar a Central para ' : 'Bloquear a Central de ') + p.nome + '?')) return;
+    const r = await fetch('/api/central-auth?acao=' + b.dataset.ac, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ celular: p.celular }) }).then((x) => x.json()).catch(() => ({}));
+    if (r.erro) return aviso('Não gravou: ' + r.erro, 1); p.acesso = b.dataset.ac === 'aprovar' ? 'aprovado' : 'bloqueado'; aviso('Gravado'); desenhaVe(p); desenha(); });
+  // assuntos
+  $('fxAssSec').style.display = p.celular && p.permissoes ? '' : 'none';
+  if (p.permissoes) $('fxAss').innerHTML = ASS.map((a) => { const e = p.permissoes[a.id] || {}; return '<span class="chip ' + (e.liberado ? 'lib' : 'blq') + (e.origem === 'pessoal' ? ' pes' : '') + '" data-a="' + a.id + '" title="' + (e.origem === 'pessoal' ? 'exceção desta pessoa' : 'padrão do cargo') + '">' + (e.liberado ? '✓ ' : '✕ ') + esc(a.nome) + (e.origem === 'pessoal' ? ' *' : '') + '</span>'; }).join('') + '<div class="mini" style="width:100%">* exceção só desta pessoa; sem asterisco = padrão do cargo</div>';
+  $('fxAss').querySelectorAll('.chip').forEach((el) => el.onclick = async () => {
+    const e = p.permissoes[el.dataset.a], prox = e.origem === 'papel' ? (e.liberado ? 'bloqueado' : 'liberado') : e.liberado ? 'bloqueado' : 'padrao';
+    const r = await fetch('/api/jota-contatos', { method: 'POST', credentials: 'same-origin', headers: Object.assign({ 'Content-Type': 'application/json' }, cab()), body: JSON.stringify({ acao: 'permissoes', celular: String(p.celular).replace(/\D/g, ''), assunto: el.dataset.a, estado: prox }) }).then((x) => x.json()).catch(() => ({ erro: 'sem conexão' }));
+    if (!r.ok) return aviso('Não gravou: ' + (r.erro || 'erro'), 1); p.permissoes = r.permissoes; aviso('Gravado'); desenhaVe(p); });
+}
 async function abreFicha(p) {
   FX = p; $('fxNome').textContent = (p.rca ? p.rca + ' - ' : '') + p.nome; $('fxSub').textContent = [p.papel, p.filial, p.grupo, p.celular ? celFmt(p.celular) : 'sem celular'].filter(Boolean).join(' · ');
-  $('fxCampo').innerHTML = CAMPOS_FX(p).map(([k, t]) => '<option value="' + k + '">' + t + '</option>').join(''); $('fxCampo').onchange = trocaCampo; trocaCampo();
+  desenhaVe(p);
+  const cs = CAMPOS_FX(p); $('fxCampo').innerHTML = cs.map(([k, t]) => '<option value="' + k + '">' + t + '</option>').join(''); $('fxCampo').onchange = trocaCampo; if (cs.length) trocaCampo();
+  $('fxDica').textContent = p.celular ? 'Data futura fica agendada e vale sozinha no dia.' : 'Sem celular: só Champions e grupo. Grave o celular para mudar o cargo.';
   $('fxDesde').value = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10); $('fxMotivo').value = ''; $('fx').classList.add('on');
   $('fxHist').textContent = 'Carregando histórico…';
   const d = await fetch('/api/pessoas?historico=' + encodeURIComponent(p.id), { headers: cab(), credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);
   if (!d || !d.ok) { $('fxHist').textContent = 'Histórico sem dado agora.'; return; }
-  const ag = d.agenda.map((a) => { const c = JSON.parse(a.corpo_json); return '<div>📅 <b>' + esc(a.desde) + '</b> · ' + esc(c.campo) + ' → <b>' + esc(c.valor) + '</b> · ' + esc(a.motivo || '') + ' <span class="mini">(' + (a.aplicado_em ? 'aplicado ' + esc(a.aplicado_em) + (a.resultado !== 'ok' ? ' · ' + esc(a.resultado) : '') : 'agendado por ' + esc(a.quem)) + ')</span></div>'; }).join('');
-  const hi = d.historico.map((x) => '<div>' + esc(String(x.em).slice(0, 16)) + ' · ' + esc(x.campo) + ': ' + esc(x.antes || '—') + ' → <b>' + esc(x.depois) + '</b>' + (x.motivo ? ' · ' + esc(x.motivo) : '') + ' <span class="mini">' + esc(x.quem) + '</span></div>').join('');
+  const ag = d.agenda.map((a) => { const c = JSON.parse(a.corpo_json); return '<div>📅 <b>' + esc(a.desde.split('-').reverse().join('/')) + '</b> · ' + esc(NOME_CAMPO[c.campo] || c.campo) + ' → <b>' + esc(c.valor) + '</b> · ' + esc(a.motivo || '') + ' <span class="mini">(' + (a.aplicado_em ? 'aplicado ' + esc(a.aplicado_em) + (a.resultado !== 'ok' ? ' · ' + esc(a.resultado) : '') : 'agendado por ' + esc(a.quem)) + ')</span></div>'; }).join('');
+  const hi = d.historico.map((x) => '<div>' + esc(String(x.em).slice(0, 16)) + ' · ' + esc(NOME_CAMPO[x.campo] || x.campo) + ': ' + esc(x.antes || '—') + ' → <b>' + esc(x.depois) + '</b>' + (x.motivo ? ' · ' + esc(x.motivo) : '') + ' <span class="mini">' + esc(x.quem) + '</span></div>').join('');
   $('fxHist').innerHTML = (ag ? '<b>Agendado</b>' + ag : '') + '<b>Histórico</b>' + (hi || '<div class="mini">Nenhuma mudança registrada ainda.</div>');
 }
-function trocaCampo() { const c = CAMPOS_FX(FX).find((x) => x[0] === $('fxCampo').value); const sel = $('fxValSel'), inp = $('fxValor');
+function trocaCampo() { const c = CAMPOS_FX(FX).find((x) => x[0] === $('fxCampo').value); if (!c) return; const sel = $('fxValSel'), inp = $('fxValor');
   if (c[2]) { sel.innerHTML = c[2].map((v) => '<option value="' + v + '">' + (v || '—') + '</option>').join(''); sel.style.display = ''; inp.style.display = 'none'; } else { sel.style.display = 'none'; inp.style.display = ''; inp.value = ''; } }
 $('fxFecha').onclick = () => $('fx').classList.remove('on');
-$('fxOk').onclick = async () => { const p = FX, campo = $('fxCampo').value; let valor = $('fxValSel').style.display === 'none' ? $('fxValor').value : $('fxValSel').value;
+$('fx').addEventListener('click', (ev) => { if (ev.target.id === 'fx') $('fx').classList.remove('on'); });
+$('fxOk').onclick = async () => { const p = FX, campo = $('fxCampo').value; if (!campo) return; let valor = $('fxValSel').style.display === 'none' ? $('fxValor').value : $('fxValSel').value;
   if (campo === 'mostra') valor = valor === 'SIM';
   const desde = $('fxDesde').value, motivo = $('fxMotivo').value.trim(); if (!motivo) { aviso('Escreva o motivo: todo ajuste fica no histórico.', 1); return; }
   const r = await fetch('/api/pessoas', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, cab()), credentials: 'same-origin', body: JSON.stringify({ id: p.id, campo, valor, desde, motivo, pessoa: { celular: p.celular, nome: p.nome, papel: p.papel, filial: p.filial, grupo: p.grupo, supervisor: p.supervisor, rca: p.rca } }) }).then((x) => x.json()).catch(() => ({ erro: 'sem conexão' }));
   if (!r.ok) { aviso('Não gravou: ' + (r.erro || 'erro'), 1); return; }
-  aviso(r.agendado ? 'Agendado para ' + r.agendado.split('-').reverse().join('/') : 'Gravado'); if (!r.agendado) carrega(); abreFicha(p); };
+  aviso(r.agendado ? 'Agendado para ' + r.agendado.split('-').reverse().join('/') : 'Gravado'); carrega(); abreFicha(p); };
+function desenhaAgenda(A) {
+  $('agenda').innerHTML = A && A.length ? '<div class="ag"><b>📅 Mudanças agendadas (' + A.length + ')</b>' + A.map((a) => '<div>' + esc(a.desde.split('-').reverse().join('/')) + ' · <a href="#" data-id="' + esc(a.id) + '">' + esc(a.nome) + '</a> · ' + esc(NOME_CAMPO[a.campo] || a.campo) + ' → <b>' + esc(a.valor) + '</b>' + (a.motivo ? ' <span class="mini">' + esc(a.motivo) + '</span>' : '') + '</div>').join('') + '</div>' : '';
+  $('agenda').querySelectorAll('a[data-id]').forEach((el) => el.onclick = (ev) => { ev.preventDefault(); const p = P.find((x) => x.id === el.dataset.id); if (p) abreFicha(p); });
+}
+$('lkSol').onclick = (ev) => { ev.preventDefault(); try { if (parent !== window && parent.irPara) return parent.irPara('gestao', 'equipe'); } catch (e) {} location.href = '/gestao-equipe'; };
+fetch('/api/central-auth?acao=eu', { credentials: 'same-origin' }).then((r) => r.json()).then((d) => { EU = d.usuario || null; }).catch(() => {});
+{ const f0 = new URLSearchParams(location.search).get('f'); if (f0) filtroK = f0; }
 ['q', 'fPapel', 'fFil', 'fSup'].forEach((id) => $(id).addEventListener('input', desenha));
 carrega();
 </script>

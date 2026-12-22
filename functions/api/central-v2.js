@@ -454,11 +454,14 @@ async function viewIndustrias(db, mes, indFiltro = null) {
 // =========================================================================
 async function viewCerebro(db, hoje) {
   const d7 = somaDias(hoje, -6);
+  // 22/12/2026: confere os focos pendentes (no maximo 1x por hora), sem depender do relatorio noturno
+  try { const u = await qOne(db, "SELECT valor FROM config_flags WHERE chave = 'focos_aval_em'"); if (!u || !(Date.now() - Date.parse(u.valor) < 3600e3)) { await db.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('focos_aval_em', ?)").bind(new Date().toISOString()).run(); const JG = await import('../_lib/monitoria/jogo.js'); await JG.avaliaPendentes(db, hoje); } } catch (e) { /* segue com o que ja foi conferido */ }
   const [cerRows, envRows, planosRows, focosRows, eq, travas] = await Promise.all([
     qAll(db, 'SELECT filial, rca, nome, sup, nota, leitura_json, em, primeiro_alerta_em, destino FROM cerebro_dia WHERE dia = ? ORDER BY nota DESC', hoje),
     qAll(db, 'SELECT data, regra_id, papel, filial, rca, destino_real, status, texto_preview, enviado_em FROM monitoria_envios WHERE data >= ? ORDER BY id DESC LIMIT 400', d7),
     qAll(db, 'SELECT id, filial, rca, vendedor, texto, prazo, status, autor, criado_em, escalado_em FROM estudo_planos ORDER BY CASE status WHEN \'vencido\' THEN 0 WHEN \'aberto\' THEN 1 ELSE 2 END, id DESC LIMIT 120'),
-    qAll(db, 'SELECT dia, filial, rca, nome, cliente, tipo, objetivo, visitou, pedido, valor, cumpriu FROM jogo_focos WHERE dia >= ? ORDER BY dia DESC LIMIT 200', d7),
+    // 22/12/2026: foco de vendedor real (sem auditoria/numero de teste), com o nome do vendedor e o detalhe da conferencia
+    qAll(db, "SELECT f.dia, f.filial, f.rca, f.nome, f.cliente, f.tipo, f.objetivo, f.produtos, f.visitou, f.pedido, f.valor, f.vendeu_sug, f.cumpriu, f.avaliado_em, c.nome vendedor FROM jogo_focos f LEFT JOIN bot_contatos c ON c.celular = f.celular WHERE f.dia >= ? AND f.celular NOT LIKE '55000%' AND f.celular NOT IN ('554187525605', '5566996389884') ORDER BY f.dia DESC LIMIT 400", d7),
     mapaEquipe(db),
     lerTravas(db),
   ]);
@@ -520,13 +523,15 @@ async function viewCerebro(db, hoje) {
       planos_vencidos: planosRows.filter((p) => p.status === 'vencido').length,
       envios_7d: resumoEnv,
       envios_hoje: envHoje,
-      focos_7d: focosRows.length,
+      focos_7d: focosRows.filter((f) => f.cumpriu != null).length,   // 22/12/2026: % so sobre o que ja foi conferido
       focos_cumpridos: focosRows.filter((f) => f.cumpriu === 1).length,
+      focos_aguardando: focosRows.filter((f) => f.cumpriu == null).length,
+      proativo_ligado: String(travas.jogo_vendedor || '') === 'on',
     },
     vendedores,
     planos: planosRows,
     envios: envRows.slice(0, 120),
-    focos: focosRows.slice(0, 80),
+    focos: focosRows,
   };
 }
 
@@ -755,6 +760,8 @@ const minDesdeIso = (iso) => {
 };
 
 async function viewHome(db, env, hoje, mes, escopo) {
+  // 22/12/2026: mudanca de cargo/filial agendada em Equipe & Acessos vale sozinha no dia (1x por hora, ao abrir a Central)
+  try { const u = await qOne(db, "SELECT valor FROM config_flags WHERE chave = 'pessoas_agenda_em'"); if (!u || !(Date.now() - Date.parse(u.valor) < 3600e3)) { await db.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('pessoas_agenda_em', ?)").bind(new Date().toISOString()).run(); const PS = await import('./pessoas.js'); await PS.aplicaAgendados(env); } } catch (e) { /* segue */ }
   const d7 = somaDias(hoje, -6), iniMesUtc = `${mes}-01 03:00:00`, d7Utc = `${d7} 03:00:00`;
   const [
     eq, cvd, avm, gerFil, justHoje, padRows, pedRec, bloqRows,
@@ -775,7 +782,7 @@ async function viewHome(db, env, hoje, mes, escopo) {
     qAll(db, 'SELECT filial, rca, nota, destino FROM cerebro_dia WHERE dia = ?', hoje),
     qAll(db, 'SELECT data, UPPER(COALESCE(filial,"")) filial, rca, status FROM monitoria_envios WHERE data >= ?', d7),
     qAll(db, 'SELECT filial, rca, status, prazo FROM estudo_planos'),
-    qAll(db, 'SELECT UPPER(filial) filial, rca, cumpriu FROM jogo_focos WHERE dia >= ?', d7),
+    qAll(db, "SELECT UPPER(filial) filial, rca, cumpriu FROM jogo_focos f WHERE dia >= ? AND cumpriu IS NOT NULL AND f.celular NOT LIKE '55000%' AND f.celular NOT IN ('554187525605', '5566996389884')", d7),
     qAll(db, "SELECT dia, UPPER(filial) filial, rca, nivel, chave FROM tv_lances WHERE dia >= ? AND dia <= ? AND nivel <> 'marker' LIMIT 12000", `${mes}-01`, `${mes}-31`),
     qAll(db, `SELECT CASE WHEN date(quando, '-3 hours') = ? THEN 'dia' ELSE 'mes' END p, direcao, COUNT(*) n, COUNT(DISTINCT celular) pessoas FROM bot_msgs WHERE quando >= ? GROUP BY 1, 2`, hoje, iniMesUtc),
     qAll(db, "SELECT COALESCE(papel,'') papel, UPPER(COALESCE(filial,'')) filial, rca, COALESCE(situacao,'') situacao, ativo FROM bot_contatos"),

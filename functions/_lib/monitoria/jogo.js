@@ -322,6 +322,14 @@ function montaFocosPrescritivos({ v, hoje, mix, mixVend, rota, R0, origemRota, m
   return { texto, focos: L, origemRota, totalRota: rota.length };
 }
 
+// 22/12/2026: desde 19/12 nada era conferido (o relatorio noturno nao rodou e ele so reavaliava o ULTIMO dia). Confere todo dia dos ultimos 7
+// ainda sem avaliacao ou avaliado no proprio dia (de novo no dia seguinte, quando o Partner ja chegou). Leve: dezenas de focos por dia.
+export async function avaliaPendentes(db, hoje) {
+  const d7 = new Date(Date.parse(hoje + 'T12:00:00Z') - 7 * 864e5).toISOString().slice(0, 10);
+  const D = await todos(db, "SELECT DISTINCT dia FROM jogo_focos WHERE dia >= ? AND dia < ? AND (avaliado_em IS NULL OR date(avaliado_em, '-3 hours') <= dia)", d7, hoje);
+  for (const d of D) await avaliaFocos(db, d.dia);
+  return D.map((d) => d.dia);
+}
 // MONITORAMENTO dos focos: visitou? pedido? R$? vendeu item sugerido? (roda 19h15 e de novo na manhã seguinte)
 export async function avaliaFocos(db, dia) {
   const F = await todos(db, 'SELECT filial, rca, cliente, cnpj, tipo, produtos FROM jogo_focos WHERE dia = ?', dia);
@@ -347,8 +355,11 @@ export async function avaliaFocos(db, dia) {
 export const DDL_FOCOS = 'CREATE TABLE IF NOT EXISTS jogo_focos (dia TEXT NOT NULL, filial TEXT NOT NULL, rca TEXT NOT NULL, cliente TEXT NOT NULL, celular TEXT, nome TEXT, cnpj TEXT, tipo TEXT, objetivo TEXT, produtos TEXT, visitou INTEGER, pedido INTEGER, valor REAL, vendeu_sug INTEGER, cumpriu INTEGER, avaliado_em TEXT, PRIMARY KEY (dia, filial, rca, cliente))';
 
 // Grava focos prescritivos (tanto do Começou o jogo quanto do Bom dia) para medição real às 19h15
+// 22/12/2026 (Vitorio: 'o que me diz sobre essa tela?'): 67 dos focos de 17-22/12 eram da auditoria automatica (celular 55000...) e do numero de teste
+// (Tamara TCV 352 pelo celular do Vitorio) e entravam no '% cumpridos'. Foco so nasce para o celular REAL do vendedor.
+export const celularDeTeste = (cel) => { const c = String(cel || '').replace(/\D/g, ''); return !c || /^55000/.test(c) || ['554187525605', '5566996389884'].includes(c); };
 export async function gravaFocos(db, dia, v, celular, focos) {
-  if (!db || !Array.isArray(focos) || !focos.length) return;
+  if (!db || !Array.isArray(focos) || !focos.length || celularDeTeste(celular)) return;
   await db.prepare(DDL_FOCOS).run().catch(() => {});
   for (const f of focos) {
     await db.prepare('INSERT OR IGNORE INTO jogo_focos (dia, filial, rca, cliente, celular, nome, cnpj, tipo, objetivo, produtos) VALUES (?,?,?,?,?,?,?,?,?,?)')

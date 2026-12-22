@@ -417,6 +417,17 @@ export async function rotearIntencao(B, c, t, info) {
       }
     }
   }
+  // H00 · QUANTO FALTA PARA A META, SIMPLES (Vitorio, 22/12/2026, print do Rudinei: 'tem hora que precisamos ser mais simples'):
+  // diretoria = uma linha por filial; gerente (ou diretoria citando a filial) = uma linha por supervisor. Falta e % (faturado + carteira). So isso.
+  if ((papel === 'diretoria' || papel === 'ceo' || papel === 'gerente') && /QUANTO FALTA|O QUE FALTA|FALTA (PARA|PRA) (A |BATER |CHEGAR |CHEGARMOS )?(A |NA )?META|FALTA DA META|DELTA DA META/.test(t) && !/POR DIA|VENDEDOR|\bRCA\b|POSITIV|RECORR|INDUSTRI|\bMIX\b|CLIENTE|HOJE|ONTEM/.test(t)) {
+    try {
+      const { respFaltaMeta } = await import('./respostas/simples.js');
+      const fil0 = papel === 'gerente' ? String(c.filial || '') : filCit;
+      let rcas = null; if (papel === 'gerente' && c.grupo) { const E0 = await carregaEscopo(B, esc); rcas = [...(E0.vend || []), ...(E0.ocultos || [])].map((v) => String(v.rca)); }
+      const r = await respFaltaMeta(B, fil0 ? { filial: fil0, rcas, nome: papel === 'gerente' && esc ? esc.nome : fil0 } : { nacional: true });
+      if (r) return r;
+    } catch (e) { /* segue a cadeia */ }
+  }
   // H0 · VENDEDORES DE UMA FILIAL / DA EQUIPE (21/11/2026, Rudinei: "me passe a venda dos vendedores de TPA" e "TPA por vendedor" devolviam o card da filial)
   if (acima && /\b(POR VENDEDOR|VENDEDORES|CADA VENDEDOR|TODOS OS VENDEDORES)\b/.test(t) && !/JUSTIFICATIV|DEVOLU|CORTE|POSITIV|ADERENCIA|VISITA|ZERAD|RANKING|LIGA|CARTEIRA|MOTIVO|QUANTOS|INDUSTRI|MARGEM|SEM COMPRA|NAO COMPR|PEDI|BLOQUE/.test(t) && (filCit || papel === 'gerente' || papel === 'supervisor')) {
     // 21/11/2026 (Vitorio: "quem te disse para fazer isso?"): TODOS os vendedores do GEROT no escopo, com e sem meta — a soma e o total da filial/equipe
