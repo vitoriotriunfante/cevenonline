@@ -4,6 +4,60 @@ Meta única até 18/12/2026: conversão de visita em pedido **35% → 50%** (Bra
 
 ---
 
+## 📅 25/12/2026 (leitura ~19:18–19:25 SP; feriado; último dia útil fechado: 18/12)
+
+**Meta encerrada em 18/12: não atingida.** 14–18/12: 5.249/16.506 = **31,8%**. Meta: 50%.
+
+### 1) Rodou hoje? (falhas primeiro)
+- 🔴 **Sem falha nova de envio hoje. Seguem abertas:** TPA sem linha em `plano_acao_dia` desde 07/12 (as outras 10 filiais têm a de 25/12); 19 linhas em `ENVIANDO` (26/11–09/12); `monitoria_eventos` parado desde 10/12; `clube_pedido` sem dia novo desde 17/12.
+- ✅ Avisos, jogo e cobrança do plano em 25/12: **0 enviados, 0 barrados** (`monitoria_envios`, `jogo_envios`, `planos_cobranca`). Esperado em feriado. Nenhuma escalação nova (2 planos em `estudo_planos`, última em 22/12).
+- ✅ `bot_msgs` 25/12: 5 "pronta" e 5 recebidas, 1 destinatário; nenhuma cita visita, rota ou "Amanhã".
+- 🔴 `fato_visita` de 24/12 (fechado): 240 linhas, 137 "visitas", 137 com check-in de data antiga, 115 cópias exatas. 25/12: sem linha até a leitura.
+- Pedidos CEVEN (`ceven_api_pedidos`): 24/12 = 107 (103 clientes); 25/12 = 1.
+
+### 2) Resultado do último dia útil (18/12: 648/2.607 = 24,9%; remedido hoje, sem mudança)
+- Filial: TSJ 40,1% (292), TCG 32,8% (131), ABC 29,2% (267), TBL 28,4% (229), TCV 26,3% (224), API 22,9% (279), TPH 21,5% (479), TBE 20,3% (138), TCA 19,5% (87), TPA 16,2% (303), MCD 14,0% (178).
+- Supervisor (≥15 vis.), topo: KLEBERSON (TBL) 53,3% (45), ANA CRISTINA (TSJ) 44,7% (114), DELINLSON (TCG) 42,4% (33). Fundo: JEFFERSON (TPH) 5,9% (17), TIAGO MARTINES (MCD) 6,7% (45), VINICIUS (MCD) 7,5% (40), LEANDRO (TPA) 7,5% (53), EDERSON (TPH) 8,6% (35).
+- Controle × tratamento (remedido; dias úteis): pré 18/11–01/12 T 34,0% × C 32,6%; 02–18/12 T 35,9% × C 33,1% (**DiD +1,5 p.p.**); 18/12 T 24,7% (1.171) × C 25,5% (1.144). Significância (de 21/12): p = 0,45. **Efeito do aviso não comprovado.**
+
+### 3) Hipóteses (sem dia útil novo)
+| # | Teste de hoje | Número | Veredito |
+|---|---|---|---|
+| H1 alerta aumenta conversão | DiD remedido | +1,5 p.p.; p = 0,45 (de 21/12) | **sem dado** (suficiente) |
+| H2, H3, H7 | não reavaliadas | sem dado | **sem dado** |
+| H4 volume alto + baixa conversão | sem dia novo | 14,0% em 14–18/12 | **confirmada** (mantida) |
+| H5 TPA abaixo do Brasil | sem dia novo | 19,9% × 31,8% | **confirmada** (mantida) |
+| H6 gap de TPA = 2 supervisores | sem dia novo | 11,9% × 28,2% | **confirmada** (mantida) |
+| H8 sem TPA o tratamento ganha mais | sem dia novo | +0,2 | **refutada** (mantida) |
+| H9 dia sem aviso derruba o tratamento | sem dia novo | +4,5 p.p. (17/12) | **refutada** (mantida) |
+| H10 efeito só com aviso saindo | sem dia novo | p = 0,30 × 0,98 | **sem dado** (suficiente) |
+| H11 MCD/TPH caem por poucos supervisores | sem dia novo | 6 supervisores de TPH ≤ 16,3% | **refutada** (mantida) |
+| H12 efeito só com supervisor ENVIADO | 0 aviso hoje | sem dado | **sem dado** |
+| H13 3 supervisores de TPH | sem dia novo | 19,2% em 14–18/12 | **confirmada em parte** (mantida) |
+| H14 JULIO CESAR persistente | sem dia novo | 23,3% em 18/12 | **refutada** (mantida) |
+| H15 queda geral | sem dia novo | 39,4% (14/12) → 24,9% (18/12) | **confirmada** (causa sem dado) |
+| H16 fechamento tardio infla a queda | 18/12 igual | 648/2.607 | **refutada** (mantida) |
+| H17 cota barra quem renderia mais | 0 jogo hoje | +13,5 p.p. de 1 dia | **sem dado** novo |
+| H18 check-in antigo vira visita do dia | 25/12 sem linha; 24/12 fechado | 137/137 antigos, 115 cópias | **confirmada** (mantida) |
+| H19 jogo aumenta conversão no dia | só a partir de 05/01 | sem dado | **sem dado** |
+| H20 bloqueio de dia sem rota não cobre todos os envios | saídas de hoje | 0 com visita em 5; seguem 9 com "Amanhã: visitar" desde 21/12 | **confirmada** (mantida; hoje sem caso) |
+| H21 cópia de check-in derruba a conversão em dia útil | sem dia novo | 14–18/12: 32,3% sem check-in de outra data × 31,8% | **confirmada** (mantida) |
+| H22 "Amanhã: visitar" ignora o calendário fora do recesso | só a partir de 05/01 | sem dado | **sem dado** |
+
+Novas:
+- **H23 — `fato_visita.planejada` vem zerada em alguns dias úteis.** Teste: soma de `planejada` por dia útil, 30/11–18/12. Número: **0 em 09, 15 e 16/12**, nas 11 filiais, com 3.845, 3.659 e 3.452 visitas; nos outros 12 dias, 4.458 a 5.322. Veredito: **confirmada**; causa não investigada. Nesses dias não dá para medir cumprimento de rota.
+- **H24 — cliente parado há muito tempo converte bem menos.** Teste: conversão por `dias_sem_compra`, 07–18/12, só check-in do próprio dia (nenhuma linha tem última compra no dia ou depois). Número: 0–7 dias 34,0% (4.430 vis.); 8–14 41,5% (7.699); 15–30 42,4% (4.866); 31–90 26,0% (2.988); **91+ 6,4% (2.241)**; sem data 35,6% (12.217, 35% do total). Veredito: **confirmada como associação**, não como causa.
+
+### 4) Ajustes recomendados (só recomendação; nada de envio, regra ou cota foi mudado)
+- **Rota a partir de 05/01:** priorizar 8–30 dias sem compra (41,5% a 42,4%) e tratar 91+ como reativação, com meta à parte (6,4%, 2.241 visitas). Só tirar os 91+ da conta levaria cerca de 35% a 37% (conta aritmética, não é ganho de venda); sozinho não chega a 50%.
+- **Antes de 05/01:** "Amanhã" virar "próximo dia útil" pelo `feriados.js`, e `tiraRota` cobrir "Amanhã: visitar", "na rota de hoje ainda sem compra" e "Ficaram na mesa" (9 mensagens desde 21/12).
+- **Antes de 05/01:** não contar em `fato_visita` check-in de outra data (122 de 2.607 em 18/12).
+- **Antes de 05/01:** ver por que `planejada` zerou em 3 dos 15 dias úteis.
+- **Retomar a medição em 05/01**, com sorteio dentro dos elegíveis do jogo (H19).
+- **Conferir** TPA em `plano_acao_dia` e as 19 `ENVIANDO`.
+
+---
+
 ## 📅 24/12/2026 (leitura ~19:18–19:30 SP; sem expediente; último dia útil fechado: 18/12)
 
 **Meta encerrada em 18/12: não atingida.** 14–18/12: 5.249/16.506 = **31,8%**. Meta: 50%.
