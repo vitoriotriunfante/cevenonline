@@ -789,6 +789,14 @@ function extrairRecorrenciaERfv(cubo, H, mes, ate, supNomes = new Map(), vendNom
   const C = JSON.parse(zlib.inflateRawSync(Buffer.from(REC_B.z, 'base64')).toString('utf8'));
   const D = C.dic || {}, datas = C.datas || [];
   const ref = ate > C.posD0 ? C.posD0 : ate;
+  // 28/12/2026 DIAGNOSTICO (so leitura, SEM VALORES): a tela do GEROT le a 'Lista do dia 1' pronta de C.objetivo (ref, geradoEm).
+  // Loga so a FORMA (chaves, tipos, tamanhos) para saber como usar a lista do GEROT em vez de recalcular; nenhum cliente/CNPJ/valor vai para o log.
+  try {
+    const forma = (v, prof = 0) => { if (v == null) return String(v); if (Array.isArray(v)) return 'array(' + v.length + ')' + (prof < 2 && v.length ? '[' + forma(v[0], prof + 1) + ']' : '');
+      if (typeof v === 'object') { const ks = Object.keys(v); return prof >= 2 ? 'obj(' + ks.length + ' chaves)' : '{' + ks.slice(0, 12).map((k) => (/^\d|^[A-Z]{3}$/.test(k) ? '<chave>' : k) + ':' + forma(v[k], prof + 1)).join(', ') + (ks.length > 12 ? ', +' + (ks.length - 12) : '') + '}'; }
+      return typeof v; };
+    console.log('RECORR_OBJ chaves de C:', Object.keys(C).join(','), '| objetivo:', forma(C.objetivo));
+  } catch (e) { console.log('RECORR_OBJ erro', e.message); }
   const t0 = Date.parse(ref + 'T12:00:00Z');
   const d1Iso = mes + '-01';
   const tD1 = Date.parse(d1Iso + 'T12:00:00Z');
