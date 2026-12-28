@@ -58,3 +58,4 @@
 ## Histórico
 - 05–06/11/2026: robô e carga única feitos no Antigravity (não registrados na época).
 - 09/11/2026: resposta "Raio-X GEROT" publicada e desligada no mesmo dia; este documento criado; coleta online no ar (ago–nov carregados: 3.619 / 3.912 / 3.938 / 3.105 linhas; meta de nov = R$ 80.670.000, igual ao GEROT); resposta nova do JOTA no ar.
+- 28/12/2026: **corte por produto** (Vitório: "olhar os cortes comercial X estoque disponível"). O motor já calculava `['fi','sk']` e descartava o corte. Agora a coleta grava `gerot_corte_sku` (filial × SKU, todo mês coletado) e `gerot_corte_cli_sku` (filial × cliente × SKU, só mês corrente, última etapa da coleta por ser a extração mais larga). Só linhas com corte, por hash (GET `?mes=&corte_sku=1` / `corte_cli_sku=1`), remoção pela regra dos 80%. Cruzamento: `gerot_corte_cli_sku` × `gerot_est_winthor` (R$ disponível = valor × disponivel / estoque; disponivel em unidades). Gabarito "Corte por produto do GEROT".
