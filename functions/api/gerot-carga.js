@@ -38,6 +38,12 @@ const extProm = (d = {}) => [
   nNum(d['Cortes total (R$)']),
 ];
 
+// 28/12/2026: CORTE POR PRODUTO (filial x SKU) e por CLIENTE x PRODUTO, do motor do GEROT. Cruza com gerot_est_winthor (corte comercial x estoque disponivel).
+async function garanteCorte(env) {
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS gerot_corte_sku (mes TEXT NOT NULL, filial TEXT NOT NULL, sku TEXT NOT NULL, produto TEXT, corte_com REAL, corte_log REAL, corte_un_com REAL, corte_un_log REAL, venda_bruta REAL, hash TEXT, em TEXT, PRIMARY KEY (mes, filial, sku))').run();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS gerot_corte_cli_sku (mes TEXT NOT NULL, filial TEXT NOT NULL, cliente TEXT NOT NULL, sku TEXT NOT NULL, nome TEXT, produto TEXT, corte_com REAL, corte_log REAL, corte_un_com REAL, corte_un_log REAL, venda_bruta REAL, hash TEXT, em TEXT, PRIMARY KEY (mes, filial, cliente, sku))').run();
+}
+
 export async function onRequestGet({ request, env }) {
   if (!(await chaveEvoValida(request, env))) return r({ erro: 'nao autorizado' }, 401);
   const u = new URL(request.url);
@@ -72,6 +78,13 @@ export async function onRequestGet({ request, env }) {
   }
   const mes = String(u.searchParams.get('mes') || '');
   if (!MES.test(mes)) return r({ erro: 'mes obrigatorio (AAAA-MM)' }, 400);
+  if (u.searchParams.get('corte_sku') === '1' || u.searchParams.get('corte_cli_sku') === '1') {
+    await garanteCorte(env);
+    const cs = u.searchParams.get('corte_sku') === '1';
+    const sql = cs ? 'SELECT filial, sku, hash FROM gerot_corte_sku WHERE mes = ?' : 'SELECT filial, cliente, sku, hash FROM gerot_corte_cli_sku WHERE mes = ?';
+    const { results } = await (fil ? env.DB.prepare(sql + ' AND filial = ?').bind(mes, fil) : env.DB.prepare(sql).bind(mes)).all();
+    return r({ hashes: Object.fromEntries((results || []).map((x) => [cs ? `${x.filial}|${x.sku}` : `${x.filial}|${x.cliente}|${x.sku}`, x.hash])) });
+  }
   if (u.searchParams.get('vendedor') === '1') {
     const { results } = await env.DB.prepare('SELECT filial, rca, cod_sup, hash FROM gerot_vendedor_mes WHERE mes = ?').bind(mes).all();
     return r({ hashes: Object.fromEntries((results || []).map((x) => [`${x.filial}|${x.rca}|${x.cod_sup}`, x.hash])) });
@@ -507,6 +520,26 @@ export async function onRequestPost({ request, env }) {
     const ok = b.est_winthor_remover.slice(0, 400).map((k) => String(k).split('|')).filter(([f, sk]) => /^[A-Z]{3}$/.test(f || '') && sk);
     await emLotes(ok, ([f, sk]) => env.DB.prepare('DELETE FROM gerot_est_winthor WHERE filial = ? AND sku = ?').bind(f, sk));
     return r({ ok: true, est_winthor_removidos: ok.length });
+  }
+  if (Array.isArray(b.corte_sku) || Array.isArray(b.corte_cli_sku)) {
+    await garanteCorte(env);
+    const cs = Array.isArray(b.corte_sku);
+    const L = (cs ? b.corte_sku : b.corte_cli_sku).filter((x) => x && MES.test(String(x.mes || '')) && /^[A-Z]{3}$/.test(String(x.filial || '')) && x.sku != null && (cs || x.cliente != null)).slice(0, 300);
+    await emLotes(L, (x) => cs
+      ? env.DB.prepare('INSERT INTO gerot_corte_sku (mes, filial, sku, produto, corte_com, corte_log, corte_un_com, corte_un_log, venda_bruta, hash, em) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (mes, filial, sku) DO UPDATE SET produto = excluded.produto, corte_com = excluded.corte_com, corte_log = excluded.corte_log, corte_un_com = excluded.corte_un_com, corte_un_log = excluded.corte_un_log, venda_bruta = excluded.venda_bruta, hash = excluded.hash, em = excluded.em WHERE gerot_corte_sku.hash IS NOT excluded.hash')
+        .bind(String(x.mes), String(x.filial), String(x.sku), tz(x.produto), nz(x.corte_com), nz(x.corte_log), nz(x.corte_un_com), nz(x.corte_un_log), nz(x.venda_bruta), String(x.hash || ''), agora)
+      : env.DB.prepare('INSERT INTO gerot_corte_cli_sku (mes, filial, cliente, sku, nome, produto, corte_com, corte_log, corte_un_com, corte_un_log, venda_bruta, hash, em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (mes, filial, cliente, sku) DO UPDATE SET nome = excluded.nome, produto = excluded.produto, corte_com = excluded.corte_com, corte_log = excluded.corte_log, corte_un_com = excluded.corte_un_com, corte_un_log = excluded.corte_un_log, venda_bruta = excluded.venda_bruta, hash = excluded.hash, em = excluded.em WHERE gerot_corte_cli_sku.hash IS NOT excluded.hash')
+        .bind(String(x.mes), String(x.filial), String(x.cliente), String(x.sku), tz(x.nome), tz(x.produto), nz(x.corte_com), nz(x.corte_log), nz(x.corte_un_com), nz(x.corte_un_log), nz(x.venda_bruta), String(x.hash || ''), agora));
+    return r({ ok: true, [cs ? 'corte_sku' : 'corte_cli_sku']: L.length });
+  }
+  for (const [campo, tab] of [['corte_sku_remover', 'gerot_corte_sku'], ['corte_cli_sku_remover', 'gerot_corte_cli_sku']]) {
+    if (Array.isArray(b[campo]) && b[campo].length && MES.test(String(b.mes || ''))) {
+      const ok = b[campo].slice(0, 400).map((k) => String(k).split('|')).filter((p) => /^[A-Z]{3}$/.test(p[0] || '') && p.length === (tab === 'gerot_corte_sku' ? 2 : 3));
+      await emLotes(ok, (p) => tab === 'gerot_corte_sku'
+        ? env.DB.prepare('DELETE FROM gerot_corte_sku WHERE mes = ? AND filial = ? AND sku = ?').bind(String(b.mes), p[0], p[1])
+        : env.DB.prepare('DELETE FROM gerot_corte_cli_sku WHERE mes = ? AND filial = ? AND cliente = ? AND sku = ?').bind(String(b.mes), p[0], p[1], p[2]));
+      return r({ ok: true, [campo]: ok.length });
+    }
   }
   if (Array.isArray(b.dre_mes)) {
     if (MES.test(String(b.dre_limpar_mes || ''))) await env.DB.prepare('DELETE FROM gerot_dre_mes WHERE mes = ?').bind(String(b.dre_limpar_mes)).run();

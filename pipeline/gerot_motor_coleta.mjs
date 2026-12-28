@@ -1500,6 +1500,22 @@ async function processarMes(mes, { cubo, motor, meta }, tiers, posicao, loteId) 
     if (p[4]) addGrp('depto', filial, String(p[4]), depN.get(String(p[4])) || String(p[4]), r);
     if (p[5]) addGrp('secao', filial, String(p[5]), secN.get(String(p[5])) || String(p[5]), r);
   }
+  // Corte por produto (filial x SKU): o motor ja calcula aqui; antes era descartado.
+  // Serve para cruzar corte comercial x estoque disponivel (gerot_est_winthor). So linhas com corte.
+  try {
+    const corteSku = [];
+    for (const [k, r] of eSk.map) {
+      const cC = R2((r.corteComercial || 0) / 100) || 0, cL = R2((r.corteLogistico || 0) / 100) || 0;
+      if (cC <= 0 && cL <= 0) continue;
+      const [filial, sku] = k.split(SEP);
+      if (!/^[A-Z]{3}$/.test(filial)) continue;
+      const p = prodW[sku];
+      corteSku.push({ mes, filial, sku, produto: p ? String(p[0] || '') : '', corte_com: cC, corte_log: cL,
+        corte_un_com: R2(r.corteUnComercial || 0) || 0, corte_un_log: R2(r.corteUnLogistico || 0) || 0,
+        venda_bruta: R2((r.bruto || 0) / 100) || 0 });
+    }
+    if (corteSku.length) await enviaDeltaPorFilial({ queryParam: 'corte_sku', postCampo: 'corte_sku', removerCampo: 'corte_sku_remover', mes, rows: corteSku, keyFn: (x) => `${x.filial}|${x.sku}`, tam: 250 });
+  } catch (e) { log(`AVISO corte_sku ${mes}:`, e.message); }
   const eFC = indexarExtrair(motor.extrair({ mes, ate }, ['fi', 'cl']), ['fi', 'cl'], H);
   for (const [k, r] of eFC.map) {
     const [filial, cnpj] = k.split(SEP);
@@ -2085,6 +2101,31 @@ async function processarMes(mes, { cubo, motor, meta }, tiers, posicao, loteId) 
     }
     if (cache.length) await enviaEmLotes('briefing_cache', cache, 100);
     log(`${mes} briefing_cache: ${cache.length} chaves gravadas`);
+  }
+
+  // Corte por cliente x produto (so mes corrente, so linhas com corte). Fica por ultimo de proposito:
+  // e a extracao mais larga do motor; se pesar, tudo do mes ja foi gravado antes.
+  if (mes === horaBRT().diaIso.slice(0, 7)) {
+    try {
+      const t1 = Date.now();
+      const eCS = indexarExtrair(motor.extrair({ mes, ate }, ['fi', 'cl', 'sk']), ['fi', 'cl', 'sk'], H);
+      const rowsCS = [];
+      for (const [k, r] of eCS.map) {
+        const cC = R2((r.corteComercial || 0) / 100) || 0, cL = R2((r.corteLogistico || 0) / 100) || 0;
+        if (cC <= 0 && cL <= 0) continue;
+        const [filial, cnpj, sku] = k.split(SEP);
+        if (!/^[A-Z]{3}$/.test(filial)) continue;
+        const ci = cliInfoMap.get(cnpj) || {};
+        const p = prodW[sku];
+        rowsCS.push({ mes, filial, cliente: String(ci.cliente || cnpj), nome: String(ci.nome || ''), sku, produto: p ? String(p[0] || '') : '',
+          corte_com: cC, corte_log: cL, corte_un_com: R2(r.corteUnComercial || 0) || 0, corte_un_log: R2(r.corteUnLogistico || 0) || 0,
+          venda_bruta: R2((r.bruto || 0) / 100) || 0 });
+      }
+      const nTot = eCS.map.size;
+      eCS.map.clear();
+      log(`${mes} corte_cli_sku: ${nTot} linhas do motor, ${rowsCS.length} com corte (${((Date.now() - t1) / 1000).toFixed(1)}s)`);
+      if (rowsCS.length) await enviaDeltaPorFilial({ queryParam: 'corte_cli_sku', postCampo: 'corte_cli_sku', removerCampo: 'corte_cli_sku_remover', mes, rows: rowsCS, keyFn: (x) => `${x.filial}|${x.cliente}|${x.sku}`, tam: 250 });
+    } catch (e) { log(`AVISO corte_cli_sku ${mes}:`, e.message); }
   }
 }
 

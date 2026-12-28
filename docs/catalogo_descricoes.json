@@ -225,5 +225,15 @@
   },
   "cv_mix_acerto": {
     "o_que": "VISAO: item da lista do +MIX comprado depois da captura (comprou, dia_compra, ja_comprou_antes)."
+  },
+  "gerot_corte_sku": {
+    "o_que": "Corte do mês por filial x produto (SKU): corte comercial e logístico em R$ e unidades, venda bruta do produto. Só produtos com corte. Desde 28/12/2026",
+    "fonte": "GEROT motor extrair([fi,sk]) (gerot-coleta.yml → gerot-carga, por hash)",
+    "uso": "cruzar corte comercial x estoque disponível (gerot_est_winthor): produto cortado por motivo comercial que tem estoque hoje = venda a recuperar"
+  },
+  "gerot_corte_cli_sku": {
+    "o_que": "Corte do mês por filial x cliente x produto (R$ e unidades, comercial/logístico). Só mês corrente e só linhas com corte. Desde 28/12/2026",
+    "fonte": "GEROT motor extrair([fi,cl,sk]) (gerot-coleta.yml → gerot-carga, por hash; última etapa da coleta)",
+    "uso": "lista de ligação: qual cliente teve qual produto cortado e se há estoque disponível para refaturar"
   }
 }

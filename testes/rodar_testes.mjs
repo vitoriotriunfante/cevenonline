@@ -1240,5 +1240,30 @@ secao('Supervisores: conta da ficha (pedido ate 7 dias, mediana, compromisso por
   ok(l.ok && (l.supervisores || []).length === 1 && l.supervisores[0].equipe === 2, 'lista: um supervisor com 2 vendedores (sem o RCA dele)');
 }
 
+secao('Corte por produto do GEROT (Vitorio, 28/12/2026: "olhar os cortes comercial X estoque disponivel")');
+{
+  const { onRequestGet, onRequestPost } = await imp('functions/api/gerot-carga.js');
+  const raw = new (require('better-sqlite3'))(':memory:');
+  const DB = d1(raw); DB.batch = async (sts) => { for (const s of sts) await s.run(); };
+  const env = { DB, EVO_KEY: 'k-teste' };
+  const H = { get: (n) => (n === 'x-evo-key' ? 'k-teste' : null) };
+  const post = async (b) => (await onRequestPost({ request: { url: 'https://x/api/gerot-carga', headers: H, json: async () => b }, env })).json();
+  const get = async (q) => (await onRequestGet({ request: { url: 'https://x/api/gerot-carga?' + q, headers: H }, env })).json();
+  const g0 = await get('mes=2026-12&corte_sku=1&filial=TSJ');
+  ok(g0.hashes && Object.keys(g0.hashes).length === 0, 'GET de hashes do corte por produto responde mesmo antes da primeira carga (cria a tabela)');
+  const p1 = await post({ corte_sku: [{ mes: '2026-12', filial: 'TSJ', sku: '3801', produto: 'SARDINHA', corte_com: 1200.5, corte_log: 0, corte_un_com: 48, corte_un_log: 0, venda_bruta: 9000, hash: 'h1' }, { mes: '2026-12', filial: 'x', sku: '1', hash: 'h' }] });
+  const p2 = await post({ corte_cli_sku: [{ mes: '2026-12', filial: 'TSJ', cliente: '359335', nome: 'CLIENTE', sku: '3801', produto: 'SARDINHA', corte_com: 800, corte_log: 50, hash: 'h2' }] });
+  const g1 = await get('mes=2026-12&corte_sku=1&filial=TSJ'), g2 = await get('mes=2026-12&corte_cli_sku=1');
+  const lin = raw.prepare('SELECT * FROM gerot_corte_sku').all();
+  ok(p1.corte_sku === 1 && lin.length === 1 && lin[0].corte_com === 1200.5 && lin[0].corte_un_com === 48, 'grava corte comercial por filial x produto (R$ e unidades) e recusa filial invalida');
+  ok(p2.corte_cli_sku === 1 && g1.hashes['TSJ|3801'] === 'h1' && g2.hashes['TSJ|359335|3801'] === 'h2', 'grava corte por cliente x produto e devolve o hash para so regravar o que mudou');
+  await post({ corte_sku: [{ mes: '2026-12', filial: 'TSJ', sku: '3801', produto: 'SARDINHA', corte_com: 1300, hash: 'h1b' }] });
+  ok(raw.prepare('SELECT corte_com FROM gerot_corte_sku').get().corte_com === 1300 && raw.prepare('SELECT COUNT(*) n FROM gerot_corte_sku').get().n === 1, 'corte que mudou atualiza a mesma linha (sem apagar e regravar)');
+  await post({ mes: '2026-12', corte_cli_sku_remover: ['TSJ|359335|3801'] });
+  ok(raw.prepare('SELECT COUNT(*) n FROM gerot_corte_cli_sku').get().n === 0, 'corte que sumiu do GEROT sai do D1');
+  const col = readFileSync(join(RAIZ, 'pipeline/gerot_motor_coleta.mjs'), 'utf8');
+  ok(/queryParam: 'corte_sku'/.test(col) && /\['fi', 'cl', 'sk'\]/.test(col) && /cC <= 0 && cL <= 0\) continue/.test(col), 'coleta envia so os produtos/clientes com corte, por hash');
+}
+
 console.log(`\nRESULTADO: ${total - falhas} de ${total} verificacoes OK` + (falhas ? ` | ${falhas} FALHARAM` : ''));
 process.exit(falhas ? 1 : 0);
