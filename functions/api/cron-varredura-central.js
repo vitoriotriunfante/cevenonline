@@ -25,7 +25,7 @@ import { proximaConc, lerEstado, gravaEstado, CONC_PADRAO } from '../_lib/concor
 import R from '../../public/regras.js'; // regras unicas (public/regras.js)
 import { cotaEnvio } from '../_lib/jota/base.js';   // teto antiban do dia tambem na fila (09/11/2026)
 import { CEVEN_APP_SECRET } from '../_lib/ceven_auth.js';
-import { garanteTabelasPedido, gravaStatusPedidos } from '../_lib/pedido_status.js';   // pedidos do dia, com ou sem rota (31/10/2026)
+import { garanteTabelasPedido, gravaStatusPedidos, cortesDaVisita } from '../_lib/pedido_status.js';   // pedidos do dia, com ou sem rota (31/10/2026)
 import { coletaSupervisores } from '../_lib/supervisores_coleta.js';   // compromissos e RET na base (26/10/2026)
 import { gravaCascatas, gravaRotasGerente, tokenGerente, GERENTES } from '../_lib/arvore_ceven.js';   // cascata do gerente (visitas/eficacia de hoje de todos), cota separada (26/10/2026)
 export { CEVEN_APP_SECRET };
@@ -768,7 +768,7 @@ async function rechecaAbertosPorVendedor(env, limite = 6, prazo = Infinity) {
     const agora = new Date().toISOString(), st = [];
     for (const p of ab || []) {
       const v = m.get(p.num), novo = v && String(v.status_pedido || '').toUpperCase().trim();
-      if (novo && novo !== p.status) { mudaram++; st.push(env.DB.prepare('UPDATE pedido_status SET status = ?, final = ?, valor = COALESCE(?, valor), valor_winthor = COALESCE(?, valor_winthor), atualizado_em = ?, rechecado_em = ? WHERE num = ?').bind(novo, FINAL.test(novo) ? 1 : 0, Number(v.total_clube) || null, Number(v.vl_faturado_winthor) || null, agora, agora, p.num), env.DB.prepare('INSERT OR IGNORE INTO pedido_status_hist (num, status, visto_em) VALUES (?, ?, ?)').bind(p.num, novo, agora)); }
+      if (novo && novo !== p.status) { mudaram++; const ct = cortesDaVisita(v); st.push(env.DB.prepare('UPDATE pedido_status SET status = ?, final = ?, valor = COALESCE(?, valor), valor_winthor = COALESCE(?, valor_winthor), categoria_corte = COALESCE(?, categoria_corte), itens_cortados = CASE WHEN ? > 0 THEN ? ELSE itens_cortados END, itens_cortados_json = COALESCE(?, itens_cortados_json), atualizado_em = ?, rechecado_em = ? WHERE num = ?').bind(novo, FINAL.test(novo) ? 1 : 0, Number(v.total_clube) || null, Number(v.vl_faturado_winthor) || null, v.categoria_corte || null, ct.n, ct.n, ct.json, agora, agora, p.num), env.DB.prepare('INSERT OR IGNORE INTO pedido_status_hist (num, status, visto_em) VALUES (?, ?, ?)').bind(p.num, novo, agora)); }
     }
     // so marca como conferido o pedido que veio na resposta; a fila anda por recheca_fila, para pedido que nunca vem nao travar o vendedor nem parecer confirmado
     for (const p of ab || []) if (m.has(p.num)) st.push(env.DB.prepare('UPDATE pedido_status SET rechecado_em = ?, confirmado_em = ? WHERE num = ?').bind(agora, agora, p.num));

@@ -1262,6 +1262,10 @@ secao('Corte por produto do GEROT (Vitorio, 28/12/2026: "olhar os cortes comerci
   await post({ mes: '2026-12', corte_cli_sku_remover: ['TSJ|359335|3801'] });
   ok(raw.prepare('SELECT COUNT(*) n FROM gerot_corte_cli_sku').get().n === 0, 'corte que sumiu do GEROT sai do D1');
   const col = readFileSync(join(RAIZ, 'pipeline/gerot_motor_coleta.mjs'), 'utf8');
+  const { cortesDaVisita } = await imp("functions/_lib/pedido_status.js");
+  const cv = cortesDaVisita({ itens_cortados: [{ codigo: "7013", descricao: "MAIONESE HEINZ POTE", qt_cortada: 24 }], skus: [{ codigo: "7013", quantidade: 24, total: 268.56 }] });
+  ok(cv.n === 1 && JSON.parse(cv.json)[0].v === 268.56 && cortesDaVisita({}).json === null, "item cortado do CEVEN (Maionese Heinz Pote -24un) vira R$ 268,56 pelo preco do proprio pedido; sem corte = nada");
+  ok(/const ct = cortesDaVisita\(v\)/.test(ler("functions/api/cron-varredura-central.js")), "rechecagem ate faturar grava tambem o corte item a item (antes so o status)");
   ok(/queryParam: 'corte_sku'/.test(col) && /\['fi', 'cl', 'sk'\]/.test(col) && /cC <= 0 && cL <= 0\) continue/.test(col), 'coleta envia so os produtos/clientes com corte, por hash');
 }
 

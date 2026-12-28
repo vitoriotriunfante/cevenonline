@@ -45,6 +45,15 @@ export async function garanteTabelasPedido(env) {
 }
 
 // visitas = historico.ultimas_visitas do CEVEN (cada uma com num_pedido, status_pedido, data_visita, total_clube, itens_cortados...)
+// Itens cortados de 1 pedido do historico-vendedor (CEVEN). Valor de cada item: preco do item quando vier; senao o preco unitario do mesmo
+// codigo no pedido (skus); sem preco = v null (nunca inventa). Usado na 1a leitura e na rechecagem ate faturar (28/12/2026: a rechecagem nao gravava o corte).
+export function cortesDaVisita(v) {
+  const n = v && Array.isArray(v.itens_cortados) ? v.itens_cortados.length : 0;
+  if (!n) return { n: 0, json: null };
+  const unit = new Map((Array.isArray(v.skus) ? v.skus : []).filter((x) => Number(x.quantidade) > 0 && Number(x.total) > 0).map((x) => [String(x.codigo), Number(x.total) / Number(x.quantidade)]));
+  return { n, json: JSON.stringify(v.itens_cortados.map((x) => { const q = Number(x.qt_cortada) || 0, pu = Number(x.preco) > 0 ? Number(x.preco) : unit.get(String(x.codigo)); return { c: String(x.codigo || ''), d: String(x.descricao || ''), q, v: pu ? Math.round(q * pu * 100) / 100 : null }; })) };
+}
+
 export async function gravaStatusPedidos(env, filialKey, rca, idCliente, visitas) {
   if (!env || !env.DB || !Array.isArray(visitas)) return 0;
   const lim = new Date(Date.now() - 15 * 864e5).toISOString().slice(0, 10);   // so pedidos dos ultimos 15 dias
@@ -57,10 +66,7 @@ export async function gravaStatusPedidos(env, filialKey, rca, idCliente, visitas
   const agora = new Date().toISOString(), st = [];
   for (const v of V) {
     const num = String(v.num_pedido), status = String(v.status_pedido).toUpperCase().trim(), ant = antes.get(num);
-    const cort = Array.isArray(v.itens_cortados) ? v.itens_cortados.length : 0;
-    // valor de cada item cortado: preco do item quando vier; senao o preco unitario do mesmo codigo no pedido (skus); sem preco = v null (nunca inventa)
-    const unit = new Map((Array.isArray(v.skus) ? v.skus : []).filter((x) => Number(x.quantidade) > 0 && Number(x.total) > 0).map((x) => [String(x.codigo), Number(x.total) / Number(x.quantidade)]));
-    const cortJson = cort ? JSON.stringify(v.itens_cortados.map((x) => { const q = Number(x.qt_cortada) || 0, pu = Number(x.preco) > 0 ? Number(x.preco) : unit.get(String(x.codigo)); return { c: String(x.codigo || ''), d: String(x.descricao || ''), q, v: pu ? Math.round(q * pu * 100) / 100 : null }; })) : null;
+    const { n: cort, json: cortJson } = cortesDaVisita(v);
     // o vendedor lido manda quando o numero do pedido comeca com o codigo dele; sem isso "5500001020" virava RCA 5500, que nao existe (31/10/2026)
     // DATA DO PEDIDO (Vitorio, 11/11/2026: 'o que precisamos fazer para corrigir de vez?'): data_visita do historico e a data da VISITA/entrega e pode ser FUTURA.
     // Data futura nunca vira data do pedido: fica NULL ate o Winthor dizer (leitura do mes ou consulta pelo numero). Sem data o pedido nao pontua.
