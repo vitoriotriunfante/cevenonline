@@ -130,3 +130,11 @@ Contas corrigidas (o gabarito agora roda a ficha num D1 de teste com o caso conh
 - **Efeito com ele junto**: mediana do R$ do dia e média de clientes com pedido, sempre no mesmo vendedor. A conta antiga caía pela média; o Leandro, do Jefferson, dava −43% por pedidos de R$ 106 mil e R$ 79 mil em dias sem ele.
 - **Compromisso**: lido pelos dias cumpridos. Até 30% dos dias = não acontece; de 30% a 80% = calibrado; 80% ou mais = fácil demais.
 - O RCA do próprio supervisor (ex.: 526 Jefferson, 1102 Sup Rodrigo Farias) fica fora da equipe. A venda nesse código aparece em separado, como "Vende na própria carteira".
+
+### 28/12/2026 — Recorrência: o GEROT entrega a lista pronta
+O log da coleta 52274302635 mostrou como a tela do GEROT monta a "Lista do dia 1º · recuperação":
+- A lista vem **pronta e congelada** em `C.objetivo` (`ref` = dia 1º, `geradoEm` = quando foi congelada), dentro do bloco `recencia` do cubo. Nós recalculávamos (D-90..D-31 sem compra em D-30..D-1) e por isso divergíamos: Nilvania MCD 1064 deu 4/3/0 no D1 contra 6/5/2 no GEROT.
+- **Dono**: `recFonteDono(mês)` = `clube` (roteiro do Clube da Venda do mês) ou `cliven` (carteira Cliven do mês). Cliente sem dono fica "fora do roteiro" ou "fora da Cliven", com o vendedor e o supervisor da última compra, e **não entra na meta de 80%**.
+- A partir de `REC_SO_ATIVOS_DESDE`, só entram clientes **ativos na Cliven no dia 1º**.
+- Situação de cada cliente: **positivou** (faturou), **na carteira** (pedido pendente) ou **N dias** sem compra.
+- Próximo passo: o diagnóstico só de leitura (`RECORR_OBJ`) registra apenas a forma de `C.objetivo` (chaves, tipos e tamanhos, sem cliente nem valor). Com a forma em mãos, `extrairRecorrenciaERfv` passa a usar a lista do GEROT em vez de recalcular, e o diagnóstico sai. Despejar a lista com CNPJs no log do Actions foi bloqueado, com razão: dado de cliente não vai para o log.
