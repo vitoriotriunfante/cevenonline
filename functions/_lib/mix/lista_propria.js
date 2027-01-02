@@ -39,6 +39,12 @@ export async function montarListaFilial(db, filial, hoje, { max = 100000 } = {})
      GROUP BY codigo_cliente`).bind(filial, d35).all();
   const { results: ja } = await db.prepare("SELECT DISTINCT cnpj FROM mix_lista_mes WHERE mes = ? AND fonte = 'D1' AND filial = ?").bind(mes, filial).all();
   const feito = new Set((ja || []).map((x) => x.cnpj));
+  // 02/01/2027: a lista do mes e congelada, mas o DONO do cliente acompanha a carteira (na virada do mes cliente troca de vendedor)
+  const { results: dono } = await db.prepare("SELECT cnpj, MAX(rca) rca FROM mix_lista_mes WHERE mes = ? AND fonte = 'D1' AND filial = ? GROUP BY cnpj").bind(mes, filial).all();
+  const donoHoje = new Map();
+  for (const g of geo || []) { const cn = String(g.cnpj || '').replace(/\D/g, ''), a = donoHoje.get(cn); if (g.rca && (!a || g.d > a.d)) donoHoje.set(cn, { rca: String(g.rca), d: g.d }); }
+  const trocou = (dono || []).filter((x) => donoHoje.has(x.cnpj) && donoHoje.get(x.cnpj).rca !== String(x.rca));
+  for (let i = 0; i < trocou.length; i += 50) await db.batch(trocou.slice(i, i + 50).map((x) => db.prepare("UPDATE mix_lista_mes SET rca = ? WHERE mes = ? AND fonte = 'D1' AND filial = ? AND cnpj = ?").bind(donoHoje.get(x.cnpj).rca, mes, filial, x.cnpj)));
   const { results: cp } = await db.prepare(
     'SELECT cnpj, codigo_produto p, fornecedor f, ultima u FROM ceven_cliente_produto WHERE filial = ? AND ultima >= ?').bind(filial, d90).all();
   const compras = new Map(), forn = new Map();
@@ -79,5 +85,5 @@ export async function montarListaFilial(db, filial, hoje, { max = 100000 } = {})
     st.push(db.prepare(`INSERT OR IGNORE INTO mix_lista_mes (mes, fonte, filial, cnpj, codigo_cliente, rca, ordem, codigo_produto, fornecedor, n_vizinhos, universo, vizinhos_json, capturado_em) VALUES ${parte.map(() => '(' + Array(cols).fill('?').join(',') + ')').join(',')}`).bind(...parte.flat()));
   }
   for (let i = 0; i < st.length; i += 80) await db.batch(st.slice(i, i + 80));
-  return { bloco: 'mix_lista', filial, mes, clientes_com_geo: (geo || []).length, ja_tinham: feito.size, clientes_novos: clientes, sem_dado: semCompraViz, linhas: linhas.length, compras_lidas: (cp || []).length };
+  return { bloco: 'mix_lista', filial, mes, clientes_com_geo: (geo || []).length, ja_tinham: feito.size, trocaram_vendedor: trocou.length, clientes_novos: clientes, sem_dado: semCompraViz, linhas: linhas.length, compras_lidas: (cp || []).length };
 }

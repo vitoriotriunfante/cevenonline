@@ -113,8 +113,7 @@ async function garanteIndicesOtimizacao(env) {
       env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_pedido_status_final_cli ON pedido_status (final, data_pedido, filial, id_cliente)'),
       env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_pedido_status_data ON pedido_status (data_pedido)'),
       env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_pedido_status_fil_rca_dia ON pedido_status (filial, rca, data_pedido)'),   // 12/11/2026: 482 mi linhas/dia sem ele (tv-vendedor); criado a mao e registrado aqui
-      env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_pedido_status_hist_num ON pedido_status_hist (num, visto_em)'),
-      env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_tv_lances_dia_filial ON tv_lances (dia, filial)'),
+      // 02/01/2027: idx_pedido_status_hist_num e idx_tv_lances_dia_filial removidos (a chave primaria ja cobre a mesma busca)
       env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_tv_lances_dia_rca ON tv_lances (dia, rca)'),
       env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_tv_lances_filial_chave ON tv_lances (filial, chave)'),
       env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_cache_analise_criado ON cache_analise_cliente (criado_em)'),

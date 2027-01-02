@@ -1326,5 +1326,22 @@ secao('Custo do D1: linha igual nao e regravada (auditoria de 02/01/2027)');
   ok(!passou.length, 'nenhum gravador novo que regrava sem comparar' + (passou.length ? ' -> ' + passou.map((k) => `${k} (${base[k] || 0} -> ${conta[k]})`).join(', ') + '. Use functions/_lib/grava_delta.js' : ` (base: ${Object.values(base).reduce((x, y) => x + y, 0)} em ${Object.keys(base).length} arquivos)`));
 }
 
+secao('+MIX: lista do mes todo dia 01, PDV novo entra e troca de vendedor acompanha (Vitorio, 02/01/2027)');
+{
+  const { montarListaFilial } = await imp('functions/_lib/mix/lista_propria.js');
+  const raw = new (require('better-sqlite3'))(':memory:'), DB = d1(raw); DB.batch = async (sts) => { for (const s of sts) await s.run(); };
+  raw.exec('CREATE TABLE ceven_api_rota (dia TEXT, filial TEXT, vendedor_id TEXT, codigo_cliente TEXT, cnpj TEXT, latitude REAL, longitude REAL); CREATE TABLE ceven_cliente_produto (filial TEXT, cnpj TEXT, codigo_produto TEXT, fornecedor TEXT, ultima TEXT)');
+  const cn = (i) => String(10000000000000 + i), rota = (dia, i, v) => raw.prepare('INSERT INTO ceven_api_rota VALUES (?,?,?,?,?,?,?)').run(dia, 'TBL', v, String(i), cn(i), -25.4 + i / 10000, -49.2);
+  for (let i = 1; i <= 4; i++) { rota('2026-12-30', i, '10'); raw.prepare('INSERT INTO ceven_cliente_produto VALUES (?,?,?,?,?)').run('TBL', cn(i), 'P' + i, 'F', '2026-12-20'); }
+  const a = await montarListaFilial(DB, 'TBL', '2027-02-01'), b = await montarListaFilial(DB, 'TBL', '2027-02-01');
+  rota('2027-02-01', 9, '10'); rota('2027-02-02', 1, '20');
+  const c9 = await montarListaFilial(DB, 'TBL', '2027-02-02');
+  ok(a.clientes_novos === 4 && b.clientes_novos === 0 && b.linhas === 0, 'dia 01 monta o mes inteiro; repetir nao grava nada');
+  ok(c9.clientes_novos === 1 && raw.prepare('SELECT COUNT(*) n FROM mix_lista_mes WHERE cnpj = ?').get(cn(9)).n > 0, 'PDV novo entra na lista no dia seguinte');
+  ok(c9.trocaram_vendedor === 1 && raw.prepare('SELECT DISTINCT rca FROM mix_lista_mes WHERE cnpj = ?').all(cn(1)).map((x) => x.rca).join() === '20', 'cliente que trocou de vendedor passa para o vendedor novo');
+  const eb = ler('functions/api/estudo-bases.js'), wf = ler('.github/workflows/mix-lista.yml');
+  ok(/bloco=mix_lista/.test(eb) && /cron: '50 7 \* \* \*'/.test(wf) && ['ABC', 'API', 'MCD', 'TBE', 'TBL', 'TCA', 'TCG', 'TCV', 'TPA', 'TPH', 'TSJ'].every((f) => eb.includes("'" + f + "'") && wf.includes(f)), 'lista do +MIX agendada todo dia nas 11 filiais (principal e reserva)');
+}
+
 console.log(`\nRESULTADO: ${total - falhas} de ${total} verificacoes OK` + (falhas ? ` | ${falhas} FALHARAM` : ''));
 process.exit(falhas ? 1 : 0);

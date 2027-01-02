@@ -36,7 +36,7 @@ export async function garanteTabelasPedido(env) {
       env.DB.prepare('CREATE TABLE IF NOT EXISTS pedido_status (num TEXT PRIMARY KEY, filial TEXT, rca TEXT, id_cliente TEXT, data_pedido TEXT, status TEXT, valor REAL, valor_winthor REAL, categoria_corte TEXT, itens_cortados INTEGER, final INTEGER DEFAULT 0, primeiro_em TEXT, atualizado_em TEXT, rechecado_em TEXT)'),
       env.DB.prepare('CREATE TABLE IF NOT EXISTS pedido_status_hist (num TEXT NOT NULL, status TEXT NOT NULL, visto_em TEXT NOT NULL, PRIMARY KEY (num, visto_em))'),
       env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_pedido_status_final ON pedido_status (final, rechecado_em)'),
-      env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_pedido_status_fil_cli ON pedido_status (final, data_pedido, filial, id_cliente)')
+      env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_pedido_status_final_cli ON pedido_status (final, data_pedido, filial, id_cliente)')
     ]);
     // 10/11/2026 (Vitorio: 'o que cortou, o que mais cortou, de quem cortou, quanto'): lista dos itens cortados [{c,d,q,v}]
     try { await env.DB.prepare('ALTER TABLE pedido_status ADD COLUMN itens_cortados_json TEXT').run(); } catch (e) { /* ja existe */ }

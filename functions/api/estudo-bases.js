@@ -52,9 +52,20 @@ export async function onRequest({ request, env }) {
   const res = { inicio: new Date().toISOString() };
   try {
     if (u.searchParams.get('dia')) res.visita = [await rodaVisitaDia(db, u.searchParams.get('dia'))];
-    else if (so !== 'mes') { const ont = menos(hojeSP(), 1); res.visita = [await rodaVisitaDia(db, ont), await rodaVisitaDia(db, menos(ont, 7))]; }   // 02h: ontem fechado; ontem-7 completa os 7 dias seguintes
-    if (!u.searchParams.get('dia') && so !== 'visita') res.vendedor_mes = await rodaVendedorMes(db);
+    else if (so !== 'mes' && so !== 'mix') { const ont = menos(hojeSP(), 1); res.visita = [await rodaVisitaDia(db, ont), await rodaVisitaDia(db, menos(ont, 7))]; }   // 02h: ontem fechado; ontem-7 completa os 7 dias seguintes
+    if (!u.searchParams.get('dia') && so !== 'visita' && so !== 'mix') res.vendedor_mes = await rodaVendedorMes(db);
   } catch (e) { res.erro = String(e.message || e).slice(0, 300); }
+  // LISTA DO +MIX DO MES (Vitorio, 02/01/2027: "todo dia 01 entram novos PDVs... tem que ser feito todo dia 01"): todo dia, as 11 filiais, cada uma
+  //   numa chamada propria (CPU). Dia 01 monta o mes inteiro; nos outros so inclui PDV novo. Reserva: .github/workflows/mix-lista.yml (04h50).
+  if (!u.searchParams.get('dia') && (!so || so === 'mix') && env.MONITORIA_CRON_KEY) {
+    res.mix_lista = {};
+    const fila = ['TPH', 'API', 'TBL', 'ABC', 'TPA', 'TBE', 'TCV', 'TSJ', 'TCA', 'MCD', 'TCG'];
+    await Promise.all([1, 2, 3].map(async () => { while (fila.length) { const f = fila.shift();
+      try {
+        const r = await fetch(`${u.origin}/api/cron-ceven-partner?tier=cold&bloco=mix_lista&filial=${f}`, { headers: { 'x-chave': env.MONITORIA_CRON_KEY }, signal: AbortSignal.timeout(100000) });
+        const t = await r.text(), n = t.match(/"clientes_novos":(\d+)/); res.mix_lista[f] = n ? Number(n[1]) : 'erro ' + r.status;
+      } catch (e) { res.mix_lista[f] = 'erro ' + String(e.message || e).slice(0, 60); } } }));
+  }
   res.fim = new Date().toISOString();
   await db.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('estudo_bases_ultima', ?)").bind(JSON.stringify(res).slice(0, 3000)).run().catch(() => {});
   return j(res);

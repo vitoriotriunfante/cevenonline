@@ -1,0 +1,38 @@
+# FICHA DO ARQUIVO
+# O QUE E: lista propria do +MIX do MES (mix_lista_mes, fonte 'D1'), por filial. Vitorio, 02/01/2027: "todo dia 01 entram novos PDVs...
+#   isso tem que ser feito todo dia 01 de cada mes". Roda TODO DIA: no dia 01 monta o mes inteiro; nos outros so inclui o PDV novo.
+#   Principal: /api/estudo-bases (02h02 BRT, worker-cron). Aqui e a RESERVA (04h50 BRT) e o disparo manual. Repetir nao duplica nem regrava.
+# Nao chama o CEVEN, nao manda mensagem. Log: so contagens.
+name: +MIX — lista do mês (todas as filiais)
+
+on:
+  schedule:
+    - cron: '50 7 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: mix-lista
+  cancel-in-progress: false
+
+jobs:
+  lista:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Montar a lista das 11 filiais
+        env:
+          EVO_KEY: ${{ secrets.EVO_KEY }}
+        run: |
+          falhou=0
+          for f in ABC API MCD TBE TBL TCA TCG TCV TPA TPH TSJ; do
+            ok=0
+            for t in 1 2 3; do
+              r=$(curl -s --max-time 180 -H "X-Evo-Key: $EVO_KEY" "https://ceven-cftv-matrix.pages.dev/api/cron-ceven-partner?tier=cold&bloco=mix_lista&filial=$f" || true)
+              if echo "$r" | grep -q '"bloco":"mix_lista"' && echo "$r" | grep -q '"linhas":'; then
+                echo "$f $(echo "$r" | grep -oE '"(mes|ja_tinham|clientes_novos|sem_dado|linhas)":"?[0-9-]+"?' | tr '\n' ' ')"; ok=1; break
+              fi
+              echo "$f tentativa $t falhou: $(echo "$r" | grep -oE '"erro":"[^"]{0,160}"' | head -1)"; sleep 15
+            done
+            [ $ok = 1 ] || falhou=1
+          done
+          exit $falhou
