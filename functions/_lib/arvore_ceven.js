@@ -9,6 +9,7 @@
 // SEGREDO: CEVEN_GERENTE_SENHA (Cloudflare Pages secret). Nunca no código.
 // REGRA:   sem dado novo do CEVEN, mantém a última árvore gravada; sem árvore nenhuma, não altera nada (nunca inventa supervisor).
 // =========================================================================
+import { conflitoSoMudou } from './grava_delta.js';
 import { tokenAdmin, invalidaTokenAdmin } from './ceven_admin_token.js';
 import { CEVEN_APP_SECRET } from './ceven_auth.js';
 const CEVEN = 'https://ceven.drivetriunfante-locomotiva.com.br';
@@ -140,13 +141,15 @@ export async function atualizaArvore(env) {
     const stmts = [];
     for (let i = 0; i < rows.length; i += 14) {
       const lote = rows.slice(i, i + 14);
-      stmts.push(env.DB.prepare(`INSERT OR REPLACE INTO arvore_supervisores (filial, rca, sup_id, sup_nome, atualizado_em, nome, canal) VALUES ${lote.map(() => '(?,?,?,?,?,?,?)').join(',')}`)
+      stmts.push(env.DB.prepare(`INSERT INTO arvore_supervisores (filial, rca, sup_id, sup_nome, atualizado_em, nome, canal) VALUES ${lote.map(() => '(?,?,?,?,?,?,?)').join(',')} ${conflitoSoMudou('arvore_supervisores', ['filial', 'rca'], ['filial', 'rca', 'sup_id', 'sup_nome', 'atualizado_em', 'nome', 'canal'], ['atualizado_em'])}`)
         .bind(...lote.flatMap((r) => [g.sigla, r.rca, r.sup_id, r.sup_nome, agora, r.nome || '', r.canal === undefined ? null : r.canal])));
     }
-    stmts.push(env.DB.prepare('DELETE FROM arvore_supervisores WHERE filial = ? AND atualizado_em < ?').bind(g.sigla, agora));
+    stmts.push(env.DB.prepare('DELETE FROM arvore_supervisores WHERE filial = ? AND rca NOT IN (SELECT value FROM json_each(?))').bind(g.sigla, JSON.stringify(rows.map((r) => String(r.rca)))));
     await env.DB.batch(stmts);
     ok.push(g.sigla); gravados += rows.length;
   }
+  // 02/01/2027 (custo D1): a linha igual nao e mais regravada, entao a hora da conferencia fica aqui e nao no atualizado_em de cada vendedor
+  if (ok.length) await env.DB.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('arvore_conferida_em', ?)").bind(agora).run().catch(() => {});
   const canaisAtualizados = await atualizaCanais(env, 400);
   let sincronia = null; try { sincronia = await sincronizaGestao(env); } catch (e) { sincronia = { erro: String(e && e.message || e) }; }   // 26/10/2026: 150 -> 400 (conferencia diaria de quem existe no CEVEN fecha numa rodada)
   return { status: falhas.length ? 'PARCIAL' : 'ATUALIZADA', filiais_ok: ok, filiais_falharam: falhas, vendedores: gravados, so_na_lista_da_adm: soAdm, lista_adm: adm ? 'ok' : 'falhou', canais_atualizados: canaisAtualizados, gestao_sincronizada: sincronia, atualizado_em: agora };
@@ -190,6 +193,8 @@ export async function garanteArvore(env, maxIdadeMin = 45) {
   try {
     await tabela(env);
     const r = await env.DB.prepare('SELECT MAX(atualizado_em) AS u FROM arvore_supervisores').first();
+    const f = await env.DB.prepare("SELECT valor FROM config_flags WHERE chave = 'arvore_conferida_em'").first().catch(() => null);
+    if (r && r.u && f && f.valor > r.u) r.u = f.valor;
     if (r && r.u && (Date.now() - Date.parse(r.u)) / 60000 < maxIdadeMin) return { status: 'FRESCA', atualizado_em: r.u };
   } catch { /* segue e tenta atualizar */ }
   return atualizaArvore(env);

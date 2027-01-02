@@ -12,6 +12,7 @@
 // Nao chama o CEVEN.
 // =========================================================================
 import { chaveEvoValida } from '../_lib/chave_evo.js';
+import { sqlSoMudou, conflitoSoMudou, removerAusentes, RESUMOS_GEROT } from '../_lib/grava_delta.js';
 import R from '../../public/regras.js';
 // 18/11/2026: colunas da Liga (mp, nforn, skus) criadas uma vez por instancia
 let colunasLiga = false;
@@ -247,7 +248,7 @@ export async function onRequestPost({ request, env }) {
     const mesD = String(b.devmotivo_mes || ''); if (!MES.test(mesD)) return r({ erro: 'devmotivo_mes obrigatorio' }, 400);
     if (b.devmotivo_primeiro) await env.DB.prepare('DELETE FROM gerot_devolucao_motivo WHERE mes = ?').bind(mesD).run();
     const ok = DM.filter((x) => x && x.motivo).slice(0, 400);
-    await env.DB.batch(ok.map((x) => env.DB.prepare('INSERT OR REPLACE INTO gerot_devolucao_motivo (mes, motivo, filial, valor, notas, clientes, em) VALUES (?,?,?,?,?,?,?)').bind(mesD, String(x.motivo).slice(0, 80), String(x.filial || '').slice(0, 3), Number(x.valor) || 0, Math.round(Number(x.notas) || 0), Math.round(Number(x.clientes) || 0), agora)));
+    await env.DB.batch(ok.map((x) => env.DB.prepare(sqlSoMudou('gerot_devolucao_motivo', ['mes', 'motivo', 'filial'], ['mes', 'motivo', 'filial', 'valor', 'notas', 'clientes', 'em'], ['em'])).bind(mesD, String(x.motivo).slice(0, 80), String(x.filial || '').slice(0, 3), Number(x.valor) || 0, Math.round(Number(x.notas) || 0), Math.round(Number(x.clientes) || 0), agora)));
     return r({ ok: true, devmotivo: ok.length });
   }
   const DI = Array.isArray(b.dias) ? b.dias : [];
@@ -382,7 +383,7 @@ export async function onRequestPost({ request, env }) {
     const diaSP = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
     if (String(s.mes) === diaSP.slice(0, 7)) {
       await env.DB.prepare(
-        `INSERT OR REPLACE INTO liga_as_foto_dia (dia, filial, rca, meta, faturado, pendente, em)
+        `INSERT INTO liga_as_foto_dia (dia, filial, rca, meta, faturado, pendente, em)
          SELECT ?, filial, CAST(COALESCE(rca_int, CAST(rca AS INTEGER)) AS TEXT),
                 SUM(COALESCE(meta, json_extract(dados, '$."Meta (R$)"'), 0)),
                 SUM(COALESCE(fat_liq, json_extract(dados, '$."Faturado líquido (R$)"'), 0)),
@@ -390,7 +391,7 @@ export async function onRequestPost({ request, env }) {
                 ?
            FROM gerot_vendedor_mes
           WHERE mes = ? AND rca NOT LIKE '%|%' AND COALESCE(rca_int, CAST(rca AS INTEGER)) > 0
-          GROUP BY filial, CAST(COALESCE(rca_int, CAST(rca AS INTEGER)) AS TEXT)`
+          GROUP BY filial, CAST(COALESCE(rca_int, CAST(rca AS INTEGER)) AS TEXT) ${conflitoSoMudou('liga_as_foto_dia', ['dia', 'filial', 'rca'], ['dia', 'filial', 'rca', 'meta', 'faturado', 'pendente', 'em'])}`
       ).bind(diaSP, agora, String(s.mes)).run().catch(() => {});
     }
     await env.DB.prepare('INSERT INTO gerot_coleta_status (mes, linhas, enviadas, posicao, colunas, em) VALUES (?,?,?,?,?,?)')
@@ -445,7 +446,7 @@ export async function onRequestPost({ request, env }) {
     if (true) {
       if (mes === diaSP.slice(0, 7)) {
         await env.DB.prepare(
-          `INSERT OR REPLACE INTO liga_as_foto_dia (dia, filial, rca, meta, faturado, pendente, em)
+          `INSERT INTO liga_as_foto_dia (dia, filial, rca, meta, faturado, pendente, em)
            SELECT ?, filial, CAST(COALESCE(rca_int, CAST(rca AS INTEGER)) AS TEXT),
                   SUM(COALESCE(meta, json_extract(dados, '$."Meta (R$)"'), 0)),
                   SUM(COALESCE(fat_liq, json_extract(dados, '$."Faturado líquido (R$)"'), 0)),
@@ -453,7 +454,7 @@ export async function onRequestPost({ request, env }) {
                   ?
              FROM gerot_vendedor_mes
             WHERE mes = ? AND rca NOT LIKE '%|%' AND COALESCE(rca_int, CAST(rca AS INTEGER)) > 0
-            GROUP BY filial, CAST(COALESCE(rca_int, CAST(rca AS INTEGER)) AS TEXT)`
+            GROUP BY filial, CAST(COALESCE(rca_int, CAST(rca AS INTEGER)) AS TEXT) ${conflitoSoMudou('liga_as_foto_dia', ['dia', 'filial', 'rca'], ['dia', 'filial', 'rca', 'meta', 'faturado', 'pendente', 'em'])}`
         ).bind(diaSP, agora, mes).run().catch(() => {});
       }
       await env.DB.prepare('INSERT INTO gerot_coleta_status (mes, linhas, enviadas, posicao, colunas, em) VALUES (?,?,?,?,?,?)')
@@ -486,10 +487,16 @@ export async function onRequestPost({ request, env }) {
       .bind(String(x.mes), String(x.dim).slice(0, 30), String(x.filial || '').slice(0, 3), String(x.chave).slice(0, 120), tz(x.nome), JSON.stringify(x.dados || {}), String(x.hash || ''), agora));
     return r({ ok: true, dim_agregado: ok.length });
   }
+  // 02/01/2027 (custo D1): o resumo do mes nao e mais apagado e regravado; grava so a linha que mudou e, no fim, sai so o que sumiu do GEROT.
+  if (b.resumo_vivos) {
+    const v = b.resumo_vivos;
+    if (!RESUMOS_GEROT[v.nome] || !MES.test(String(v.mes || ''))) return r({ erro: 'resumo_vivos invalido' }, 400);
+    return r({ ok: true, removidos: await removerAusentes(env.DB, v.nome, String(v.mes), v.chaves) });
+  }
   if (Array.isArray(b.cliven_resumo)) {
     if (MES.test(String(b.cliven_limpar_mes || ''))) await env.DB.prepare('DELETE FROM gerot_cliven_resumo WHERE mes = ?').bind(String(b.cliven_limpar_mes)).run();
     const ok = b.cliven_resumo.filter((x) => MES.test(String(x.mes || '')) && /^[A-Z]{3}$/.test(String(x.filial || '')) && x.rca != null).slice(0, 300);
-    await emLotes(ok, (x) => env.DB.prepare('INSERT OR REPLACE INTO gerot_cliven_resumo (mes, filial, cod_sup, rca, vendedor, supervisor, gerente, perfil, clientes_carteira, clientes_ativos, clientes_bloq, positivados, aproveitamento_pct, fat_mes, m1, media_3m, em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    await emLotes(ok, (x) => env.DB.prepare(sqlSoMudou('gerot_cliven_resumo', ['mes', 'filial', 'cod_sup', 'rca'], ['mes', 'filial', 'cod_sup', 'rca', 'vendedor', 'supervisor', 'gerente', 'perfil', 'clientes_carteira', 'clientes_ativos', 'clientes_bloq', 'positivados', 'aproveitamento_pct', 'fat_mes', 'm1', 'media_3m', 'em'], ['em']))
       .bind(String(x.mes), String(x.filial), String(x.cod_sup || ''), String(x.rca), tz(x.vendedor), tz(x.supervisor), tz(x.gerente), tz(x.perfil, 40), nz(x.clientes_carteira), nz(x.clientes_ativos), nz(x.clientes_bloq), nz(x.positivados), nz(x.aproveitamento_pct), nz(x.fat_mes), nz(x.m1), nz(x.media_3m), agora));
     return r({ ok: true, cliven_resumo: ok.length });
   }
@@ -544,7 +551,7 @@ export async function onRequestPost({ request, env }) {
   if (Array.isArray(b.dre_mes)) {
     if (MES.test(String(b.dre_limpar_mes || ''))) await env.DB.prepare('DELETE FROM gerot_dre_mes WHERE mes = ?').bind(String(b.dre_limpar_mes)).run();
     const ok = b.dre_mes.filter((x) => MES.test(String(x.mes || '')) && x.filial != null && x.nivel && x.cod != null).slice(0, 300);
-    await emLotes(ok, (x) => env.DB.prepare('INSERT OR REPLACE INTO gerot_dre_mes (mes, filial, nivel, cod, nome, caixas, peso_kg, fat_bruto, devolucao, receita_liq, cmv, comissao, bonif_custo, impostos, custos_var, mc_rs, mc_pct, desconto_rs, desc_pct, preco_tabela, desc_politica, desc_campanha, desc_pol_encerrada, desc_comercial, acima_tabela, em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    await emLotes(ok, (x) => env.DB.prepare(sqlSoMudou('gerot_dre_mes', ['mes', 'filial', 'nivel', 'cod'], ['mes', 'filial', 'nivel', 'cod', 'nome', 'caixas', 'peso_kg', 'fat_bruto', 'devolucao', 'receita_liq', 'cmv', 'comissao', 'bonif_custo', 'impostos', 'custos_var', 'mc_rs', 'mc_pct', 'desconto_rs', 'desc_pct', 'preco_tabela', 'desc_politica', 'desc_campanha', 'desc_pol_encerrada', 'desc_comercial', 'acima_tabela', 'em'], ['em']))
       .bind(String(x.mes), String(x.filial).slice(0, 10), String(x.nivel).slice(0, 20), String(x.cod).slice(0, 60), tz(x.nome), nz(x.caixas), nz(x.peso_kg), nz(x.fat_bruto), nz(x.devolucao), nz(x.receita_liq), nz(x.cmv), nz(x.comissao), nz(x.bonif_custo), nz(x.impostos), nz(x.custos_var), nz(x.mc_rs), nz(x.mc_pct), nz(x.desconto_rs), nz(x.desc_pct), nz(x.preco_tabela), nz(x.desc_politica), nz(x.desc_campanha), nz(x.desc_pol_encerrada), nz(x.desc_comercial), nz(x.acima_tabela), agora));
     return r({ ok: true, dre_mes: ok.length });
   }
@@ -566,14 +573,14 @@ export async function onRequestPost({ request, env }) {
   if (Array.isArray(b.histograma_margem)) {
     if (MES.test(String(b.hist_limpar_mes || ''))) await env.DB.prepare('DELETE FROM gerot_histograma_margem WHERE mes = ?').bind(String(b.hist_limpar_mes)).run();
     const ok = b.histograma_margem.filter((x) => MES.test(String(x.mes || '')) && x.filial != null && x.tipo && x.faixa).slice(0, 300);
-    await emLotes(ok, (x) => env.DB.prepare('INSERT OR REPLACE INTO gerot_histograma_margem (mes, filial, tipo, faixa, itens, fat_bruto, margem_rs, margem_pct, em) VALUES (?,?,?,?,?,?,?,?,?)')
+    await emLotes(ok, (x) => env.DB.prepare(sqlSoMudou('gerot_histograma_margem', ['mes', 'filial', 'tipo', 'faixa'], ['mes', 'filial', 'tipo', 'faixa', 'itens', 'fat_bruto', 'margem_rs', 'margem_pct', 'em'], ['em']))
       .bind(String(x.mes), String(x.filial).slice(0, 10), String(x.tipo).slice(0, 30), String(x.faixa).slice(0, 40), nz(x.itens), nz(x.fat_bruto), nz(x.margem_rs), nz(x.margem_pct), agora));
     return r({ ok: true, histograma_margem: ok.length });
   }
   if (Array.isArray(b.rfv_resumo)) {
     if (MES.test(String(b.rfv_res_limpar_mes || ''))) await env.DB.prepare('DELETE FROM gerot_rfv_resumo WHERE mes = ?').bind(String(b.rfv_res_limpar_mes)).run();
     const ok = b.rfv_resumo.filter((x) => MES.test(String(x.mes || '')) && x.filial != null && x.segmento).slice(0, 300);
-    await emLotes(ok, (x) => env.DB.prepare('INSERT OR REPLACE INTO gerot_rfv_resumo (mes, filial, sup_cod, rca, segmento, clientes, valor_120d, em) VALUES (?,?,?,?,?,?,?,?)')
+    await emLotes(ok, (x) => env.DB.prepare(sqlSoMudou('gerot_rfv_resumo', ['mes', 'filial', 'sup_cod', 'rca', 'segmento'], ['mes', 'filial', 'sup_cod', 'rca', 'segmento', 'clientes', 'valor_120d', 'em'], ['em']))
       .bind(String(x.mes), String(x.filial).slice(0, 10), String(x.sup_cod || ''), String(x.rca || ''), String(x.segmento).slice(0, 40), nz(x.clientes), nz(x.valor_120d), agora));
     return r({ ok: true, rfv_resumo: ok.length });
   }
@@ -595,21 +602,21 @@ export async function onRequestPost({ request, env }) {
   if (Array.isArray(b.pmi_mes)) {
     if (MES.test(String(b.pmi_limpar_mes || ''))) await env.DB.prepare('DELETE FROM gerot_pmi_mes WHERE mes = ?').bind(String(b.pmi_limpar_mes)).run();
     const ok = b.pmi_mes.filter((x) => MES.test(String(x.mes || '')) && x.filial != null && x.nivel && x.cod != null).slice(0, 300);
-    await emLotes(ok, (x) => env.DB.prepare('INSERT OR REPLACE INTO gerot_pmi_mes (mes, filial, nivel, cod, nome, ja_compra, pmi_historico, pmi_mix, reativar, recuperar, aumentar_mix, desenvolver_share, abrir_novos, potencial_total, clientes_ativos, em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    await emLotes(ok, (x) => env.DB.prepare(sqlSoMudou('gerot_pmi_mes', ['mes', 'filial', 'nivel', 'cod'], ['mes', 'filial', 'nivel', 'cod', 'nome', 'ja_compra', 'pmi_historico', 'pmi_mix', 'reativar', 'recuperar', 'aumentar_mix', 'desenvolver_share', 'abrir_novos', 'potencial_total', 'clientes_ativos', 'em'], ['em']))
       .bind(String(x.mes), String(x.filial).slice(0, 10), String(x.nivel).slice(0, 20), String(x.cod).slice(0, 60), tz(x.nome), nz(x.ja_compra), nz(x.pmi_historico), nz(x.pmi_mix), nz(x.reativar), nz(x.recuperar), nz(x.aumentar_mix), nz(x.desenvolver_share), nz(x.abrir_novos), nz(x.potencial_total), nz(x.clientes_ativos), agora));
     return r({ ok: true, pmi_mes: ok.length });
   }
   if (Array.isArray(b.cadastro_clientes)) {
     if (MES.test(String(b.cad_limpar_mes || ''))) await env.DB.prepare('DELETE FROM gerot_cadastro_clientes WHERE mes = ?').bind(String(b.cad_limpar_mes)).run();
     const ok = b.cadastro_clientes.filter((x) => MES.test(String(x.mes || '')) && x.filial != null).slice(0, 300);
-    await emLotes(ok, (x) => env.DB.prepare('INSERT OR REPLACE INTO gerot_cadastro_clientes (mes, filial, sup_cod, rca, cadastrados, cadastrados_dia, ja_compraram, pct_primeira_compra, bloqueados, excluidos, saldo, em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+    await emLotes(ok, (x) => env.DB.prepare(sqlSoMudou('gerot_cadastro_clientes', ['mes', 'filial', 'sup_cod', 'rca'], ['mes', 'filial', 'sup_cod', 'rca', 'cadastrados', 'cadastrados_dia', 'ja_compraram', 'pct_primeira_compra', 'bloqueados', 'excluidos', 'saldo', 'em'], ['em']))
       .bind(String(x.mes), String(x.filial).slice(0, 10), String(x.sup_cod || ''), String(x.rca || ''), nz(x.cadastrados), nz(x.cadastrados_dia), nz(x.ja_compraram), nz(x.pct_primeira_compra), nz(x.bloqueados), nz(x.excluidos), nz(x.saldo), agora));
     return r({ ok: true, cadastro_clientes: ok.length });
   }
   if (Array.isArray(b.recorrencia_faixas)) {
     if (MES.test(String(b.rec_fx_limpar_mes || ''))) await env.DB.prepare('DELETE FROM gerot_recorrencia_faixas WHERE mes = ?').bind(String(b.rec_fx_limpar_mes)).run();
     const ok = b.recorrencia_faixas.filter((x) => MES.test(String(x.mes || '')) && x.filial != null && x.faixa).slice(0, 300);
-    await emLotes(ok, (x) => env.DB.prepare('INSERT OR REPLACE INTO gerot_recorrencia_faixas (mes, filial, sup_cod, rca, faixa, clientes, valor_3m, em) VALUES (?,?,?,?,?,?,?,?)')
+    await emLotes(ok, (x) => env.DB.prepare(sqlSoMudou('gerot_recorrencia_faixas', ['mes', 'filial', 'sup_cod', 'rca', 'faixa'], ['mes', 'filial', 'sup_cod', 'rca', 'faixa', 'clientes', 'valor_3m', 'em'], ['em']))
       .bind(String(x.mes), String(x.filial).slice(0, 10), String(x.sup_cod || ''), String(x.rca || ''), String(x.faixa).slice(0, 30), nz(x.clientes), nz(x.valor_3m), agora));
     return r({ ok: true, recorrencia_faixas: ok.length });
   }
@@ -631,7 +638,7 @@ export async function onRequestPost({ request, env }) {
   if (Array.isArray(b.campo_mes)) {
     if (MES.test(String(b.campo_limpar_mes || ''))) await env.DB.prepare('DELETE FROM gerot_campo_mes WHERE mes = ?').bind(String(b.campo_limpar_mes)).run();
     const ok = b.campo_mes.filter((x) => MES.test(String(x.mes || '')) && x.filial != null && x.nivel && x.cod != null).slice(0, 300);
-    await emLotes(ok, (x) => env.DB.prepare('INSERT OR REPLACE INTO gerot_campo_mes (mes, filial, nivel, cod, nome, sup_cod, eficiencia_pct, eficacia_pct, hora_checkin, hora_checkout, min_visita, min_rota, hora_ped1, pct_ped18, venda_captada, pedidos_captados, venda_sem_visita, pct_sem_visita, cobertura_pdv_pct, carteira_visitada_pct, gerado_em, em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    await emLotes(ok, (x) => env.DB.prepare(sqlSoMudou('gerot_campo_mes', ['mes', 'filial', 'nivel', 'cod', 'sup_cod'], ['mes', 'filial', 'nivel', 'cod', 'nome', 'sup_cod', 'eficiencia_pct', 'eficacia_pct', 'hora_checkin', 'hora_checkout', 'min_visita', 'min_rota', 'hora_ped1', 'pct_ped18', 'venda_captada', 'pedidos_captados', 'venda_sem_visita', 'pct_sem_visita', 'cobertura_pdv_pct', 'carteira_visitada_pct', 'gerado_em', 'em'], ['gerado_em', 'em']))
       .bind(String(x.mes), String(x.filial).slice(0, 10), String(x.nivel).slice(0, 20), String(x.cod).slice(0, 60), tz(x.nome), String(x.sup_cod || ''), nz(x.eficiencia_pct), nz(x.eficacia_pct), tz(x.hora_checkin, 10), tz(x.hora_checkout, 10), nz(x.min_visita), nz(x.min_rota), tz(x.hora_ped1, 10), nz(x.pct_ped18), nz(x.venda_captada), nz(x.pedidos_captados), nz(x.venda_sem_visita), nz(x.pct_sem_visita), nz(x.cobertura_pdv_pct), nz(x.carteira_visitada_pct), tz(x.gerado_em, 30), agora));
     return r({ ok: true, campo_mes: ok.length });
   }

@@ -83,7 +83,8 @@ async function main() {
   //   1) Domingos e Feriados Nacionais (ex: 01/11 e 02/11 Finados) rodam a cada 30 min o dia todo (~15% do consumo de um dia útil).
   //   2) Início de mês (dias 01 a 05) tem volume de pedidos e análises até 5x menor que a reta final (dias 25 a 31).
   //   3) O ciclo de 30 dias tem ~24 dias úteis comerciais equivalentes (não 30 dias de pico de fechamento).
-  const FERIADOS_NAC = new Set(['2026-01-01','2026-02-16','2026-02-17','2026-04-03','2026-04-21','2026-05-01','2026-06-04','2026-09-07','2026-10-12','2026-11-02','2026-11-15','2026-11-20','2026-12-25']);
+  const FERIADOS_NAC = new Set(['2026-01-01','2026-02-16','2026-02-17','2026-04-03','2026-04-21','2026-05-01','2026-06-04','2026-09-07','2026-10-12','2026-11-02','2026-11-15','2026-11-20','2026-12-25',
+    '2027-01-01','2027-02-08','2027-02-09','2027-03-26','2027-04-21','2027-05-01','2027-05-27','2027-09-07','2027-10-12','2027-11-02','2027-11-15','2027-11-20','2027-12-25']);
   let diasEquivRestantes = 0;
   for (let d = new Date(Date.now()); d < dtFim; d = new Date(d.getTime() + 864e5)) {
     const iso = d.toISOString().slice(0, 10);
@@ -119,9 +120,21 @@ async function main() {
   };
   const total = 5 + Object.values(extra).reduce((s, x) => s + x, 0);
   const pesa = Object.entries(extra).sort((x, y) => y[1] - x[1]).filter((x) => x[1] > 0);
+  // QUEM PESA (02/01/2027, Vitorio: "nao posso ter mais surpresas"): o aviso diz QUAL tabela gravou e leu mais nas ultimas 24 h, para achar a causa na hora
+  const tabelaDe = (q) => { const m = String(q).match(/(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)\s+["`]?(\w+)/i) || String(q).match(/FROM\s+["`]?(\w+)/i); return m ? m[1] : 'outras'; };
+  const topo = async (campo) => {
+    const g = await gql(`query ($conta: string!, $db: string!, $ini: Time!) { viewer { accounts(filter: { accountTag: $conta }) {
+      q: d1QueriesAdaptiveGroups(limit: 300, filter: { databaseId: $db, datetimeHour_geq: $ini }, orderBy: [sum_${campo}_DESC]) { sum { ${campo} } dimensions { query } } } } }`,
+      { conta: conta.id, db: D1_ID, ini: new Date(Date.now() - 864e5).toISOString().slice(0, 13) + ':00:00Z' });
+    const m = new Map();
+    for (const x of (g.viewer.accounts[0] || {}).q || []) { const t = tabelaDe(x.dimensions.query); m.set(t, (m.get(t) || 0) + Number(x.sum[campo] || 0)); }
+    return [...m].sort((x, y) => y[1] - x[1]).slice(0, 5);
+  };
+  let topoG = [], topoL = [], erroTopo = '';
+  try { topoG = await topo('rowsWritten'); topoL = await topo('rowsRead'); } catch (e) { erroTopo = e.message; console.log('aviso: detalhe por tabela falhou: ' + e.message); }
   const linhas = [
     `💰 *Guarda de custo Cloudflare* — ${c.dia.split('-').reverse().join('/')} ${c.hm}`,
-    `Ritmo de agora (últimas 24 h × 30): *${usd(total)}/mês* (teto: US$ 20 · aviso: US$ ${AVISO} · freio: US$ ${FREIO})`,
+    `Ritmo de agora (últimas 24 h projetadas para o mês): *${usd(total)}/mês* (teto: US$ 20 · aviso: US$ ${AVISO} · freio: US$ ${FREIO})`,
     `Fatura do ciclo ${nomeCiclo} (já usado + ritmo de agora até o fim do ciclo): *${usd(fatura)}*`,
     '',
     `• Requisições: ${mi(uso.req)} mi no ciclo · ritmo ${mi(proj.req)} mi/mês (10 mi inclusas)`,
@@ -129,7 +142,10 @@ async function main() {
     `• D1 linhas lidas: ${mi(uso.lidas)} mi no ciclo · ritmo ${mi(proj.lidas)} mi/mês (25.000 mi inclusas)`,
     `• D1 armazenamento: ${uso.gb.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} GB (5 GB inclusos)`,
     pesa.length ? `\nO que pesa no ritmo de agora: ${pesa.map(([k, v]) => `${k} (+${usd(v)})`).join(', ')}` : '\nNo ritmo de agora, tudo dentro do plano de US$ 5.',
-    fatura > 20 ? `\n⚠️ A fatura deste ciclo projeta passar de US$ 20. O freio segura os consumos pesados automaticamente.` : '',
+    topoG.length ? `\n✍️ Quem mais gravou em 24 h: ${topoG.map(([t, n]) => `${t} ${mi(n)} mi`).join(' · ')}` : '',
+    topoL.length ? `🔎 Quem mais foi lido em 24 h: ${topoL.map(([t, n]) => `${t} ${mi(n)} mi`).join(' · ')}` : '',
+    erroTopo ? '\n⚠️ Não consegui abrir o consumo por tabela desta vez.' : '',
+    fatura > 20 ? `\n⚠️ A fatura deste ciclo projeta passar de US$ 20. O freio NÃO resolve sozinho: ele só reduz as rotinas antigas da TV, desligadas desde 16/11. Precisa corrigir a tabela que está pesando.` : '',
   ].filter((x) => x !== '');
   console.log(linhas.join('\n'));
 
@@ -148,7 +164,7 @@ async function main() {
     acao = '\n🚀 *FECHAMENTO DE MÊS (Reta Final)*: freio liberado automaticamente para monitoramento em tempo real de vendas, positivação e pedidos!';
   } else if (total > FREIO && !ligado && !ehFechamentoMes) {
     await mexeFreio(true);
-    acao = `\n🛑 *FREIO LIGADO*: as rotinas da TV passam a rodar em cadência reduzida até a projeção voltar para baixo de US$ ${SOLTA}.`;
+    acao = `\n🛑 *FREIO LIGADO*: só alcança as rotinas antigas da TV (desligadas desde 16/11); GEROT, CEVEN e +MIX seguem normais. Solta abaixo de US$ ${SOLTA}.`;
   } else if (total > FREIO && ehFechamentoMes) {
     acao = '\n🚀 *Reta Final de Fechamento de Mês*: mesmo com ritmo alto hoje, o freio permanece DESLIGADO para garantir monitoramento total (domingo e feriado compensam no ciclo reduzido).';
   } else if (total < SOLTA && ligado) {

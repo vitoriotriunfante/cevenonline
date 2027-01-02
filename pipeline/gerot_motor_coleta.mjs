@@ -137,13 +137,33 @@ async function enviaEmLotes(chave, itens, tam = 200, extrasPrimeiro = {}) {
   return itens.length;
 }
 
+// 02/01/2027 (custo D1): resumo do mes sem apagar e regravar. Manda as linhas (o site grava so a que mudou) e depois a lista do que existe (sai so o que sumiu).
+const CHAVE_RESUMO = {
+  cliven_resumo: ['filial', 'cod_sup', 'rca'], dre_mes: ['filial', 'nivel', 'cod'], histograma_margem: ['filial', 'tipo', 'faixa'],
+  rfv_resumo: ['filial', 'sup_cod', 'rca', 'segmento'], pmi_mes: ['filial', 'nivel', 'cod'], cadastro_clientes: ['filial', 'sup_cod', 'rca'],
+  recorrencia_faixas: ['filial', 'sup_cod', 'rca', 'faixa'], campo_mes: ['filial', 'nivel', 'cod', 'sup_cod']
+};
+async function enviaResumo(nome, mes, rows, tam = 300) {
+  if (!rows.length) return 0;
+  const campos = CHAVE_RESUMO[nome], porChave = new Map();
+  for (const x of rows) porChave.set(campos.map((c) => String(x[c] ?? '')).join('|'), x);   // chave repetida: vale a ultima (senao as duas se regravariam sempre)
+  const unicos = [...porChave.values()];
+  await enviaEmLotes(nome, unicos, tam);
+  await api('POST', '', { resumo_vivos: { nome, mes, chaves: unicos.map((x) => campos.map((c) => String(x[c] ?? ''))) } });
+  return unicos.length;
+}
+
+// dias_estoque anda um pouco todo dia so porque o relogio andou: no hash entra com 2 algarismos (41 e 41,8 sao a mesma coisa; 41 e 45 nao)
+const doisAlg = (v) => (Number.isFinite(Number(v)) && Number(v) !== 0 ? Number(Number(v).toPrecision(2)) : 0);
+
 async function enviaDeltaPorFilial({ queryParam, postCampo, removerCampo = null, mes = null, rows = [], keyFn, tam = 250 }) {
   if (!rows.length) return { total: 0, enviadas: 0, removidas: 0 };
   const grupos = new Map();
   for (const r of rows) {
     if (!r.hash) {
       // 02/01/2027 custo D1: dias_sem_compra sobe 1 todo dia em todo cliente e regravava RFV/recorrencia inteiros; fica fora do hash (ultima_compra continua nele)
-      const { hash: _h, dias_sem_compra: _d, ...semHash } = r;
+      const { hash: _h, dias_sem_compra: _d, carga: _c, ...semHash } = r;   // carga = hora da extracao: mudava em toda coleta e regravava o estoque inteiro
+      if ('dias_estoque' in semHash) semHash.dias_estoque = doisAlg(semHash.dias_estoque);
       r.hash = sha(semHash);
     }
     const fg = /^[A-Z]{3}$/.test(String(r.filial || '')) ? String(r.filial) : '_GLOBAL_';
@@ -1629,8 +1649,9 @@ async function processarMes(mes, { cubo, motor, meta }, tiers, posicao, loteId) 
       }
     }
     for (let i = 0; i < devRows.length; i += 400) {
-      await api('POST', '', { devmotivo_mes: mes, devmotivo_primeiro: i === 0, devmotivo: devRows.slice(i, i + 400) });
+      await api('POST', '', { devmotivo_mes: mes, devmotivo: devRows.slice(i, i + 400) });
     }
+    if (devRows.length) await api('POST', '', { resumo_vivos: { nome: 'devmotivo', mes, chaves: devRows.map((x) => [x.filial, x.motivo]) } });
     const devVendRows = [];
     for (const v of vendRows) {
       if (!((v.dados['Devolução (R$)'] || 0) > 0) || !/^\d+$/.test(v.rca)) continue;
@@ -1674,7 +1695,7 @@ async function processarMes(mes, { cubo, motor, meta }, tiers, posicao, loteId) 
       for (const l of (motor.dre({ mes, ate, filiais: fc }, 'supervisor').linhas || [])) pushDre(sig, 'supervisor', l.cod, l.nome, l);
       for (const l of (motor.dre({ mes, ate, filiais: fc }, 'vendedor').linhas || [])) pushDre(sig, 'vendedor', l.cod, l.nome, l);
     }
-    if (dreRows.length) await enviaEmLotes('dre_mes', dreRows, 300, { dre_limpar_mes: mes });
+    if (dreRows.length) await enviaResumo('dre_mes', mes, dreRows, 300);
     const { curvaNeg, hist } = extrairHistogramaECurvaNeg(motor, cubo, H, mes, ate, pedMeta);
     if (curvaNeg.length) {
       await enviaDeltaPorFilial({
@@ -1682,7 +1703,7 @@ async function processarMes(mes, { cubo, motor, meta }, tiers, posicao, loteId) 
         mes, rows: curvaNeg, keyFn: (x) => `${x.filial}|${x.pedido}|${x.nf}`, tam: 250
       });
     }
-    if (hist.length) await enviaEmLotes('histograma_margem', hist, 300, { hist_limpar_mes: mes });
+    if (hist.length) await enviaResumo('histograma_margem', mes, hist, 300);
     log(`${mes} margem: dre=${dreRows.length} curvaNeg=${curvaNeg.length} hist=${hist.length}`);
   } catch (e) { log(`AVISO dre/margem ${mes}:`, e.message); }
 
@@ -1876,7 +1897,7 @@ async function processarMes(mes, { cubo, motor, meta }, tiers, posicao, loteId) 
             ult_fat: ultC.get(`${filial}|${cnpj}`) || null
           });
         }
-        if (resC.length) await enviaEmLotes('cliven_resumo', resC, 300, { cliven_limpar_mes: mes });
+        if (resC.length) await enviaResumo('cliven_resumo', mes, resC, 300);
         if (clvCliMap.size) await enviaDeltaPorFilial({ queryParam: 'cliven_cli', postCampo: 'cliven_clientes', removerCampo: 'cliven_cli_remover', rows: [...clvCliMap.values()], keyFn: (x) => `${x.filial}|${x.cliente}`, tam: 250 });
         if (clvCartMap.size) await enviaDeltaPorFilial({ queryParam: 'cliven_cart', postCampo: 'cliven_carteira', removerCampo: 'cliven_cart_remover', mes, rows: [...clvCartMap.values()], keyFn: (x) => `${x.filial}|${x.rca}|${x.cliente}|${x.forn_cod}`, tam: 250 });
         await api('POST', '', { controle: { lote_id: loteId, mes, etapa: 'cliven', status: 'OK', linhas: resC.length + clvCliMap.size + clvCartMap.size, gravadas: resC.length, posicao } });
@@ -1886,7 +1907,7 @@ async function processarMes(mes, { cubo, motor, meta }, tiers, posicao, loteId) 
     // Cadastro clientes
     try {
       const cadRows = extrairCadastroClientes(cubo, H, mes, ate);
-      if (cadRows.length) await enviaEmLotes('cadastro_clientes', cadRows, 300, { cad_limpar_mes: mes });
+      if (cadRows.length) await enviaResumo('cadastro_clientes', mes, cadRows, 300);
       await api('POST', '', { controle: { lote_id: loteId, mes, etapa: 'cadastro', status: 'OK', linhas: cadRows.length, gravadas: cadRows.length, posicao } });
     } catch (e) { log(`AVISO cadastro ${mes}:`, e.message); }
 
@@ -2002,7 +2023,7 @@ async function processarMes(mes, { cubo, motor, meta }, tiers, posicao, loteId) 
         }
         const cRows = [...cMap.values()];
         if (cRows.length) {
-          await enviaEmLotes('campo_mes', cRows, 250, { campo_limpar_mes: mes });
+          await enviaResumo('campo_mes', mes, cRows, 250);
           await api('POST', '', { controle: { lote_id: loteId, mes, etapa: 'campo_mes', status: 'OK', linhas: cRows.length, gravadas: cRows.length, posicao } });
         }
         log(`${mes} campo_mes: ${cRows.length} linhas (brasil/filial/sup/vend)`);
@@ -2018,20 +2039,20 @@ async function processarMes(mes, { cubo, motor, meta }, tiers, posicao, loteId) 
           for (let i = 0; i < rfvData.recPasta.length; i += 100) await api('POST', '', { recorrencia: rfvData.recPasta.slice(i, i + 100) });
         }
         if (rfvData.faixas.length) {
-          await enviaEmLotes('recorrencia_faixas', rfvData.faixas, 300, { rec_fx_limpar_mes: mes });
+          await enviaResumo('recorrencia_faixas', mes, rfvData.faixas, 300);
         }
         if (rfvData.recClientes.length) {
           await enviaDeltaPorFilial({ queryParam: 'rec_cli', postCampo: 'recorrencia_clientes', removerCampo: 'rec_cli_remover', mes, rows: rfvData.recClientes, keyFn: (x) => `${x.filial}|${x.rca}|${x.cliente}`, tam: 250 });
         }
         if (rfvData.rfvResumo.length) {
-          await enviaEmLotes('rfv_resumo', rfvData.rfvResumo, 300, { rfv_res_limpar_mes: mes });
+          await enviaResumo('rfv_resumo', mes, rfvData.rfvResumo, 300);
         }
         if (rfvData.rfvClientes.length) {
           await enviaDeltaPorFilial({ queryParam: 'rfv_cli', postCampo: 'rfv_clientes', removerCampo: 'rfv_cli_remover', mes, rows: rfvData.rfvClientes, keyFn: (x) => `${x.filial}|${x.rca}|${x.cliente}`, tam: 250 });
         }
         const pmiRows = extrairPmi(cubo, rfvData, H, mes);
         if (pmiRows.length) {
-          await enviaEmLotes('pmi_mes', pmiRows, 300, { pmi_limpar_mes: mes });
+          await enviaResumo('pmi_mes', mes, pmiRows, 300);
         }
         log(`${mes} rec/rfv/pmi: pasta=${rfvData.recPasta.length} faixas=${rfvData.faixas.length} recCli=${rfvData.recClientes.length} rfvCli=${rfvData.rfvClientes.length} pmi=${pmiRows.length}`);
       }

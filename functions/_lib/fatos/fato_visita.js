@@ -5,8 +5,10 @@
 // FONTES (so leitura): ceven_api_rota (planejada), cv_checkin (check-in/out), ceven_api_visitas (GPS/status/motivo CEVEN), cv_justificativa,
 //   cv_pedido (pedido do dia no Clube), ceven_api_pedidos (status/valor CEVEN), monitoria_envios (alerta recebido pelo supervisor no dia),
 //   tv_lances (lances da Liga no dia), arvore_supervisores (supervisor do admin).
-// CUSTO: 1 INSERT ... SELECT por dia (~5-6 mil linhas). Idempotente (INSERT OR REPLACE na chave).
+// CUSTO: 1 INSERT ... SELECT por dia (~5-6 mil linhas). Idempotente; 02/01/2027: regrava so a linha que mudou (eram 3 regravacoes inteiras por dia).
 // =========================================================================
+import { conflitoSoMudou } from '../grava_delta.js';
+
 const DDL = `CREATE TABLE IF NOT EXISTS fato_visita (
   dia TEXT NOT NULL, filial TEXT NOT NULL, rca TEXT NOT NULL, cliente TEXT NOT NULL,
   sup_id TEXT, sup_nome TEXT, dow INTEGER,
@@ -18,10 +20,12 @@ const DDL = `CREATE TABLE IF NOT EXISTS fato_visita (
   converteu INTEGER, alertas_sup_dia INTEGER, lances_dia INTEGER, pontos_dia REAL,
   gravado_em TEXT, PRIMARY KEY (dia, filial, rca, cliente))`;
 
+const COLS = ['dia', 'filial', 'rca', 'cliente', 'sup_id', 'sup_nome', 'dow', 'planejada', 'ordem_rota', 'data_ultima_compra', 'dias_sem_compra', 'visitou', 'checkin', 'checkout', 'dur_min', 'n_checkins', 'ceven_status', 'ceven_na_rota', 'ceven_checkin_lat', 'ceven_checkin_lng', 'ceven_motivo', 'justificou', 'motivo', 'just_hora', 'just_sem_visita', 'pedido_clube', 'valor_clube', 'pedido_ceven', 'valor_ceven', 'status_ceven', 'skus', 'converteu', 'alertas_sup_dia', 'lances_dia', 'pontos_dia', 'gravado_em'];
+
 export async function gravaFatoVisita(env, dia) {
   const db = env.DB, t0 = Date.now();
   await db.prepare(DDL).run();
-  const sql = `INSERT OR REPLACE INTO fato_visita
+  const sql = `INSERT INTO fato_visita (${COLS.join(', ')})
   WITH
   rota AS (SELECT filial, CAST(vendedor_id AS TEXT) rca, CAST(codigo_cliente AS TEXT) cliente, MIN(ordem) ordem, MAX(data_ultima_compra) ult FROM ceven_api_rota WHERE dia = ?1 GROUP BY 1, 2, 3),
   chk AS (SELECT filial, CAST(rca AS TEXT) rca, CAST(cliente AS TEXT) cliente, MIN(CASE WHEN tipo = 'CHECKIN' THEN data_hora END) ci, MAX(CASE WHEN tipo = 'CHECKOUT' THEN data_hora END) co, SUM(tipo = 'CHECKIN') n FROM cv_checkin WHERE dia = ?1 GROUP BY 1, 2, 3),
@@ -49,7 +53,9 @@ export async function gravaFatoVisita(env, dia) {
   LEFT JOIN pcv p2 ON p2.filial = k.filial AND p2.rca = k.rca AND p2.cliente = k.cliente
   LEFT JOIN arvore_supervisores a ON a.filial = k.filial AND CAST(a.rca AS INTEGER) = CAST(k.rca AS INTEGER)
   LEFT JOIN alr al ON al.filial = k.filial AND al.rca = k.rca
-  LEFT JOIN lan ln ON ln.filial = k.filial AND ln.rca = k.rca`;
+  LEFT JOIN lan ln ON ln.filial = k.filial AND ln.rca = k.rca
+  WHERE true
+  ${conflitoSoMudou('fato_visita', ['dia', 'filial', 'rca', 'cliente'], COLS, ['gravado_em'])}`;
   const r = await db.prepare(sql).bind(dia, new Date().toISOString()).run();
   const c = await db.prepare('SELECT COUNT(*) n, SUM(planejada) plan, SUM(visitou) vis, SUM(converteu) conv, SUM(justificou) jus FROM fato_visita WHERE dia = ?').bind(dia).first();
   return { dia, gravadas: r.meta && r.meta.changes, ...c, ms: Date.now() - t0 };

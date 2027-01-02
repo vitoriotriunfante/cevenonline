@@ -1269,5 +1269,62 @@ secao('Corte por produto do GEROT (Vitorio, 28/12/2026: "olhar os cortes comerci
   ok(/queryParam: 'corte_sku'/.test(col) && /\['fi', 'cl', 'sk'\]/.test(col) && /cC <= 0 && cL <= 0\) continue/.test(col), 'coleta envia so os produtos/clientes com corte, por hash');
 }
 
+secao('Custo do D1: linha igual nao e regravada (auditoria de 02/01/2027)');
+{
+  const SQ = require('better-sqlite3');
+  const monta = (raw) => { const DB = d1(raw); DB.batch = async (sts) => { const o = []; for (const s of sts) o.push(await s.run()); return o; }; return DB; };
+  const env = (raw) => ({ DB: monta(raw), EVO_KEY: 'k-teste' });
+  const H = { get: (n) => (n === 'x-evo-key' ? 'k-teste' : null) };
+  const mud = (raw) => raw.prepare('SELECT total_changes() n').get().n;
+  // 1) resumos do GEROT: carga repetida nao grava nada; muda so a linha que mudou; sai so o que sumiu; lista vazia nao apaga
+  const { onRequestPost } = await imp('functions/api/gerot-carga.js');
+  const raw = new SQ(':memory:');
+  raw.exec("CREATE TABLE gerot_rfv_resumo (mes TEXT NOT NULL, filial TEXT NOT NULL, sup_cod TEXT NOT NULL DEFAULT '', rca TEXT NOT NULL DEFAULT '', segmento TEXT NOT NULL, clientes INTEGER, valor_120d REAL, em TEXT, PRIMARY KEY (mes, filial, sup_cod, rca, segmento))");
+  const ev = env(raw), post = async (b) => (await onRequestPost({ request: { url: 'https://x/api/gerot-carga', headers: H, json: async () => b }, env: ev })).json();
+  const L = (v) => [{ mes: '2027-01', filial: 'TBL', sup_cod: '1', rca: '10', segmento: 'OURO', clientes: 3, valor_120d: 10.5 }, { mes: '2027-01', filial: 'TBL', sup_cod: '1', rca: '11', segmento: 'OURO', clientes: v, valor_120d: null }];
+  await post({ rfv_resumo: L(5) }); let a = mud(raw);
+  await post({ rfv_resumo: L(5) }); const rep = mud(raw) - a; a = mud(raw);
+  await post({ rfv_resumo: L(6) }); const um = mud(raw) - a;
+  ok(rep === 0 && um === 1, 'resumo do GEROT repetido grava 0 linhas; um vendedor mudou = 1 linha');
+  await post({ resumo_vivos: { nome: 'rfv_resumo', mes: '2027-01', chaves: [] } });
+  const n0 = raw.prepare('SELECT COUNT(*) n FROM gerot_rfv_resumo').get().n;
+  const sv = await post({ resumo_vivos: { nome: 'rfv_resumo', mes: '2027-01', chaves: [['TBL', '1', '11', 'OURO']] } });
+  ok(n0 === 2 && sv.removidos === 1 && raw.prepare('SELECT rca FROM gerot_rfv_resumo').all().map((x) => x.rca).join() === '11', 'o que sumiu do GEROT sai do D1; leitura vazia nao apaga o mes');
+  // 2) +MIX: recomendacao igual nao regrava; mudou = 1; industria que saiu e removida
+  const mix = (await imp('functions/api/mix-gap-carga.js')).onRequestPost;
+  const rm = new SQ(':memory:');
+  rm.exec("CREATE TABLE config_flags (chave TEXT PRIMARY KEY, valor TEXT); INSERT INTO config_flags VALUES ('mix_gap_gravar','on'); CREATE TABLE oportunidades_mix_gap (id INTEGER PRIMARY KEY AUTOINCREMENT, data_snapshot DATE NOT NULL, rca_codigo TEXT NOT NULL, filial_id TEXT NOT NULL, target_cnpj TEXT NOT NULL, id_cliente TEXT, razao_social TEXT, total_universo INTEGER DEFAULT 0, impacto_total_estimado REAL DEFAULT 0, industria TEXT NOT NULL, n_vizinhos_compram INTEGER DEFAULT 0, penetracao_pct REAL DEFAULT 0, impacto_industria REAL DEFAULT 0, produtos_top_json TEXT, vizinhos_compram_json TEXT, updated_at DATETIME, UNIQUE(data_snapshot, rca_codigo, target_cnpj, industria))");
+  const em = env(rm), pm = async (b) => (await mix({ request: { url: 'https://x/api/mix-gap-carga', headers: H, json: async () => b }, env: em })).json();
+  const M = (dia, ind, imp1 = 9.5) => ({ data_snapshot: dia, rca_codigo: '324', filial_id: 'TCV', target_cnpj: '07680016000131', id_cliente: '8789', razao_social: 'X', total_universo: 8, impacto_total_estimado: 81.56, industria: ind, n_vizinhos_compram: 5, penetracao_pct: 62.5, impacto_industria: imp1, produtos_top_json: '[]' });
+  await pm({ linhas: [M('2027-01-04', 'A'), M('2027-01-04', 'B')], clientes_inteiros: true });
+  const d2 = await pm({ linhas: [M('2027-01-05', 'A'), M('2027-01-05', 'B')], clientes_inteiros: true });
+  const d3 = await pm({ linhas: [M('2027-01-06', 'A', 20)], clientes_inteiros: true });
+  const fim = rm.prepare('SELECT industria, data_snapshot d, impacto_industria i FROM oportunidades_mix_gap').all();
+  ok(d2.gravados === 0 && d2.iguais === 2, '+MIX: recomendacao igual a da vespera nao e regravada');
+  ok(d3.gravados === 1 && d3.sairam === 1 && fim.length === 1 && fim[0].d === '2027-01-06' && fim[0].i === 20, '+MIX: recomendacao que mudou e atualizada e a industria que saiu e removida');
+  rm.exec("INSERT INTO oportunidades_mix_gap (data_snapshot, rca_codigo, filial_id, target_cnpj, industria) VALUES ('2027-01-02','324','TCV','07680016000131','A')");
+  const lp = await pm({ limpar_antes_de: '2027-01-07' });
+  ok(lp.limpo === 1 && rm.prepare('SELECT data_snapshot d FROM oportunidades_mix_gap').all().map((x) => x.d).join() === '2027-01-06', '+MIX: limpeza tira a copia antiga e mantem a vigente');
+  // 3) impressoes digitais (hash) nao podem depender de ordem nem de relogio
+  const cp = ler('functions/api/cron-ceven-partner.js'), gm = ler('pipeline/gerot_motor_coleta.mjs');
+  ok((cp.match(/\.sort\(\)\.join\(','\)/g) || []).length >= 2, 'hash de pedidos e de devolucoes ordena os itens (a Partner muda a ordem)');
+  ok(/dias_sem_compra: _d, carga: _c, \.\.\.semHash/.test(gm) && /semHash\.dias_estoque = doisAlg/.test(gm), 'hash do GEROT ignora hora da extracao e contadores que andam com o calendario');
+  ok(!/_limpar_mes: mes/.test(gm) && !/devmotivo_primeiro/.test(gm), 'coleta do GEROT nao apaga o mes para regravar');
+  // 4) fontes .sql do estudo = modulo publicado
+  const { SQL_VISITA, SQL_VENDEDOR_MES } = await imp('functions/_lib/estudo/bases_sql.js');
+  const junta = (x) => x.replace(/^\s*--.*$/gm, '').replace(/\s+/g, ' ').trim(), fonte = (f) => { const t = ler(f); return junta(t.slice(t.indexOf('INSERT OR REPLACE')).replace(/^\s*--.*$/gm, '').split(';')[0]); };
+  ok(fonte('scripts/analise_cliente_visita.sql') === junta(SQL_VISITA) && fonte('scripts/analise_vendedor_mes.sql') === junta(SQL_VENDEDOR_MES), 'SQL do estudo publicado e igual a fonte em scripts/');
+  // 5) TRAVA: gravador novo que regrava sem comparar (INSERT OR REPLACE ou DO UPDATE sem WHERE) nao entra. A base so encolhe.
+  const conta = {}, anda = (rel) => { for (const n of readdirSync(join(RAIZ, rel))) { const r = rel + '/' + n; if (statSync(join(RAIZ, r)).isDirectory()) { if (n !== 'node_modules') anda(r); } else if (/\.(m?js)$/.test(n)) {
+    const t = ler(r); let q = (t.match(/INSERT OR REPLACE INTO/g) || []).length;
+    for (const m of t.matchAll(/DO UPDATE SET/g)) if (!/\bWHERE\b/.test(t.slice(m.index, m.index + 2500).split(/`\s*[),;]|'\s*\)|"\s*\)/)[0])) q++;
+    if (q) conta[r] = q; } } };
+  ['functions', 'pipeline', 'worker-cron/src', 'analises'].forEach(anda);
+  const fBase = join(RAIZ, 'docs/gravadores_base.json');
+  if (process.argv.includes('--gravar-base-gravadores')) writeFileSync(fBase, JSON.stringify(conta, null, 1) + '\n');
+  const base = JSON.parse(readFileSync(fBase, 'utf8')), passou = Object.keys(conta).filter((k) => conta[k] > (base[k] || 0));
+  ok(!passou.length, 'nenhum gravador novo que regrava sem comparar' + (passou.length ? ' -> ' + passou.map((k) => `${k} (${base[k] || 0} -> ${conta[k]})`).join(', ') + '. Use functions/_lib/grava_delta.js' : ` (base: ${Object.values(base).reduce((x, y) => x + y, 0)} em ${Object.keys(base).length} arquivos)`));
+}
+
 console.log(`\nRESULTADO: ${total - falhas} de ${total} verificacoes OK` + (falhas ? ` | ${falhas} FALHARAM` : ''));
 process.exit(falhas ? 1 : 0);

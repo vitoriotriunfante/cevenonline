@@ -25,17 +25,19 @@ SELECT r.dia, r.filial, r.rca, r.cliente, r.cnpj, r.dia_semana, r.recorrencia, r
   b.n, b.valor, b.skus, CAST(julianday(r.dia)-julianday(b.ult) AS INTEGER),
   CASE WHEN b.n>=2 THEN (julianday(b.ult)-julianday(b.pri))/(b.n-1) END,
   b.quinz,
-  (SELECT count(DISTINCT jj.dia) FROM clube_justificativa jj
-     WHERE jj.filial=r.filial AND jj.cliente=r.cliente AND jj.motivo<>'PEDIDO A DIGITAR'
-       AND jj.dia<r.dia AND jj.dia>COALESCE(b.ult,'2000-01-01')),
+  (SELECT count(*) FROM json_each(jx.dias) d WHERE d.value>COALESCE(b.ult,'2000-01-01')),
   (r.dia <= (SELECT max(dia) FROM cliente_pedido_hist)),
   strftime('%Y-%m-%dT%H:%M:%SZ','now')
-FROM clube_roteiro r
+FROM cv_roteiro r
 LEFT JOIN (SELECT filial, cnpj, count(*) n, sum(valor) valor, avg(itens) itens, avg(skus) skus,
                   group_concat(vendedor_id) vends
            FROM cliente_pedido_hist WHERE dia=':DIA' GROUP BY 1,2) pd ON pd.filial=r.filial AND pd.cnpj=r.cnpj
-LEFT JOIN (SELECT filial, cliente, max(motivo) motivo, max(data_hora) data_hora FROM clube_justificativa
+LEFT JOIN (SELECT filial, cliente, max(motivo) motivo, max(data_hora) data_hora FROM cv_justificativa
            WHERE dia=':DIA' AND motivo<>'PEDIDO A DIGITAR' GROUP BY 1,2) j ON j.filial=r.filial AND j.cliente=r.cliente
+-- dias com justificativa por cliente, lidos UMA vez por filial (02/01/2027: a versao por cliente lia 35 a 89 milhoes de linhas por filial, todo dia)
+LEFT JOIN (SELECT filial, codigo_cliente, json_group_array(DISTINCT dia) dias FROM ceven_api_visitas
+           WHERE dia<':DIA' AND motivo_nao_venda IS NOT NULL AND motivo_nao_venda<>'' AND motivo_nao_venda<>'PEDIDO A DIGITAR'
+           GROUP BY 1,2) jx ON jx.filial=r.filial AND jx.codigo_cliente=r.cliente
 LEFT JOIN ceven_api_visitas v ON v.dia=r.dia AND v.filial=r.filial AND v.codigo_cliente=r.cliente AND v.vendedor_id=r.rca
 LEFT JOIN (SELECT filial, cnpj, count(*) n, avg(valor) valor, avg(skus) skus, max(dia) ult, min(dia) pri,
                   count(DISTINCT substr(dia,1,7)||(CAST(substr(dia,9,2) AS INTEGER)>15)) quinz

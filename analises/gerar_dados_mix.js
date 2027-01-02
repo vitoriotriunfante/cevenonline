@@ -477,7 +477,7 @@ async function main() {
   if (!ok) throw new Error('nenhuma recomendação do +MIX lida: não é sucesso');
   if (comGeo < alvo.length * 0.7 || (comGeo > 0 && falha > comGeo * 0.1)) throw new Error(`+MIX incompleto: ${falha} falhas (${comGeo} com GPS, ${semCoord} sem coordenada) em ${alvo.length} clientes. Dataset anterior mantido.`);
 
-  // 3b) Popula oportunidades_mix_gap no D1 via /api/mix-gap-carga (janela móvel de 7 dias)
+  // 3b) Popula oportunidades_mix_gap no D1 via /api/mix-gap-carga (recomendação vigente; grava só o que mudou)
   if (MES === hojeSP.slice(0, 7) && d1GapMap.size > 0) {
     const evoKey = process.env.EVO_KEY || '';
     if (!evoKey) {
@@ -506,19 +506,21 @@ async function main() {
         await postCarga({ limpar_antes_de: hojeSP });
         const rows = [...d1GapMap.values()];
         const lotes = [];
-        for (let i = 0; i < rows.length; i += 100) lotes.push(rows.slice(i, i + 100));
-        let lIdx = 0, gravados = 0, errosLote = 0;
+        // 02/01/2027: o cliente vai inteiro no mesmo lote, para o site tirar a industria que deixou de ser oportunidade
+        for (const x of rows) { const u = lotes[lotes.length - 1], a = u && u[u.length - 1], k = (o) => `${o.filial_id}|${o.rca_codigo}|${o.target_cnpj}`;
+          if (!u || (u.length >= 100 && k(a) !== k(x))) lotes.push([x]); else u.push(x); }
+        let lIdx = 0, gravados = 0, iguaisD1 = 0, errosLote = 0;
         const d1Worker = async () => {
           while (lIdx < lotes.length) {
             const lote = lotes[lIdx++];
             try {
-              const resCarga = await postCarga({ linhas: lote });
-              gravados += Number(resCarga.gravados) || 0;
+              const resCarga = await postCarga({ linhas: lote, clientes_inteiros: true });
+              gravados += Number(resCarga.gravados) || 0; iguaisD1 += Number(resCarga.iguais) || 0;
             } catch (e) { errosLote++; if (errosLote <= 5) console.log(`  erro lote /api/mix-gap-carga (${lote.length} linhas):`, String(e.message || e).slice(0, 220)); }
           }
         };
         await Promise.all(Array.from({ length: 3 }, d1Worker));
-        console.log(`oportunidades_mix_gap (D1 via /api/mix-gap-carga): ${gravados} linhas sincronizadas para ${hojeSP}${errosLote ? ` (${errosLote} lotes com falha)` : ''}`);
+        console.log(`oportunidades_mix_gap (D1 via /api/mix-gap-carga): ${gravados} recomendacoes mudaram e foram gravadas, ${iguaisD1} iguais (nao regravadas) em ${hojeSP}${errosLote ? ` (${errosLote} lotes com falha)` : ''}`);
       } catch (e) { console.log(`aviso oportunidades_mix_gap (D1 via /api/mix-gap-carga): ${e.message}`); }
     }
   }

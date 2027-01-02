@@ -124,7 +124,8 @@ export async function respFefo(B, E, c, t) {
   const ordemFx = ['Vencido', 'Vermelho', 'Laranja', 'Amarelo', 'Verde', 'Sem informação'];
   const crit = (lista.some((x) => x.risco || x.faixa === 'Vencido' || x.faixa === 'Vermelho') ? lista.filter((x) => x.risco || x.faixa === 'Vencido' || x.faixa === 'Vermelho') : lista)
     .slice().sort((a, b) => (Number(b.valor) || 0) - (Number(a.valor) || 0)).slice(0, 5);
-  const carga = (res[0] && res[0].carga) ? ` · foto ${res[0].carga.slice(0, 10)}` : '';
+  const fotoMax = res.reduce((m, x) => (String(x.carga || '') > m ? String(x.carga) : m), '');   // linha igual nao e regravada: vale a foto mais nova
+  const carga = fotoMax ? ` · foto ${fotoMax.slice(0, 10)}` : '';
   return [
     `🧪 *Estoque FEFO (Validade WMS) — ${onde}*${carga}`,
     `Total monitorado: *${R$(totVlr)}* (${N(res.length)} lotes) · 🚨 Em risco/vencido: *${R$(totRisco)}* (${N(nRisco)} lotes)` + (totQuar > 0 ? ` · 🔒 Quarentena: ${R$(totQuar)}` : ''),

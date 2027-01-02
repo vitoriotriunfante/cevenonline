@@ -68,7 +68,7 @@ LEFT JOIN (SELECT substr(dia,1,7) mes, filial, rca, count(*) n, count(DISTINCT c
              sum(motivo LIKE 'RESPONSAVEL PELA COMPRA AUSENTE%') ausente,
              sum(motivo='CLIENTE SEM INTERESSE') seminteresse,
              sum(motivo LIKE 'NAO DEU TEMPO%') semtempo
-           FROM clube_justificativa WHERE motivo<>'PEDIDO A DIGITAR' GROUP BY 1,2,3) j
+           FROM cv_justificativa WHERE motivo<>'PEDIDO A DIGITAR' GROUP BY 1,2,3) j
   ON j.mes=g.mes AND j.filial=g.filial AND j.rca=g.rca
 LEFT JOIN (SELECT substr(dia,1,7) mes, filial, rca, count(*) n, sum(nivel='amarelo') amarelos
            FROM tv_lances WHERE rca IS NOT NULL AND nivel<>'marker' GROUP BY 1,2,3) l

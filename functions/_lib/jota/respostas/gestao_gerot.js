@@ -414,6 +414,7 @@ export async function respDevolucaoMotivo(B, filiais, nome) {
   let R = [], em = null;
   try { R = (await db.prepare('SELECT motivo, valor, notas, clientes, em FROM gerot_devolucao_motivo WHERE mes = ? AND filial = ? ORDER BY valor DESC').bind(mesAtual(), uma).all()).results || []; em = R[0] && R[0].em; } catch (e) { return null; }
   if (!R.length) return null;
+  try { const g = await db.prepare('SELECT MAX(em) em FROM gerot_coleta_status WHERE mes = ?').bind(mesAtual()).first(); if (g && g.em && (!em || g.em > em)) em = g.em; } catch (e) { /* fica a hora da linha */ }   // linha igual nao e regravada: a hora da leitura e a da coleta
   const tot = R.reduce((a, x) => a + (Number(x.valor) || 0), 0), notas = R.reduce((a, x) => a + (Number(x.notas) || 0), 0);
   // 23/11/2026 (dicionario 3.3): o valor do mes e o do GEROT por filial; a tela de motivos pode estar noutra carga
   let devF = null; try { const r0 = await db.prepare(`SELECT SUM(json_extract(dados, '$."Devolução (R$)"')) d FROM gerot_filial_mes WHERE mes = ?${uma ? ' AND filial = ?' : ''}`).bind(mesAtual(), ...(uma ? [uma] : [])).first(); devF = r0 && r0.d != null ? Number(r0.d) : null; } catch (e) { devF = null; }
