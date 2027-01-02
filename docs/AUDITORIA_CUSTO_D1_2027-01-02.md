@@ -26,7 +26,7 @@ O D1 cobra por linha gravada, e cada índice da tabela conta de novo. O projeto 
 ## 3. +MIX (não desligar — Vitório, 02/01/2027)
 - `oportunidades_mix_gap` = recomendação **vigente**: uma linha por vendedor x cliente x indústria. `data_snapshot` = desde quando está assim. É a tabela pronta para o MONITOR.IA.
 - Histórico diário completo: `mix_gap_hist.db` no Drive. Lista congelada do mês: `mix_lista_mes`.
-- **Falta:** a lista própria (fonte 'D1') de janeiro ainda não existe: o bloco `mix_lista` não está em nenhum agendamento (a de dezembro foi rodada à mão). `mix_lista_mes` cresce ~1 milhão de linhas por mês (20 por cliente); em 1 linha por cliente seriam ~50 mil (estimativa).
+- A lista própria (fonte 'D1') de dezembro foi rodada à mão; desde 02/01 é automática (ver seção 6). `mix_lista_mes` cresce ~1 milhão de linhas por mês (20 por cliente); em 1 linha por cliente seriam ~50 mil (estimativa).
 
 ## 4. Proteções novas
 - `functions/_lib/grava_delta.js`: forma única de gravar só o que mudou.
@@ -41,8 +41,8 @@ O D1 cobra por linha gravada, e cada índice da tabela conta de novo. O projeto 
 5. Medição feita com a operação parada (19/12 a 04/01). O número real só sai a partir de 04 e 05/01.
 6. Dos commits, foram revisados os que tratam de custo; as alterações das 4.644 mudanças não foram lidas uma a uma. O estado atual do código foi varrido inteiro em `functions`, `pipeline`, `scripts`, `worker-cron` e `analises`.
 
-## 6. Decisões do Vitório
-1. Remover 19 índices duplicados (outro índice já cobre a mesma busca). Não apaga dado; reduz gravação e espaço. Lista: consolidado_diario_filial.idx_consolidado_data, roteiros_visitas.idx_roteiros_data_rca, consolidado_executivo_live.idx_exec_live_filial, tv_lances.idx_tv_lances_dia e idx_tv_lances_dia_filial, pedido_status.idx_pedido_status_fil_cli, pedido_status_hist.idx_pedido_status_hist_num, gerot_vendas.idx_gerot_vendas_fil_rca, clube_venda_dia.idx_clube_venda_fil_rca_dia, cliente_focos.idx_cliente_focos_rca, gerot_cliente_mes.idx_gerot_cli_mes_rcaint, gerot_pedido.idx_gerot_pedido_mes_fil_ped, gerot_dim_agregado.idx_gerot_dim_ag_lookup, gerot_cadastro_clientes.idx_gerot_cad_fil, gerot_desvio_mes.idx_gerot_desvio_lookup, gerot_batalha_carrinho.idx_gerot_batcar_lookup, clube_atendimento_dia.idx_clube_atend_dia, clube_km_dia.idx_clube_km_dia, ceven_api_visitas.idx_ceven_vis_dia_fil.
-2. Arquivar no Drive e tirar do D1 `varredura_central_rca` (27.966 linhas, ~203 MB, 29/09 a 16/11). 25 arquivos ainda citam a tabela: revisar antes.
-3. Rotinas da Liga, que acabou em 18/12 e continuam agendadas.
-4. +MIX: gerar a lista própria de janeiro já no formato compacto.
+## 6. Decisões do Vitório (02/01/2027)
+1. **Índices duplicados: "resolve então".** 19 removidos no mesmo dia; o código não os recria.
+2. **Tabela antiga da varredura: "baixa no PC, salva no Drive".** Cópia completa em `Documentos\BACKUP_CEVEN_D1` (27.966 linhas, 49 dias, conferida com o D1). Tamanho real: 1,19 GB de texto, não ~203 MB. Depois da cópia estar no Drive, limpar do D1 só `roteiro_json` e `roteiro_mes_json` (1,16 GB); `dashboard_json`, `produtividade_json` e `devolucoes_json` (22 MB) ficam, porque fechamento de outubro/novembro e Liga AS ainda leem.
+3. **Rotinas da Liga:** lista enviada; aguardando o OK para pausar.
+4. **Lista do +MIX: todo dia 01.** Automática todo dia, nas 11 filiais: `/api/estudo-bases` às 02h02 e reserva `mix-lista.yml` às 04h50. Dia 01 monta o mês; nos outros dias entra PDV novo e o cliente que trocou de vendedor acompanha.
