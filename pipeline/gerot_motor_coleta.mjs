@@ -142,7 +142,8 @@ async function enviaDeltaPorFilial({ queryParam, postCampo, removerCampo = null,
   const grupos = new Map();
   for (const r of rows) {
     if (!r.hash) {
-      const { hash: _h, ...semHash } = r;
+      // 02/01/2027 custo D1: dias_sem_compra sobe 1 todo dia em todo cliente e regravava RFV/recorrencia inteiros; fica fora do hash (ultima_compra continua nele)
+      const { hash: _h, dias_sem_compra: _d, ...semHash } = r;
       r.hash = sha(semHash);
     }
     const fg = /^[A-Z]{3}$/.test(String(r.filial || '')) ? String(r.filial) : '_GLOBAL_';

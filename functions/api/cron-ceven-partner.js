@@ -210,7 +210,8 @@ async function syncPedidos(env, filial, dia, usarDesde = true) {
     if (!f || !num) continue;
     const dLinha = String(p.data || dia).slice(0, 10);
     const itens = Array.isArray(p.itens) ? p.itens : [];
-    const hItens = itens.map((it) => [it.codigo_produto, it.qt_pedida, it.qt_faturada, it.qt_cortada, it.valor].join(':')).join(',');
+    // 02/01/2027 custo D1: a Partner devolve os itens em ordem variavel; sem ordenar, o hash mudava a cada leitura e todo pedido era regravado (704 mil linhas/dia)
+    const hItens = itens.map((it) => [it.codigo_produto, it.qt_pedida, it.qt_faturada, it.qt_cortada, it.valor].join(':')).sort().join(',');
     const hPrevio = [p.vendedor_id, p.codigo_cliente, p.valor_digitado, p.valor_faturado, p.status, p.motivo_bloqueio, itens.length].join('|') + '#' + hItens.length + ':' + djb2(hItens);
     if (hashAntigo.get(f + '|' + num) === hPrevio) { iguais++; continue; }
     // 17/12/2026 (custo: 3 mi de linhas/dia): mudar so o status/valor do pedido NAO regrava os itens; itens so quando a parte '#itens' do hash mudou.
@@ -285,7 +286,7 @@ async function syncDevolucoes(env, filial, dia) {
     const f = normSig(d.filial || filial);
     const nota = String(d.numero_nota || d.nota || '').trim();
     if (!f || !nota) continue;
-    const hItensD = (Array.isArray(d.itens) ? d.itens : []).map((it) => [it.codigo_produto, it.quantidade, it.valor, it.motivo, it.nao_pediu ? 1 : 0].join(':')).join(',');
+    const hItensD = (Array.isArray(d.itens) ? d.itens : []).map((it) => [it.codigo_produto, it.quantidade, it.valor, it.motivo, it.nao_pediu ? 1 : 0].join(':')).sort().join(','); // 02/01/2027: ordem dos itens varia na Partner; sem ordenar o hash mudava a cada leitura
     const dLinha = String(d.data || dia).slice(0, 10);
     const itens = Array.isArray(d.itens) ? d.itens : [];
     let totNota = d.valor_total != null ? Number(d.valor_total) : 0;
@@ -306,7 +307,9 @@ async function syncDevolucoes(env, filial, dia) {
            VALUES (?,?,?,?,?,?,?,?,?,?,?)
            ON CONFLICT (filial, numero_nota, codigo_produto) DO UPDATE SET
              descricao = excluded.descricao, fornecedor = excluded.fornecedor, quantidade = excluded.quantidade,
-             valor = excluded.valor, motivo = excluded.motivo, nao_pediu = excluded.nao_pediu, sincronizado_em = excluded.sincronizado_em`
+             valor = excluded.valor, motivo = excluded.motivo, nao_pediu = excluded.nao_pediu, sincronizado_em = excluded.sincronizado_em
+           WHERE ceven_api_devolucoes_itens.quantidade IS NOT excluded.quantidade OR ceven_api_devolucoes_itens.valor IS NOT excluded.valor OR ceven_api_devolucoes_itens.motivo IS NOT excluded.motivo
+              OR ceven_api_devolucoes_itens.nao_pediu IS NOT excluded.nao_pediu OR ceven_api_devolucoes_itens.descricao IS NOT excluded.descricao OR ceven_api_devolucoes_itens.fornecedor IS NOT excluded.fornecedor`   // 02/01/2027 custo D1: item igual nao regrava
         ).bind(f, nota, dLinha, cod, s200(it.descricao, 140), s200(it.fornecedor, 120), it.quantidade ?? null, Number(it.valor) || 0, s200(it.motivo, 140), it.nao_pediu ? 1 : 0, agora)
       );
     }

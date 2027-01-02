@@ -325,7 +325,7 @@ export async function respRfv(B, E, c, t) {
       resumo = (await db.prepare(`SELECT segmento, SUM(clientes) clis, SUM(valor_120d) v120 FROM gerot_rfv_resumo WHERE mes = ? AND filial IN (${qs(esc.fils)}) AND sup_cod = '' AND rca = '' GROUP BY segmento ORDER BY v120 DESC`).bind(mes, ...esc.fils).all()).results || [];
     }
     const escC = escopoWhere(E, c, { temRca: true, temSup: true });
-    clis = (await db.prepare(`SELECT filial, cliente, nome, segmento, dias_sem_compra, valor_120d, rca FROM gerot_rfv_clientes WHERE mes = ? AND ${escC.sql} ORDER BY CASE WHEN segmento LIKE 'Em risco%' THEN 0 ELSE 1 END, valor_120d DESC LIMIT 25`).bind(mes, ...escC.bind).all()).results || [];
+    clis = (await db.prepare(`SELECT filial, cliente, nome, segmento, COALESCE(CAST(julianday(date('now', '-3 hours', '-1 day')) - julianday(ultima_compra) AS INTEGER), dias_sem_compra) dias_sem_compra, valor_120d, rca FROM gerot_rfv_clientes WHERE mes = ? AND ${escC.sql} ORDER BY CASE WHEN segmento LIKE 'Em risco%' THEN 0 ELSE 1 END, valor_120d DESC LIMIT 25`).bind(mes, ...escC.bind).all()).results || [];
   } catch { resumo = []; }
 
   if (!resumo.length) return `🎯 *Matriz RFV — ${onde} (${mes})*\nBase RFV ainda não carregada para este escopo no D1 (roda no Tier 3).`;
