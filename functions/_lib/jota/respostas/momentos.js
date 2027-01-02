@@ -815,6 +815,7 @@ export async function respMomentoDiretoria(B, c, Ev, momentoForcado = null) {
   }
 
   try {
+    if (await (await import('../../champions_encerrada.js')).championsEncerrada(B.env.DB)) throw new Error('liga encerrada');   // 02/01/2027: sem Liga no resumo da diretoria
     const [lc, lg] = await Promise.all([B.lances(), B.liga()]);
     const lances = (lc && lc.lances) || [];
     const lider = lg && lg.filiais && lg.filiais[0];

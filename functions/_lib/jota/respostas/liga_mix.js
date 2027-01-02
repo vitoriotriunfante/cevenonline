@@ -330,7 +330,7 @@ const TEMAS_SUPERVISOR = [
 export function temaDoTextoSup(t) { const x = TEMAS_SUPERVISOR.find(([, re]) => re.test(t)); return x ? x[0] : null; }
 export function respMenuSupervisor(c) {
   const n = titulo(String(c.nome || '').split(' ')[0]);
-  return [`📋 *MENU DO JOTA* — ${n} (supervisor)`, '', ...MENU_SUPERVISOR.map(([rot], i) => `*${i + 1}.* ${rot}`), '', '👉 *Digite o número* (ex.: 1) ou escreva do seu jeito.'].join('\n');
+  return [`📋 *MENU DO JOTA* — ${n} (supervisor)`, '', ...MENU_SUPERVISOR.map(([rot], i) => FORA_DO_MENU.supervisor.has(i + 1) ? null : `*${i + 1}.* ${rot}`).filter(Boolean), '', '👉 *Digite o número* (ex.: 1) ou escreva do seu jeito.'].join('\n');
 }
 // 22/11/2026 (bateria real: 'meta financeira, quanto falta de positivacao, mix e recorrencia?' respondia so o mix): todos os temas citados, na ordem do menu
 export function temasDoTexto(t) {
@@ -342,12 +342,14 @@ export function temaDoTexto(t) { const x = TEMAS_VENDEDOR.find(([, re]) => re.te
 // VENDEDOR PJ (Vitorio + advogado, 30/11/2026): RCA PJ nao tem rota diaria definida e a remuneracao e toda variavel. Para ele: menu basico, so resultados.
 //   Fora: 3 pedidos, 5 +MIX da rota, 6 fechamento, 8 rota, 9 prospeccao; e nada de remuneracao/RV/comissao, rota, visita, check-in, prospeccao no texto livre.
 //   Os numeros continuam os mesmos do menu normal (o resto do Jota depende deles); os bloqueados nem aparecem.
+// 02/01/2027 (Vitorio: 'se ta encerrada a champions, ainda esta nos menus dos supervisores e vendedores?'): sai do menu; os outros numeros nao mudam (quem decorou continua certo)
+export const FORA_DO_MENU = { vendedor: new Set([2]), supervisor: new Set([3]) };
 export const PJ_BLOQ_ITENS = new Set([3, 5, 6, 8, 9]);
 export const PJ_TEXTO_BLOQ = /COMISS|REMUNERA|\bRV\b|PREMIA|SALARI|GANH(O|A|AR|EI)\b|BONUS|ROTA|ROTEIRO|VISITA|CHECK.?IN|CHECK.?OUT|PROSPEC|AGENDA|JUSTIFICATIV|EFICACIA|EFICIENCIA|\bGPS\b|\bKM\b|PEDIDO|JORNADA|HORARIO|PONTO DE|COBRANCA|PLANO DE ACAO|ATRASAD/;
-export const PJ_MSG = 'Para você, o *Jota* mostra os *seus resultados*: vendas e meta, clientes, mix, recorrência, devoluções, campanhas e a Liga. Esse assunto não está disponível aqui.\n\n👉 Digite *menu* para ver as opções.';
+export const PJ_MSG = 'Para você, o *Jota* mostra os *seus resultados*: vendas e meta, clientes, mix, recorrência, devoluções e campanhas. Esse assunto não está disponível aqui.\n\n👉 Digite *menu* para ver as opções.';
 export function respMenuVendedor(c) {
   const n = titulo(String(c.nome || '').split(' ')[0]);
-  return [`📋 *MENU DO JOTA* — ${n}`, '', ...MENU_VENDEDOR.map(([rot], i) => (c && c.pj && PJ_BLOQ_ITENS.has(i + 1)) ? null : `*${i + 1}.* ${rot}`).filter(Boolean), '', '👉 *Digite o número* (ex.: 1) ou escreva do seu jeito.'].join('\n');
+  return [`📋 *MENU DO JOTA* — ${n}`, '', ...MENU_VENDEDOR.map(([rot], i) => (FORA_DO_MENU.vendedor.has(i + 1) || (c && c.pj && PJ_BLOQ_ITENS.has(i + 1))) ? null : `*${i + 1}.* ${rot}`).filter(Boolean), '', '👉 *Digite o número* (ex.: 1) ou escreva do seu jeito.'].join('\n');
 }
 // MENU DO GERENTE E DA DIRETORIA (Vitorio, 21/12/2026: "dos gerentes e diretoria acho que precisamos montar um menu").
 // Itens = o que gerentes e diretoria mais perguntaram em 60 dias (1.957 mensagens de 18 pessoas: venda hoje 527, por supervisor/vendedor/ranking 246,

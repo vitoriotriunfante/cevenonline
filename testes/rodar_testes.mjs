@@ -1193,6 +1193,23 @@ secao('19. MENUS DO JOTA por papel e tela de casos (Vitorio, 21/12/2026: "revisa
     ok(/pessoas_agenda_em/.test(cj) && /aplicaAgendados\(env\)/.test(cj), 'mudanca agendada vale sozinha (Central aplica 1x por hora)'); }
 }
 
+// ---------------------------------------------------------------- Central no celular (02/01/2027)
+secao('Central no celular: filtros em gaveta, ficha sozinha na tela, ranking compacto, mes certo e sem Champions (Vitorio, 02/01/2027)');
+{
+  const cv = ler('public/central-v2.html'), cj = ler('public/central-celular.js'), cc = ler('public/central-celular.css'), c2 = ler('functions/api/central-v2.js');
+  ok(/mes: mesAtual\(\)/.test(cv) && !/mes: '20\d\d-/.test(cv), 'Central abre no mes atual (nunca mes fixo no codigo)');
+  ok(!/data-mod="champions"/.test(cv) && !/enviarJota\('liga'\)/.test(cv) && !/CARD 4/.test(cv), 'Central: Champions fora do menu, da tela inicial e dos atalhos do JOTA');
+  ok(/central-celular\.js/.test(cv) && /cjCelJs/.test(cv) && /cj-aberto/.test(cj) && /cj-ficha #lado/.test(cc), 'celular: o modulo unico entra em toda aba (filtro em gaveta; ficha sem a lista)');
+  ok(/function rankingHtml/.test(cv) && !/Explodir →/.test(cv), 'filiais, supervisores e vendedores em ranking compacto, nao em cartao grande');
+  ok(/com-frame \{ overflow: hidden/.test(cv) && !/embed-frame \{[^}]*100vh/.test(cv), 'uma rolagem so quando ha tela embutida');
+  ok(/setSelectionRange/.test(cv) && /STATE\.filters\.busca = '';/.test(cv), 'busca nao perde o cursor e nao vaza para outra tela');
+  ok(/mesFechado \? fat : Number\(a\.captacao\)/.test(c2) && /semRota \? 0 : Number\(c\.visitas_rota\)/.test(c2) && /!semRota && inf\.isAS/.test(c2), 'mes fechado = faturado final; dia sem rota regular nao conta zerado nem visita');
+  const LM = await imp('functions/_lib/jota/respostas/liga_mix.js');
+  const mv = LM.respAjuda({ nome: 'ANA', papel: 'vendedor' }), ms = LM.respAjuda({ nome: 'ANA', papel: 'supervisor' });
+  ok(!/Liga|Champion/i.test(mv + ms), 'JOTA: menu do vendedor e do supervisor sem Liga');
+  ok(/\*3\.\* Meus pedidos/.test(mv) && /\*4\.\* Pedidos da equipe/.test(ms), 'JOTA: os outros numeros do menu nao mudaram');
+}
+
 // ---------------------------------------------------------------- Supervisores: a CONTA da ficha (22/12/2026)
 // Vitorio: "acha realmente que esta no gabarito?" -> nao bastava conferir texto na tela: aqui a ficha roda num D1 de mentira com o caso conhecido.
 secao('Supervisores: conta da ficha (pedido ate 7 dias, mediana, compromisso por dias, evolucao entre RETs, RCA do supervisor)');

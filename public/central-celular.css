@@ -1,0 +1,66 @@
+/* Par de central-celular.js. Tudo so vale com html.cj-cel (tela ate 900px). */
+.cj-volta, .cj-hd, .cj-ft, .cj-fundo { display: none; }
+html.cj-cel { --cjb: var(--card, #fff); --cjl: var(--line, var(--borda, #e2e5ea)); --cjt: var(--tx, #16181d); --cjm: var(--mut, #5b6472); --cjv: #c1121c; }
+html.cj-cel.cj-trava, html.cj-cel.cj-trava body { overflow: hidden; }
+/* barra enxuta */
+html.cj-cel .cj-barra { position: sticky; top: 0; z-index: 20; background: var(--bg, #f4f5f7); padding: 8px 10px 6px; display: grid; gap: 6px; border-bottom: 1px solid var(--cjl); min-width: 0; }
+html.cj-cel .ctl.cj-filtro, html.cj-cel .cj-barra + .ctl { margin: 0; }
+html.cj-cel section .cj-barra, html.cj-cel .box .cj-barra, html.cj-cel .card .cj-barra { position: static; padding: 4px 0 8px; background: none; border: 0; }
+html.cj-cel .cj-l1 { display: flex; gap: 8px; align-items: center; min-width: 0; }
+html.cj-cel .cj-l1 input { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; max-width: none !important; height: 40px; font-size: 16px !important; border-radius: 10px !important; border: 1px solid var(--cjl); padding: 0 12px !important; margin: 0 !important; box-sizing: border-box; }
+html.cj-cel .cj-l1 #bBusca { height: 40px; border-radius: 10px; }
+html.cj-cel .cj-bt { flex: 0 0 auto; height: 40px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--cjl); background: var(--cjb); color: var(--cjt); font: 600 14px/1 inherit; font-family: inherit; cursor: pointer; }
+html.cj-cel .cj-bt i { font-style: normal; background: var(--cjv); color: #fff; border-radius: 99px; min-width: 18px; height: 18px; font-size: 11px; display: inline-grid; place-items: center; }
+html.cj-cel .cj-etq { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1; }
+html.cj-cel .cj-etq::-webkit-scrollbar { display: none; }
+html.cj-cel .cj-etq button { flex: 0 0 auto; height: 30px; max-width: 74vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 99px; border: 1px solid var(--cjl); background: var(--cjb); color: var(--cjm); padding: 0 11px; font: 500 12.5px/1 inherit; font-family: inherit; }
+html.cj-cel .cj-etq button.on { background: rgba(193, 18, 28, .1); border-color: rgba(193, 18, 28, .35); color: var(--cjv); font-weight: 600; }
+html.cj-cel[data-tema="escuro"] .cj-etq button.on, html.cj-cel[data-theme="dark"] .cj-etq button.on { color: #fca5a5; }
+html.cj-cel .cj-info { display: block; font-size: 12px !important; line-height: 1.35; color: var(--cjm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0 !important; }
+html.cj-cel .cj-info.tudo { white-space: normal; }
+html.cj-cel .cj-info:empty { display: none; }
+/* gaveta: o proprio cabecalho de filtros, sem trocar nenhum campo de lugar */
+html.cj-cel .cj-filtro:not(.cj-aberto) { display: none !important; }
+html.cj-cel .cj-filtro.cj-aberto { position: fixed !important; top: auto !important; left: 0; right: 0; bottom: 0; z-index: 9999; display: flex !important; flex-direction: column; flex-wrap: nowrap !important; align-items: stretch !important; gap: 10px !important; max-height: 86vh; overflow-y: auto; margin: 0 !important; padding: 0 16px calc(14px + env(safe-area-inset-bottom)) !important; background: var(--cjb) !important; color: var(--cjt); border: 0 !important; border-radius: 18px 18px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, .28); }
+html.cj-cel .cj-aberto > h1, html.cj-cel .cj-aberto > div:not(.cj-hd):not(.cj-ft):empty, html.cj-cel .cj-aberto > a { display: none; }
+html.cj-cel .cj-aberto > div:not(.cj-hd):not(.cj-ft), html.cj-cel .cj-aberto > span { display: flex !important; flex-wrap: wrap; gap: 8px; align-items: center; border: 0 !important; padding: 0 !important; background: none !important; }
+html.cj-cel .cj-aberto h1 { display: none; }
+html.cj-cel .cj-aberto select, html.cj-cel .cj-aberto input[type=date] { width: 100% !important; min-width: 0 !important; max-width: none !important; height: 46px; font-size: 16px !important; font-weight: 500 !important; border: 1px solid var(--cjl) !important; border-radius: 10px !important; padding: 0 12px !important; margin: 0; background-color: var(--cjb); color: var(--cjt); }
+html.cj-cel .cj-aberto button:not(.cj-limpa):not(.cj-ver) { min-height: 38px; border-radius: 99px; padding: 0 13px; font-size: 13.5px; }
+html.cj-cel .cj-hd { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: var(--cjb); padding: 14px 0 6px; z-index: 2; font-size: 17px; }
+html.cj-cel .cj-hd button { border: 0; background: none; color: var(--cjm); font-size: 18px; width: 40px; height: 38px; padding: 0 !important; }
+html.cj-cel .cj-ft { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; position: sticky; bottom: 0; background: var(--cjb); padding: 10px 0 2px; }
+html.cj-cel .cj-ft button { height: 46px; border-radius: 12px; font: 700 15px/1 inherit; font-family: inherit; border: 1px solid var(--cjl); background: none; color: var(--cjt); }
+html.cj-cel .cj-ft .cj-ver { background: var(--cjv); border-color: var(--cjv); color: #fff; }
+html.cj-cel .cj-fundo.on { display: block; position: fixed; inset: 0; background: rgba(10, 15, 25, .5); z-index: 9998; }
+/* ficha sozinha na tela */
+html.cj-cel.cj-ficha .cj-volta { display: block; position: sticky; top: 0; z-index: 40; width: 100%; text-align: left; height: 42px; padding: 0 14px; border: 0; border-bottom: 1px solid var(--cjl); background: var(--cjb); color: var(--cjv); font: 700 15px/1 inherit; font-family: inherit; }
+html.cj-cel.cj-ficha body > .cj-barra, html.cj-cel.cj-ficha #lado, html.cj-cel.cj-ficha .split.ficha > .lista, html.cj-cel.cj-ficha #volta { display: none !important; }
+/* uma rolagem so */
+html.cj-cel #lado, html.cj-cel #ficha, html.cj-cel .lista { max-height: none !important; overflow: visible; }
+html.cj-cel #lado, html.cj-cel .lista { overflow-x: auto; }
+/* listas */
+html.cj-cel .tabs, html.cj-cel nav.tabs { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; margin: 0 !important; position: static !important; }
+html.cj-cel .tabs button { flex: 0 0 auto; }
+html.cj-cel .wrap > header { margin: 0; }
+html.cj-cel main.ficha, html.cj-cel .split.ficha, html.cj-cel .g2, html.cj-cel .lin { grid-template-columns: minmax(0, 1fr) !important; }
+html.cj-cel #ficha, html.cj-cel #ficha > *, html.cj-cel .g2 > *, html.cj-cel .lin > * { min-width: 0; max-width: 100%; }
+html.cj-cel #ficha .box { overflow-x: auto; }
+html.cj-cel #ficha .box > div { min-width: 0 !important; flex-basis: 100%; }
+html.cj-cel #ficha .grade, html.cj-cel #ficha .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+html.cj-cel .wrap { padding: 10px 10px 32px; }
+html.cj-cel[data-central] main { padding: 8px 10px 32px; }
+/* Vendedores: no celular a lista mostra o que decide (nome, score, faturamento, positivacao); o resto esta na ficha */
+html.cj-cel[data-pg="estudo-vendedores"] main.lista #tab :is(th, td):is(:nth-child(4), :nth-child(5), :nth-child(6), :nth-child(7), :nth-child(n+10)) { display: none; }
+html.cj-cel[data-pg="estudo-vendedores"] main.lista #tab :is(th, td:not([colspan])):first-child { padding: 0; width: 18px; }
+html.cj-cel[data-pg="estudo-vendedores"] main.lista #tab :is(th, td):nth-child(2) { width: 100%; }
+html.cj-cel[data-pg="estudo-vendedores"] #tab td { padding-top: 9px; padding-bottom: 9px; }
+/* listas com muitas colunas: o nome fica parado ao rolar de lado */
+html.cj-cel .split .lista td:first-child { position: sticky; left: 0; background: var(--cjb); min-width: 148px; z-index: 1; }
+/* Equipe & Acessos: quadros em uma linha que desliza; a lista aparece logo */
+html.cj-cel .top h1 { display: none; } html.cj-cel .top .mini { font-size: 0; } html.cj-cel .top .mini a { font-size: 12.5px; }
+html.cj-cel .top { position: static; padding: 8px 10px 0; }
+html.cj-cel .top .kpis { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+html.cj-cel .top .kpis > * { flex: 0 0 auto !important; max-width: 128px; padding: 7px 10px; }
+html.cj-cel .top .cj-barra { padding: 6px 0; }
+html.cj-cel[data-tema="escuro"] .cj-volta { color: #fca5a5 !important; }

@@ -21,9 +21,7 @@ export const MSG_ENCERRADA = [
   '',
   'Muito obrigado pela participação e pela garra em cada jogo. Foi uma temporada incrível! 🔴⚪',
   '',
-  'Os resultados estão sendo apurados e serão divulgados pela Diretoria.',
-  '',
-  'Em 2027 tem mais! ⚽',
+  'Para ver as opções, digite *menu*.',
 ].join('\n');
 export async function marcaChamp(senha) {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('champ|' + String(senha || '')));

@@ -13,6 +13,7 @@
 import { exigeSenhaEquipe } from '../_lib/senha_equipe.js';
 import { NAO_SUPERVISORES, normNome } from '../_lib/nao_supervisores.js';
 import { diasUteis } from '../_lib/fatos/index.js';
+import { semRotaRegular, diaSemLance } from '../_lib/feriados.js';
 import R from '../../public/regras.js';
 
 const H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store' };
@@ -760,6 +761,8 @@ const minDesdeIso = (iso) => {
 };
 
 async function viewHome(db, env, hoje, mes, escopo) {
+  // 02/01/2027 (Vitorio: 'Gerot do mes passado?'): mes fechado = faturado final (a captacao zera na virada); dia sem rota regular nao cobra zerado, visita nem check-in
+  const mesFechado = mes < hoje.slice(0, 7), semRota = semRotaRegular(hoje) || diaSemLance(hoje);
   // 22/12/2026: mudanca de cargo/filial agendada em Equipe & Acessos vale sozinha no dia (1x por hora, ao abrir a Central)
   try { const u = await qOne(db, "SELECT valor FROM config_flags WHERE chave = 'pessoas_agenda_em'"); if (!u || !(Date.now() - Date.parse(u.valor) < 3600e3)) { await db.prepare("INSERT OR REPLACE INTO config_flags (chave, valor) VALUES ('pessoas_agenda_em', ?)").bind(new Date().toISOString()).run(); const PS = await import('./pessoas.js'); await PS.aplicaAgendados(env); } } catch (e) { /* segue */ }
   const d7 = somaDias(hoje, -6), iniMesUtc = `${mes}-01 03:00:00`, d7Utc = `${d7} 03:00:00`;
@@ -924,21 +927,21 @@ async function viewHome(db, env, hoje, mes, escopo) {
     if (soGerot) {
       const ckS = childKey(inf), Ts = [tot];
       if (ckS) { if (!filhosMap.has(ckS)) filhosMap.set(ckS, newBucket(childMeta(inf))); Ts.push(filhosMap.get(ckS)); }
-      for (const B of Ts) { const f0 = Number(a.fat_liq) || 0; B.fat += f0; B.cap += Number(a.captacao) || f0; B.meta += Number(a.meta_fat) || 0; B.pos += Number(a.pos) || 0; B.meta_pos += Number(a.meta_pos) || 0; B.pos_cart += Number(a.pos_cart) || 0; B.rec_meta += Number(a.rec_meta) || 0; B.rec_pos += Number(a.rec_positivados) || 0; }
+      for (const B of Ts) { const f0 = Number(a.fat_liq) || 0; B.fat += f0; B.cap += mesFechado ? f0 : Number(a.captacao) || f0; B.meta += Number(a.meta_fat) || 0; B.pos += Number(a.pos) || 0; B.meta_pos += Number(a.meta_pos) || 0; B.pos_cart += Number(a.pos_cart) || 0; B.rec_meta += Number(a.rec_meta) || 0; B.rec_pos += Number(a.rec_positivados) || 0; }
       continue;
     }
 
     const dig = Number(c.total_pedido) || 0, ped = Number(c.ped_total) || 0, pedR = Number(c.ped_rota) || 0;
-    const vis = Number(c.visitas_rota) || 0, rot = Number(c.roteiros) || 0;
+    const vis = semRota ? 0 : Number(c.visitas_rota) || 0, rot = semRota ? 0 : Number(c.roteiros) || 0;
     const temCk = vis > 0 || ckVendSet.has(k);
-    const fat = Number(a.fat_liq) || 0, cap = Number(a.captacao) || fat, meta = Number(a.meta_fat) || 0;
+    const fat = Number(a.fat_liq) || 0, cap = mesFechado ? fat : Number(a.captacao) || fat, meta = Number(a.meta_fat) || 0;
     const pos = Number(a.pos) || 0, mpos = Number(a.meta_pos) || 0;
     const jv = justPorVend.get(k) || { n: 0, semCk: 0 }, pv = padPorVend.get(k) || 0, bv = bloqPorVend.get(k) || { n: 0, val: 0 };
     const cv = cadPorVend.get(k) || 0;
 
     const zeradoVJ = inf.isVJ && rot > 0 && dig <= 0 && ped <= 0;
     const zeroCkV = inf.isVJ && rot > 0 && !temCk;
-    const zeradoAS = inf.isAS && dig <= 0 && ped <= 0 && (meta > 0 || rot > 0);
+    const zeradoAS = !semRota && inf.isAS && dig <= 0 && ped <= 0 && (meta > 0 || rot > 0);
     const zeroCkA = inf.isAS && rot > 0 && !temCk;
 
     const rowV = { filial: inf.filial, gerencia: inf.gerencia, supervisor: inf.supervisor, rca: inf.rca, nome: inf.nome, canal: inf.canal, roteiros: rot, visitas: vis, dig: Math.round(dig), ped };
@@ -984,7 +987,7 @@ async function viewHome(db, env, hoje, mes, escopo) {
     if (vjConv != null) { sc += Math.min(100, (vjConv / 50) * 100) * 0.30; w += 0.30; }
     if (B.vj_vends > 0) { sc += Math.max(0, 100 - pctZero * 1.5) * 0.20 + Math.max(0, 100 - pctSCk * 1.5) * 0.15; w += 0.35; }
     else if (asAtiv != null) { sc += asAtiv; w = 1; }
-    const scoreDia = w ? Math.round(sc / w) : 50;
+    const scoreDia = semRota ? null : w ? Math.round(sc / w) : 50;
     const pctCap = B.meta ? Math.round(B.cap / B.meta * 1000) / 10 : null;
     const pctFat = B.meta ? Math.round(B.fat / B.meta * 1000) / 10 : null;
     const pctPos = B.meta_pos ? Math.round(B.pos / B.meta_pos * 1000) / 10 : null;
@@ -1000,13 +1003,13 @@ async function viewHome(db, env, hoje, mes, escopo) {
       pct_pos_cart: B.meta_pos ? Math.round(B.pos_cart / B.meta_pos * 1000) / 10 : null,
       mix_medio: B.mix_n ? Math.round(B.mix_sum / B.mix_n * 10) / 10 : null,
       score_dia: scoreDia,
-      cor_dia: scoreDia >= 72 ? 'ok' : scoreDia >= 48 ? 'warn' : 'bad',
+      cor_dia: scoreDia == null ? 'info' : scoreDia >= 72 ? 'ok' : scoreDia >= 48 ? 'warn' : 'bad',
     };
   };
 
   const T = finalizaBucket(tot);
   const filhos = [...filhosMap.values()].map(finalizaBucket);
-  const filhosDiaPiores = [...filhos].sort((a, b) => a.score_dia - b.score_dia || b.vj_zerados - a.vj_zerados);
+  const filhosDiaPiores = [...filhos].sort((a, b) => (a.score_dia ?? 0) - (b.score_dia ?? 0) || b.vj_zerados - a.vj_zerados);
   const filhosFatPiores = [...filhos].sort((a, b) => (a.pct_cap ?? 999) - (b.pct_cap ?? 999));
   const filhosPosPiores = [...filhos].sort((a, b) => (a.pct_pos ?? 999) - (b.pct_pos ?? 999));
 
@@ -1035,7 +1038,9 @@ async function viewHome(db, env, hoje, mes, escopo) {
     }
     if (hit) { gFat = Math.round(fS); gCart = Math.round(cS); gCap = Math.round(cpS); gMeta = Math.round(mS); gTend = Math.round(tS); gFatDia = Math.round(fdS); gCapDia = Math.round(cdS); gPos = Math.round(pS); gMetaPos = Math.round(mpS); gPosCart = Math.round(pcS); gPosDia = Math.round(pdS); }
   }
-  const necDia = gMeta && du.restantes > 0 ? Math.round(Math.max(0, gMeta - gCap) / du.restantes) : 0;
+  if (mesFechado) { gCap = gFat; gCart = 0; gTend = null; gFatDia = null; gCapDia = null; gPosDia = null; gPosCart = null; }
+  if (!gTend) gTend = null;   // sem dia util faturado o GEROT ainda nao tem tendencia
+  const necDia = !mesFechado && gMeta && du.restantes > 0 ? Math.round(Math.max(0, gMeta - gCap) / du.restantes) : 0;
 
   // CARD 4: CHAMPIONS (escopado + respeitando Placar Secreto para supervisor/vendedor)
   const placarSecreto = R.placarOcultoAtivo(travas.champions_oculta, hoje);
@@ -1131,6 +1136,7 @@ async function viewHome(db, env, hoje, mes, escopo) {
 
   return {
     hoje, mes, gerado_em: new Date().toISOString(),
+    mes_fechado: mesFechado, sem_rota: semRota, ritmo_pct: mesFechado ? 100 : du.total ? Math.round(du.decorridos / du.total * 1000) / 10 : null,
     escopo: { ...escopo, nivel: niv, proximo_nivel: proximoNivel },
     fontes,
     alertas,
@@ -1154,7 +1160,7 @@ async function viewHome(db, env, hoje, mes, escopo) {
       pct_cap: gMeta ? Math.round(gCap / gMeta * 1000) / 10 : null,
       pct_tend: gMeta && gTend != null ? Math.round(gTend / gMeta * 1000) / 10 : null,
       fat_dia: gFatDia, cap_dia: gCapDia,
-      dias_uteis_restantes: du.restantes, necessidade_dia: necDia, atualizado_em: gerotEm,
+      dias_uteis_restantes: mesFechado ? 0 : du.restantes, necessidade_dia: necDia, atualizado_em: gerotEm,
       piores: filhosFatPiores.slice(0, 3).map((x) => ({ label: x.label, pct_cap: x.pct_cap })),
       filhos: filhosFatPiores,
     },
@@ -1223,7 +1229,7 @@ export async function onRequestGet({ request, env }) {
   };
   const scopeSig = escopo.nivel === 'diretoria' ? 'BR' : norm(`${escopo.nivel}_${escopo.filial || ''}_${escopo.gerencia || ''}_${escopo.supervisor || ''}_${escopo.rca || ''}`).replace(/\s+/g, '_').slice(0, 40);
 
-  const cacheKey = `cache_v2_${view}_${mes}_${scopeSig}${ind ? '_' + norm(ind).slice(0, 24) : ''}`;
+  const cacheKey = `cache_v3_${view}_${mes}_${scopeSig}${ind ? '_' + norm(ind).slice(0, 24) : ''}`;
   const ttl = view === 'cerebro' ? 2 * 60 * 1000 : TTL_MS;
   if (!fresh) {
     const cached = await lerCache(db, cacheKey, ttl);

@@ -14,7 +14,7 @@
   header { position:sticky; top:0; z-index:3; background:var(--bg); border-bottom:1px solid var(--borda); padding:8px 14px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   header h1 { font-size:17px; margin:0 8px 0 0; }
   select, button, textarea, input { background:var(--card); color:var(--tx); border:1px solid var(--borda); border-radius:8px; padding:6px 9px; font:inherit; }
-  button { cursor:pointer; } button.pri, button.on { background:var(--az); border-color:var(--az); }
+  button { cursor:pointer; } button.pri, button.on { background:var(--az); border-color:var(--az); color:#fff; }
   a { color:#8ab4ff; } .mut { color:var(--mut); font-size:12.5px; }
   .ruim { color:var(--v); } .ok { color:var(--g); } .med { color:var(--a); }
   table { border-collapse:collapse; width:100%; font-size:13px; }
@@ -111,6 +111,7 @@ const PRESETS = [['todos', 'Todos'], ['piores5', '🔻 5 piores por filial (scor
 $('presets').innerHTML = PRESETS.map(([k, t]) => `<button data-p="${k}">${t}</button>`).join(' ');
 $('presets').querySelectorAll('button').forEach((b) => b.onclick = () => { preset = b.dataset.p; if (preset === 'piores5') { ord = 'score'; asc = true; } if (preset === 'semci') { ord = 'jsc_pct'; asc = false; } fechaFicha(); desenha(); });
 
+let virouMes = false;
 async function carrega() {
   const q = new URLSearchParams({ lista: 1 }); if ($('mes').value) q.set('mes', $('mes').value); if ($('fil').value) q.set('filial', $('fil').value);
   const novo = await api('/api/estudo-vendedores?' + q);
@@ -118,7 +119,10 @@ async function carrega() {
   const falha = novo.erro ? msgErro(novo.erro) : (!Array.isArray(novo.vendedores) || !Array.isArray(novo.meses)) ? 'Os dados chegaram incompletos.' : '';
   if (falha) { const bt = ' <button onclick="carrega()">Tentar de novo</button>'; if (D && Array.isArray(D.vendedores)) { $('info').innerHTML = '⚠️ ' + esc(falha) + ' Mostrando a lista anterior.' + bt; } else { D = null; $('tab').innerHTML = '<tr><td class="l">' + esc(falha) + bt + '</td></tr>'; } return; }
   D = novo;
-  if (!$('mes').options.length) { $('mes').innerHTML = D.meses.map((m) => `<option value="${m}">${mesBR(m)}</option>`).join(''); const fs = [...new Set(D.vendedores.map((v) => v.filial))].sort(); $('fil').innerHTML += fs.map((f) => `<option>${f}</option>`).join(''); }
+  if (!$('mes').options.length) { $('mes').innerHTML = D.meses.map((m) => `<option value="${m}">${mesBR(m)}</option>`).join('');}
+  if ($('fil').options.length < 2 && D.vendedores.length) { const fs = [...new Set(D.vendedores.map((v) => v.filial))].sort(); $('fil').innerHTML += fs.map((f) => `<option>${f}</option>`).join(''); }
+  // 02/01/2027: na virada o mes novo ainda nao tem venda; em vez de abrir vazia, mostra o ultimo mes com dado (o mes aparece no filtro)
+  if (!D.vendedores.length && !virouMes && !$('fil').value && D.meses[1]) { virouMes = true; $('mes').value = D.meses[1]; return carrega(); }
   const sv = $('sup').value; $('sup').innerHTML = '<option value="">Todos os supervisores</option>' + D.supervisores.filter((s) => !$('fil').value || s.filial === $('fil').value).map((s) => `<option value="${esc(s.filial + '|' + s.sup_cod)}">${esc(s.filial)} · ${esc(s.sup_cod)}${s.sup_nome ? ' - ' + esc(tt(s.sup_nome)) : ''}</option>`).join(''); $('sup').value = sv;
   desenha();
   const h = location.hash.slice(1); if (h && /^[A-Z]{3}-\d+$/.test(h) && !aberto) ficha(h);

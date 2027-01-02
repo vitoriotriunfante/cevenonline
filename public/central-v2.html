@@ -163,7 +163,7 @@
 
   /* CARDS EXECUTIVOS (ESTILO PRINT 2 — VER E AGIR) */
   .cards-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  @media (max-width: 820px) { .cards-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 820px) { .cards-grid { grid-template-columns: minmax(0, 1fr); } }
 
   .ecard {
     background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--info);
@@ -174,6 +174,7 @@
   .ecard.warn { border-left-color: var(--warn); }
   .ecard.bad { border-left-color: var(--bad); }
   .ecard.info { border-left-color: var(--info); }
+  .ecard, .cards-grid > *, .g2 > * { min-width: 0; }
   .ecard.full { grid-column: 1 / -1; }
   .ecard.clickable { cursor: pointer; }
   .ecard.clickable:hover { box-shadow: 0 6px 16px rgba(0,0,0,.07); transform: translateY(-1px); }
@@ -217,7 +218,7 @@
   .card-hd h3 { margin: 0; font-size: 13.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
   .card-hd .hint { font-size: 12px; color: var(--mut); }
   .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  @media (max-width: 960px) { .g2 { grid-template-columns: 1fr; } }
+  @media (max-width: 960px) { .g2 { grid-template-columns: minmax(0, 1fr); } }
   .fbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
   .fbar input, .fbar select { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12.5px; color: var(--tx); }
   .fbar .pill-btn { background: var(--card2); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--tx); }
@@ -246,7 +247,31 @@
   .stk-card { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 8px; text-align: center; }
   .stk-card img { width: 72px; height: 72px; object-fit: contain; display: block; margin: 0 auto 6px; }
   .stk-card span { font-size: 11px; color: var(--mut); display: block; text-transform: capitalize; }
-  .embed-frame { width: 100%; height: calc(100vh - 140px); min-height: 520px; border: 1px solid var(--line); border-radius: var(--r); background: #fff; }
+  .embed-frame { width: 100%; flex: 1 1 0; min-height: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); display: block; }
+  #content.com-frame { overflow: hidden; display: flex; flex-direction: column; padding-bottom: 12px; }   /* uma rolagem so: a da tela embutida */
+  /* ranking compacto + medidor (02/01/2027) */
+  .rk { display: grid; gap: 2px; }
+  @media (min-width: 901px) { .rk { grid-auto-flow: column; grid-template-rows: repeat(var(--n), auto); grid-auto-columns: minmax(0, 1fr); column-gap: 28px; } }
+  .rk-l { display: grid; grid-template-columns: minmax(0, 118px) minmax(0, 1fr) 76px; align-items: center; column-gap: 10px; width: 100%; min-height: 30px; padding: 2px 4px; border: 0; border-radius: 7px; background: none; color: var(--tx); text-align: left; cursor: pointer; font-size: 12.8px; }
+  .rk-l:hover, .rk-l:focus-visible { background: var(--card2); }
+  .rk-n { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rk-b { height: 10px; border-radius: 4px; background: var(--card2); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+  .rk-b i, .medidor i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--info); }
+  .rk-b i.ok, .medidor i.ok { background: var(--ok); } .rk-b i.warn, .medidor i.warn { background: #D97706; } .rk-b i.bad, .medidor i.bad { background: var(--bad); }
+  .rk-v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+  .rk-g .rk-l { grid-template-columns: minmax(0, 1fr) minmax(70px, 34%) 78px; min-height: 48px; border-bottom: 1px solid var(--line); border-radius: 0; padding: 5px 4px; row-gap: 1px; }
+  .rk-g .rk-s { grid-column: 1 / -1; font-size: 11.8px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rk-hd { display: flex; justify-content: space-between; font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 9px; }
+  .rk-pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 4px; } .rk-pills::-webkit-scrollbar, .rola::-webkit-scrollbar { display: none; }
+  .rk-pills button { flex: 0 0 auto; height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--tx); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .rk-pills button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .medidor { height: 8px; border-radius: 4px; background: var(--card2); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+  .mes-sel { background: var(--card2); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; font-size: 12.5px; font-weight: 600; color: var(--tx); max-width: 190px; }
+  .nivel-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; } .nivel-hd b { display: block; font-size: 17px; } .nivel-hd span { font-size: 12px; color: var(--mut); }
+  .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; } .nums div { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; } .nums span { display: block; font-size: 11px; color: var(--mut); } .nums b { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .busca-g { width: 100%; height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; font-size: 16px; background: var(--card); color: var(--tx); margin: 4px 0 8px; }
+  .aviso-rota { font-size: 12.5px; color: var(--mut); background: var(--card2); border-radius: 8px; padding: 7px 10px; }
+  .param-d summary { cursor: pointer; font-weight: 700; font-size: 13px; } .param-d summary span { font-weight: 500; font-size: 12px; } .param-d .params-grid { margin: 10px 0 0; }
   .alert-box { padding: 11px 14px; border-radius: 10px; font-size: 13px; line-height: 1.48; margin-bottom: 12px; border: 1px solid var(--line); background: var(--card2); }
   .alert-box.brand { background: var(--brand-soft); border-color: rgba(193,18,28,.3); }
   .alert-box.ok { background: var(--ok-soft); } .alert-box.warn { background: var(--warn-soft); }
@@ -277,6 +302,23 @@
     #content { padding: 11px 11px 36px; }
     .tb-btn span.lbl-desk { display: none; }
     .ec-big { font-size: 21px; }
+    main.shell { height: 100vh; height: 100dvh; }
+    .crumb .sub, .crumb .sep { display: none; } .crumb span { overflow: hidden; text-overflow: ellipsis; text-transform: none; }
+    .tb-btn { min-height: 38px; } #btnAcessos:not(.pend) { display: none !important; }   /* no celular so aparece quando ha pedido de acesso; o menu Equipe & Acessos continua */
+    .subtabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 0 10px; padding-bottom: 8px; } .subtabs::-webkit-scrollbar { display: none; } .subtabs button { flex: 0 0 auto; padding: 8px 12px; }
+    .jota-banner { padding: 8px 12px; margin-bottom: 8px; } .jota-banner img { width: 34px; height: 34px; } .jota-banner span { display: none; } .jota-banner b { margin: 0; font-size: 14px; }
+    .rola { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; } .rola .act-btn { flex: 0 0 auto; min-height: 34px; }
+    .kpis { grid-template-columns: 1fr 1fr; gap: 8px; } .kpi { padding: 9px 11px; } .kpi .kv { font-size: 18px; }
+    .card { padding: 11px 11px; }
+    .tbl-wrap th:first-child, .tbl-wrap td:first-child { position: sticky; left: 0; z-index: 1; background: var(--card); } .tbl-wrap th:first-child { background: var(--card2); }
+    .tbl-wrap td:first-child { white-space: normal; max-width: 44vw; min-width: 0; }
+    .fbar input { flex: 1 1 130px; min-width: 0 !important; font-size: 16px; }
+    table.bloco thead { display: none; } table.bloco tr { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    table.bloco td { border: 0; padding: 0; position: static !important; max-width: none !important; white-space: normal; } table.bloco td:nth-child(1) { grid-row: 1; } table.bloco td:nth-child(2), table.bloco td:nth-child(5) { display: none; } table.bloco td:nth-child(3) { grid-row: 1; grid-column: 2; } table.bloco td:nth-child(6) { grid-row: 1; grid-column: 3; }
+    table.bloco td.sin { grid-column: 1 / -1; font-size: 12.5px; max-height: 92px; overflow-y: hidden; -webkit-mask: linear-gradient(#000 70%, transparent); mask: linear-gradient(#000 70%, transparent); }
+    #content.com-frame { padding: 0; } #content.com-frame .embed-frame { border: 0; border-radius: 0; }
+    #content.com-frame .subtabs { margin: 0; padding: 7px 10px; flex: 0 0 auto; }
+    html.rolando #content.com-frame .subtabs, html.em-ficha #content.com-frame .subtabs { display: none; }
   }
   .foco-v { border-top:1px solid var(--line, #e2e5ea); padding:6px 0; } .foco-v summary { cursor:pointer; display:flex; flex-wrap:wrap; gap:6px; align-items:center; } .foco-v summary a { margin-left:auto; font-size:12px; }
 </style>
@@ -346,10 +388,6 @@
         Cérebro &amp; MONITOR.IA
         <span class="nav-badge" id="badgeRisco" style="display:none">0</span>
       </button>
-      <button class="nav-item" data-mod="champions" onclick="irPara('champions')">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5-17h10v5a5 5 0 0 1-10 0V4zM5 6h3v3a3 3 0 0 1-3-3zm14 0h-3v3a3 3 0 0 0 3-3z"/></svg>
-        Champions
-      </button>
       <button class="nav-item" data-mod="gestao" onclick="irPara('gestao')">
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m14-10a4 4 0 1 0-8 0 4 4 0 0 0 8 0zm6 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         Equipe &amp; Acessos
@@ -382,7 +420,7 @@
     <!-- TOPBAR LIMPA: SEM ATUALIZAR, COM ALERTAS, ACESSOS SÓ MASTER E JOTA COMPACTO -->
     <header class="topbar">
       <button class="tb-btn" title="Menu" onclick="toggleSidebar()">☰</button>
-      <button class="tb-btn" id="btnVoltar" style="display:none" onclick="voltar()">← <span class="lbl-desk">Voltar</span></button>
+      <button class="tb-btn" id="btnVoltar" style="display:none" onclick="voltarBotao()">← <span class="lbl-desk">Voltar</span></button>
       <div class="crumb" id="crumb">Início · Brasil</div>
       <div class="tb-right">
         <button class="tb-btn" id="btnAlertas" title="Alertas para você agir" onclick="abrirAlertas()">
@@ -419,13 +457,12 @@
     <button class="sb-close" onclick="fecharJota()">✕</button>
   </div>
   <div class="dr-body" id="jdMsgs">
-    <div class="msg out">Olá! Sou o JOTA. Pode perguntar qualquer dado do dia, indústrias, zerados, supervisores ou Champions que eu respondo com a base oficial.</div>
+    <div class="msg out">Olá! Sou o JOTA. Pode perguntar qualquer dado do dia, indústrias, zerados ou supervisores que eu respondo com a base oficial.</div>
   </div>
   <div class="jd-quick">
     <button class="mini-btn" onclick="enviarJota('hoje')">Hoje</button>
     <button class="mini-btn" onclick="enviarJota('bom dia')">Bom dia</button>
     <button class="mini-btn" onclick="enviarJota('industrias')">Indústrias</button>
-    <button class="mini-btn" onclick="enviarJota('liga')">Champions</button>
     <button class="mini-btn" onclick="enviarJota('zerados TPH')">Zerados TPH</button>
   </div>
   <form class="jd-form" onsubmit="event.preventDefault();enviarJota(document.getElementById('jdIn').value)">
@@ -449,11 +486,12 @@ const hmSP = (iso) => {
   return isNaN(d) ? String(iso).slice(11, 16) : d.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
 };
 
+const mesAtual = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 7);   // hora de Brasilia
 const STATE = {
   user: null,
   isMaster: false,
   senha: sessionStorage.getItem('equipe_senha') || '',
-  mes: '2026-12',
+  mes: mesAtual(),   // 02/01/2027: estava fixo em 2026-12 (o card mostrava o mes passado)
   // ESCOPO UNIVERSAL (5 níveis: diretoria | filial | gerencia | supervisor | vendedor)
   escopo: { nivel: 'diretoria', filial: null, gerencia: null, supervisor: null, rca: null, label: 'Brasil (14 carteiras)' },
   mod: 'home',
@@ -494,6 +532,7 @@ function vestirAba(fr) {
     const t = (localStorage.getItem('cj_v2_theme') || 'light') === 'dark' ? 'escuro' : 'claro';
     const inv = t === 'claro' && h.dataset.pg === 'gestao-equipe'; h.dataset.tema = inv ? 'escuro' : t;
     if (!d.getElementById('cjEmb')) { const l = d.createElement('link'); l.id = 'cjEmb'; l.rel = 'stylesheet'; l.href = '/central-embed.css?v=3'; d.head.appendChild(l); }
+    if (h.dataset.pg !== 'gestao-equipe' && !d.getElementById('cjCelJs')) { const j = d.createElement('script'); j.id = 'cjCelJs'; j.src = '/central-celular.js?v=1'; d.head.appendChild(j); }
   } catch (e) { /* outra origem */ }
 }
 { const st0 = setTheme; setTheme = function (t) { st0(t); document.querySelectorAll('iframe.embed-frame').forEach(vestirAba); }; }
@@ -581,7 +620,7 @@ async function iniciarApp() {
       window._autoRefV2 = setInterval(() => {
         if (document.visibilityState === 'visible') {
           STATE.cache = {};
-          renderModulo(false, true);
+          if (!document.querySelector('#content iframe.embed-frame')) renderModulo(false, true);   // tela embutida se atualiza sozinha; recarregar fechava a ficha aberta
           carregarUniversoRodape();
         }
       }, 5 * 60 * 1000);
@@ -593,7 +632,7 @@ async function carregarUniversoRodape() {
   try {
     const [u, s] = await Promise.all([api('/api/universo').catch(() => null), api('/api/saude').catch(() => null)]);
     const r = (u && u.resumo) || u;
-    if (r) $('uCont').textContent = `${nf(r.ativos || r.vendedores_ativos || r.vendedores)} ativos / ${nf(r.total || r.equipe_total)} · ${nf(r.champions || r.liga)} Champions · ${nf(r.supervisores)} sups`;
+    if (r) $('uCont').textContent = `${nf(r.ativos || r.vendedores_ativos || r.vendedores)} ativos / ${nf(r.total || r.equipe_total)} · ${nf(r.supervisores)} sups`;
     if (s && s.fontes) {
       const f = s.fontes;
       $('uFontes').textContent = `GEROT ${hmSP(f.gerot && (f.gerot.em || f.gerot.ultima))} · Clube ${hmSP(f.clube && (f.clube.em || f.clube.ultima))} · CEVEN ${hmSP(f.ceven && (f.ceven.em || f.ceven.ultima))}`;
@@ -619,6 +658,8 @@ function perguntarJotaContexto(q) { abrirJota(); enviarJota(q); }
 function irPara(mod, sub = '', drill = null, pushHist = true, novoEscopo = null) {
   if (pushHist) STATE.hist.push({ mod: STATE.mod, sub: STATE.sub, drill: STATE.drill, escopo: { ...STATE.escopo } });
   if (STATE.hist.length > 30) STATE.hist.shift();
+  if (pushHist) { try { history.pushState({ cj: 1 }, ''); } catch (e) { /* sem historico */ } }   // o voltar do celular volta a tela, nao fecha a Central
+  STATE.filters.busca = '';   // busca de uma tela nao filtra a outra escondida
   STATE.mod = mod;
   STATE.sub = sub || defaultSub(mod);
   STATE.drill = drill;
@@ -631,18 +672,25 @@ function irPara(mod, sub = '', drill = null, pushHist = true, novoEscopo = null)
   if (window.clarity) window.clarity('set', 'modulo_v2', `${mod}:${STATE.sub}:${STATE.escopo.nivel}`);
   renderModulo(false);
 }
+function fechaFichaAberta() {   // ficha aberta por cima da lista: voltar mostra a lista (menos quando a ficha foi aberta direto de outra tela)
+  const fr = document.querySelector('#content iframe.embed-frame'); if (!fr || (STATE.drill && (STATE.drill.rca || STATE.drill.cliente))) return false;
+  try { return !!(fr.contentWindow.cjCelular && fr.contentWindow.cjCelular.voltar()); } catch (e) { return false; }
+}
+function voltarBotao() { if (fechaFichaAberta()) return; if (history.state && history.state.cj) history.back(); else voltar(); }
+window.addEventListener('popstate', () => voltar());
 function voltar() {
   const prev = STATE.hist.pop(); if (!prev) return;
   irPara(prev.mod, prev.sub, prev.drill, false, prev.escopo);
 }
 function defaultSub(mod) { return ({ operacao: 'vendedores', cerebro: 'risco', champions: 'placar', gestao: 'pessoas', sistema: 'saude' })[mod] || ''; }
+const SUB_NOMES = { vendedores: 'Vendedores', industrias: 'Indústrias', mix: '+MIX', justificativas: 'Justificativas', cliente: 'Clientes', supervisores: 'Supervisores', risco: 'Sinais e risco', planos: 'Planos', focos: 'Focos', envios: 'Envios', uso: 'Uso do menu', usojota: 'Uso do JOTA', estudos: 'Estudos', pessoas: 'Pessoas', equipe: 'Solicitações', acessos: 'Acessos', saude: 'Saúde', custos: 'Custos D1', divergencias: 'Divergências', travas: 'Travas', figurinhas: 'Figurinhas' };
 function atualizarCrumb() {
   const parts = [MOD_NOMES[STATE.mod] || STATE.mod];
   if (STATE.mod === 'home') {
     parts.push(STATE.escopo.label || 'Brasil');
     if (STATE.drill && STATE.drill.label) parts.push(STATE.drill.label);
   } else {
-    if (STATE.sub) parts.push(STATE.sub.replace(/_/g, ' '));
+    if (STATE.sub) parts.push(SUB_NOMES[STATE.sub] || STATE.sub.replace(/_/g, ' '));
     if (STATE.drill && STATE.drill.label) parts.push(STATE.drill.label);
   }
   $('crumb').innerHTML = parts.map((p, i) => (i ? '<span class="sep">›</span>' : '') + `<span class="${i === parts.length - 1 ? '' : 'sub'}">${esc(p)}</span>`).join('');
@@ -659,10 +707,10 @@ function qsEscopo() {
   return '&' + p.toString();
 }
 
-async function getView(view, extra = '', fresh = false) {
-  const ck = `${view}|${STATE.mes}|${extra}`;
+async function getView(view, extra = '', fresh = false, mes = STATE.mes) {
+  const ck = `${view}|${mes}|${extra}`;
   if (!fresh && STATE.cache[ck]) return STATE.cache[ck];
-  const d = await api(`/api/central-v2?view=${view}&mes=${encodeURIComponent(STATE.mes)}${extra}${fresh ? '&fresh=1' : ''}`);
+  const d = await api(`/api/central-v2?view=${view}&mes=${encodeURIComponent(mes)}${extra}${fresh ? '&fresh=1' : ''}`);
   STATE.cache[ck] = d;
   if (d.fontes) $('uFontes').textContent = `GEROT ${hmSP(d.fontes.gerot)} · Clube ${hmSP(d.fontes.clube)} · CEVEN ${hmSP(d.fontes.ceven)}`;
   return d;
@@ -689,7 +737,10 @@ function clicaSort(tableId, key) {
 }
 
 async function renderModulo(fresh = false, onlyRepaint = false) {
-  const el = $('content');
+  const el = $('content'), at = onlyRepaint && el.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName) ? document.activeElement : null;
+  const foco = at ? { ph: at.placeholder || '', i: [...el.querySelectorAll('input,select')].indexOf(at), a: at.type === 'range' ? null : at.selectionStart, b: at.type === 'range' ? null : at.selectionEnd } : null;
+  const rol = onlyRepaint ? { y: el.scrollTop, x: [...el.querySelectorAll('.tbl-wrap,.rola,.rk-pills')].map((e) => e.scrollLeft) } : null;
+  document.documentElement.classList.remove('rolando', 'em-ficha');
   if (!onlyRepaint) el.innerHTML = '<div class="loading">Carregando dados oficiais…</div>';
   try {
     if (STATE.mod === 'home') await renderHome(el, fresh);
@@ -702,6 +753,11 @@ async function renderModulo(fresh = false, onlyRepaint = false) {
   } catch (e) {
     if (String(e.message) !== '401') el.innerHTML = `<div class="alert-box brand"><b>Não foi possível carregar:</b> ${esc(e.message)}</div>`;
   }
+  el.classList.toggle('com-frame', !!el.querySelector('iframe.embed-frame'));
+  if (rol) { el.scrollTop = rol.y; [...el.querySelectorAll('.tbl-wrap,.rola,.rk-pills')].forEach((e, i) => { if (rol.x[i]) e.scrollLeft = rol.x[i]; }); } else el.scrollTop = 0;
+  if (window.cjCelular) window.cjCelular.agora();   // celular: monta a barra de filtros antes de devolver o cursor
+  if (foco) { const cs = [...el.querySelectorAll('input,select')], n = (foco.ph && cs.find((c) => c.placeholder === foco.ph)) || cs[foco.i]; if (n) { n.focus({ preventScroll: true }); if (foco.a != null) try { n.setSelectionRange(foco.a, foco.b); } catch (e) { /* campo sem cursor */ } } }
+  const on = el.querySelector('.subtabs .on'); if (on) { const t = on.parentNode; t.scrollLeft = Math.max(0, on.offsetLeft - t.offsetLeft - 60); }
 }
 
 // =========================================================================
@@ -715,7 +771,7 @@ function atualizaAlertas(D) {
   if (STATE.isMaster) {
     const p = D.acessos_pendentes || 0;
     $('dotAcessos').style.display = p ? 'inline-block' : 'none';
-    $('dotAcessos').textContent = p;
+    $('dotAcessos').textContent = p; $('btnAcessos').classList.toggle('pend', !!p);
   }
   $('alSub').textContent = `${STATE.escopo.label || 'Brasil'} · ${A.length} alerta(s) ativo(s)`;
   $('alBody').innerHTML = A.length
@@ -748,62 +804,62 @@ function voltarBrasil() {
   irPara('home', '', null, true, { nivel: 'diretoria', filial: null, gerencia: null, supervisor: null, rca: null, label: 'Brasil (14 carteiras)' });
 }
 
+// ---------- RANKING COMPACTO (02/01/2027, Vitorio: "se com 14 filiais da trabalho rolar, imagina com varios vendedores... um resuminho grafico das filiais") ----------
+// Uma linha por filial/supervisor/vendedor, com barra; toque entra no nivel de baixo. Substitui os cartoes grandes em todos os niveis.
+const MES_NOME = (m) => { const N = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']; return `${N[Number(m.slice(5)) - 1]}/${m.slice(0, 4)}`; };
+function mesSel() {
+  const at = mesAtual(), L = []; for (let i = 0; i < 5; i++) { const d = new Date(Date.UTC(+at.slice(0, 4), +at.slice(5) - 1 - i, 1)); const m = d.toISOString().slice(0, 7); if (m >= '2026-08') L.push(m); }
+  return `<select class="mes-sel" aria-label="Mês" onclick="event.stopPropagation()" onchange="STATE.mes=this.value;renderModulo(false)">${L.map((m) => `<option value="${m}" ${STATE.mes === m ? 'selected' : ''}>${MES_NOME(m)}${m === at ? '' : ' (fechado)'}</option>`).join('')}</select>`;
+}
+// cor pelo ritmo: no dia 2 ninguem esta "vermelho" por ter 5% da meta; compara com a parte do mes que ja passou
+const corRitmo = (p, D) => (p == null || !D.ritmo_pct) ? 'info' : corMeta(p / D.ritmo_pct * 100);
+const RK = {
+  hoje: { t: 'Vendido hoje', p: (f) => f.dig, v: (f) => brlK(f.dig), s: (f) => `${nf(f.ped)} pedidos · ticket ${brl(f.ticket)}`, cor: () => 'info', desc: true, rel: true },
+  meta: { t: 'Meta do mês', p: (f) => f.pct_cap, v: (f) => pc(f.pct_cap), s: (f) => `${brlK(f.cap)} de ${brlK(f.meta)}${f.cart ? ` · carteira ${brlK(f.cart)}` : ''}`, cor: (f, D) => corRitmo(f.pct_cap, D) },
+  pos: { t: 'Positivação', p: (f) => f.pct_pos, v: (f) => pc(f.pct_pos), s: (f) => `${nf(f.pos)} de ${nf(f.meta_pos)} clientes`, cor: (f, D) => corRitmo(f.pct_pos, D) },
+  visitas: { t: 'Visitas', rota: true, p: (f) => f.vj_exec_pct, v: (f) => pc(f.vj_exec_pct), s: (f) => `${nf(f.vj_vis)} de ${nf(f.vj_rot)} da rota · conversão ${pc(f.vj_conv_pct)}`, cor: (f) => corMeta(f.vj_exec_pct) },
+  zerados: { t: 'Zerados', rota: true, p: (f) => (f.vj_zerados || 0) + (f.as_zerados || 0), v: (f) => nf((f.vj_zerados || 0) + (f.as_zerados || 0)), s: (f) => `varejo ${nf(f.vj_zerados)} · AS ${nf(f.as_zerados)} · de ${nf(f.vends)} vendedores`, cor: () => 'bad', desc: true, rel: true },
+};
+function metricaAtual(D) {
+  const ok = (k) => k && RK[k] && !(RK[k].rota && D.sem_rota);
+  if (ok(STATE.filters.rk)) return STATE.filters.rk;
+  return !D.mes_fechado && D.card1_venda_hoje && D.card1_venda_hoje.dig > 0 && (!D.sem_rota || !(D.card2_gerot_fat || {}).pct_cap) ? 'hoje' : 'meta';
+}
+function pillsMetrica(D) {
+  const k = metricaAtual(D);
+  return `<div class="rk-pills" role="tablist">${Object.entries(RK).filter(([, m]) => !(m.rota && D.sem_rota)).map(([id, m]) => `<button role="tab" aria-selected="${id === k}" class="${id === k ? 'on' : ''}" onclick="event.stopPropagation();STATE.filters.rk='${id}';renderModulo(false,true)">${m.t}</button>`).join('')}</div>`;
+}
+function rankingHtml(D, lista, { grande = false, max = 0 } = {}) {
+  const k = metricaAtual(D), M = RK[k], topo = Math.max(...lista.map((f) => Number(M.p(f)) || 0), 1);
+  const L = [...lista].sort((a, b) => { const x = M.p(a), y = M.p(b); if (x == null || y == null) return (x == null) - (y == null); return M.desc ? y - x : x - y; });
+  STATE.rkL = L; const vis = max && L.length > max ? L.slice(0, max) : L;
+  return `<div class="rk ${grande ? 'rk-g' : ''}" style="--n:${Math.ceil(vis.length / 2)}">${vis.map((f, i) => {
+    const p = Number(M.p(f)) || 0, w = Math.max(p > 0 ? 2 : 0, Math.min(100, M.rel ? p / topo * 100 : p));
+    return `<button class="rk-l" title="${esc(f.label)} · ${esc(M.s(f))}" onclick="event.stopPropagation();entrarEscopoFilho(STATE.rkL[${i}])"><span class="rk-n">${esc(f.label)}</span><span class="rk-b"><i class="${M.cor(f, D)}" style="width:${w.toFixed(1)}%"></i></span><b class="rk-v">${M.v(f)}</b>${grande ? `<span class="rk-s">${esc(M.s(f))}</span>` : ''}</button>`;
+  }).join('')}</div>${vis.length < L.length ? `<button class="act-btn" onclick="event.stopPropagation();irPara('home','',{tipo:'card_filhos',card:'hoje',label:'Todos'})">Ver todos (${nf(L.length)})</button>` : ''}`;
+}
+
 async function renderHome(el, fresh) {
   const D = await getView('home', qsEscopo(), fresh);
   atualizaAlertas(D);
   const c1 = D.card1_venda_hoje || {}, c2 = D.card2_gerot_fat || {}, c3 = D.card3_gerot_pos || {};
-  const c4 = D.card4_champions || {}, c5 = D.card5_jota || {}, c6 = D.card6_monitoria || {}, c7 = D.card7_sistema || {};
-  const niv = (D.escopo && D.escopo.nivel) || 'diretoria';
-  const proxNivLabel = ({ gerencia: '14 Gerências', supervisor: 'Supervisores', vendedor: 'Vendedores' })[D.escopo.proximo_nivel] || 'Detalhes';
+  const c5 = D.card5_jota || {}, c6 = D.card6_monitoria || {}, c7 = D.card7_sistema || {};
+  const niv = (D.escopo && D.escopo.nivel) || 'diretoria', filhos = c1.filhos || [];
+  const nomeNiv = ({ gerencia: 'gerências', supervisor: 'supervisores', vendedor: 'vendedores' })[D.escopo.proximo_nivel] || 'detalhes';
+  const proxNivLabel = `${nf(filhos.filter((f) => !/· Outros$/.test(f.label)).length)} ${nomeNiv}`;
   if ($('badgeRisco')) { $('badgeRisco').style.display = c6.em_risco ? 'inline-block' : 'none'; $('badgeRisco').textContent = c6.em_risco; }
+  const avisoRota = D.sem_rota ? `<div class="aviso-rota">📅 Sem rota regular hoje: visitas, zerados e check-in não são cobrados${D.hoje <= '2027-01-04' ? '. Voltam em 05/01' : ''}.</div>` : '';
 
-  // =========================================================================
-  // MODO EXPLOSÃO 1: CARDS DOS FILHOS (Piores no topo! — Gerências -> Supervisores -> Vendedores)
-  // =========================================================================
+  // LISTA DO NIVEL (gerencias -> supervisores -> vendedores -> ficha)
   if (STATE.drill && STATE.drill.tipo === 'card_filhos') {
-    const qual = STATE.drill.card;
-    const lista = qual === 'fat' ? (c2.filhos || []) : qual === 'pos' ? (c3.filhos || []) : (c1.filhos || []);
     const busca = (STATE.filters.busca || '').trim().toUpperCase();
-    const filt = lista.filter((f) => !busca || `${f.label} ${f.sub || ''}`.toUpperCase().includes(busca));
-    const titCard = qual === 'fat' ? '💰 GEROT Faturamento' : qual === 'pos' ? '👥 GEROT Positivação' : '🛒 Venda Hoje';
+    const filt = filhos.filter((f) => !busca || `${f.label} ${f.sub || ''}`.toUpperCase().includes(busca));
     el.innerHTML = `<div class="home-wrap">
-      <div class="scope-bar">
-        <b>${titCard} · ${esc(STATE.escopo.label)}</b>
-        <span class="c-mut">→ ${filt.length} ${esc(proxNivLabel)} (piores no topo · clique no card para explodir até a causa raiz)</span>
-        <input style="margin-left:auto;min-width:170px" placeholder="Filtrar nome…" value="${esc(STATE.filters.busca)}" oninput="STATE.filters.busca=this.value;renderModulo(false,true)">
-      </div>
-      <div class="cards-grid">${filt.map((f) => {
-        const enc = encodeURIComponent(JSON.stringify({ nivel: f.nivel, label: f.label, filial: f.filial, gerencia: f.gerencia, supervisor: f.supervisor, rca: f.rca }));
-        if (qual === 'hoje') {
-          return `<div class="ecard ${f.cor_dia} clickable" onclick="entrarEscopoFilho(JSON.parse(decodeURIComponent('${enc}')))">
-            <div class="ec-hd"><div class="ec-title">${esc(f.label)}</div><span class="chip ${f.cor_dia}">Score ${f.score_dia}</span></div>
-            ${f.sub ? `<div class="ec-meta">${esc(f.sub)}</div>` : ''}
-            <div class="ec-big">${brl(f.dig)} <small>· ${nf(f.ped)} ped. · ticket ${brl(f.ticket)}</small></div>
-            <div class="ec-split">
-              <div class="ec-box"><div class="eb-t">Varejo (${nf(f.vj_vends)})</div>Exec: <b>${pc(f.vj_exec_pct)}</b> (${nf(f.vj_vis)}/${nf(f.vj_rot)})<br>Conv: <b>${pc(f.vj_conv_pct)}</b><br>Zerados: <b class="${f.vj_zerados ? 'c-bad' : 'c-ok'}">${nf(f.vj_zerados)}</b> · 0 ck: <b class="${f.vj_zero_ck ? 'c-warn' : ''}">${nf(f.vj_zero_ck)}</b></div>
-              <div class="ec-box"><div class="eb-t">AS (${nf(f.as_vends)})</div>Digitado: <b>${brlK(f.as_dig)}</b><br>Ativação: <b>${pc(f.as_ativ_pct)}</b><br>Zerados: <b class="${f.as_zerados ? 'c-bad' : 'c-ok'}">${nf(f.as_zerados)}</b> · 0 ck: <b>${nf(f.as_zero_ck)}</b></div>
-            </div>
-            <div class="ec-lines"><div>Justif.: <b>${nf(f.just)}</b> (${nf(f.just_sem_ck)} s/ ck) · Ped. digitar 2d+: <b class="${f.pad ? 'c-warn' : ''}">${nf(f.pad)}</b> · Bloq.: <b>${nf(f.bloq_n)}</b> (${brlK(f.bloq_val)})</div></div>
-            <div class="ec-acts"><span class="act-btn prim">${f.nivel === 'vendedor' ? '📅 Abrir Dia a dia →' : '🔎 Abrir ' + (f.nivel === 'gerencia' ? 'Supervisores' : 'Vendedores') + ' →'}</span></div>
-          </div>`;
-        }
-        if (qual === 'fat') {
-          const cor = corMeta(f.pct_cap);
-          return `<div class="ecard ${cor} clickable" onclick="entrarEscopoFilho(JSON.parse(decodeURIComponent('${enc}')))">
-            <div class="ec-hd"><div class="ec-title">${esc(f.label)}</div><span class="chip ${cor}">${pc(f.pct_cap)} meta</span></div>
-            <div class="ec-big">${brlK(f.cap)} <small>de ${brlK(f.meta)}</small></div>
-            <div class="ec-lines"><div>Faturado: <b>${brlK(f.fat)}</b> (${pc(f.pct_fat)}) · Carteira: <b>${brlK(f.cart)}</b></div><div class="mut">Hoje digitado: ${brl(f.dig)} · ${nf(f.vends)} RCAs</div></div>
-            <div class="ec-acts"><span class="act-btn prim">${f.nivel === 'vendedor' ? '📅 Abrir Ficha 360 →' : '🔎 Explodir →'}</span></div>
-          </div>`;
-        }
-        const corP = corMeta(f.pct_pos);
-        return `<div class="ecard ${corP} clickable" onclick="entrarEscopoFilho(JSON.parse(decodeURIComponent('${enc}')))">
-          <div class="ec-hd"><div class="ec-title">${esc(f.label)}</div><span class="chip ${corP}">${pc(f.pct_pos)} pos.</span></div>
-          <div class="ec-big">${nf(f.pos)} <small>de ${nf(f.meta_pos)} (meta)</small></div>
-          <div class="ec-lines"><div>Com carteira: <b>${nf(f.pos_cart)}</b> (${pc(f.pct_pos_cart)} da meta)</div><div>Recorrência: <b>${pc(f.rec_pct)}</b> da meta (${nf(f.rec_pos)}/${nf(f.rec_meta)}) · Mix: <b>${nf(f.mix_medio, 1)} SKUs/cli</b> · Cadastros: <b>${nf(f.cad)}</b></div></div>
-          <div class="ec-acts"><span class="act-btn prim">${f.nivel === 'vendedor' ? '📅 Abrir Ficha 360 →' : '🔎 Explodir →'}</span></div>
-        </div>`;
-      }).join('') || '<div class="alert-box">Nenhum registro encontrado neste filtro.</div>'}</div>
+      <div class="nivel-hd"><div><b>${esc(STATE.escopo.label)}</b><span>${esc(busca ? `${nf(filt.length)} de ${proxNivLabel}` : proxNivLabel)} · toque para abrir</span></div>${mesSel()}</div>
+      <div class="nums"><div><span>Hoje</span><b>${brlK(c1.dig)}</b></div><div><span>Meta do mês</span><b>${pc(c2.pct_cap)}</b></div><div><span>Positivação</span><b>${pc(c3.pct_pos)}</b></div></div>
+      ${pillsMetrica(D)}
+      ${filhos.length > 12 ? `<input class="busca-g" placeholder="Buscar ${esc(nomeNiv)}…" value="${esc(STATE.filters.busca)}" oninput="STATE.filters.busca=this.value;renderModulo(false,true)">` : ''}
+      <div class="ecard info" style="padding:6px 10px">${filt.length ? rankingHtml(D, filt, { grande: true }) : '<div class="c-mut" style="padding:14px">Ninguém com esse nome.</div>'}</div>
     </div>`;
     return;
   }
@@ -858,137 +914,96 @@ async function renderHome(el, fresh) {
   // =========================================================================
   // TELA INICIAL PRINCIPAL: OS 7 CARDS EXECUTIVOS ("GERALZÃO — VER E AGIR")
   // =========================================================================
-  const corC2 = corMeta(c2.pct_tend != null ? c2.pct_tend : c2.pct_cap);
-  const corC3 = corMeta(c3.pct_pos);
+  const corC2 = D.mes_fechado ? corMeta(c2.pct_cap) : c2.pct_tend != null ? corMeta(c2.pct_tend) : corRitmo(c2.pct_cap, D);
+  const corC3 = corRitmo(c3.pct_pos, D);
   const corC6 = (c6.planos && c6.planos.vencidos > 0) || c6.em_risco > 50 ? 'bad' : c6.em_risco > 0 ? 'warn' : 'ok';
   const f7 = (c7.fontes || {});
   const fonteOk = (f7.gerot && f7.gerot.ok) && (f7.clube && f7.clube.ok);
-  const horaNow = hmSP(D.gerado_em);
-  const acaoItens = (D.alertas || []).slice(0, 3).map((a) => a.titulo.split(' ')[0] === 'Tendência' ? 'Faturamento' : a.titulo.includes('zerado') ? 'Venda Hoje' : a.titulo.includes('plano') ? 'Planos' : a.titulo.includes('check-in') ? 'Check-in' : 'Operação');
-  const acaoUniq = [...new Set(acaoItens)];
+  const nAl = (D.alertas || []).length, al0 = (D.alertas || [])[0];
+  const explode = (caso, rot, n, cls = '') => n ? `<button class="act-btn ${cls}" onclick="irPara('home','',{tipo:'explode',caso:'${caso}',label:labelExplode('${caso}')})">${rot} (${nf(n)})</button>` : '';
+  const ritmoTxt = D.mes_fechado ? 'Mês fechado' : c2.pct_tend != null ? `Tendência em ${pc(c2.pct_tend)} da meta` : D.ritmo_pct ? `${pc(D.ritmo_pct)} dos dias úteis já passaram` : 'O mês ainda não teve dia útil';
 
   el.innerHTML = `<div class="home-wrap">
-    <!-- BANNER CONVERSE COMIGO (ESTILO PRINT 2) -->
     <div class="jota-banner" onclick="abrirJota()">
       <img src="/app-jota/icone-192.png" alt="JOTA">
       <div>
-        <b>💬 Converse com o JOTA</b>
-        <span>Respostas oficiais ao vivo da sua operação — prontas para copiar ou mandar no WhatsApp.</span>
+        <b>Converse com o JOTA</b>
+        <span>Respostas oficiais ao vivo da sua operação, prontas para copiar ou mandar no WhatsApp.</span>
       </div>
     </div>
 
-    <!-- FAIXA AÇÃO AGORA -->
-    <div class="acao-strip" onclick="abrirAlertas()">
-      <span>🔴 Ação agora: ${esc(acaoUniq.join(' · ') || 'Operação monitorada')}</span>
-      <span style="font-weight:500;color:var(--mut)">atualizado ${esc(horaNow)} · auto 5 min</span>
-    </div>
+    ${nAl ? `<div class="acao-strip" onclick="abrirAlertas()"><span>${al0.nivel === 'bad' ? '🔴' : '🟡'} ${esc(al0.titulo)}</span><span class="c-mut" style="font-weight:600">${nAl > 1 ? `+${nAl - 1} alerta(s) ›` : 'ver ›'}</span></div>` : ''}
 
     ${niv !== 'diretoria' ? `<div class="scope-bar">
-      <span>📍 Visualizando escopo: <b>${esc(STATE.escopo.label)}</b> (${esc(niv)})</span>
-      ${(!STATE.user || STATE.user.perfil === 'master' || STATE.user.perfil === 'diretoria') ? `<button class="act-btn prim" style="margin-left:auto" onclick="voltarBrasil()">← Voltar para Brasil</button>` : ''}
+      <span>📍 <b>${esc(STATE.escopo.label)}</b></span>
+      ${(!STATE.user || STATE.user.perfil === 'master' || STATE.user.perfil === 'diretoria') ? `<button class="act-btn prim" style="margin-left:auto" onclick="voltarBrasil()">← Brasil</button>` : ''}
     </div>` : ''}
 
     <div class="cards-grid">
-      <!-- CARD 1: VENDA HOJE -->
-      <div class="ecard ${c1.cor_dia} full clickable" onclick="irPara('home','',{tipo:'card_filhos',card:'hoje',label:'Venda Hoje · ${esc(proxNivLabel)}'})">
+      <!-- CARD 1: VENDA HOJE + RESUMO GRAFICO DO NIVEL DE BAIXO -->
+      <div class="ecard ${c1.cor_dia} full">
         <div class="ec-hd">
-          <div class="ec-title">🛒 Venda Hoje (${esc(D.hoje.slice(8))}/${esc(D.hoje.slice(5,7))})</div>
-          <div class="ec-meta">Clube · ${hmSP(D.fontes && D.fontes.clube)} · <span class="chip ${c1.cor_dia}">Score ${c1.score_dia}</span></div>
+          <div class="ec-title">🛒 Venda hoje (${esc(D.hoje.slice(8))}/${esc(D.hoje.slice(5,7))})</div>
+          <div class="ec-meta">Clube · ${hmSP(D.fontes && D.fontes.clube)}${c1.score_dia != null ? ` · <span class="chip ${c1.cor_dia}">Score ${c1.score_dia}</span>` : ''}</div>
         </div>
-        <div class="ec-big">${brl(c1.dig)} <small>· ${nf(c1.ped)} pedidos · ticket ${brl(c1.ticket)}</small></div>
-        <div class="ec-split">
+        <div class="ec-big">${brl(c1.dig)} <small>· ${nf(c1.ped)} pedidos${c1.ped ? ` · ticket ${brl(c1.ticket)}` : ''}</small></div>
+        ${avisoRota}
+        ${filhos.length ? `<div class="rk-hd"><b>${esc(proxNivLabel)}</b><span class="c-mut">toque para abrir</span></div>${pillsMetrica(D)}${rankingHtml(D, filhos, { max: 18 })}` : ''}
+        ${D.sem_rota ? '' : `<div class="ec-split">
           <div class="ec-box">
-            <div class="eb-t">Varejo (${nf(c1.vj_vends)} RCAs)</div>
-            Execução rota: <b>${pc(c1.vj_exec_pct)}</b> (${nf(c1.vj_vis)} / ${nf(c1.vj_rot)} vis.)<br>
-            Conversão visita→ped.: <b>${pc(c1.vj_conv_pct)}</b> <span class="c-mut">(meta 50%)</span><br>
-            Zerados: <b class="${c1.vj_zerados ? 'c-bad' : 'c-ok'}">${nf(c1.vj_zerados)}</b> · Zero check-in: <b class="${c1.vj_zero_ck ? 'c-warn' : 'c-ok'}">${nf(c1.vj_zero_ck)}</b>
+            <div class="eb-t">Varejo (${nf(c1.vj_vends)} vendedores)</div>
+            Visitas da rota: <b>${pc(c1.vj_exec_pct)}</b> (${nf(c1.vj_vis)} de ${nf(c1.vj_rot)})<br>
+            Visita que virou pedido: <b>${pc(c1.vj_conv_pct)}</b> <span class="c-mut">(meta 50%)</span>
           </div>
           <div class="ec-box">
-            <div class="eb-t">AS / Grandes Contas (${nf(c1.as_vends)} RCAs)</div>
-            Digitado AS: <b>${brl(c1.as_dig)}</b> (${nf(c1.as_ped)} ped.)<br>
-            Ativação dia: <b>${pc(c1.as_ativ_pct)}</b><br>
-            Zerados AS: <b class="${c1.as_zerados ? 'c-bad' : 'c-ok'}">${nf(c1.as_zerados)}</b> · Zero check-in: <b>${nf(c1.as_zero_ck)}</b>
+            <div class="eb-t">AS (${nf(c1.as_vends)} vendedores)</div>
+            Digitado: <b>${brl(c1.as_dig)}</b> (${nf(c1.as_ped)} ped.)<br>
+            Com pedido hoje: <b>${pc(c1.as_ativ_pct)}</b>
           </div>
-        </div>
-        <div class="ec-lines">
-          <div><b>O que impacta o dia:</b> Justificativas hoje: <b>${nf(c1.just)}</b> (<b class="${c1.just_sem_ck ? 'c-bad' : ''}">${nf(c1.just_sem_ck)} sem check-in</b>) · Ped. a digitar 2d+: <b class="${c1.pad ? 'c-warn' : ''}">${nf(c1.pad)}</b> · Bloqueados: <b>${nf(c1.bloq_n)}</b> (${brlK(c1.bloq_val)})</div>
-        </div>
-        <div class="ec-acts" onclick="event.stopPropagation()">
-          ${D.escopo.proximo_nivel ? `<button class="act-btn prim" onclick="irPara('home','',{tipo:'card_filhos',card:'hoje',label:'Venda Hoje · ${esc(proxNivLabel)}'})">📊 Abrir ${esc(proxNivLabel)} (piores no topo)</button>` : ''}
-          <button class="act-btn bad" onclick="irPara('home','',{tipo:'explode',caso:'zerados_vj',label:'Zerados Varejo'})">🚨 Zerados VJ (${nf(c1.vj_zerados)})</button>
-          <button class="act-btn" onclick="irPara('home','',{tipo:'explode',caso:'zerados_as',label:'Zerados AS'})">Zerados AS (${nf(c1.as_zerados)})</button>
-          <button class="act-btn warn" onclick="irPara('home','',{tipo:'explode',caso:'zero_ck_vj',label:'Zero Check-in Varejo'})">📍 0 Check-in (${nf(c1.vj_zero_ck)})</button>
-          <button class="act-btn" onclick="irPara('home','',{tipo:'explode',caso:'justificativas',label:'Justificativas Hoje'})">⚠️ Justificativas (${nf(c1.just)})</button>
-          <button class="act-btn warn" onclick="irPara('home','',{tipo:'explode',caso:'pad',label:'Pedido a Digitar (2d+)'})">📝 Ped. Digitar (${nf(c1.pad)})</button>
-          <button class="act-btn" onclick="irPara('home','',{tipo:'explode',caso:'bloqueados',label:'Pedidos Bloqueados'})">🔓 Bloqueados (${nf(c1.bloq_n)})</button>
+        </div>`}
+        <div class="ec-acts rola">
+          ${explode('zerados_vj', '🚨 Zerados varejo', c1.vj_zerados, 'bad')}${explode('zerados_as', 'Zerados AS', c1.as_zerados)}${explode('zero_ck_vj', '📍 Sem check-in', c1.vj_zero_ck, 'warn')}${explode('justificativas', '⚠️ Justificativas', c1.just)}${explode('pad', '📝 Pedido a digitar 2d+', c1.pad, 'warn')}${explode('bloqueados', `🔓 Bloqueados ${brlK(c1.bloq_val)}`, c1.bloq_n)}
         </div>
       </div>
 
       <!-- CARD 2: GEROT FATURAMENTO -->
-      <div class="ecard ${corC2} clickable" onclick="irPara('home','',{tipo:'card_filhos',card:'fat',label:'GEROT Faturamento · ${esc(proxNivLabel)}'})">
+      <div class="ecard ${corC2}">
         <div class="ec-hd">
-          <div class="ec-title">💰 GEROT Faturamento</div>
-          <div class="ec-meta">GEROT · ${hmSP(c2.atualizado_em)}</div>
+          <div class="ec-title">💰 Faturamento</div>
+          ${mesSel()}
         </div>
-        <div class="ec-big">${brlK(c2.faturado)} <small>(${pc(c2.pct_fat)} da meta ${brlK(c2.meta)})</small></div>
+        <div class="ec-big">${brlK(c2.faturado)} <small>de ${brlK(c2.meta)} (${pc(c2.pct_fat)})</small></div>
+        <div class="medidor"><i class="${corC2}" style="width:${Math.min(100, c2.pct_cap || 0)}%"></i></div>
         <div class="ec-lines">
-          ${c2.tendencia != null ? `<div>Tendência do GEROT: <b>${brlK(c2.tendencia)}</b> (<b class="${clsMeta(c2.pct_tend)}">${pc(c2.pct_tend)} da meta</b>)</div>` : ''}
-          <div>Carteira: <b>${brlK(c2.carteira)}</b> · Captação: <b>${brlK(c2.captacao)}</b> (<b class="${clsMeta(c2.pct_cap)}">${pc(c2.pct_cap)}</b>)</div>
-          ${c2.fat_dia != null ? `<div class="mut">Hoje GEROT: faturado ${brlK(c2.fat_dia)} · captação ${brlK(c2.cap_dia)}</div>` : ''}
-          ${c2.necessidade_dia > 0 ? `<div>Precisa captar <b>${brlK(c2.necessidade_dia)}/dia</b> nos <b>${nf(c2.dias_uteis_restantes)}</b> dias úteis restantes</div>` : ''}
-          ${(c2.piores || []).length ? `<div class="mut">Piores: ${c2.piores.map((p) => `${esc(p.label)} <b>${pc(p.pct_cap)}</b>`).join(' · ')}</div>` : ''}
+          ${D.mes_fechado ? '' : `<div>Carteira: <b>${brlK(c2.carteira)}</b> · Faturado + carteira: <b>${pc(c2.meta ? ((c2.faturado || 0) + (c2.carteira || 0)) / c2.meta * 100 : null)}</b> da meta</div>`}
+          ${c2.tendencia ? `<div>Tendência do GEROT: <b>${brlK(c2.tendencia)}</b></div>` : ''}
+          ${c2.necessidade_dia > 0 ? `<div>Falta <b>${brlK(c2.necessidade_dia)} por dia</b> em <b>${nf(c2.dias_uteis_restantes)}</b> dias úteis</div>` : ''}
         </div>
-        <div class="ec-status ${corC2}">${corC2 === 'ok' ? '🟢 No ritmo da meta' : `🔴 ${c2.pct_tend != null ? 'Tendência em ' + pc(c2.pct_tend) : 'Captação em ' + pc(c2.pct_cap)} da meta`}</div>
-        <div class="ec-acts" onclick="event.stopPropagation()">
-          ${D.escopo.proximo_nivel ? `<button class="act-btn prim" onclick="irPara('home','',{tipo:'card_filhos',card:'fat',label:'Faturamento · ${esc(proxNivLabel)}'})">📊 ${esc(proxNivLabel)} (piores)</button>` : ''}
-          <button class="act-btn" onclick="irPara('operacao','industrias')">🏭 Por Indústria</button>
+        <div class="ec-status ${corC2}">${esc(ritmoTxt)} <span class="c-mut" style="font-weight:500;font-size:11.5px">· GEROT ${hmSP(c2.atualizado_em)}</span></div>
+        <div class="ec-acts rola">
+          ${D.escopo.proximo_nivel ? `<button class="act-btn prim" onclick="STATE.filters.rk='meta';irPara('home','',{tipo:'card_filhos',card:'fat',label:'Faturamento'})">📊 ${esc(proxNivLabel)}</button>` : ''}
+          <button class="act-btn" onclick="irPara('operacao','industrias')">🏭 Por indústria</button>
         </div>
       </div>
 
       <!-- CARD 3: GEROT POSITIVAÇÃO -->
-      <div class="ecard ${corC3} clickable" onclick="irPara('home','',{tipo:'card_filhos',card:'pos',label:'GEROT Positivação · ${esc(proxNivLabel)}'})">
+      <div class="ecard ${corC3}">
         <div class="ec-hd">
-          <div class="ec-title">👥 GEROT Positivação</div>
-          <div class="ec-meta">GEROT · ${esc(D.mes)}</div>
+          <div class="ec-title">👥 Positivação</div>
+          <div class="ec-meta">${esc(MES_NOME(D.mes))}</div>
         </div>
-        <div class="ec-big">${nf(c3.pos)} <small>de ${nf(c3.meta_pos)} (${pc(c3.pct_pos)})</small></div>
+        <div class="ec-big">${nf(c3.pos)} <small>de ${nf(c3.meta_pos)} clientes (${pc(c3.pct_pos)})</small></div>
+        <div class="medidor"><i class="${corC3}" style="width:${Math.min(100, c3.pct_pos || 0)}%"></i></div>
         <div class="ec-lines">
           ${c3.pos_cart ? `<div>Com carteira: <b>${nf(c3.pos_cart)}</b> (${pc(c3.pct_pos_cart)} da meta)</div>` : ''}
-          ${c3.pos_dia != null ? `<div>Hoje: <b>+${nf(c3.pos_dia)}</b> clientes positivados</div>` : ''}
-          <div>Recorrência: <b>${pc(c3.rec_pct)}</b>${c3.rec_meta ? ` da meta (${nf(c3.rec_pos)}/${nf(c3.rec_meta)})` : ''} · Mix médio: <b>${nf(c3.mix_medio, 1)} SKUs/cli</b></div>
-          <div>Cadastros novos no mês: <b>${nf(c3.cadastros_mes)}</b> clientes</div>
-          ${(c3.piores || []).length ? `<div class="mut">Piores: ${c3.piores.map((p) => `${esc(p.label)} <b>${pc(p.pct_pos)}</b>`).join(' · ')}</div>` : ''}
+          ${c3.pos_dia ? `<div>Hoje: <b>+${nf(c3.pos_dia)}</b> clientes</div>` : ''}
+          <div>Recorrência: <b>${pc(c3.rec_pct)}</b>${c3.rec_meta ? ` da meta (${nf(c3.rec_pos)} de ${nf(c3.rec_meta)})` : ''}</div>
+          <div>Mix médio: <b>${nf(c3.mix_medio, 1)} SKUs por cliente</b> · Cadastros novos: <b>${nf(c3.cadastros_mes)}</b></div>
         </div>
-        <div class="ec-status ${corC3}">${corC3 === 'ok' ? '🟢 Positivação no ritmo' : `🔴 Positivação em ${pc(c3.pct_pos)} da meta`}</div>
-        <div class="ec-acts" onclick="event.stopPropagation()">
-          ${D.escopo.proximo_nivel ? `<button class="act-btn prim" onclick="irPara('home','',{tipo:'card_filhos',card:'pos',label:'Positivação · ${esc(proxNivLabel)}'})">📊 ${esc(proxNivLabel)} (piores)</button>` : ''}
+        <div class="ec-acts rola">
+          ${D.escopo.proximo_nivel ? `<button class="act-btn prim" onclick="STATE.filters.rk='pos';irPara('home','',{tipo:'card_filhos',card:'pos',label:'Positivação'})">📊 ${esc(proxNivLabel)}</button>` : ''}
           <button class="act-btn" onclick="irPara('operacao','mix')">🧩 +MIX</button>
           <button class="act-btn" onclick="irPara('varejo')">🏪 Painel Varejo</button>
-        </div>
-      </div>
-
-      <!-- CARD 4: CHAMPIONS -->
-      ${c4.encerrada ? `<div class="ecard clickable" onclick="irPara('champions')"><div class="ec-head"><div class="ec-title">🏆 Champions</div></div><div class="ec-big">Encerrada</div><div class="ec-lines"><div>Temporada 2026 encerrada em 18/12 às 18h. Acesso só com senha.</div></div></div>` : ''}
-      <div class="ecard ${c4.placar_secreto ? 'bad' : 'ok'} clickable" style="${c4.encerrada ? 'display:none' : ''}" onclick="irPara('champions','placar')">
-        <div class="ec-hd">
-          <div class="ec-title">🏆 Champions</div>
-          <div class="ec-meta"><span class="chip bad">Acelerador ${esc(c4.acelerador_hoje)}</span></div>
-        </div>
-        ${c4.ocultar_para_perfil ? `
-          <div class="ec-big">🤫 Placar Secreto</div>
-          <div class="ec-lines"><div>Semana Final (14 a 18/12): pontos e posições ocultos até sexta!</div><div>Gols registrados: <b class="c-ok">${nf(c4.gols)}</b> · Faltas: <b class="c-bad">${nf(c4.faltas)}</b></div></div>
-        ` : `
-          <div class="ec-big">${nf(c4.gols)} gols <small>· ${nf(c4.faltas)} faltas · ${nf(c4.pts_total)} pts</small></div>
-          <div class="ec-lines">
-            <div>${c4.placar_secreto ? '🤫 <b>Placar Secreto ativo</b> para campo (Diretoria vê tudo)' : '🔓 Placar aberto'}</div>
-            ${(c4.lideres || []).length ? `<div>Líderes (méd./RCA): ${c4.lideres.map((x) => `<b>${esc(x.label)}</b> (${nf(x.media, 1)})`).join(' · ')}</div>` : ''}
-            ${(c4.piores || []).length ? `<div class="mut">Abaixo: ${c4.piores.map((x) => `${esc(x.label)} (${nf(x.media, 1)})`).join(' · ')}</div>` : ''}
-          </div>
-        `}
-        <div class="ec-acts" onclick="event.stopPropagation()">
-          <button class="act-btn prim" onclick="irPara('champions','placar')">🏆 Abrir Placar</button>
-          <button class="act-btn" onclick="irPara('champions','lances')">⚡ Lances</button>
-          <button class="act-btn" onclick="irPara('champions','regras')">📜 Regras</button>
         </div>
       </div>
 
@@ -1083,21 +1098,24 @@ async function renderVarejo(el, fresh) {
       <div class="kpi"><div class="kl">3. IVs (Mix &amp; Rec.)</div><div class="kv">${nf(B.mix, 1)} SKUs</div><div class="ks">Ticket ${brl(B.ticket)} · Rec. ${pc(B.recompra)}</div></div>
       <div class="kpi ${B.pct_cap >= P.meta ? 'ok' : 'bad'}"><div class="kl">4. Metas (Captação)</div><div class="kv ${clsMeta(B.pct_cap)}">${pc(B.pct_cap)}</div><div class="ks">Pos. ${pc(B.pct_pos)} · ${nf(B.vends)} RCAs</div></div>
     </div>
-    <div class="card"><div class="card-hd"><h3>🎚️ Parâmetros do Varejo</h3></div>
-      <div class="params-grid">
-        <div class="param-box"><label><span>Meta ≥</span><b>${P.meta}%</b></label><input type="range" min="50" max="120" value="${P.meta}" oninput="STATE.params.meta=+this.value;renderModulo(false,true)"></div>
-        <div class="param-box"><label><span>Eficiência ≥</span><b>${P.efic}%</b></label><input type="range" min="50" max="100" value="${P.efic}" oninput="STATE.params.efic=+this.value;renderModulo(false,true)"></div>
-        <div class="param-box"><label><span>Eficácia ≥</span><b>${P.conv}%</b></label><input type="range" min="15" max="70" value="${P.conv}" oninput="STATE.params.conv=+this.value;renderModulo(false,true)"></div>
-        <div class="param-box"><label><span>Mix ≥</span><b>${P.mix}</b></label><input type="range" min="4" max="20" value="${P.mix}" oninput="STATE.params.mix=+this.value;renderModulo(false,true)"></div>
-        <div class="param-box"><label><span>S/ Visita ≤</span><b>${P.semVis}%</b></label><input type="range" min="5" max="60" value="${P.semVis}" oninput="STATE.params.semVis=+this.value;renderModulo(false,true)"></div>
-      </div>
-      <div class="fbar">
-        <button class="pill-btn ${nv === 'gerencias' ? 'on' : ''}" onclick="STATE.filters.nivel='gerencias';renderModulo(false,true)">14 Gerências</button>
-        <button class="pill-btn ${nv === 'supervisores' ? 'on' : ''}" onclick="STATE.filters.nivel='supervisores';renderModulo(false,true)">Supervisores</button>
-        <button class="pill-btn ${nv === 'vendedores' ? 'on' : ''}" onclick="STATE.filters.nivel='vendedores';renderModulo(false,true)">Vendedores</button>
+    <div class="rk-pills">
+        <button class="${nv === 'gerencias' ? 'on' : ''}" onclick="STATE.filters.nivel='gerencias';renderModulo(false,true)">14 Gerências</button>
+        <button class="${nv === 'supervisores' ? 'on' : ''}" onclick="STATE.filters.nivel='supervisores';renderModulo(false,true)">Supervisores</button>
+        <button class="${nv === 'vendedores' ? 'on' : ''}" onclick="STATE.filters.nivel='vendedores';renderModulo(false,true)">Vendedores</button>
+    </div>
+    <div class="fbar" id="fbVar">${mesSel()}
         <select onchange="STATE.filters.ger=this.value;renderModulo(false,true)"><option value="">Todas as gerências</option>${gersUnicas.map((g) => `<option value="${esc(g)}" ${STATE.filters.ger === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
         <input value="${esc(STATE.filters.busca)}" placeholder="Buscar…" oninput="STATE.filters.busca=this.value;renderModulo(false,true)">
-      </div></div>
+    </div>
+    <details class="card param-d" ${STATE.filters.parAb ? 'open' : ''} ontoggle="STATE.filters.parAb=this.open"><summary>🎚️ Metas do score <span class="c-mut">meta ${P.meta}% · eficiência ${P.efic}% · eficácia ${P.conv}% · mix ${P.mix} · sem visita até ${P.semVis}%</span></summary>
+      <div class="params-grid">
+        <div class="param-box"><label><span>Meta ≥</span><b>${P.meta}%</b></label><input type="range" min="50" max="120" value="${P.meta}" oninput="this.previousElementSibling.lastElementChild.textContent=this.value" onchange="STATE.params.meta=+this.value;renderModulo(false,true)"></div>
+        <div class="param-box"><label><span>Eficiência ≥</span><b>${P.efic}%</b></label><input type="range" min="50" max="100" value="${P.efic}" oninput="this.previousElementSibling.lastElementChild.textContent=this.value" onchange="STATE.params.efic=+this.value;renderModulo(false,true)"></div>
+        <div class="param-box"><label><span>Eficácia ≥</span><b>${P.conv}%</b></label><input type="range" min="15" max="70" value="${P.conv}" oninput="this.previousElementSibling.lastElementChild.textContent=this.value" onchange="STATE.params.conv=+this.value;renderModulo(false,true)"></div>
+        <div class="param-box"><label><span>Mix ≥</span><b>${P.mix}</b></label><input type="range" min="4" max="20" value="${P.mix}" oninput="this.previousElementSibling.lastElementChild.textContent=this.value" onchange="STATE.params.mix=+this.value;renderModulo(false,true)"></div>
+        <div class="param-box"><label><span>S/ Visita ≤</span><b>${P.semVis}%</b></label><input type="range" min="5" max="60" value="${P.semVis}" oninput="this.previousElementSibling.lastElementChild.textContent=this.value" onchange="STATE.params.semVis=+this.value;renderModulo(false,true)"></div>
+      </div>
+    </details>
     <div class="g2">
       <div class="card"><div class="card-hd"><h3 class="c-bad">🚨 Top 5 Piores (Ataque Imediato)</h3></div><div class="tbl-wrap"><table><thead><tr><th class="l">Nome</th><th>Score</th><th>% Cap.</th><th>Efic.</th><th>Conv.</th><th>S/ Vis.</th></tr></thead><tbody>${bot5.map((x) => `<tr><td class="l"><b>${esc(labelDe(x))}</b></td><td><span class="chip bad">${x.score_varejo}</span></td><td>${pc(x.pct_cap)}</td><td>${pc(x.eficiencia)}</td><td>${pc(x.eficacia)}</td><td class="c-bad">${pc(x.pct_sem_visita)}</td></tr>`).join('')}</tbody></table></div></div>
       <div class="card"><div class="card-hd"><h3 class="c-ok">🏆 Top 5 Melhores</h3></div><div class="tbl-wrap"><table><thead><tr><th class="l">Nome</th><th>Score</th><th>% Cap.</th><th>Efic.</th><th>Conv.</th><th>Mix</th></tr></thead><tbody>${top5.map((x) => `<tr><td class="l"><b>${esc(labelDe(x))}</b></td><td><span class="chip ok">${x.score_varejo}</span></td><td>${pc(x.pct_cap)}</td><td>${pc(x.eficiencia)}</td><td>${pc(x.eficacia)}</td><td>${nf(x.mix, 1)}</td></tr>`).join('')}</tbody></table></div></div>
@@ -1134,7 +1152,7 @@ async function renderOperacao(el, fresh) {
     } else {
       const list = sortList(D.industrias.filter((x) => !STATE.filters.busca || x.industria.toUpperCase().includes(STATE.filters.busca.toUpperCase())), 'ind_all', 'meta');
       body = `<div class="card"><div class="card-hd"><h3>🏭 Indústrias GEROT (${nf(list.length)})</h3></div>
-        <div class="fbar"><input value="${esc(STATE.filters.busca)}" placeholder="Buscar indústria…" oninput="STATE.filters.busca=this.value;renderModulo(false,true)" style="min-width:240px"></div>
+        <div class="fbar">${mesSel()}<input value="${esc(STATE.filters.busca)}" placeholder="Buscar indústria…" oninput="STATE.filters.busca=this.value;renderModulo(false,true)" style="min-width:240px"></div>
         <div class="tbl-wrap"><table><thead><tr>${thSort('ind_all','industria','Indústria',true)}${thSort('ind_all','meta','Meta R$')}${thSort('ind_all','cap','Captado')}${thSort('ind_all','pct_cap','% Meta')}${thSort('ind_all','falta','Falta')}${thSort('ind_all','pos','Pos.')}<th>JOTA</th></tr></thead><tbody>
         ${list.map((x) => `<tr class="click" onclick="irPara('operacao','industrias',{industria:${JSON.stringify(x.industria)},label:${JSON.stringify(x.industria)}})"><td class="l"><b>${esc(x.industria)}</b></td><td>${brl(x.meta)}</td><td><b>${brl(x.cap)}</b></td><td class="${clsMeta(x.pct_cap)}">${pc(x.pct_cap)}</td><td class="c-mut">${brl(x.falta)}</td><td>${nf(x.pos)}</td><td><button class="mini-btn" onclick="event.stopPropagation();perguntarJotaContexto('industria ${esc(x.industria)}')">💬</button></td></tr>`).join('')}</tbody></table></div></div>`;
     }
@@ -1176,8 +1194,8 @@ async function renderCerebro(el, fresh) {
     const list = sortList(D.vendedores.filter((v) => !STATE.filters.busca || `${v.gerencia} ${v.nome} ${v.supervisor}`.toUpperCase().includes(STATE.filters.busca.toUpperCase())), 'cer_v', 'nota');
     html += `<div class="alert-box"><b>Critérios 2-de-3 (sem "QUEBROU"):</b> <span class="chip info">Abaixo do normal (20d)</span> <span class="chip warn">Pior 25% da filial</span> <span class="chip bad">Repete 2+ em 5d</span>.</div>
       <div class="card"><div class="fbar"><input value="${esc(STATE.filters.busca)}" placeholder="Buscar vendedor, gerência ou supervisor…" oninput="STATE.filters.busca=this.value;renderModulo(false,true)" style="min-width:250px"></div>
-      <div class="tbl-wrap"><table><thead><tr>${thSort('cer_v','nota','Nota')}${thSort('cer_v','gerencia','Gerência',true)}${thSort('cer_v','nome','Vendedor',true)}<th class="l">Sinais reais &amp; critérios</th><th>Destino</th><th>Ação</th></tr></thead><tbody>
-      ${list.slice(0, 120).map((v) => `<tr><td><span class="chip ${v.nota >= 6 ? 'bad' : v.nota >= 4 ? 'warn' : 'ok'}">${v.nota}</span></td><td class="l"><b>${esc(v.gerencia)}</b></td><td class="l"><b>${esc(v.rca)} · ${esc(v.nome)}</b><div class="c-mut" style="font-size:11px">${esc(v.supervisor)}</div></td><td class="l wrap">${v.sinais.length ? v.sinais.map((si) => `<div style="margin-bottom:3px"><b>${esc(si.nome)}:</b> ${esc(si.detalhe)} ${si.criterios.map((c) => `<span class="chip mut">${esc(c)}</span>`).join(' ')}</div>`).join('') : '<span class="c-ok">Dentro do padrão</span>'}</td><td><span class="chip ${v.em_risco ? 'warn' : 'mut'}">${esc(v.destino)}</span></td><td><button class="mini-btn red" onclick="abrirVendedor360('${esc(v.filial)}','${esc(v.rca)}')">Ficha</button></td></tr>`).join('')}</tbody></table></div></div>`;
+      <div class="tbl-wrap"><table class="bloco"><thead><tr>${thSort('cer_v','nota','Nota')}${thSort('cer_v','gerencia','Gerência',true)}${thSort('cer_v','nome','Vendedor',true)}<th class="l">Sinais reais &amp; critérios</th><th>Destino</th><th>Ação</th></tr></thead><tbody>
+      ${list.slice(0, 120).map((v) => `<tr><td><span class="chip ${v.nota >= 6 ? 'bad' : v.nota >= 4 ? 'warn' : 'ok'}">${v.nota}</span></td><td class="l"><b>${esc(v.gerencia)}</b></td><td class="l"><b>${esc(v.rca)} · ${esc(v.nome)}</b><div class="c-mut" style="font-size:11px">${esc(v.supervisor)}</div></td><td class="l wrap sin">${v.sinais.length ? v.sinais.map((si) => `<div style="margin-bottom:3px"><b>${esc(si.nome)}:</b> ${esc(si.detalhe)} ${si.criterios.map((c) => `<span class="chip mut">${esc(c)}</span>`).join(' ')}</div>`).join('') : '<span class="c-ok">Dentro do padrão</span>'}</td><td><span class="chip ${v.em_risco ? 'warn' : 'mut'}">${esc(v.destino)}</span></td><td><button class="mini-btn red" onclick="abrirVendedor360('${esc(v.filial)}','${esc(v.rca)}')">Ficha</button></td></tr>`).join('')}</tbody></table></div></div>`;
   } else if (s === 'planos') {
     const P = sortList(D.planos || [], 'cer_p', 'id');
     html += `<div class="card"><div class="tbl-wrap"><table><thead><tr>${thSort('cer_p','status','Status',true)}${thSort('cer_p','filial','Fil.',true)}${thSort('cer_p','vendedor','Vendedor',true)}<th class="l">Plano</th>${thSort('cer_p','prazo','Prazo')}</tr></thead><tbody>
@@ -1198,7 +1216,7 @@ async function renderCerebro(el, fresh) {
         <div class="kpi ${conf && ok / conf >= 0.5 ? 'ok' : 'warn'}"><div class="kl">Cumpridos</div><div class="kv">${conf ? pc(ok / conf * 100) : '—'}</div><div class="ks">${nf(ok)} de ${nf(conf)} já conferidos</div></div>
         <div class="kpi"><div class="kl">Aguardando conferência</div><div class="kv">${nf(L.length - conf)}</div><div class="ks">conferido no dia seguinte (pedido do Partner)</div></div>
         <div class="kpi info"><div class="kl">Pedidos nos clientes do foco</div><div class="kv">${brl(rs)}</div><div class="ks">no dia do foco</div></div></div>
-      <div class="card"><div class="card-hd"><h3>🎯 Focos por vendedor</h3>
+      <div class="card"><div class="card-hd"><h3>🎯 Focos por vendedor</h3></div><div class="fbar" id="fbFoco">
         <select onchange="STATE.filters.focos.fil=this.value;renderModulo(false,true)">${opt('', fo.fil, 'Todas as filiais')}${[...new Set(ALL.map((x) => x.filial))].sort().map((x) => opt(x, fo.fil, x)).join('')}</select>
         <select onchange="STATE.filters.focos.tipo=this.value;renderModulo(false,true)">${opt('', fo.tipo, 'Todos os tipos')}${Object.entries(TIPO).map(([k, [ic, t]]) => opt(k, fo.tipo, ic + ' ' + t)).join('')}</select>
         <select onchange="STATE.filters.focos.sit=this.value;renderModulo(false,true)">${opt('', fo.sit, 'Todas as situações')}${opt('sim', fo.sit, '✅ Cumpriu')}${opt('nao', fo.sit, '❌ Não cumpriu')}${opt('aguard', fo.sit, '⏳ Aguardando')}</select></div>
@@ -1210,10 +1228,10 @@ async function renderCerebro(el, fresh) {
             <td>${x.visitou == null ? '—' : x.visitou ? '✅' : '—'}</td><td>${x.pedido == null ? '—' : x.pedido ? brl(x.valor) : 'não'}</td>
             <td>${x.cumpriu === 1 ? '<span class="chip ok">cumpriu</span>' : x.cumpriu === 0 ? '<span class="chip bad">não cumpriu</span>' : '<span class="chip mut">aguardando</span>'}</td></tr>`; }).join('')}</tbody></table></div></details>`).join('') || '<div class="c-mut" style="padding:10px">Nenhum foco de vendedor real nos últimos 7 dias com esse filtro.</div>') + '</div>';
   } else if (s === 'uso') {
-    el.innerHTML = html + `<iframe class="embed-frame" onload="vestirAba(this)" src="/jota-uso.html"></iframe>`; return;
+    el.innerHTML = html.split('<div class="kpis">')[0] + `<iframe class="embed-frame" onload="vestirAba(this)" src="/jota-uso.html"></iframe>`; return;
   } else {
     // 18/12/2026 (Vitorio: 'achei que os envios do JOTA faziam parte do Cerebro'): o painel completo (quem, o que, por que, motivo do barrado e o que aconteceu depois)
-    el.innerHTML = html + `<iframe class="embed-frame" onload="vestirAba(this)" src="/envios.html"></iframe>`; return;
+    el.innerHTML = html.split('<div class="kpis">')[0] + `<iframe class="embed-frame" onload="vestirAba(this)" src="/envios.html"></iframe>`; return;
   }
   el.innerHTML = html;
 }
@@ -1222,7 +1240,7 @@ async function renderCerebro(el, fresh) {
 // 5. CHAMPIONS
 // =========================================================================
 async function renderChampions(el, fresh) {
-  const D = await getView('champions', '', fresh), s = STATE.sub || 'placar';
+  const D = await getView('champions', '', fresh, '2026-12'), s = STATE.sub || 'placar';
   // 18/12/2026: Champions encerrada; tudo atras da senha extra do Vitorio
   if (D && D.encerrada) { el.innerHTML = `<div class="card" style="text-align:center;padding:34px"><div style="font-size:46px">🏆</div><h2 style="margin:8px 0">Champions Triunfante 2026 — encerrada</h2><p class="mut">Encerrada em 18/12/2026 às 18h. Placar, tabelas e artes de divulgação ficam só com a senha da Champions.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px"></div></div><iframe class="embed-frame" src="/champions-final"></iframe>`; return; }
   let html = `<div class="subtabs">
@@ -1237,7 +1255,7 @@ async function renderChampions(el, fresh) {
     <div><b>${D.placar_secreto ? '🤫 PLACAR SECRETO ATIVO' : '🔓 PLACAR ABERTO'}</b> ${D.aceleradores.map((a) => `<span class="chip ${a.ativo ? 'bad' : 'mut'}" style="margin-left:4px">${esc(a.label)}: <b>${esc(a.mult)}</b></span>`).join('')}</div>
     <button class="mini-btn red" onclick="perguntarJotaContexto('liga')">💬 JOTA Champions</button>
   </div>`;
-  if (s === 'artes') { el.innerHTML = html + `<iframe class="embed-frame" src="/champions-final"></iframe>`; return; }
+  if (s === 'artes') { el.innerHTML = html.split('<div class="kpis">')[0] + `<iframe class="embed-frame" src="/champions-final"></iframe>`; return; }
   if (s === 'placar') {
     const G = sortList(D.gerencias, 'ch_g', 'media_vend');
     html += `<div class="card"><div class="tbl-wrap"><table><thead><tr><th>#</th>${thSort('ch_g','gerencia','Gerência',true)}${thSort('ch_g','vends','RCAs')}${thSort('ch_g','gols','Gols')}${thSort('ch_g','faltas','Faltas')}${thSort('ch_g','pts_total','Pts Total')}${thSort('ch_g','media_vend','Média/RCA')}</tr></thead><tbody>
@@ -1318,6 +1336,7 @@ async function renderSistema(el, fresh) {
     <button class="${s === 'divergencias' ? 'on' : ''}" onclick="irPara('sistema','divergencias')">⚠️ Divergências</button>
     <button class="${s === 'travas' ? 'on' : ''}" onclick="irPara('sistema','travas')">🚦 Travas WhatsApp</button>
     <button class="${s === 'figurinhas' ? 'on' : ''}" onclick="irPara('sistema','figurinhas')">🎨 Figurinhas &amp; Comandos</button>
+    ${STATE.isMaster ? `<button onclick="irPara('champions')">🏆 Arquivo Champions 2026</button>` : ''}
   </div>`;
   if (s === 'travas' || s === 'figurinhas') return renderUsoParte(el, fresh, tabs, s);
   if (s === 'equipe') return irPara('gestao', 'equipe', null, false);
@@ -1363,5 +1382,6 @@ function copiaResp(i, b) {
 }
 </script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/app-jota-sw.js', { scope: '/' }).catch(() => {});</script>
+<script src="/central-celular.js?v=1"></script>
 </body>
 </html>

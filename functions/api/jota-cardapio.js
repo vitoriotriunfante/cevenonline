@@ -36,8 +36,7 @@ export function textoSupervisores(c) {
     `📦 *MIX & CLIENTES*\n` +
     `• *+mix [indústria]* → oportunidades do +MIX (ex: _+mix Mondelez_)\n` +
     `• *compra cliente [código]* → o que o cliente comprou no mês, última data e SKUs\n\n` +
-    `🏆 *CHAMPIONS & FIGURINHAS*\n` +
-    `• *liga* → posição da sua filial na tabela da Champions Triunfante\n` +
+    `🎨 *FIGURINHAS*\n` +
     `• *quais figurinhas vc tem?* → catálogo para comemorar nos grupos\n\n` +
     `Pode perguntar do seu jeito, com suas próprias palavras. Se eu não tiver um dado, eu aviso na hora — número eu não invento!\n\n` +
     `_Jota · Comercial Triunfante_`;

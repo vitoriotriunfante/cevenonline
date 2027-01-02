@@ -394,6 +394,7 @@ export async function onRequest({ request, env }) {
     const [F0, r0] = fi.split('-'); const F = String(F0 || '').toUpperCase(), rca = Number(r0);
     const rvF = rcaVars(rca), inRF = rvF.map(() => '?').join(',');
     const meses = await all(db, 'SELECT * FROM analise_vendedor_mes WHERE filial = ? AND CAST(rca AS INTEGER) = ? ORDER BY mes', F, rca);
+    { const ul = meses[meses.length - 1]; if (meses.length > 1 && !Number(ul.fat_liq) && !Number(ul.pos)) meses.pop(); }   // 02/01/2027: mes novo ainda sem venda nao vira 'score 12'; a ficha fica no ultimo mes com dado, igual a lista
     const vis = await db.prepare(`SELECT COUNT(*) rota, SUM(COALESCE(comprou_dia,0)) compr, SUM(checkin) visitou, SUM(justificou) justif, AVG(min_visita) min_med,
       SUM(CASE WHEN min_visita < 5 THEN 1 ELSE 0 END) curtas, MIN(dia) d0, MAX(dia) d1
       FROM analise_cliente_visita WHERE filial = ? AND rca IN (${inRF}) AND dia >= date('now', '-3 hours', '-60 days')`).bind(F, ...rvF).first().catch(() => null);

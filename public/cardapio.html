@@ -445,7 +445,7 @@
     <div class="controls">
       <div class="search-box">
         <span class="search-icon">🔍</span>
-        <input type="text" id="searchInput" class="search-input" placeholder="Buscar por comando ou assunto (ex: equipe, zerados, vendedor, curva negativa, bloqueados, liga...)">
+        <input type="text" id="searchInput" class="search-input" placeholder="Buscar por comando ou assunto (ex: equipe, zerados, vendedor, curva negativa, bloqueados...)">
       </div>
       <div class="categories">
         <button class="cat-btn active" data-cat="all">🌟 Todos os Comandos</button>
@@ -454,7 +454,6 @@
         <button class="cat-btn" data-cat="vendedor">🧑‍💼 Raio-X do Vendedor</button>
         <button class="cat-btn" data-cat="mix">🧺 Oportunidades +MIX</button>
         <button class="cat-btn" data-cat="credito">🏪 Clientes & Pedidos</button>
-        <button class="cat-btn" data-cat="champions">🏆 Champions Triunfante</button>
         <button class="cat-btn" data-cat="stickers">🎨 Figurinhas (26)</button>
       </div>
     </div>
@@ -538,8 +537,7 @@ Rota: *37 de 52* visitas · *0* ainda sem visita
 💰 Faturado: *R$ 111.288* + pendente R$ 12.400 de R$ 135.000 → *91,6%* da meta
 🎯 Falta: R$ 11.312 · *R$ 5.656 por dia útil (2 dias restantes)*
 👥 Positivação: 48 de 55 (87,3%) · faltam 7 clientes
-📝 Hoje: R$ 4.890 em 3 pedido(s) · visitas 12 de 16 · com venda 3
-🏆 Liga: 1º na equipe</div>
+📝 Hoje: R$ 4.890 em 3 pedido(s) · visitas 12 de 16 · com venda 3</div>
           </div>
         </div>
         <div class="action-tip">🎯 <b>Ação Recomendada:</b> Use o valor diário de *"falta por dia útil"* no alinhamento individual com o vendedor para bater a meta.</div>
@@ -662,7 +660,7 @@ No mês: *R$ 18.500* em 3 dia(s) de compra · último: 28/10 · 14 SKUs
         <div>
           <span class="card-tag tag-equipe">🏢 Gerência · Visão da Filial</span>
           <h2 class="card-title">8. Panorama Geral da Filial</h2>
-          <p class="card-desc">Exclusivo para a gerência da filial: faturado, pendente, positivação total, total de visitas da rota e posição na Champions Triunfante.</p>
+          <p class="card-desc">Exclusivo para a gerência da filial: faturado, pendente, positivação total, total de visitas da rota.</p>
           <div class="order-box">
             <div class="order-label">💬 O que digitar no WhatsApp:</div>
             <div class="command-pills">
@@ -680,47 +678,17 @@ No mês: *R$ 18.500* em 3 dia(s) de compra · último: 28/10 · 14 SKUs
 ⏳ Pendente: R$ 89.450
 👥 Positivação: 890 de 1.150 (77,4%)
 📝 Digitado hoje: *R$ 185.340* em 402 pedidos
-🚶 Rota do varejo hoje: 753 de 1063 visitas · zerados: 2
-🏆 Liga: 1º na Champions Triunfante</div>
+🚶 Rota do varejo hoje: 753 de 1063 visitas · zerados: 2</div>
           </div>
         </div>
         <div class="action-tip">🎯 <b>Ação Recomendada:</b> Cada gerente visualiza estritamente os dados da sua filial com total sigilo e governança.</div>
-      </div>
-
-      <!-- COMANDO 9: CHAMPIONS TRIUNFANTE -->
-      <div class="card" data-category="champions" data-keywords="liga champions tabela pontos classificacao lances gols cartoes">
-        <div>
-          <span class="card-tag tag-champions">🏆 Champions · Corrida da Liga</span>
-          <h2 class="card-title">9. Tabela & Lances da Champions</h2>
-          <p class="card-desc">Classificação na corrida da Liga Triunfante, pontos, vitórias, empates, gols anotados (+10) e penalidades de impedimento (-5 checkout fora).</p>
-          <div class="order-box">
-            <div class="order-label">💬 O que digitar no WhatsApp:</div>
-            <div class="command-pills">
-              <span class="pill">liga</span>
-              <span class="pill">gols de hoje</span>
-              <span class="pill">lances</span>
-            </div>
-            <div class="btn-action-group">
-              <button class="btn-copy" onclick="copiarComando('liga')">📋 Copiar</button>
-              <a href="https://wa.me/?text=liga" target="_blank" class="btn-whatsapp">🟢 Enviar no WhatsApp</a>
-            </div>
-            <button class="preview-toggle" onclick="togglePreview(this)">👀 Ver resposta do Jota ▾</button>
-            <div class="preview-content">🏆 *Champions Triunfante 2026*
-Sua filial está em *1º lugar* com 42 pontos (13V 3E 2D)!
-⚽ *Lances de Hoje:*
-• ⚽ Golaço (+10): RCA 104 - Marcos Vinicius
-• 🎩 Hat-Trick (+15): RCA 1018 - Lincon Romao (3 vendas seguidas)
-_Acelera Triunfante! Cada pedido é gol na Champions!_</div>
-          </div>
-        </div>
-        <div class="action-tip">🎯 <b>Ação Recomendada:</b> Use o ranking e os lances para criar rivalidades saudáveis e motivar o time no encerramento diário.</div>
       </div>
 
       <!-- COMANDO 10: FIGURINHAS DO JOTA -->
       <div class="card" data-category="stickers" data-keywords="figurinhas stickers jota pacote imagens reacoes">
         <div>
           <span class="card-tag tag-stickers">🎨 Relacionamento · Figurinhas</span>
-          <h2 class="card-title">10. Pacote Oficial de Figurinhas</h2>
+          <h2 class="card-title">9. Pacote Oficial de Figurinhas</h2>
           <p class="card-desc">Receba o catálogo temático das 26 figurinhas esportivas exclusivas do Jota direto no seu WhatsApp para usar com a sua equipe.</p>
           <div class="order-box">
             <div class="order-label">💬 O que digitar no WhatsApp:</div>

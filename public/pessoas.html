@@ -81,10 +81,10 @@ const celFmt = (c) => { const d = String(c || '').replace(/\D/g, ''); if (/@g\.u
 const KPIS = [
   ['', 'Todos', () => true],
   ['ativo', 'Vendedores ativos no mês', (p) => p.ativo_mes === true],
-  ['champ', 'Na Champions e ativos', (p) => p.ativo_mes === true && p.mostra],
-  ['champtodos', 'Marcados Champions (ativos ou não)', (p) => p.papel === 'vendedor' && p.mostra && !p.fora_da_gestao],
+  ['champ', 'Na TV e ativos', (p) => p.ativo_mes === true && p.mostra],
+  ['champtodos', 'Marcados para a TV (ativos ou não)', (p) => p.papel === 'vendedor' && p.mostra && !p.fora_da_gestao],
   ['inativo', 'Cadastrados sem atividade no mês', (p) => p.ativo_mes === false],
-  ['oculto', 'Fora da Champions', (p) => p.papel === 'vendedor' && p.mostra === false],
+  ['oculto', 'Fora da TV', (p) => p.papel === 'vendedor' && p.mostra === false],
   ['semcel', 'Sem celular no JOTA', (p) => !p.celular && (p.papel === 'gerente' || p.papel === 'supervisor' || (p.papel === 'vendedor' && p.mostra)), 1],
   ['fora', 'No JOTA, fora da Gestão', (p) => p.fora_da_gestao, 1],
   ['pj', 'PJ (linha própria)', (p) => !!p.pj],
@@ -97,7 +97,7 @@ const KPIS = [
 ];
 const COLS = [
   ['nome', 'Pessoa'], ['papel', 'Papel'], ['filial', 'Filial'], ['supervisor', 'Supervisor / gerente', 'esconde'], ['canal', 'Canal', 'esconde'],
-  ['', ''], ['vinculo', 'Vínculo'], ['mostra', 'Champions'], ['celular', 'Celular do JOTA'], ['linha', 'Linha'], ['jota_ativo', 'JOTA'], ['perguntas', 'Uso do JOTA', 'esconde'], ['acesso', 'Central', 'esconde'],
+  ['', ''], ['vinculo', 'Vínculo'], ['mostra', 'Na TV'], ['celular', 'Celular do JOTA'], ['linha', 'Linha'], ['jota_ativo', 'JOTA'], ['perguntas', 'Uso do JOTA', 'esconde'], ['acesso', 'Central', 'esconde'],
 ];
 async function carrega(tent = 0) {
   try {
@@ -132,14 +132,14 @@ function desenha() {
   $('tb').innerHTML = L.slice(0, 800).map((p) => {
     const i = P.indexOf(p), vend = p.id.startsWith('v|');
     const tags = (p.fora_da_gestao ? '<span class="tag warn">fora da Gestão</span>' : '') + (p.na_arvore === false && vend ? '<span class="tag">fora da árvore do CEVEN</span>' : '') + (p.sem_contato_jota ? '<span class="tag warn">sem contato no JOTA</span>' : '');
-    const sub = p.papel === 'supervisor' && p.equipe ? p.equipe + ' vendedores (' + p.equipe_sim + ' na Champions)' : p.motivo ? 'motivo: ' + p.motivo : '';
+    const sub = p.papel === 'supervisor' && p.equipe ? p.equipe + ' vendedores (' + p.equipe_sim + ' na TV)' : p.motivo ? 'motivo: ' + p.motivo : '';
     return '<tr data-i="' + i + '"><td class="nm"><b>' + esc((p.rca ? p.rca + ' - ' : '') + p.nome) + '</b><small>' + tags + esc(sub) + '</small></td>'
       + '<td>' + esc(p.papel) + '</td><td>' + esc(p.filial) + (p.grupo ? ' <span class="mini">' + esc(p.grupo) + '</span>' : '') + '</td>'
       + '<td class="esconde mini">' + esc(p.papel === 'vendedor' ? (p.sup_cod ? p.sup_cod + ' - ' : '') + p.supervisor : p.gerente || '') + '</td>'
       + '<td class="esconde">' + esc(p.canal || '') + '</td>'
       + '<td><button class="mais" data-fx="1" title="Histórico e mudanças com data">⋯</button></td>'
       + '<td>' + (vend ? '<select data-c="vinculo" title="PJ nunca recebe mensagem proativa do JOTA (cláusula pétrea)" style="font-weight:700;' + (p.pj ? 'color:#b45309' : '') + '"><option value="CLT"' + (p.pj ? '' : ' selected') + '>CLT</option><option value="PJ"' + (p.pj ? ' selected' : '') + '>PJ</option></select>' + (p.pj ? '<div class="mini">' + (p.pj_aceite ? 'aceitou ' + esc(String(p.pj_aceite).slice(0, 10)) : 'sem aceite') + '</div>' : '') : p.pj ? '<span class="tag warn">PJ</span>' : p.papel === 'vendedor' ? '<span class="tag">CLT</span>' : '') + '</td>'
-      + '<td>' + (vend ? '<button class="sw' + (p.mostra ? ' on' : '') + '" data-c="mostra" title="Aparece na Champions e na TV"></button>' : '') + '</td>'
+      + '<td>' + (vend ? '<button class="sw' + (p.mostra ? ' on' : '') + '" data-c="mostra" title="Aparece na TV"></button>' : '') + '</td>'
       + '<td>' + (/@g\.us/.test(p.celular) ? 'grupo' : '<input class="cel" data-c="celular" value="' + esc(celFmt(p.celular)) + '" placeholder="sem celular">') + '</td>'
       + '<td>' + (!p.celular || /@g.us/.test(p.celular) ? '' : p.pj ? '<span class="tag">PJ linha própria</span>' : p.linha === 'ATIVO' ? '<span class="tag ok">corporativa</span>' : p.linha === 'SUSPENSO' ? '<span class="tag warn">SUSPENSA</span>' : '<span class="tag">não corporativa</span>') + '</td>'
       + '<td>' + (p.celular ? '<button class="sw' + (p.jota_ativo ? ' on' : '') + '" data-c="jota_ativo" title="Fala com o JOTA"></button>' + (p.situacao && !['ativo', 'inativo'].includes(p.situacao) ? '<div class="mini">' + esc(p.situacao) + '</div>' : '') + (p.piloto ? '<div class="mini">★ piloto</div>' : '') : '') + '</td>'
@@ -156,7 +156,7 @@ async function grava(p, campo, valor) {
 }
 $('tb').addEventListener('click', (ev) => { if (ev.target.closest('input,select,button.sw')) return; const tr = ev.target.closest('tr[data-i]'); if (tr) abreFicha(P[tr.dataset.i]); });
 $('tb').addEventListener('click', (ev) => { const b = ev.target.closest('button.sw'); if (!b) return; const p = P[b.closest('tr').dataset.i], c = b.dataset.c, novo = !p[c];
-  if (c === 'mostra' && !confirm((novo ? 'Colocar ' : 'Tirar ') + p.nome + (novo ? ' na' : ' da') + ' Champions e da TV?')) return;
+  if (c === 'mostra' && !confirm((novo ? 'Colocar ' : 'Tirar ') + p.nome + (novo ? ' na' : ' da') + ' TV?')) return;
   if (c === 'jota_ativo' && !novo && !confirm('Desligar o JOTA para ' + p.nome + '? Ele para de responder a esse número.')) return;
   grava(p, c, novo); });
 $('tb').addEventListener('change', (ev) => { const el = ev.target; const tr = el.closest('tr'); if (!tr || !el.dataset.c) return; const p = P[tr.dataset.i];
@@ -166,11 +166,11 @@ $('tb').addEventListener('change', (ev) => { const el = ev.target; const tr = el
 // cargo/filial/grupo com data (agenda vale sozinha no dia), o que ve no JOTA e na Central, assuntos liberados e acesso a Central na mesma janela.
 let FX = null, ASS = [], EU = null;
 const PAPEIS = ['vendedor', 'supervisor', 'gerente', 'diretoria', 'ceo'];
-const NOME_CAMPO = { papel: 'Cargo', filial_contato: 'Filial', grupo_contato: 'Grupo (gerente)', mostra: 'Champions', grupo: 'Grupo (gerente)', motivo: 'Observação' };
+const NOME_CAMPO = { papel: 'Cargo', filial_contato: 'Filial', grupo_contato: 'Grupo (gerente)', mostra: 'Na TV', grupo: 'Grupo (gerente)', motivo: 'Observação' };
 const CAMPOS_FX = (p) => {
   const c = [];
   if (p.celular) c.push(['papel', 'Cargo', PAPEIS], ['filial_contato', 'Filial', null], ['grupo_contato', 'Grupo (gerente)', null]);
-  if (p.id.startsWith('v|')) c.push(['mostra', 'Champions', ['SIM', 'NÃO']], ['grupo', 'Grupo na Gestão (gerente)', null], ['motivo', 'Observação', null]);
+  if (p.id.startsWith('v|')) c.push(['mostra', 'Na TV', ['SIM', 'NÃO']], ['grupo', 'Grupo na Gestão (gerente)', null], ['motivo', 'Observação', null]);
   return c;
 };
 function veJota(p) {
@@ -190,7 +190,7 @@ function desenhaVe(p) {
   const btAc = EU && EU.perfil === 'master' && p.celular && p.acesso ? (p.acesso !== 'aprovado' ? ' <button class="btn" data-ac="aprovar">Aprovar</button>' : ' <button class="btn cinza" data-ac="bloquear">Bloquear</button>') : '';
   $('fxVe').innerHTML = '<span>JOTA</span><div>' + (p.sem_contato_jota ? '<b style="color:var(--warn)">ainda sem contato no JOTA</b> · defina o cargo abaixo e ele passa a falar com o JOTA (' + esc(menu) + ')' : p.celular ? (p.jota_ativo === false ? '<b style="color:var(--red)">desligado</b> · ' : '') + '<b>' + esc(menu) + '</b> · ' + esc(esc0) : '<b style="color:var(--red)">sem celular</b>: grave o celular na lista para falar com o JOTA') + '</div>'
     + '<span>Central</span><div>' + esc(ac) + btAc + '</div>'
-    + (p.papel === 'vendedor' ? '<span>Champions</span><div>' + (p.mostra ? 'aparece na TV e na Champions' : 'fora da Champions') + (p.pj ? ' · PJ (nunca recebe proativa)' : '') + '</div>' : '')
+    + (p.papel === 'vendedor' ? '<span>TV</span><div>' + (p.mostra ? 'aparece na TV' : 'fora da TV') + (p.pj ? ' · PJ (nunca recebe proativa)' : '') + '</div>' : '')
     + (p.supervisor && p.papel === 'vendedor' ? '<span>Supervisor</span><div>' + esc((p.sup_cod ? p.sup_cod + ' - ' : '') + p.supervisor) + ' <span class="mini">(árvore do CEVEN)</span></div>' : '');
   $('fxVe').querySelectorAll('button[data-ac]').forEach((b) => b.onclick = async () => {
     if (!confirm((b.dataset.ac === 'aprovar' ? 'Liberar a Central para ' : 'Bloquear a Central de ') + p.nome + '?')) return;
@@ -208,7 +208,7 @@ async function abreFicha(p) {
   FX = p; $('fxNome').textContent = (p.rca ? p.rca + ' - ' : '') + p.nome; $('fxSub').textContent = [p.papel, p.filial, p.grupo, p.celular ? celFmt(p.celular) : 'sem celular'].filter(Boolean).join(' · ');
   desenhaVe(p);
   const cs = CAMPOS_FX(p); $('fxCampo').innerHTML = cs.map(([k, t]) => '<option value="' + k + '">' + t + '</option>').join(''); $('fxCampo').onchange = trocaCampo; if (cs.length) trocaCampo();
-  $('fxDica').textContent = p.celular ? 'Data futura fica agendada e vale sozinha no dia.' : 'Sem celular: só Champions e grupo. Grave o celular para mudar o cargo.';
+  $('fxDica').textContent = p.celular ? 'Data futura fica agendada e vale sozinha no dia.' : 'Sem celular: só TV e grupo. Grave o celular para mudar o cargo.';
   $('fxDesde').value = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10); $('fxMotivo').value = ''; $('fx').classList.add('on');
   $('fxHist').textContent = 'Carregando histórico…';
   const d = await fetch('/api/pessoas?historico=' + encodeURIComponent(p.id), { headers: cab(), credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);

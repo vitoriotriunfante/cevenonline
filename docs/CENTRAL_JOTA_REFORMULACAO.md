@@ -50,3 +50,14 @@ Plano completo: docs/revisao_central/GERENTE_SENIOR.md (Ondas 0–3).
 3. **Abas:** nomes de tarefa aprovados (JOTA→Conversas, MONITOR.IA→Alertas, Cérebro→Regras dos alertas, Sala de Controle→Saúde dos dados, Meu JOTA→Minhas mensagens) e 5 grupos (Início / Conversar / Pessoas / Alertas e planos / Sistema).
 4. **Voz do JOTA no WhatsApp:** junto com a Central (não em trilha separada): tirar "A diretoria acompanha", "❌" ao lado do nome e tom de ordem; criar o parabéns quando o foco é cumprido. Nada sai enquanto wa_trava_total = 'on'.
 5. Pendente: login por perfil antes de abrir para gerentes (recomendação: sim) e o significado de "TMF".
+
+## Celular: regras fixas (02/01/2027)
+Pedido do Vitório: "tem 500 filtros e a informação que é o mais importante tem 5% da tela", "fica pior quando clica na vendedora, que daí concorre as informações", "isso vale pra tudo".
+Um módulo só (`public/central-celular.js` + `.css`), que a Central injeta em toda aba (`vestirAba`). Aba nova já nasce certa; não repetir regra de celular dentro de cada tela.
+1. **Filtros em gaveta.** Na tela ficam a busca, o botão Filtros e as etiquetas do que está valendo (✕ tira). O cabeçalho (`header`, `.filtros`, `.ctl`, `.barra`, `.fbar`) vira a gaveta sozinho. Exceção: classe `no-cel`.
+2. **Lista ou ficha, nunca as duas.** A ficha esconde lista, filtros e abas. ‹ Lista, o ← da Central e o voltar do aparelho retornam ao mesmo ponto.
+3. **Uma rolagem.** Abas em uma linha; recolhem ao descer.
+4. **Ranking compacto** (`rankingHtml`) no lugar de cartão grande em todos os níveis: gerências → supervisores → vendedores → ficha.
+5. **Mês atual por padrão**, com seletor. Mês fechado mostra o faturado final, sem tendência nem "falta por dia". A cor compara com a parte do mês que já passou.
+6. **Dia sem rota regular** (feriado, fim de semana, recesso): sem score, visitas, zerados nem check-in.
+7. **Champions** fora da tela inicial, do menu, dos atalhos e dos menus do JOTA (vendedor e supervisor). Arquivo só para master, em Sistema.
