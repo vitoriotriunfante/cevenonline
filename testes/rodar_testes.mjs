@@ -1360,5 +1360,26 @@ secao('Liga pausada (Vitorio, 02/01/2027: "nos nao teremos liga"): rotinas param
   ok(/!\(await ligaPausada\(env\)\)/.test(ler('functions/api/vigia-fontes.js')) && ['totais-dia', 'metas-mes', 'tv-vendedor', 'tv-mostra'].every((f) => !ler('functions/api/' + f + '.js').includes('ligaPausada')), 'vigia nao alarma Liga pausada e as telas de venda da TV nao dependem da Liga');
 }
 
+secao('TV e Matriz sem Liga (Vitorio, 02/01/2027: "sem lances e sem pontuacao"): so venda, meta, pedidos, visitas e supervisores');
+{
+  const an = ler('public/animacoes/tv-animacoes.js'), W = {}, doc = { getElementById: () => null, createElement: () => ({ style: {} }), addEventListener() {}, head: { appendChild() {} }, body: { appendChild() {} } };
+  const a = an.indexOf('window.PAINEIS_OPCOES = [['), b = an.indexOf('window.painelSeletorHtml = function'); W.SEM_LIGA = true;
+  new Function('window', an.slice(a, b))(W);
+  ok(an.includes('window.SEM_LIGA = true;') && W.PAINEIS_PADRAO.join() === 'meta,justificativas,digitado,pedidos' && !/gol|penal|cart|lance|alerta/i.test(JSON.stringify(W.PAINEIS_OPCOES)), 'quadros do Painel: nenhuma opcao de lance');
+  ok(W.painelSlotsValidos(['penaltis', 'gols', 'alertas', 'digitado']).join() === 'meta,justificativas,pedidos,digitado', 'quadro antigo salvo no navegador (penaltis, gols) vira quadro de venda, sem repetir');
+  const h = { esc: String, brl: (x) => 'R$' + x, nome: (v) => v.nome, zerado: (v) => !v.dig }, vs = [{ nome: 'A', meta: 100, fat: 50, pend: 20, dig: 1, cl: [{ nome: 'C1', pedidoHoje: { num: '9', valor: 30 } }] }, { nome: 'B', meta: 100, fat: 60, pendente: 30, dig: 0 }];
+  const m = W.painelVendaBlocoHtml('meta', vs, h, 'h2'), p = W.painelVendaBlocoHtml('pedidos', vs, h, 'h2'), z = W.painelVendaBlocoHtml('semvenda', vs, h, 'h2');
+  ok(m.indexOf('90%') > 0 && m.indexOf('90%') < m.indexOf('70%') && p.includes('C1') && p.includes('R$30') && z.includes('>B<') && !z.includes('>A<'), 'meta = faturado + carteira; pedidos do dia e sem venda saem do dado lido');
+  for (const f of ['public/tvapp.html', 'public/matrizapp.html']) {
+    const t = ler(f).replace(/\r\n/g, '\n');
+    ok(['async function registraLances(cands)', 'function enfileira(novos)', 'function liberaEspera()', 'function confereLanceAuto()', 'async function checaBolaCheia()', 'async function checaBolaCheiaAS()', 'async function gatilhoSup()', 'async function processa()'].every((x) => new RegExp(x.replace(/[()]/g, '\\$&') + ' \\{\\n  if \\(SEM_LIGA\\)').test(t)), f + ': nenhum lance, VAR ou Bola Cheia abre na tela');
+    ok(!/id="(bmenu|mtest|btnLinkRegulamento|badgeSextaMaluca|brev)"|href="\/championstriunfante"/.test(t), f + ': sem botao da Liga');
+  }
+  ok(/if \(SEM_LIGA\) return renderRankVenda\(stats\)/.test(ler('public/matrizapp.html')), 'Matriz: ranking por % da meta, sem score');
+  const { onRequestPost } = await imp('functions/api/tv-lances.js'); const raw = new (require('better-sqlite3'))(':memory:');
+  raw.exec("CREATE TABLE config_flags (chave TEXT PRIMARY KEY, valor TEXT); INSERT INTO config_flags VALUES ('champions_encerrada','2026-12-18 18:00')");
+  ok(/await ligaPausada\(env\)\) return resp\(\{ novos: \[\], ignorado: 'liga_pausada'/.test(ler('functions/api/tv-lances.js')) && typeof onRequestPost === 'function', 'servidor nao grava lance enquanto a Liga esta pausada');
+}
+
 console.log(`\nRESULTADO: ${total - falhas} de ${total} verificacoes OK` + (falhas ? ` | ${falhas} FALHARAM` : ''));
 process.exit(falhas ? 1 : 0);

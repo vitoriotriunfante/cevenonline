@@ -300,12 +300,11 @@ footer .msg { flex: 1 1 220px; min-width: 160px; }
 <header>
   <div class="rec"><i></i>CFTV AO VIVO</div>
   <div class="fil"><span id="fil">—</span><small><span id="nv">0</span> vendedores com meta</small></div>
-  <span class="modo" id="modo">RONDA</span><span id="badgeSextaMaluca" class="modo" style="display:none;background:linear-gradient(135deg,#f59e0b,#eab308);color:#111;font-weight:900">🔥 SEXTA MALUCA · 2x PONTOS</span><span id="aviso" class="modo" style="display:none;background:#7f1d1d;color:#fecaca">LISTA MOSTRA INDISPONÍVEL</span>
+  <span class="modo" id="modo">RONDA</span><span id="aviso" class="modo" style="display:none;background:#7f1d1d;color:#fecaca">LISTA MOSTRA INDISPONÍVEL</span>
   <div class="filtros-header" id="boxFiltros">
     <select id="selSup" onchange="aoMudarFiltroSup()" title="Filtrar por Supervisor"><option value="">👔 Todos os Supervisores</option></select>
     <select id="selVend" onchange="aoMudarFiltroVend()" title="Fixar Vendedor na tela"><option value="">👤 Todos os Vendedores</option></select>
     <button id="btnCongela" onclick="alternarCongelamento()" title="Pausar ou Retomar a rotação automática da tela">⏸ Congelar</button>
-    <a href="#" id="btnLinkRegulamento" target="_blank" rel="noopener" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a;font-weight:900;text-decoration:none;padding:4px 10px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap" title="Abrir Regulamento Oficial da Liga 2026">🏆 Regulamento</a>
   </div>
   <div class="sp"></div>
   <div class="placar-conv" id="placarConv" title="Meta crucial: visita que vira pedido (Clube da Venda)"></div>
@@ -322,23 +321,11 @@ footer .msg { flex: 1 1 220px; min-width: 160px; }
   <div class="panel" id="sup" style="display:none;flex:1;gap:10px"></div>
 </main>
 <footer>
-  <span class="tag">ALERTAS</span>
+  <span class="tag">HOJE</span>
   <span class="msg" id="alert">—</span>
   <div id="ctl">
-    <button id="bmenu" style="background:#1e293b;color:#e2e8f0;font-weight:700" title="Testar as animações dos lances">🎬 Lances ▾</button>
-    <div id="mtest">
-    <button id="bt-gol" style="background:#166534;color:#86efac;font-weight:700" title="Testar animação de Gol">⚽ Teste Gol</button>
-    <button id="bt-def" style="background:#0284c7;color:#bae6fd;font-weight:700" title="Testar animação de Defesa Milagrosa">🧤 Defesa</button>
-    <button id="bt-imp" style="background:#d97706;color:#fef3c7;font-weight:700" title="Testar animação de Impedimento VAR">🚩 Impedimento</button>
-    <button id="bt-ver" style="background:#991b1b;color:#fca5a5;font-weight:700" title="Testar animação de Cartão Vermelho">🟥 Vermelho</button>
-    <button id="bt-ama" style="background:#854d0e;color:#fef08a;font-weight:700" title="Testar animação de Cartão Amarelo">🟨 Amarelo</button>
-    <button id="bt-pen" style="background:#1e3a8a;color:#93c5fd;font-weight:700" title="Testar animação de Pênalti VAR">🚨 Pênalti</button>
-    <button id="bt-gc" style="background:#7f1d1d;color:#fecaca;font-weight:700" title="Testar animação de Gol Contra (devolução)">⚽ Gol Contra</button>
-    <button id="bt-hat" style="background:#ea580c;color:#ffedd5;font-weight:700" title="Testar animação de Hat-Trick">🔥 Hat-Trick</button>
-    <button id="bt-inv" style="background:#b45309;color:#fef3c7;font-weight:700" title="Testar animação de Semana Invicta">👑 Invicta</button>
-    </div>
-    <button data-m="auto" class="on">Auto</button><button data-m="ronda">Ronda</button><button data-m="painel">Painel</button><button data-m="sup">Supervisores</button><a href="/championstriunfante" target="_blank" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a;font-weight:900;text-decoration:none;padding:5px 12px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;font-size:12px" title="Abrir Tabela da Liga e Regulamento Oficial">🏆 Champions Triunfante</a>
-    <button id="bfs">⛶ Tela cheia</button><button id="bsom">🔇 Som</button><button id="brev">Revisar 30 min</button><button id="bexp">Exportar diário</button>
+    <button data-m="auto" class="on">Auto</button><button data-m="ronda">Ronda</button><button data-m="painel">Painel</button><button data-m="sup">Supervisores</button>
+    <button id="bfs">⛶ Tela cheia</button><button id="bsom">🔇 Som</button><button id="bexp">Exportar diário</button>
   </div>
 </footer>
 <div id="fshint" style="display:none;position:fixed;left:50%;bottom:54px;transform:translateX(-50%);background:#38bdf8;color:#04202e;font-weight:800;padding:8px 18px;border-radius:99px;z-index:50;font-size:15px">A TV foi atualizada · clique em qualquer lugar para voltar à tela cheia</div>
@@ -347,8 +334,10 @@ footer .msg { flex: 1 1 220px; min-width: 160px; }
 <div id="video-lance-fixo" style="position:fixed;inset:0;z-index:9998;display:none"></div>
 <button id="btn-fechar-global" style="display:none;position:fixed;top:20px;right:20px;z-index:2147483647;background:rgba(15,23,42,0.85);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:10px;padding:8px 18px;font-size:15px;font-weight:700;cursor:pointer">✕ FECHAR</button>
 <script>
+// SEM LIGA (Vitorio, 02/01/2027: 'nao mostra nada... sem lances e sem pontuacao'): chave unica em /animacoes/tv-animacoes.js. A tela mostra so venda, meta, pedidos, visitas e supervisores.
+const SEM_LIGA = window.SEM_LIGA !== false;
 // PLACAR SECRETO (Vitorio, 11/12/2026): a partir de 14/12 a TV mostra o lance sem os pontos (regra unica em /api/champions-oculta)
-window.PLACAR_OCULTO = false; (function chk() { fetch('/api/champions-oculta', { cache: 'no-store' }).then((r) => r.json()).then((d) => { window.PLACAR_OCULTO = !!(d && d.oculta); }).catch(() => {}); setTimeout(chk, 10 * 60e3); })();   // TV fica ligada na virada do dia
+window.PLACAR_OCULTO = false; if (!SEM_LIGA) (function chk() { fetch('/api/champions-oculta', { cache: 'no-store' }).then((r) => r.json()).then((d) => { window.PLACAR_OCULTO = !!(d && d.oculta); }).catch(() => {}); setTimeout(chk, 10 * 60e3); })();   // TV fica ligada na virada do dia
 
 'use strict';
 (function () { const b = document.getElementById('bmenu'), m = document.getElementById('mtest'); if (!b || !m) return; b.addEventListener('click', (e) => { e.stopPropagation(); m.classList.toggle('on'); }); document.addEventListener('click', (e) => { if (!m.contains(e.target)) m.classList.remove('on'); }); })();
@@ -539,7 +528,7 @@ async function carregaSemana() {
 setInterval(() => { if (typeof modoAtual === 'function' && modoAtual() === 'sup') carregaSemana(); }, 5 * 60 * 1000);   // situação dos supervisores no dia (tv-supervisores)
 let ALERTAS = [];         // ativos agora
 let seen = new Set(store.get(K.seen + HOJE0, []));
-let LOG = store.get(K.log + HOJE0, []);
+let LOG = SEM_LIGA ? [] : store.get(K.log + HOJE0, []);
 let SNAP = store.get(K.snap + HOJE0, []);
 const primeiraCarga = seen.size === 0 && LOG.length === 0;
 let somOn = store.get('ceven_tv_som', false);
@@ -576,8 +565,8 @@ async function carregaPlacarConv() {
     const d = await (await fetch('/api/conversao-dia?filial=' + encodeURIComponent(FIL) + (GRUPO_TV ? '&grupo=' + encodeURIComponent(GRUPO_TV) : ''), { cache: 'no-store' })).json();
     const m = (d.meta && d.meta.meta) || 0.5, c = d.hoje && d.hoje.conversao, br = d.brasil && d.brasil.conversao;
     const cor = c == null ? '#64748b' : c >= m ? '#22c55e' : c >= m * 0.8 ? '#f59e0b' : '#ef4444', pc = (x) => x == null ? '—' : Math.round(x * 100) + '%';
-    const ate = d.meta && d.meta.ate ? d.meta.ate.slice(8, 10) + '/' + d.meta.ate.slice(5, 7) : '18/12';
-    el.innerHTML = '<span>🎯</span><span class="pc-n" style="color:' + cor + '">' + pc(c) + '</span><span class="pc-s">CONVERSÃO HOJE · META ' + pc(m) + ' até ' + ate + '<br>' + (d.hoje && d.hoje.visitas ? d.hoje.pedidos + ' pedidos em ' + d.hoje.visitas + ' visitas' : 'sem visita ainda') + (FIL ? ' · Brasil ' + pc(br) : '') + '</span>'
+    const ate = d.meta && d.meta.ate && d.meta.ate >= sp().date ? ' até ' + d.meta.ate.slice(8, 10) + '/' + d.meta.ate.slice(5, 7) : '';   // prazo vencido nao aparece
+    el.innerHTML = '<span>🎯</span><span class="pc-n" style="color:' + cor + '">' + pc(c) + '</span><span class="pc-s">CONVERSÃO HOJE · META ' + pc(m) + ate + '<br>' + (d.hoje && d.hoje.visitas ? d.hoje.pedidos + ' pedidos em ' + d.hoje.visitas + ' visitas' : 'sem visita ainda') + (FIL ? ' · Brasil ' + pc(br) : '') + '</span>'
       + '<span class="pc-bar"><i style="width:' + Math.min(100, (c || 0) * 100) + '%;background:' + cor + '"></i><b style="left:' + (m * 100) + '%"></b></span>';
   } catch (e) { el.innerHTML = '<span class="pc-s">🎯 Conversão: sem dado agora</span>'; }
 }
@@ -647,6 +636,7 @@ async function carregaSup() {
   if (d && !d.erro && Array.isArray(d.supervisores)) { SUP = d; gatilhoSup(); }
 }
 async function gatilhoSup() {
+  if (SEM_LIGA) return;
   const t = sp(), m = t.h * 60 + t.m, k = 'sup|' + t.date;
   if (m < SUP_INI || m >= SUP_FIM || seen.has(k)) return;
   const pend = supPend(); if (!pend.length) return;
@@ -891,6 +881,7 @@ function calcAlertas(vs) {
 const PESO = {visita10: 4, venda10: 3, penalti: 2};
 let primeiraSync = false, processando = false, primeiraLeituraFeita = false;
 async function registraLances(cands) {
+  if (SEM_LIGA) return null;
   // c.motivo = motivo_nao_visita (ex: "ESTOQUE SUFICIENTE", "PEDIDO A DIGITAR") só faz sentido
   // pra Pênalti/Impedimento (motivo de NÃO ter visitado). Achado em 28/09/2026: estava vazando
   // pra Gol (inativo recuperado, dobrou mix) como se fosse o motivo da venda — nunca é.
@@ -918,6 +909,7 @@ const NIVEIS_APITAM = ['gol', 'hattrick', 'defesa', 'penalti', 'impedimento', 'v
 const varGapS = () => (+P.get('vargap') || (sp().h >= 15 ? 90 : 180)); // depois das 16h o VAR roda mais rapido (intensifica o fechamento)
 const varMaxH = () => (+P.get('varmax') || (sp().h >= 15 ? 40 : 20));
 async function carregaLancesServidor() {
+  if (SEM_LIGA) return;
   const d = await j(`/api/tv-lances?filial=${FIL}`, 15000);
   if (!d || !Array.isArray(d.lances)) return;
   const tem = new Set(LOG.map(e => e.key).filter(Boolean));
@@ -939,6 +931,7 @@ async function carregaLancesServidor() {
   LOG.sort((x, y) => secDe(x.t) - secDe(y.t)); store.set(K.seen + HOJE0, [...seen]); store.set(K.log + HOJE0, LOG);
 }
 async function processa() {
+  if (SEM_LIGA) { ALERTAS = []; primeiraLeituraFeita = true; snapshot(VS()); return; }
   if (processando) return; processando = true;
   try {
     const vs = VS();
@@ -994,6 +987,7 @@ const penaltisDe = rca => LOG.filter(e => e.nivel === 'penalti' && e.rca === rca
 // BOLA CHEIA: depois das 18h busca o vencedor congelado do dia e avisa UMA vez neste navegador (a TV da filial so o da propria filial)
 const BOLA_AVISADA = new Set();
 async function checaBolaCheia() {
+  if (SEM_LIGA) return;
   try {
     if (sp().h < 18) return;
     if (store.get('bolacheia_' + HOJE0 + '_' + FIL, false)) return;   /* ja mostrou hoje: nao consulta mais (custo, 25/10/2026) */
@@ -1007,6 +1001,7 @@ async function checaBolaCheia() {
 setInterval(checaBolaCheia, 60 * 1000); setTimeout(checaBolaCheia, 8000);
 // BOLA CHEIA AS (19/10/2026): no ultimo dia util da semana do AS (normalmente a sexta), depois das 18h, o melhor AS da semana desta filial
 async function checaBolaCheiaAS() {
+  if (SEM_LIGA) return;
   try {
     if (sp().h < 18) return;
     if (store.get('bolacheiaas_' + HOJE0 + '_' + FIL, false)) return;
@@ -1020,6 +1015,7 @@ async function checaBolaCheiaAS() {
 setInterval(checaBolaCheiaAS, 60 * 1000); setTimeout(checaBolaCheiaAS, 20000);
 
 function enfileira(novos) {
+  if (SEM_LIGA) return;
   { const w = new Date(sp().date + 'T12:00:00Z').getUTCDay(); if (w === 0 || w === 6) return; } // FIM DE SEMANA SEM LANCE (Vitorio, 19/10/2026): nada de VAR/popup no sabado e domingo
   // Gols têm prioridade máxima de comemoração
   novos.filter(a => a.nivel === 'gol').forEach(a => {
@@ -1056,6 +1052,7 @@ function podeVAR(bom, proprio) {
   return !emVAR && !FILA.length && VARS.length < varMaxH() * (bom ? 3 : 1) && (!VARS.length || agora - VARS[VARS.length - 1] >= (bom ? Math.min(varGapS(), sp().h >= 15 ? 30 : 40) : varGapS()) * 1000);
 }
 function liberaEspera() {
+  if (SEM_LIGA) return;
   // FILA COM LIMITE (19/10/2026: TV da TSJ chegou a '113 lances aguardando'): a filial gera mais lance do que o VAR mostra (~20/h). Acima de 25 na espera,
   // descarta os lances RUINS mais antigos (continuam no diario e na Liga; so nao viram VAR). Gols, marca propria, Semana Invicta e Bola Cheia nunca saem.
   if (ESPERA.length > 25) { for (let k = 0; k < ESPERA.length && ESPERA.length > 25; ) { const x = ESPERA[k]; if (ehBomLance(x) || ehMarcaPropria(x) || x.tipo === 'semanainvicta' || x.tipo === 'bolacheia') k++; else ESPERA.splice(k, 1); } }
@@ -1758,12 +1755,12 @@ function exportarModalDetalhe() {
   URL.revokeObjectURL(url);
 }
 const BUFP = {}, PNL_CACHE = [];
-function painelSlots() { const v = store.get('ceven_painel_slots_v1', PAINEIS_PADRAO); return Array.isArray(v) && v.length === 4 ? v : PAINEIS_PADRAO; }
+function painelSlots() { return painelSlotsValidos(store.get('ceven_painel_slots_v1', PAINEIS_PADRAO)); }
 window.painelSlotSet = (i, v) => { const sl = painelSlots().slice(); sl[i] = v; store.set('ceven_painel_slots_v1', sl); PNL_CACHE[i] = null; render(); };
 function renderPainel(vs) {
   const top = ALERTAS.slice(0, 8);
   PAINEL_DADOS.alertas = ALERTAS;
-  BUFP.p1 = `<h2><span>Alertas ativos</span><b>${ALERTAS.length}</b></h2>` + (top.length ? top.map(a => `<div class="row">${tagAlerta(a)}<div class="n">${nomeComRca(a.v)}<small>${esc(textoAlerta(a))}</small></div><span></span></div>`).join('') + (ALERTAS.length > 8 ? `<div class="row"><span></span><div class="n" style="color:var(--mut)">+${ALERTAS.length - 8} alertas</div><span></span></div>` : '') : '<div style="color:var(--mut);font-size:18px;padding:12px 0">Nenhum alerta ativo.</div>');
+  if (!SEM_LIGA) BUFP.p1 = `<h2><span>Alertas ativos</span><b>${ALERTAS.length}</b></h2>` + (top.length ? top.map(a => `<div class="row">${tagAlerta(a)}<div class="n">${nomeComRca(a.v)}<small>${esc(textoAlerta(a))}</small></div><span></span></div>`).join('') + (ALERTAS.length > 8 ? `<div class="row"><span></span><div class="n" style="color:var(--mut)">+${ALERTAS.length - 8} alertas</div><span></span></div>` : '') : '<div style="color:var(--mut);font-size:18px;padding:12px 0">Nenhum alerta ativo.</div>');
 
   const cont = {}, contDet = {};
   vs.forEach(v => (v.cl || []).forEach(c => { if (c.motivo) { cont[c.motivo] = (cont[c.motivo] || 0) + 1; (contDet[c.motivo] = contDet[c.motivo] || []).push({ v, c }); } }));
@@ -1779,12 +1776,12 @@ function renderPainel(vs) {
   PAINEL_DADOS.penaltis = rk2;
   const porSup = {}; rk2.forEach(x => { if (ehSupFalso(x.sup)) return; const k = x.sup || 'sem supervisor'; porSup[k] = (porSup[k] || 0) + x.n; });
   const supTxt = Object.entries(porSup).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, n]) => `${k.split(' ')[0]} ${n}`).join(' · ');
-  BUFP.p4 = `<h2><span>Ranking de pênaltis · hoje</span><b>${totPen}</b></h2>` + (top2.length ? top2.map((x, i) => { const pct = totPen ? (x.n / totPen * 100).toFixed(0) : 0; return `<div class="row-clic" onclick="abrirModalPainel('penalti')"><div class="row" style="border:0;grid-template-columns:auto 1fr auto"><span style="color:var(--mut)">${i + 1}º</span><div class="n">${esc(x.nome)} <span style="opacity:.65;font-weight:600">(RCA ${esc(x.rca)})</span></div><b class="mono" style="color:var(--bad)">${x.n} <small style="color:var(--mut)">(${pct}%)</small></b></div><div class="hb red"><i style="width:${x.n / mx2 * 100}%"></i></div></div></div>`; }).join('') + (supTxt ? `<div style="color:var(--mut);font-size:14px;margin-top:4px">Supervisores: ${esc(supTxt)}</div>` : '') : '<div style="color:var(--mut);font-size:18px;padding:12px 0">Nenhum pênalti hoje.</div>');
+  if (!SEM_LIGA) BUFP.p4 = `<h2><span>Ranking de pênaltis · hoje</span><b>${totPen}</b></h2>` + (top2.length ? top2.map((x, i) => { const pct = totPen ? (x.n / totPen * 100).toFixed(0) : 0; return `<div class="row-clic" onclick="abrirModalPainel('penalti')"><div class="row" style="border:0;grid-template-columns:auto 1fr auto"><span style="color:var(--mut)">${i + 1}º</span><div class="n">${esc(x.nome)} <span style="opacity:.65;font-weight:600">(RCA ${esc(x.rca)})</span></div><b class="mono" style="color:var(--bad)">${x.n} <small style="color:var(--mut)">(${pct}%)</small></b></div><div class="hb red"><i style="width:${x.n / mx2 * 100}%"></i></div></div></div>`; }).join('') + (supTxt ? `<div style="color:var(--mut);font-size:14px;margin-top:4px">Supervisores: ${esc(supTxt)}</div>` : '') : '<div style="color:var(--mut);font-size:18px;padding:12px 0">Nenhum pênalti hoje.</div>');
 
   // Card "Alertas ativos" clicável no título (não item a item — já é uma lista misturada de tipos)
   const DEF = {alertas: BUFP.p1, justificativas: BUFP.p2, digitado: BUFP.p3, penaltis: BUFP.p4};
   const SL = painelSlots();
-  [1, 2, 3, 4].forEach((n, i) => { const html = painelComSeletor(i, SL[i], DEF[SL[i]] || painelLancesBlocoHtml(SL[i], LOG, esc, 'h2')); if (PNL_CACHE[i] !== html) { PNL_CACHE[i] = html; $('p' + n).innerHTML = html; } });
+  [1, 2, 3, 4].forEach((n, i) => { const html = painelComSeletor(i, SL[i], DEF[SL[i]] || (SEM_LIGA ? painelVendaBlocoHtml(SL[i], vs, {esc, brl, nome: nomeComRca, zerado}, 'h2') : painelLancesBlocoHtml(SL[i], LOG, esc, 'h2'))); if (PNL_CACHE[i] !== html) { PNL_CACHE[i] = html; $('p' + n).innerHTML = html; } });
   const idxAl = SL.indexOf('alertas'); const p1h2 = idxAl >= 0 ? document.querySelector('#p' + (idxAl + 1) + ' h2') : null; if (p1h2) { p1h2.style.cursor = 'pointer'; p1h2.onclick = () => abrirModalPainel('alertas'); }
 }
 function renderSup() {
@@ -1840,6 +1837,7 @@ function render() {
   else { const vazia = !ordem.length; ordem = ordem.filter(id => vs.some(v => v.id === id)); vs.forEach(v => { if (!ordem.includes(v.id)) ordem.push(v.id); }); if (m !== modoVisivel || vazia) { ordem = montaOrdem(vs); idxRonda = 0; } mostraRonda(vs); }
   modoVisivel = m;
   const camp = vs.filter(v => v.campo && v.temRota);
+  if (SEM_LIGA) { const soma = f => vs.reduce((x, v) => x + (f(v) || 0), 0); $('alert').textContent = `Digitado ${brl(soma(v => v.dig))} · ${nv(soma(v => v.pos))} positivações · ` + (camp.length ? `${camp.filter(zerado).length} de ${camp.length} em rota ainda sem venda` : 'sem rota de campo hoje'); return; }
   $('alert').textContent = ALERTAS.length ? `${ALERTAS.length} alerta(s) ativo(s): ` + ALERTAS.slice(0, 3).map(a => `${a.nivel === 'penalti' ? 'PÊNALTI' : a.nivel === 'venda10' ? 'SEM VENDA' : 'SEM VISITA'} ${a.v.nome.split(' ')[0]}`).join(' · ') + (ALERTAS.length > 3 ? ' …' : '') + ` · lances do dia: ${LOG.length}`
     : (camp.length ? `Nenhum alerta ativo · ${camp.filter(zerado).length} zerado(s) · lances do dia: ${LOG.length}` : `Sem rota de campo hoje · lances do dia: ${LOG.length}`);
 }
@@ -1953,6 +1951,7 @@ function exportar() {
 let ultLanceAuto = Date.now(), idxDestaque = 0;
 const historicoLancesExibidosFilial = [];
 function confereLanceAuto() {
+  if (SEM_LIGA) return;
   if (emVAR || FILA.length || !ALERTAS.length) return;
   const t = sp();
   if (t.h < 8) return;
@@ -2033,7 +2032,7 @@ function ctl() {
   const marca = () => document.querySelectorAll('#ctl [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === modoManual));
   document.querySelectorAll('#ctl [data-m]').forEach(b => b.onclick = () => { modoManual = b.dataset.m; store.set('ceven_tv_modo', modoManual); marca(); idxRonda = 0; render(); });
   $('bsom').textContent = somOn ? '🔊 Som' : '🔇 Som'; $('bsom').onclick = () => { somOn = !somOn; window.somOn = somOn; store.set('ceven_tv_som', somOn); $('bsom').textContent = somOn ? '🔊 Som' : '🔇 Som'; beep([[660, .15]]); };
-  $('brev').onclick = revisar;
+  if ($('brev')) $('brev').onclick = revisar;
   if ($('bt-gol')) $('bt-gol').onclick = () => (typeof animTeste === 'function' ? animTeste('gol', 'SUPER PEDIDO DE R$ 25.000!') : null);
   if ($('bt-def')) $('bt-def').onclick = () => (typeof animTeste === 'function' ? animTeste('defesa', 'Defesa milagrosa: salvou a meta no cliente') : null);
   if ($('bt-imp')) $('bt-imp').onclick = () => (typeof animTeste === 'function' ? animTeste('impedimento', 'Visita relâmpago de 00:00') : null);
@@ -2113,7 +2112,7 @@ if (!VALID.includes(FIL)) {
   });
   setInterval(carregaPatrocinadores, 30 * 60 * 1000);
   // REPETIR UM LANCE REAL DE HOJE (09/11/2026, print para a industria): /tv?filial=API&lance=gol_mix|249|53948 mostra de novo aquele lance (dado real, nao grava nada)
-  { const lk = P.get('lance'); if (lk) { let n = 0; const tenta = () => { const a = (ALERTAS || []).find(x => x.key === lk); if (a) { /* direto para o VAR, sem esperar o intervalo da ronda (09/11/2026: na espera a ronda mostrava outro gol) */ FILA.unshift({tipo: a.nivel === 'gol' ? 'gol' : a.nivel, v: a.v, c: a.c, a, sub: a.nivel === 'gol' ? textoGol(a.subtipo, a.valor, a.c, a.horaReal) : '', score: 500}); if (!emVAR) proximoVAR(); } else if (n++ < 40) setTimeout(tenta, 3000); }; setTimeout(tenta, 6000); } }
+  { const lk = P.get('lance'); if (lk && !SEM_LIGA) { let n = 0; const tenta = () => { const a = (ALERTAS || []).find(x => x.key === lk); if (a) { /* direto para o VAR, sem esperar o intervalo da ronda (09/11/2026: na espera a ronda mostrava outro gol) */ FILA.unshift({tipo: a.nivel === 'gol' ? 'gol' : a.nivel, v: a.v, c: a.c, a, sub: a.nivel === 'gol' ? textoGol(a.subtipo, a.valor, a.c, a.horaReal) : '', score: 500}); if (!emVAR) proximoVAR(); } else if (n++ < 40) setTimeout(tenta, 3000); }; setTimeout(tenta, 6000); } }
   setInterval(async () => { if (await carregaReps()) render(); }, 10 * 60 * 1000);
   carregaLancesServidor(); setInterval(carregaLancesServidor, 5 * 60 * 1000);
   atualiza(); setInterval(atualiza, CICLO_S * 1000); setInterval(checaVersao, 60000); checaVersao();

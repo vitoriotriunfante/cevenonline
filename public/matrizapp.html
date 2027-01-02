@@ -259,7 +259,7 @@ footer .msg { flex: 1 1 220px; min-width: 160px; }
   <div class="rec"><i></i>CFTV AO VIVO</div>
   <div class="fil">MATRIZ<small>11 filiais · <span id="nv">0</span> vendedores</small></div>
   <button id="bt-modo-painel" class="modo" style="cursor:pointer;border:1px solid #38bdf8;background:#0c4a6e;color:#e0f2fe;font-weight:800;transition:all .2s" title="Alternar entre Filiais e Painel Nacional (11 filiais)">📊 PAINEL NACIONAL</button>
-  <span class="modo" id="modo">FILIAL</span><span id="badgeSextaMaluca" class="modo" style="display:none;background:linear-gradient(135deg,#f59e0b,#eab308);color:#111;font-weight:900">🔥 SEXTA MALUCA · 2x PONTOS</span>
+  <span class="modo" id="modo">FILIAL</span>
   <span id="faixa-disparo" class="modo" style="display:none !important;background:#b91c1c;color:#fff;font-weight:800"></span>
   <span id="aviso" class="modo" style="display:none;background:#7f1d1d;color:#fecaca"></span>
   <span id="fila" class="modo" style="display:none;background:#7f1d1d;color:#fecaca;cursor:pointer" title="Clique para ver a lista completa em Exportar diário"></span>
@@ -273,21 +273,9 @@ footer .msg { flex: 1 1 220px; min-width: 160px; }
   <div class="panel" id="det"></div>
 </main>
 <footer>
-  <span class="tag">ALERTAS</span><span class="msg" id="alert">—</span>
+  <span class="tag">HOJE</span><span class="msg" id="alert">—</span>
   <div id="ctl">
-    <button id="bmenu" style="background:#1e293b;color:#e2e8f0;font-weight:700" title="Testar as animações dos lances">🎬 Lances ▾</button>
-    <div id="mtest">
-    <button id="bt-gol" style="background:#166534;color:#86efac;font-weight:700" title="Testar animação de Gol">⚽ Teste Gol</button>
-    <button id="bt-def" style="background:#0284c7;color:#bae6fd;font-weight:700" title="Testar animação de Defesa Milagrosa">🧤 Defesa</button>
-    <button id="bt-imp" style="background:#d97706;color:#fef3c7;font-weight:700" title="Testar animação de Impedimento VAR">🚩 Impedimento</button>
-    <button id="bt-ver" style="background:#991b1b;color:#fca5a5;font-weight:700" title="Testar animação de Cartão Vermelho">🟥 Vermelho</button>
-    <button id="bt-ama" style="background:#854d0e;color:#fef08a;font-weight:700" title="Testar animação de Cartão Amarelo">🟨 Amarelo</button>
-    <button id="bt-pen" style="background:#1e3a8a;color:#93c5fd;font-weight:700" title="Testar animação de Pênalti VAR">🚨 Pênalti</button>
-    <button id="bt-gc" style="background:#7f1d1d;color:#fecaca;font-weight:700" title="Testar animação de Gol Contra (devolução)">⚽ Gol Contra</button>
-    <button id="bt-hat" style="background:#ea580c;color:#ffedd5;font-weight:700" title="Testar animação de Hat-Trick">🔥 Hat-Trick</button>
-    <button id="bt-inv" style="background:#b45309;color:#fef3c7;font-weight:700" title="Testar animação de Semana Invicta">👑 Invicta</button>
-    </div>
-    <button id="bprev">◀</button><button id="bsup" style="background:#4338ca;color:#fff;font-weight:800" title="Supervisores: compromisso, rota (RET), fotos e semana">👔 Supervisores</button><button id="bpainel" style="background:#0284c7;color:#fff;font-weight:800" title="Ver Painel Nacional (11 filiais)">📊 Painel</button><a href="/championstriunfante" target="_blank" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a;font-weight:900;text-decoration:none;padding:5px 12px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;font-size:12px" title="Abrir Tabela da Liga e Regulamento Oficial">🏆 Champions Triunfante</a><button id="bauto" class="on">Auto</button><button id="bnext">▶</button><button id="bfs">⛶ Tela cheia</button><button id="bsom">🔇 Som</button><button id="bexp">Exportar diário</button>
+    <button id="bprev">◀</button><button id="bsup" style="background:#4338ca;color:#fff;font-weight:800" title="Supervisores: compromisso, rota (RET), fotos e semana">👔 Supervisores</button><button id="bpainel" style="background:#0284c7;color:#fff;font-weight:800" title="Ver Painel Nacional (11 filiais)">📊 Painel</button><button id="bauto" class="on">Auto</button><button id="bnext">▶</button><button id="bfs">⛶ Tela cheia</button><button id="bsom">🔇 Som</button><button id="bexp">Exportar diário</button>
   </div>
 </footer>
 <div id="ov"></div>
@@ -295,6 +283,8 @@ footer .msg { flex: 1 1 220px; min-width: 160px; }
 <button id="btn-fechar-global" style="display:none;position:fixed;top:20px;right:20px;z-index:2147483647;background:rgba(15,23,42,0.85);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:10px;padding:8px 18px;font-size:15px;font-weight:700;cursor:pointer">✕ FECHAR</button>
 <script>
 'use strict';
+// SEM LIGA (Vitorio, 02/01/2027: 'nao mostra nada... sem lances e sem pontuacao'): chave unica em /animacoes/tv-animacoes.js. A tela mostra so venda, meta, pedidos, visitas e supervisores.
+const SEM_LIGA = window.SEM_LIGA !== false;
 (function () { const b = document.getElementById('bmenu'), m = document.getElementById('mtest'); if (!b || !m) return; b.addEventListener('click', (e) => { e.stopPropagation(); m.classList.toggle('on'); }); document.addEventListener('click', (e) => { if (!m.contains(e.target)) m.classList.remove('on'); }); })();
 (function () { const ov = document.getElementById('ov'); if (!ov) return;
   // POPUP DO VAR QUE NAO CABE (Vitório, 06/10/2026: "tá explodindo um pouco pra fora ai embaixo"): se o conteudo passa da altura da tela, reduz o cartao ate caber
@@ -463,7 +453,7 @@ function horariosCheckinDoDia(cl) {
     .filter(Boolean)
     .sort((a, b) => a.horaMin - b.horaMin);
 }
-let seen = new Set(store.get(K.seen + HOJE0, [])), LOG = store.get(K.log + HOJE0, []);
+let seen = new Set(store.get(K.seen + HOJE0, [])), LOG = SEM_LIGA ? [] : store.get(K.log + HOJE0, []);
 // ============================== BASE (Drive, metas) ==============================
 // ============================== BASE (CEVEN Soberano, metas) ==============================
 const MOSTRA_TUDO = P.get('mostrartudo') === '1'; // flag explícita: ignora a coluna MOSTRA NOS DISPAROS (uso excepcional, por link)
@@ -770,13 +760,14 @@ function statFilial(sig) {
   const pZer = depois10 && campo.length ? nZer / campo.length : 0, pVis = depois10 && campo.length ? nSemVis / campo.length : 0, penV = vs.length ? pen / vs.length : 0;
   const notaCritica = Math.round(Math.min(1, pZer / .30) * 40 + Math.min(1, penV / 1) * 35 + Math.min(1, pVis / .20) * 25);
 
-  return {sig, vs, campo, n: vs.length, tem: vs.length > 0, nota: notaCritica, scorePositivo, gols, pctFat, pctPos, pen, nZer, nSemVis, fat, pendente: s(vs, v => v.pendente), dig: ofic && ofic.digitado != null ? ofic.digitado : s(vs, v => v.dig), pos: s(vs, v => v.pos), realCli,
+  return {sig, vs, campo, n: vs.length, tem: vs.length > 0, nota: notaCritica, scorePositivo, gols, pctFat, pctPos, pen, nZer, nSemVis, fat, pendente: mt && mt.carteira != null ? mt.carteira : s(vs, v => v.pendente), dig: ofic && ofic.digitado != null ? ofic.digitado : s(vs, v => v.dig), pos: s(vs, v => v.pos), realCli,
     feitas: s(campo, v => v.feitas), rota: s(campo, v => v.rota), feitasCeven: TF ? TF.feitas : null, rotaCeven: TF ? TF.programadas : null, totCompleto: !!(TF && TF.completo), totLidos: TF ? TF.lidos : 0, totVend: TF ? TF.vendedores : 0, metaFat, metaPos};
 }
 const corNota = n => n >= 60 ? 'n-b' : n >= 30 ? 'n-w' : 'n-ok';
 const corScore = s => s >= 95 ? 'n-ok' : s >= 80 ? 'n-ok' : s >= 65 ? 'n-w' : 'n-b';
 // ============================== REGISTRO (D1) + LIMITADOR + VAR ==============================
 async function registraLances(cands) {
+  if (SEM_LIGA) return null;
   // c.motivo = motivo_nao_visita (ex: "ESTOQUE SUFICIENTE", "PEDIDO A DIGITAR") só faz sentido
   // pra Pênalti/Impedimento (motivo de NÃO ter visitado). Achado em 28/09/2026: estava vazando
   // pra Gol (inativo recuperado, dobrou mix) como se fosse o motivo da venda — nunca é.
@@ -802,6 +793,7 @@ const NIVEIS_APITAM = ['gol', 'hattrick', 'defesa', 'penalti', 'impedimento', 'v
 const varGapS = () => (+P.get('vargap') || (sp().h >= 15 ? 90 : 180)); // depois das 16h o VAR roda mais rapido (intensifica o fechamento)
 const varMaxH = () => (+P.get('varmax') || (sp().h >= 15 ? 40 : 20));
 async function carregaLances() {
+  if (SEM_LIGA) return;
   const d = await j('/api/tv-lances?filial=MTZ', 15000); if (!d || !Array.isArray(d.lances)) return;
   const tem = new Set(LOG.map(e => e.key).filter(Boolean));
   const agoraS = secDe(sp().hms);
@@ -835,6 +827,7 @@ let EXIB_SRV = new Set(store.get('ceven_exib_srv_MTZ_' + HOJE0, []));
 // qualquer que seja a hora dele (a Liga do Clube grava em lote, com a hora do check-in)
 var SRV_CONT = {}; let primeiraSrv = true;
 async function carregaGolsServidor() {
+  if (SEM_LIGA) return;
   try {
     const agoraS = secDe(sp().hms), desdeS = Math.max(0, agoraS - 15 * 60);
     const d = await j('/api/tv-lances?filial=TODAS', 20000); if (!d || !Array.isArray(d.lances)) return;
@@ -876,6 +869,7 @@ setInterval(carregaGolsServidor, 180 * 1000); // 3 min
 setTimeout(carregaGolsServidor, 20000);
 let primeiraSync = false, processando = false;
 async function processa() {
+  if (SEM_LIGA) { ALERTAS = []; return; }
   if (processando) return; processando = true;
   try {
     ALERTAS = calcAlertas();
@@ -895,6 +889,7 @@ const FILA = [], ESPERA = [], VARS = []; let emVAR = false;
 // BOLA CHEIA: depois das 18h busca o vencedor congelado do dia e avisa UMA vez neste navegador (a TV da filial so o da propria filial)
 const BOLA_AVISADA = new Set();
 async function checaBolaCheia() {
+  if (SEM_LIGA) return;
   try {
     if (sp().h < 18) return;
     if (store.get('bolacheia_' + HOJE0 + '_MTZ', false)) return;   /* ja mostrou hoje: nao consulta mais (custo, 25/10/2026) */
@@ -908,6 +903,7 @@ async function checaBolaCheia() {
 setInterval(checaBolaCheia, 180 * 1000); setTimeout(checaBolaCheia, 8000);
 // BOLA CHEIA AS (19/10/2026): no ultimo dia util da semana do AS (normalmente a sexta), depois das 18h, os melhores AS da semana
 async function checaBolaCheiaAS() {
+  if (SEM_LIGA) return;
   try {
     if (sp().h < 18) return;
     if (store.get('bolacheiaas_' + HOJE0 + '_MTZ', false)) return;
@@ -921,6 +917,7 @@ async function checaBolaCheiaAS() {
 setInterval(checaBolaCheiaAS, 180 * 1000); setTimeout(checaBolaCheiaAS, 20000);
 
 function enfileira(novos) {
+  if (SEM_LIGA) return;
   { const w = new Date(sp().date + 'T12:00:00Z').getUTCDay(); if (w === 0 || w === 6) return; } // FIM DE SEMANA SEM LANCE (Vitorio, 19/10/2026): nada de VAR/popup no sabado e domingo
   const porV = new Map(), t = sp(), ehFechamento = t.h >= 15;
   // GOLS: peso reforçado no fechamento (score 45 à tarde vs 28 de manhã)
@@ -972,6 +969,7 @@ const ehGrave = (x) => x.tipo === 'vermelho' || x.tipo === 'golcontra'; // carta
 const ruimLiberado = () => sp().h < 15 || ESPERA.some((x) => ehBomLance(x) || ehGrave(x) || x.tipo === 'semanainvicta' || x.tipo === 'bolacheia') || Date.now() - ULT_RUIM >= 10 * 60e3;
 function podeVAR(bom, proprio) { const agora = Date.now(); while (VARS.length && agora - VARS[0] > 3600e3) VARS.shift(); if (proprio) return !emVAR && !FILA.length; /* Gol de Marca Propria: sem intervalo e sem limite por hora */ return !emVAR && !FILA.length && VARS.length < varMaxH() * (bom ? 3 : 1) && (!VARS.length || agora - VARS[VARS.length - 1] >= (bom ? Math.min(varGapS(), sp().h >= 15 ? 30 : 40) : varGapS()) * 1000); }
 function liberaEspera() {
+  if (SEM_LIGA) return;
   // FILA COM LIMITE (19/10/2026: TV da TSJ chegou a '113 lances aguardando'): a filial gera mais lance do que o VAR mostra (~20/h). Acima de 25 na espera,
   // descarta os lances RUINS mais antigos (continuam no diario e na Liga; so nao viram VAR). Gols, marca propria, Semana Invicta e Bola Cheia nunca saem.
   if (ESPERA.length > 25) { for (let k = 0; k < ESPERA.length && ESPERA.length > 25; ) { const x = ESPERA[k]; if (ehBomLance(x) || ehMarcaPropria(x) || x.tipo === 'semanainvicta' || x.tipo === 'bolacheia') k++; else ESPERA.splice(k, 1); } }
@@ -1356,6 +1354,7 @@ async function proximoVAR() {
   ov._t3 = setTimeout(fecha, 45000);
 }
 async function gatilhoSup() {
+  if (SEM_LIGA) return;
   const t = sp(), m = t.h * 60 + t.m, k = 'MTZ|sup|' + t.date; if (m < SUP_INI || m >= SUP_FIM || seen.has(k)) return;
   const lista = ORDEM.map(sig => [sig, (SUPS[sig] || []).filter(x => !/GERENTE/i.test(x.nome) && (!x.fez_compromisso || !x.iniciou_ret))]).filter(([, l]) => l.length); if (!lista.length) return;
   seen.add(k); store.set(K.seen + HOJE0, [...seen]); const total = lista.reduce((x, [, l]) => x + l.length, 0);
@@ -1372,7 +1371,7 @@ function renderTotais(stats) {
   const TB = TOTAIS && TOTAIS.brasil, ate = v => !TB ? '<small>carregando</small>' : TB.completo ? v : `<small>aguardando ${nv(TB.vendedores - TB.lidos)} de ${nv(TB.vendedores)} vendedores</small>`;   // incompleto = nenhum numero (Vitorio, 26/10/2026)
   const pendHtml = pend > 0 ? `<div style="font-size:11px;font-weight:600;color:var(--muted);margin-top:2px;letter-spacing:-0.2px">+ ${brl(pend)} pendente</div>` : '';
   $('tot').innerHTML = [['Faturado no mês', `${brl(fat)} <small>${mF ? pc(fat / mF * 100) : ''}</small>${pendHtml}`], [METAS ? 'Meta do mês (GEROT)' : 'Meta (soma)', brl(mF) + fotoMeta()], ['Positivados no mês', `${nv(pos)} <small>de ${nv(mP)} · ${mP ? pc(pos / mP * 100) : ''}</small>`],
-    ['Digitado hoje', brl(RESUMO_OF && RESUMO_OF.TODAS ? RESUMO_OF.TODAS.digitado : s(x => x.dig))], ['Visitas feitas / programadas (CEVEN)', ate(TB && nv(TB.feitas) + ' / ' + nv(TB.programadas))], ['Zerados · Pênaltis ativos', ate(TB && nv(TB.zerados)) + ' · ' + nv(s(x => x.pen))]].map(([l, v]) => `<div><span>${l}</span><b class="mono">${v}</b></div>`).join('');
+    ['Digitado hoje', brl(RESUMO_OF && RESUMO_OF.TODAS ? RESUMO_OF.TODAS.digitado : s(x => x.dig))], ['Visitas feitas / programadas (CEVEN)', ate(TB && nv(TB.feitas) + ' / ' + nv(TB.programadas))], [SEM_LIGA ? 'Zerados hoje' : 'Zerados · Pênaltis ativos', ate(TB && nv(TB.zerados)) + (SEM_LIGA ? '' : ' · ' + nv(s(x => x.pen)))]].map(([l, v]) => `<div><span>${l}</span><b class="mono">${v}</b></div>`).join('');
   $('nv').textContent = s(x => x.n);
 }
 let SUP_MANUAL = false, SEMANA = null;
@@ -1398,7 +1397,23 @@ function scoresRelativos(stats) {
 }
 const METRICA_FILIAL = {}; // sig -> {rot, val, cls}: o MESMO numero que a lista mostra (score ou criticidade), reaproveitado no foco e nos popups
 let MODO_RANK_POSITIVO = true; // Por padrão dá ênfase no que é bem feito
+// RANKING SEM LIGA (02/01/2027): % da meta do mes = (faturado + carteira) / meta, do GEROT. Sem score, gol nem penalti.
+function renderRankVenda(stats) {
+  const pctMeta = x => { const m = METAS && METAS.filiais[x.sig]; return m && m.meta_fat > 0 ? ((m.fat_liq || 0) + (m.carteira || 0)) / m.meta_fat * 100 : null; };
+  const ord = stats.map(x => ({x, p: pctMeta(x)})).sort((a, b) => (b.p == null ? -1 : b.p) - (a.p == null ? -1 : a.p) || b.x.dig - a.x.dig);
+  $('rank').innerHTML = '<h2><span>📈 Meta do mês por filial</span><b>faturado + carteira</b></h2>' + ord.map(({x, p}) => {
+    const i = ORDEM.indexOf(x.sig), m = METAS && METAS.filiais[x.sig];
+    METRICA_FILIAL[x.sig] = {rot: 'meta', val: p == null ? 'sem dado' : pc(p), cls: ''};
+    return `<div class="rk${i === idxFil ? ' cur' : ''}" data-i="${i}"><span class="s">${x.sig}</span><div>
+        <span><b>${m ? brl((m.fat_liq || 0) + (m.carteira || 0)) : 'sem dado'}</b> <small style="opacity:.85">${m ? 'de ' + brl(m.meta_fat) : ''}</small></span>
+        <small>hoje ${brl(x.dig)} · positivados ${nv(x.realCli)}/${nv(x.metaPos)}</small>
+        <div class="bar" style="margin-top:4px"><i style="width:${Math.min(100, p || 0)}%;background:var(--acc,#38bdf8)"></i></div></div>
+      <span class="nota">${p == null ? '—' : pc(p)}</span></div>`;
+  }).join('');
+  document.querySelectorAll('#rank .rk').forEach(el => el.onclick = () => { idxFil = +el.dataset.i; tFil = Date.now(); render(); });
+}
 function renderRank(stats) {
+  if (SEM_LIGA) return renderRankVenda(stats);
   const t = sp(), ehFechamento = t.h >= 15;
   const SCORE = scoresRelativos(stats);
   stats.forEach(x => { x.scorePositivo = SCORE[x.sig] != null ? SCORE[x.sig] : 0; });
@@ -1469,7 +1484,7 @@ function renderFilial(x) {
   const crit = x.vs.map(v => ({v, al: ALERTAS.filter(a => a.sig === x.sig && a.v.id === v.id)})).filter(o => o.al.length || zerado(o.v)).sort((a, b) => (b.al.filter(x=>x.nivel==='penalti').length - a.al.filter(x=>x.nivel==='penalti').length) || (zerado(b.v) - zerado(a.v)) || (b.al.length - a.al.length)).slice(0, 5);
   const porGrupo = {}; x.vs.forEach(v => { if (!v.grupo) return; const o = porGrupo[v.grupo] = porGrupo[v.grupo] || {g: v.grupo, n: 0, dig: 0, zer: 0, pen: 0}; o.n++; o.dig += v.dig || 0; if (zerado(v)) o.zer++; });
   ALERTAS.filter(a => a.sig === x.sig && a.nivel === 'penalti').forEach(a => { if (a.v.grupo && porGrupo[a.v.grupo]) porGrupo[a.v.grupo].pen++; });
-  const gruposHtml = Object.keys(porGrupo).length > 1 ? `<div style="display:flex;gap:10px;flex-wrap:wrap">${Object.values(porGrupo).map(o => `<span class="tg" style="background:#1a2440;font-size:14px;padding:5px 12px">${esc(o.g)}: ${o.n} vend. · ${brl(o.dig)} hoje · ${o.zer} zerado(s) · ${o.pen} pênalti(s)</span>`).join('')}</div>` : '';
+  const gruposHtml = Object.keys(porGrupo).length > 1 ? `<div style="display:flex;gap:10px;flex-wrap:wrap">${Object.values(porGrupo).map(o => `<span class="tg" style="background:#1a2440;font-size:14px;padding:5px 12px">${esc(o.g)}: ${o.n} vend. · ${brl(o.dig)} hoje · ${o.zer} zerado(s)${SEM_LIGA ? '' : ` · ${o.pen} pênalti(s)`}</span>`).join('')}</div>` : '';
   const tag = a => {
     if (a.nivel === 'gol') return '<span class="tg" style="background:#16a34a;color:#fff;border:1px solid #22c55e">⚽ GOL DE PLACA</span>';
     if (a.nivel === 'vermelho') return '<span class="tg" style="background:#dc2626;color:#fff;border:1px solid #ef4444">🟥 VERMELHO</span>';
@@ -1486,15 +1501,19 @@ function renderFilial(x) {
     <div class="kpi"><span>Faturado no mês</span><b class="mono">${brl(x.fat)}</b><small>${pc(pctF)} de ${brl(x.metaFat)}</small>${x.pendente > 0 ? `<div style="font-size:11px;font-weight:600;color:var(--mut);margin-top:2px">+ ${brl(x.pendente)} pendente</div>` : ""}</div>
     <div class="kpi"><span>Positivados no mês</span><b class="mono">${nv(x.realCli)}</b><small>${pc(pctP)} de ${nv(x.metaPos)}</small></div>
     <div class="kpi"><span>Digitado hoje</span><b class="mono">${brl(RESUMO_OF && RESUMO_OF[x.sig] ? RESUMO_OF[x.sig].digitado : x.dig)}</b><small>${nv(x.pos)} positivações</small></div>
-    <div class="kpi"><span>Visitas hoje (CEVEN)</span><b class="mono">${x.totCompleto ? nv(x.feitasCeven) + ' / ' + nv(x.rotaCeven) : (x.rotaCeven == null ? 'carregando' : 'aguardando')}</b><small>${x.totCompleto ? x.nZer + ' zerados · ' : (x.rotaCeven == null ? '' : 'faltam ' + (x.totVend - x.totLidos) + ' vendedor(es) · ')}${x.pen} pênaltis</small></div></div>
+    <div class="kpi"><span>Visitas hoje (CEVEN)</span><b class="mono">${x.totCompleto ? nv(x.feitasCeven) + ' / ' + nv(x.rotaCeven) : (x.rotaCeven == null ? 'carregando' : 'aguardando')}</b><small>${x.totCompleto ? x.nZer + ' zerados · ' : (x.rotaCeven == null ? '' : 'faltam ' + (x.totVend - x.totLidos) + ' vendedor(es) · ')}${SEM_LIGA ? nv(x.campo.length) + ' com rota' : x.pen + ' pênaltis'}</small></div></div>
    <div class="subtab">
     ${sub === 0 ? `<h2 style="margin:6px 0 2px"><span>Resumo da filial</span><b>1/3</b></h2>${gruposHtml ? `<div style="margin-bottom:6px">${gruposHtml}</div>` : ''}
       <div class="grid4">
-       <div class="kpi"><span>Meta batida no mês</span><b class="mono">${nv(supsAll.filter(s => s.dig > 0).length)} <small style="font-size:15px;color:var(--mut)">de ${nv(x.n)} digitaram hoje</small></b></div>
+       <div class="kpi"><span>Vendedores com venda hoje</span><b class="mono">${nv(x.vs.filter(v => v.dig > 0).length)} <small style="font-size:15px;color:var(--mut)">de ${nv(x.n)}</small></b></div>
        <div class="kpi"><span>Devoluções no mês</span><b class="mono" style="color:${x.vs.reduce((a,v)=>a+(v.dev||0),0)>0?'var(--warn)':'inherit'}">${brl(x.vs.reduce((a,v)=>a+(v.dev||0),0))}</b></div>
        <div class="kpi"><span>Supervisores</span><b class="mono">${nv(sups.length)}</b></div>
        <div class="kpi"><span>Sem nenhuma visita hoje</span><b class="mono" style="color:${x.nSemVis>0?'var(--bad)':'inherit'}">${nv(x.nSemVis)}</b></div>
       </div>` :
+      sub === 1 && SEM_LIGA ? `<h2 style="margin:6px 0 2px"><span>Supervisores · venda de hoje</span><b>2/3</b></h2>
+          <table class="tb"><tr><th>Supervisor</th><th>Vend.</th><th>Digitado</th><th>Positivações</th><th>Sem venda</th></tr>
+            ${[...sups].sort((a, b) => b.dig - a.dig).map(s => `<tr><td><b>${esc(s.nome)}</b></td><td>${s.n}</td><td class="mono">${brl(s.dig)}</td><td>${nv(s.pos)}</td><td class="${s.zer ? 'bad' : ''}">${s.zer}</td></tr>`).join('')}
+          </table>` :
       sub === 1 ? (() => {
         const rankSups = sups.map(s => {
           const als = ALERTAS.filter(a => a.sig === x.sig && (a.v.sup || 'sem supervisor') === s.nome);
@@ -1532,7 +1551,7 @@ function renderFilial(x) {
           </table>
           <small style="color:var(--mut);display:block;margin-top:6px;font-size:12px">Score: (+10 × Gols) - (5 × Pênaltis) - (8 × Vermelhos) - (2 × Amarelos)</small>`;
       })() :
-      `<h2 style="margin:6px 0 2px"><span>Casos críticos (B.O.s) da filial</span><b>3/3</b></h2>${crit.length ? crit.map(o => `<div class="crit">${o.al.length ? tag(o.al[0]) : '<span class="tg t-ven">ZERADO</span>'}<div>${esc(o.v.nome)}${o.v.canal ? ' ' + tagCanalHtml(o.v.canal) : ''}<small>${o.al.length ? o.al.length + ' lance(s) · ' + esc(o.v.sup) : 'sem venda hoje · ' + esc(o.v.sup)}</small></div></div>`).join('') : '<div style="color:var(--mut);padding:8px 0">Nenhum caso crítico agora.</div>'}`}
+      `<h2 style="margin:6px 0 2px"><span>${SEM_LIGA ? 'Ainda sem venda hoje' : 'Casos críticos (B.O.s) da filial'}</span><b>3/3</b></h2>${crit.length ? crit.map(o => `<div class="crit">${o.al.length ? tag(o.al[0]) : '<span class="tg t-ven">ZERADO</span>'}<div>${esc(o.v.nome)}${o.v.canal ? ' ' + tagCanalHtml(o.v.canal) : ''}<small>${o.al.length ? o.al.length + ' lance(s) · ' + esc(o.v.sup) : 'sem venda hoje · ' + esc(o.v.sup)}</small></div></div>`).join('') : `<div style="color:var(--mut);padding:8px 0">${SEM_LIGA ? 'Ninguém com rota está sem venda agora.' : 'Nenhum caso crítico agora.'}</div>`}`}
    </div>
    <div class="subprog"><i style="width:${((Date.now() - tFil) / 1000 % SUB_S) / SUB_S * 100}%"></i></div>
    <div class="prog" id="prog"></div>`;
@@ -1826,7 +1845,7 @@ function exportarModalDetalhe() {
 // agregados de TODAS as 11 filiais — decisão do Vitório, 28/09/2026 ("coloca essa tela para a
 // matriz"). Reaproveita ALERTAS (já é global) e o mesmo PAINEL_DADOS/modal do CFTV de filial.
 let PNL_HTML = '';
-function painelSlots() { const v = store.get('ceven_painel_slots_v1', PAINEIS_PADRAO); return Array.isArray(v) && v.length === 4 ? v : PAINEIS_PADRAO; }
+function painelSlots() { return painelSlotsValidos(store.get('ceven_painel_slots_v1', PAINEIS_PADRAO)); }
 window.painelSlotSet = (i, v) => { const sl = painelSlots().slice(); sl[i] = v; store.set('ceven_painel_slots_v1', sl); PNL_HTML = ''; render(); };
 function renderPainelNacional() {
   const el = $('det'), vs = ORDEM.flatMap(vendedores);
@@ -1852,7 +1871,7 @@ function renderPainelNacional() {
       ${topP.length ? topP.map((x, i) => { const pct = totP ? (x.n / totP * 100).toFixed(0) : 0; return `<div class="row-clic" onclick="abrirModalPainelMtz('penalti')"><div class="row" style="grid-template-columns:auto 1fr auto"><span style="color:var(--mut)">${i + 1}º</span><div class="n">${esc(x.nome)} <span style="opacity:.65;font-weight:600">(RCA ${esc(x.rca)}) · ${esc(x.sig || '')}</span>${x.canal ? ' ' + tagCanalHtml(x.canal) : ''}</div><b class="mono" style="color:var(--bad)">${x.n} <small style="color:var(--mut)">(${pct}%)</small></b></div><div class="hb red"><i style="width:${x.n / mxP * 100}%"></i></div></div>`; }).join('') : '<div class="vazio">Nenhum pênalti hoje.</div>'}`
   };
   const SLOTS = painelSlots();
-  const html = `<h2><span>Painel Nacional · 11 filiais</span><b id="pnHms"></b></h2><div class="grid4painel">${SLOTS.map((id, i) => `<div class="pnl">${painelComSeletor(i, id, BLOCOS[id] || painelLancesBlocoHtml(id, LOG, esc, 'h3'))}</div>`).join('')}</div>`;
+  const html = `<h2><span>Painel Nacional · 11 filiais</span><b id="pnHms"></b></h2><div class="grid4painel">${SLOTS.map((id, i) => `<div class="pnl">${painelComSeletor(i, id, (SEM_LIGA && (id === 'alertas' || id === 'penaltis') ? '' : BLOCOS[id]) || (SEM_LIGA ? painelVendaBlocoHtml(id, vs, {esc, brl, nome: nomeComRca, zerado}, 'h3') : painelLancesBlocoHtml(id, LOG, esc, 'h3')))}</div>`).join('')}</div>`;
   if (html !== PNL_HTML) { PNL_HTML = html; el.innerHTML = html; } // so redesenha quando muda: o menu aberto e a rolagem dos quadros nao se perdem a cada segundo
   const hh = $('pnHms'); if (hh) hh.textContent = sp().hms;
 }
@@ -1869,13 +1888,18 @@ function render() {
   if (!sup || !SUP_MANUAL) SUP_HTML = ''; // a tela de supervisores so e redesenhada quando muda; ao sair dela, forca o redesenho na volta
   $('modo').textContent = sup ? 'SUPERVISORES' : nacional ? 'PAINEL NACIONAL' : (auto ? 'FILIAL · AUTO' : 'FILIAL · MANUAL');
   if (sup) renderSupView(); else if (nacional) renderPainelNacional(); else renderFilial(stats[idxFil]);
+  if (SEM_LIGA) { const S = f => stats.reduce((x, y) => x + (f(y) || 0), 0), TB = TOTAIS && TOTAIS.brasil, top = [...stats].filter(x => x.dig > 0).sort((a, b) => b.dig - a.dig).slice(0, 3);
+    $('alert').textContent = `Digitado ${brl(RESUMO_OF && RESUMO_OF.TODAS ? RESUMO_OF.TODAS.digitado : S(x => x.dig))}` + (RESUMO_OF && RESUMO_OF.TODAS ? ` · ${nv(RESUMO_OF.TODAS.pedidos)} pedido(s)` : '') + (TB && TB.completo ? ` · ${nv(TB.zerados)} sem venda na rota` : '') + (top.length ? ' · maiores de hoje: ' + top.map(x => x.sig + ' ' + brl(x.dig)).join(' · ') : ''); }
+  else {
   const pen = ALERTAS.filter(a => a.nivel === 'penalti').length, crit = [...stats].filter(s => s.tem).sort((a, b) => b.nota - a.nota).slice(0, 3);
   $('alert').textContent = `${ALERTAS.length} alerta(s) ativo(s) (${pen} pênaltis) · criticidade mais alta: ${crit.map(s => s.sig + ' ' + s.nota).join(' · ')} · lances do dia: ${LOG.filter(e => e.nivel !== 'supervisor').length}`;
+  }
   if (!sup && !nacional) { const p = $('prog'); if (p) { const f = Math.min(1, (Date.now() - tFil) / (MIN_FIL * 60000)); p.style.width = (f * 100) + '%'; } }
 }
 let ultLanceAuto = Date.now(), idxDestaque = 0;
 const historicoLancesExibidos = []; // armazena chaves dos últimos 30 lances exibidos na sessão
 function confereLanceAuto() {
+  if (SEM_LIGA) return;
   if (emVAR || FILA.length || !ALERTAS.length) return;
   const t = sp();
   if (t.h < 8) return;

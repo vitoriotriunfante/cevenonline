@@ -429,3 +429,9 @@ Atualização 26/10/2026 (mesma manhã):
 - Correção do diagnóstico anterior: o arquivo da árvore é regenerado a cada disparo no GitHub; o problema do "Total" era o universo (todas as contas), não arquivo velho.
 - ORDEM DE PUBLICAÇÃO: 1º `node publicar_tv.js` (sobe /api/totais-dia), conferir /api/totais-dia; 2º push da main (motor do WhatsApp). Ao contrário, a abertura sai "sem dado".
 - Pendente: D (conferência automática com o CEVEN) e reduzir chamadas ao vivo que geram o 429.
+
+## 02/01/2027 — TV e Matriz SEM LIGA (decisão do Vitório: "não mostra nada... nem a partir do dia 05... sem lances e sem pontuação")
+- Chave única: `window.SEM_LIGA = true` em `public/animacoes/tv-animacoes.js`. Nenhum lance, VAR, ponto, score, Bola Cheia, nem botão da Liga/Champions/Regulamento.
+- Quadros do Painel: meta do mês por vendedor (faturado + carteira), justificativas, digitado, pedidos de hoje na rota; opções extras: positivação e ainda sem venda. Quadro antigo salvo no navegador vira quadro de venda.
+- Matriz: ranking das filiais por % da meta (faturado + carteira, GEROT); supervisores por digitado, positivações e sem venda.
+- Servidor: `/api/tv-lances` não grava enquanto `champions_encerrada` estiver ativa. Histórico de 2026 preservado.

@@ -14,7 +14,7 @@ export default async function (ok) {
     const roda = (h, itens, relogioMs) => {
       const estado = { chamadas: 0, FILA: [], VARS: [], ESPERA: itens.map((x) => ({ ...x })) };
       const fn = new Function('sp', 'P', 'ESPERA', 'VARS', 'FILA', 'proximoVAR', '$', 'emVARget', 'Date_', `
-        let emVAR = false; const Date = { now: Date_ };
+        const SEM_LIGA = false; let emVAR = false; const Date = { now: Date_ };
         ${codigo.replace(/!emVAR/g, '!emVARget()')}
         return { liberaEspera, ruimLiberadoGet: () => ruimLiberado(), setUlt: (v) => { ULT_RUIM = v; } };`);
       let agora = relogioMs;

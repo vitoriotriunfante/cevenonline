@@ -1,4 +1,6 @@
 (function(window) {
+// SEM LIGA (Vitorio, 02/01/2027): true = TV e Matriz sem lance, ponto, VAR, Bola Cheia nem botao da Liga. Unico lugar que liga/desliga.
+window.SEM_LIGA = true;
 // =========================================================================
 // MOTOR CENTRAL DE ANIMAÇÕES BROADCAST TV (CFTV CEVEN)
 // GOL DE PLACA, DEFESA MILAGROSA, IMPEDIMENTO VAR, CARTÕES & PÊNALTI
@@ -1657,6 +1659,48 @@ window.golClienteLinhasHtml = function (c, subt, brl, esc) {
 window.PAINEIS_OPCOES = [['alertas', '🚨 Alertas ativos'], ['justificativas', '📝 Justificativas de hoje'], ['digitado', '💰 Digitado hoje · ranking'], ['penaltis', '🚨 Ranking de pênaltis'],
   ['vermelhos', '🟥 Cartões vermelhos de hoje'], ['amarelos', '🟨 Cartões amarelos de hoje'], ['gols', '⚽ Gols de hoje'], ['defesas', '🧤 Defesas de hoje'], ['impedimentos', '🚩 Impedimentos de hoje'], ['golcontra', '⚽ Gol contra (devoluções)']];
 window.PAINEIS_PADRAO = ['alertas', 'justificativas', 'digitado', 'penaltis'];
+if (window.SEM_LIGA) {
+  window.PAINEIS_OPCOES = [['meta', '🎯 Meta do mês · por vendedor'], ['justificativas', '📝 Justificativas de hoje'], ['digitado', '💰 Digitado hoje · ranking'], ['pedidos', '🧾 Pedidos de hoje na rota'],
+    ['positivacao', '🛒 Positivação do mês · por vendedor'], ['semvenda', '⏳ Ainda sem venda hoje']];
+  window.PAINEIS_PADRAO = ['meta', 'justificativas', 'digitado', 'pedidos'];
+}
+// Quadro guardado no navegador com opcao que nao existe mais (ex.: penaltis) volta ao padrao daquela posicao
+window.painelSlotsValidos = function (v) {
+  const P = window.PAINEIS_PADRAO, ids = window.PAINEIS_OPCOES.map(function (o) { return o[0]; });
+  if (!Array.isArray(v) || v.length !== 4) return P;
+  const usados = v.filter(function (x) { return ids.indexOf(x) >= 0; }), livres = P.filter(function (x) { return usados.indexOf(x) < 0; });   // nao repete quadro
+  return v.map(function (x) { return ids.indexOf(x) >= 0 ? x : livres.shift(); });
+};
+// Quadros de VENDA (sem Liga). h = {esc, brl, nome, zerado}. Meta = faturado + carteira, do GEROT. So dado lido; sem dado = diz que nao tem.
+window.painelVendaBlocoHtml = function (id, vs, h, tag) {
+  const op = window.PAINEIS_OPCOES.find(function (o) { return o[0] === id; });
+  const num = function (x) { return Number(x) || 0; }, pendDe = function (v) { return num(v.pend != null ? v.pend : v.pendente); };
+  const cab = function (t) { return '<' + tag + '><span>' + op[1] + '</span><b>' + t + '</b></' + tag + '>'; };
+  const vazio = function (t) { return '<div style="color:var(--mut,#8b9bbd);font-size:18px;padding:12px 0">' + t + '</div>'; };
+  const sg = function (v) { return v.sig ? ' <small style="color:var(--mut,#8b9bbd)">' + h.esc(v.sig) + '</small>' : ''; };
+  const linha = function (i, quem, sub, val, pct) { return '<div style="flex:0 0 auto"><div class="row" style="border:0;grid-template-columns:auto 1fr auto"><span style="color:var(--mut,#8b9bbd)">' + (i + 1) + 'º</span><div class="n">' + quem + '<small style="display:block;color:var(--mut,#8b9bbd);overflow:hidden;text-overflow:ellipsis">' + sub + '</small></div><b class="mono">' + val + '</b></div>' + (pct == null ? '' : '<div class="hb"><i style="width:' + Math.max(0, Math.min(100, pct)) + '%"></i></div>') + '</div>'; };
+  if (id === 'meta' || id === 'positivacao') {
+    const real = function (v) { return id === 'meta' ? num(v.fat) + pendDe(v) : num(v.realCli); }, alvo = function (v) { return num(id === 'meta' ? v.meta : v.metaCli); };
+    const l = vs.filter(function (v) { return alvo(v) > 0; }).map(function (v) { return { v: v, r: real(v), m: alvo(v), p: real(v) / alvo(v) * 100 }; }).sort(function (a, b) { return b.p - a.p || b.r - a.r; });
+    const com = l.filter(function (x) { return x.r > 0; });
+    if (!com.length) return cab('') + vazio('Ainda sem venda lida neste mês.');
+    return cab(com.length + ' de ' + l.length + ' com venda') + com.slice(0, 8).map(function (x, i) {
+      return linha(i, h.nome(x.v) + sg(x.v), id === 'meta' ? 'faturado + carteira ' + h.brl(x.r) + ' de ' + h.brl(x.m) : x.r + ' de ' + x.m + ' clientes', x.p.toFixed(0) + '%', x.p); }).join('');
+  }
+  if (id === 'pedidos') {
+    const l = [];
+    vs.forEach(function (v) { (v.cl || []).forEach(function (c) { const p = c.pedidoHoje; if (p && p.num) l.push({ v: v, c: c, p: p }); }); });
+    l.sort(function (a, b) { return num(b.p.valor) - num(a.p.valor); });
+    if (!l.length) return cab('0') + vazio('Nenhum pedido na rota lido ainda hoje.');
+    return cab(l.length) + l.slice(0, 8).map(function (x, i) { return linha(i, h.esc(x.c.nome || 'cliente'), h.nome(x.v) + sg(x.v) + ' · pedido ' + h.esc(x.p.num), h.brl(x.p.valor), null); }).join('');
+  }
+  if (id === 'semvenda') {
+    const l = vs.filter(h.zerado);
+    if (!l.length) return cab('0') + vazio('Ninguém com rota está sem venda.');
+    return cab(l.length) + l.slice(0, 40).map(function (v, i) { return linha(i, h.nome(v) + sg(v), v.sup ? 'sup. ' + h.esc(v.sup) : 'sem supervisor', num(v.feitas) + '/' + num(v.rota) + ' visitas', null); }).join('');
+  }
+  return '';
+};
 window.painelSeletorHtml = function (i, escolhido) {
   return '<select class="psel" onchange="painelSlotSet(' + i + ', this.value)" style="background:#0f1626;color:#cbd5e1;border:1px solid #1e2a44;border-radius:6px;padding:2px 6px;font-size:12px;margin-bottom:4px;max-width:100%">' +
     window.PAINEIS_OPCOES.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === escolhido ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';

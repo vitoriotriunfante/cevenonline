@@ -1,4 +1,5 @@
 import { ocultosDaEquipe, lanceDeOculto } from '../_lib/equipe_ocultos.js';
+import { ligaPausada } from '../_lib/liga_pausa.js';
 import { ehFeriado, ehFimDeSemana } from '../_lib/feriados.js';
 import { CEVEN_APP_SECRET } from '../_lib/ceven_auth.js';
 import { registraTelemetria } from '../_lib/telemetria.js';
@@ -69,6 +70,7 @@ export async function onRequestPost({ request, env }) {
   if (String(hora) < '06:00:00') return resp({ novos: [], ignorado: 'madrugada' });
   if (ehFeriado(dia)) return resp({ novos: [], ignorado: 'feriado' });
   if (ehFimDeSemana(dia)) return resp({ novos: [], ignorado: 'fim_de_semana' });   // fim de semana sem lance (Vitorio, 19/10/2026)   // feriado nao conta para a Liga (Vitorio, 13/10/2026)
+  if (await ligaPausada(env)) return resp({ novos: [], ignorado: 'liga_pausada' });   // 02/01/2027: pagina antiga aberta nao grava lance
   const iso = new Date().toISOString();
   try {
     // marcador do dia: se acabou de ser criado, esta é a 1ª sincronização do dia (baseline)
