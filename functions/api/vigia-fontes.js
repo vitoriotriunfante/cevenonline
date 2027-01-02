@@ -7,6 +7,7 @@
 //   · lances da Liga 90 min (09h-19h, dia util) · agendador: se este vigia nao rodar ha 40 min, a propria rodada seguinte avisa.
 // Chave: x-chave (jota_admin_token) ou MONITORIA_CRON_KEY do worker. ?teste=1 = so devolve o quadro, nao avisa.
 // =========================================================================
+import { ligaPausada } from '../_lib/liga_pausa.js';
 import { chaveAdminOk } from '../_lib/chave_admin_jota.js';
 import { chaveEvoValida } from '../_lib/chave_evo.js';
 import { ehFeriado } from '../_lib/feriados.js';
@@ -33,7 +34,7 @@ export async function onRequest({ request, env }) {
   F.push({ id: 'ceven_partner', nome: 'CEVEN Partner API', r: partnerRes, lim: 30, vale: partnerRes.ok && !!partnerRes.v && h >= 7 && h <= 21 });
   F.push({ id: 'gerot', nome: 'GEROT', r: await um('SELECT MAX(em) FROM gerot_coleta_status'), lim: 180, vale: h >= 9 && h <= 21 });
   F.push({ id: 'ceven_sup', nome: 'CEVEN admin (compromisso e RET)', r: await um('SELECT MAX(atualizado_em) FROM supervisores_dia WHERE data_ref = ?', dia), lim: 45, vale: h >= 7 && h <= 19 });
-  F.push({ id: 'liga', nome: 'Lances da Liga', r: await um("SELECT MAX(visto_em) FROM tv_lances WHERE dia = ? AND nivel <> 'marker'", dia), lim: 45, vale: util && h >= 10 && h <= 19 });
+  F.push({ id: 'liga', nome: 'Lances da Liga', r: await um("SELECT MAX(visto_em) FROM tv_lances WHERE dia = ? AND nivel <> 'marker'", dia), lim: 45, vale: util && h >= 10 && h <= 19 && !(await ligaPausada(env)) });
   F.push({ id: 'vigia', nome: 'Agendador (worker-cron)', r: await um("SELECT valor FROM config_flags WHERE chave = 'vigia_ultima'"), lim: 40, vale: h >= 8 && h <= 20 });
   F.push({ id: 'wa_inbound', nome: 'WhatsApp (entrada Evolution)', r: await um("SELECT MAX(quando) FROM bot_msgs WHERE direcao = 'in'"), lim: 45, vale: util && h >= 8 && h <= 19 });
   const quadro = F.map((f) => {

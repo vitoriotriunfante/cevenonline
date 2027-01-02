@@ -44,5 +44,5 @@ O D1 cobra por linha gravada, e cada índice da tabela conta de novo. O projeto 
 ## 6. Decisões do Vitório (02/01/2027)
 1. **Índices duplicados: "resolve então".** 19 removidos no mesmo dia; o código não os recria.
 2. **Tabela antiga da varredura: "baixa no PC, salva no Drive".** Cópia completa em `Documentos\BACKUP_CEVEN_D1` (27.966 linhas, 49 dias, conferida com o D1). Tamanho real: 1,19 GB de texto, não ~203 MB. Depois da cópia estar no Drive, limpar do D1 só `roteiro_json` e `roteiro_mes_json` (1,16 GB); `dashboard_json`, `produtividade_json` e `devolucoes_json` (22 MB) ficam, porque fechamento de outubro/novembro e Liga AS ainda leem.
-3. **Rotinas da Liga:** lista enviada; aguardando o OK para pausar.
+3. **Liga: "nós não teremos liga... pode pausar... vamos continuar com as TVs mostrando venda".** Rotinas pausadas pela chave `champions_encerrada` (`functions/_lib/liga_pausa.js`; `off` religa). Histórico preservado. Em aberto: os gols e cartões calculados pela própria tela da TV.
 4. **Lista do +MIX: todo dia 01.** Automática todo dia, nas 11 filiais: `/api/estudo-bases` às 02h02 e reserva `mix-lista.yml` às 04h50. Dia 01 monta o mês; nos outros dias entra PDV novo e o cliente que trocou de vendedor acompanha.

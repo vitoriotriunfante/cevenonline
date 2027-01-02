@@ -5,6 +5,7 @@
 //   CEVEN antigo marcado como desligado/legado (zero alertas falsos).
 // SO LEITURA: le exclusivamente D1 (fatos/) e endpoints GET internos.
 // =========================================================================
+import { ligaPausada } from '../_lib/liga_pausa.js';
 import { foraDoHorario } from '../_lib/horario_reduzido.js';
 import { filiaisGerot } from '../_lib/fatos/index.js';
 import { gate3way } from '../_lib/gate_3way.js';
@@ -236,7 +237,7 @@ export async function onRequestGet({ env, request }) {
     safe(() => env.DB.prepare('SELECT id, em, origem, ok, total FROM jota_auditoria ORDER BY id DESC LIMIT 1').first())
   ]);
   const lancesBloco = { hoje: lances ? lances.n : null, ultimo_hora_sp: lances ? lances.ultima : null, por_nivel: (porNivel && porNivel.results) || [] };
-  if (lances && lances.n === 0 && diaUtil && hm > '10:30') add('atencao', 'lances', 'Nenhum lance gravado hoje depois das 10h30.');
+  if (lances && lances.n === 0 && diaUtil && hm > '10:30' && !(await ligaPausada(env))) add('atencao', 'lances', 'Nenhum lance gravado hoje depois das 10h30.');
 
   const wpp = await safe(async () => (await fetch(origin + '/api/disparo-status', { signal: AbortSignal.timeout(12000) })).json());
   if (wpp && Array.isArray(wpp.problemas)) {

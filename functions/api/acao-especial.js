@@ -6,6 +6,7 @@
 // POST {id, nome, inicio, fim, regra, ativo} (chave)  cria/atualiza uma ação (usado pelo "JOTA FAZER")
 // Chave: x-chave / ?chave= (admin do JOTA) ou MONITORIA_CRON_KEY.
 // =========================================================================
+import { ligaPausada } from '../_lib/liga_pausa.js';
 import { chaveAdminOk } from '../_lib/chave_admin_jota.js';
 import { tabelaAcoes, calcAcao, lancesDaAcao } from '../_lib/acoes_especiais.js';
 import R from '../../public/regras.js';
@@ -39,6 +40,7 @@ export async function onRequestGet({ request, env }) {
     return J(await calcAcao(env, u.origin, a, hoje));
   }
   if (u.searchParams.get('rodar') === '1') {
+    if (await ligaPausada(env)) return J({ hoje, status: 'LIGA_PAUSADA' });
     const { results: A } = await db.prepare("SELECT * FROM acoes_especiais WHERE ativo = 1 AND inicio <= ? AND date(fim, '+3 days') >= ?").bind(hoje, hoje).all();
     const out = [];
     for (const a of A || []) {

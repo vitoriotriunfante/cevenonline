@@ -5,8 +5,9 @@
 name: Liga — fechamento (reserva)
 
 on:
-  schedule:
-    - cron: '47 1 * * 2-6'   # 22h47 BRT de seg a sex (01h47 UTC do dia seguinte)
+  # PAUSADA em 02/01/2027 (Vitorio: "nos nao teremos liga... pode pausar"). Para religar: tirar o # das duas linhas e por 'off' em config_flags champions_encerrada
+  # schedule:
+  #   - cron: '47 1 * * 2-6'   # 22h47 BRT de seg a sex (01h47 UTC do dia seguinte)
   workflow_dispatch:
 
 permissions:

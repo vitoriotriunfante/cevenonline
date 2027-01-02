@@ -5,6 +5,7 @@
 //          Dias anteriores a 06/10/2026 só fecham de propósito: /api/cron-fechamento-dia?dia=AAAA-MM-DD&manual=1
 // Ver functions/_lib/liga_fechamento.js.
 // =========================================================================
+import { ligaPausada } from '../_lib/liga_pausa.js';
 import { fechaDia, agoraSP } from '../_lib/liga_fechamento.js';
 import { lancesFaltantes } from '../_lib/lances_faltantes.js';
 import R from '../../public/regras.js'; // regras unicas (public/regras.js)
@@ -24,6 +25,7 @@ export async function onRequestGet({ env, request }) {
       if (u.searchParams.get('forcar') === '1') { const k = await env.DB.prepare("SELECT valor FROM config_flags WHERE chave = 'jota_admin_token'").first().catch(() => null); forcar = !!(k && k.valor && request.headers.get('x-chave') === k.valor); if (!forcar) return new Response(JSON.stringify({ status: 'RECUSADO', motivo: 'forcar exige a chave admin' }), { status: 401, headers: cors }); }
       return new Response(JSON.stringify(await fechaDia(env, origin, diaPedido, { forcar })), { headers: cors });
     }
+    if (await ligaPausada(env)) return new Response(JSON.stringify({ status: 'LIGA_PAUSADA' }), { headers: cors });
     const saida = [];
     for (let d = DIA_INICIAL; d <= t.dia; d = maisDias(d, 1)) saida.push(await fechaDia(env, origin, d));
     // ALARME DE LANCE FALTANDO (Vitorio, 01/11/2026: "evitar de qualquer maneira"): dia fechado com pedido e check-in sem lance avisa a diretoria uma vez, sem mexer em ponto.

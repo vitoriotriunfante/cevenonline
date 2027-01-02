@@ -1343,5 +1343,22 @@ secao('+MIX: lista do mes todo dia 01, PDV novo entra e troca de vendedor acompa
   ok(/bloco=mix_lista/.test(eb) && /cron: '50 7 \* \* \*'/.test(wf) && ['ABC', 'API', 'MCD', 'TBE', 'TBL', 'TCA', 'TCG', 'TCV', 'TPA', 'TPH', 'TSJ'].every((f) => eb.includes("'" + f + "'") && wf.includes(f)), 'lista do +MIX agendada todo dia nas 11 filiais (principal e reserva)');
 }
 
+secao('Liga pausada (Vitorio, 02/01/2027: "nos nao teremos liga"): rotinas param, TV de venda segue');
+{
+  const { ligaPausada } = await imp('functions/_lib/liga_pausa.js');
+  const raw = new (require('better-sqlite3'))(':memory:'); const env = { DB: d1(raw), MONITORIA_CRON_KEY: 'k' };
+  const semTab = await ligaPausada(env);
+  raw.exec("CREATE TABLE config_flags (chave TEXT PRIMARY KEY, valor TEXT); INSERT INTO config_flags VALUES ('champions_encerrada','2026-12-18 18:00')");
+  const on = await ligaPausada(env), R1 = [];
+  for (const [f, q] of [['acao-especial', '?rodar=1'], ['bola-cheia', '?rodar=1'], ['cron-fechamento-dia', ''], ['cron-semana-invicta', '']]) {
+    const m = await imp('functions/api/' + f + '.js');
+    R1.push((await (await m.onRequestGet({ env, request: { url: 'https://x/api/' + f + q, headers: { get: (n) => (n === 'x-chave' ? 'k' : null) } } })).json()).status);
+  }
+  raw.exec("UPDATE config_flags SET valor = 'off'"); const off = await ligaPausada(env);
+  ok(!semTab && on && !off, "chave champions_encerrada pausa; 'off' religa; erro de banco nao pausa");
+  ok(R1.every((x) => x === 'LIGA_PAUSADA') && /grava'\) === '1' && !u\.searchParams\.get\('dia'\) && await ligaPausada/.test(ler('functions/api/liga-clube.js')), 'acoes, Bola Cheia, fechamento, Semana Invicta e lances param na rodada automatica: ' + R1.join());
+  ok(/!\(await ligaPausada\(env\)\)/.test(ler('functions/api/vigia-fontes.js')) && ['totais-dia', 'metas-mes', 'tv-vendedor', 'tv-mostra'].every((f) => !ler('functions/api/' + f + '.js').includes('ligaPausada')), 'vigia nao alarma Liga pausada e as telas de venda da TV nao dependem da Liga');
+}
+
 console.log(`\nRESULTADO: ${total - falhas} de ${total} verificacoes OK` + (falhas ? ` | ${falhas} FALHARAM` : ''));
 process.exit(falhas ? 1 : 0);

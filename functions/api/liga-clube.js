@@ -14,6 +14,7 @@
 // USO: GET ?dia=AAAA-MM-DD (ensaio: so conta) · &grava=1 grava em tv_lances (INSERT OR IGNORE) · &refecha=1 refaz o fechamento do dia (guarda copia antes).
 //   Chave: ?chave= (jota_admin_token) ou X-Evo-Key.
 // =========================================================================
+import { ligaPausada } from '../_lib/liga_pausa.js';
 import R from '../../public/regras.js';
 import { chaveAdminOk } from '../_lib/chave_admin_jota.js';
 import { chaveEvoValida } from '../_lib/chave_evo.js';
@@ -314,6 +315,7 @@ export async function onRequestGet({ request, env }) {
   const dia = /^\d{4}-\d{2}-\d{2}$/.test(u.searchParams.get('dia') || '') ? u.searchParams.get('dia') : hoje;
   if (diaSemLance(dia)) return resp({ dia, status: 'fim de semana ou feriado: sem lance' });
   if (dia > hoje) return resp({ erro: 'dia futuro' }, 400);
+  if (u.searchParams.get('grava') === '1' && !u.searchParams.get('dia') && await ligaPausada(env)) return resp({ dia, status: 'LIGA_PAUSADA' });
   let c = await calculaLances(env, u.origin, dia, u.searchParams.get('conferir') === '1');
   // 28/11/2026: dia sem leitura do Clube (antes de 12/11) ainda pode ser REFECHADO (ex.: retirada dos impedimentos por GPS); nada e calculado nem gravado
   if (c.erro && u.searchParams.get('refecha') === '1' && dia < hoje) c = { L: [], vendedores: 0, pedidos_gerot: 0, so_refecha: c.erro };

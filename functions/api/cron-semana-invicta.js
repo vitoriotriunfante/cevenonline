@@ -11,6 +11,7 @@
 // GRAVA: lance nivel 'semanainvicta' em /api/tv-lances (filial do vendedor + MTZ para a Matriz); 1 vez por vendedor e semana (tv-lances barra repetição entre dias).
 // NUNCA inventa: só vendedor com Vitória comprovada em todos os dias esperados.
 // =========================================================================
+import { ligaPausada } from '../_lib/liga_pausa.js';
 import { participa } from '../_lib/participacao.js';   // representante fora da Liga (12/10/2026)
 import R from '../../public/regras.js'; // regras unicas (public/regras.js)
 const FERIADOS_2026 = new Set(['2026-01-01', '2026-02-16', '2026-02-17', '2026-04-03', '2026-04-21', '2026-05-01', '2026-06-04', '2026-09-07', '2026-10-12', '2026-11-02', '2026-11-15', '2026-11-20', '2026-12-25']);
@@ -51,6 +52,7 @@ export async function onRequestGet({ env, request }) {
   let origemManual = !!alvo;
   if (alvo && !/^\d{4}-\d{2}-\d{2}$/.test(alvo)) return resp({ erro: 'semana deve ser AAAA-MM-DD' }, 400);
   if (!alvo) {
+    if (await ligaPausada(env)) return resp({ status: 'LIGA_PAUSADA' });
     // a semana mais recente cujo ULTIMO dia util esperado ja passou das 19h
     for (const base of [agora.iso, somaDias(agora.iso, -7)]) {
       const { dias } = diasUteisDaSemana(base);

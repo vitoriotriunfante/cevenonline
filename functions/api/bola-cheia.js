@@ -3,6 +3,7 @@
 // O QUE É: entrega a BOLA CHEIA do dia (vencedor por filial, congelado às 18h) para a TV, a Matriz e o grupo. ?dia=AAAA-MM-DD (padrão: hoje).
 //   ?rodar=1 = congela se já passou das 18h e ainda não congelou (idempotente; chamado pelo coletor de lances a cada 5 min). Ver functions/_lib/bola_cheia.js.
 // =========================================================================
+import { ligaPausada } from '../_lib/liga_pausa.js';
 import { agoraSP, REGRAS_VERSAO } from '../_lib/liga_fechamento.js';
 import { congelaBolaCheia, lerBolaCheia, congelaBolaCheiaAS, lerBolaCheiaAS, semanaASDoDia } from '../_lib/bola_cheia.js';
 const cors = { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
@@ -13,6 +14,7 @@ export async function onRequestGet({ env, request }) {
   const dia = /^\d{4}-\d{2}-\d{2}$/.test(u.searchParams.get('dia') || '') ? u.searchParams.get('dia') : t.dia;
   try {
     if (u.searchParams.get('rodar') === '1') {
+      if (!u.searchParams.get('dia') && await ligaPausada(env)) return new Response(JSON.stringify({ status: 'LIGA_PAUSADA' }), { headers: cors });
       const vj = await congelaBolaCheia(env, u.origin, dia, REGRAS_VERSAO);
       const as = await congelaBolaCheiaAS(env, u.origin, dia, REGRAS_VERSAO).catch((e) => ({ status: 'FALHOU', motivo: String(e.message || e).slice(0, 200) }));
       return new Response(JSON.stringify({ ...vj, as }), { headers: cors });
